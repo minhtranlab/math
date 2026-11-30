@@ -28,8 +28,8 @@ const numOf = html => (String(html).replace(/<[^>]+>/g, ' ').match(/-?\d+(\.\d+)
   await s.waitForSelector('#q-next', W); await s.click('#q-next'); await s.waitForFunction(() => S.cur && document.querySelector('#q-check'), null, W);
   await s.waitForTimeout(6000); await answer(true); await s.waitForSelector('.fb.ok', W);
   check(true, 'practice Q2: right on the first try');
-  await s.waitForTimeout(1500);
-  await s.click('#q-summary'); await s.waitForSelector('#hw-main .qcells', W);
+  await s.click('#q-summary');                                       // at once: the summary waits for the last save (v0.7.1)
+  await s.waitForSelector('#hw-main .qcells', W);
   const pt = await s.textContent('#hw-main');
   check(/Practice summary/.test(pt) && /Results by sub-skill/.test(pt) && /What to practise first/.test(pt) && (await s.$$('#hw-main .legend')).length === 1, 'live practice summary: one legend, Results by sub-skill, What to practise first');
   const pc = await s.$$eval('#hw-main .qcell', cs => cs.map(c => ({ b: (c.querySelector('.trybadge') || {}).textContent || '', t: c.querySelector('.qtime').textContent })));
@@ -85,7 +85,8 @@ const numOf = html => (String(html).replace(/<[^>]+>/g, ' ').match(/-?\d+(\.\d+)
   else check(false, 'Status grid cell for ' + SUB);
   await t.evaluate(ti => { T.tab = 'hw'; openTeacher(true); }, title); await t.waitForSelector('[data-hwact="close"]', W);
   await t.evaluate(ti => { const a = TB.list.current.find(x => x.title === ti); return a && API.hwSetStatus(S.teacher, a.assignment_id, 'close'); }, title);
-  check(true, 'assignment closed (test student left clean)');
+  await t.evaluate(() => Promise.all(TB.list.current.filter(x => /^Live check #20/.test(x.title)).map(a => API.hwSetStatus(S.teacher, a.assignment_id, 'close'))));
+  check(true, 'assignment(s) closed (test student left clean)');
   check(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close(); console.log(`live #20: ${P} passed, ${F} failed`);
 })().catch(e => { console.log('EXC', e.message); process.exit(1); });
