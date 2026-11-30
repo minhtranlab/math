@@ -1,5 +1,5 @@
 /**
- * Math Skill Bank (MSB) — server (Google Apps Script web app).
+ * Math Gym (MSB, was Math Skill Bank) — server (Google Apps Script web app).
  * Copied from SAT Math Lib (github.com/minhtranlab/satmath @ db7dc1f, v0.17.2), then cut — no shared code link.
  * -------------------------------------------------------------------------------------------------------------------
  * A student practises ONE question at a time, on the sub-skills of their path (topic → skill → sub-skill).
@@ -19,8 +19,8 @@
 
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
-var APP_NAME = 'Math Skill Bank';
-var APP_VERSION = 'v0.5.1 (2026-11-30, #16 TRIG2 live; Learn on Khan; Source: Corbettmaths; skill map v1.1; faster Submit)';
+var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
+var APP_VERSION = 'v0.6.0 (2026-11-30, #19 Math Gym; pen Select + colours; highlight toolbar; teacher tags for students; homework leave log; Asked times + Done)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -69,7 +69,8 @@ var SETTINGS_DEFAULTS_ = {
   fallback_target_sec: 90, slow_ratio: 1.5,   // used only when Time_Norms has no row for an item
   round_length: '3sf', round_angle: '1dp',    // default rounding of template items (the question always says it)
   review_after: 'wrong_twice',
-  away_min_sec: 2, away_flag_sec: 20,   // leaving the window: logged silently from 2 s; shown to the teacher from 20 s (SML #16, lesson 13)
+  away_min_sec: 2, away_flag_sec: 20, leave_flag_sec: 20,   // #19 assignments: leaves ≥ 20 s count in the teacher's "Left" line
+    // leaving the window: logged silently from 2 s; shown to the teacher from 20 s (SML #16, lesson 13)
   ms_window_days: 60,                   // My skills: first-try % over the last 60 days
   class_max_tries: 3,                   // Practise with teacher (#9 v2): tries before the answer is shown
   desmos_api_key: '',                   // Desmos calculator key (type it in the Sheet; empty = Desmos demo key)

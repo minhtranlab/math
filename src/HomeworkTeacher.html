@@ -7,7 +7,9 @@
    then slow) → one question: the question + tools (pen, calculator, notes, More space, Snapshot) + instant Show answer
    (key loaded with the panel, teacher only) + each student's tries, time, ask note and the Mistake select
    (Settings mistake types, then the sub-skill's skill-map tags) — auto-saved, a tag resolves the Ask (Undo reopens it).
-   Asked: the open asks (assignments + practice) → Open (go over that question) · Resolve. */
+   Asked: the open asks (assignments + practice), newest first with the time asked → Open (go over that question) · Done ✓
+   (#19: the ask leaves the list at once; kept in the Sheet; "Show done" lists the old ones). Assignments: the teacher-only
+   "Left: n× · time · at Qx" line per student (#19 silent leave log; students see nothing). */
 var TB = { b: null, pick: null, list: null, go: null, gi: 0, gq: {}, gopen: null, target: '', scope: '' };
 var LVL = { E: 'Easy', M: 'Medium', H: 'Hard' };
 
@@ -24,12 +26,21 @@ function renderHw(l) {
         (past ? '<button class="link" type="button" data-hwact="reopen" data-aid="' + esc(a.assignment_id) + '">Reopen</button>' : '<button class="link" type="button" data-hwact="close" data-aid="' + esc(a.assignment_id) + '">Close</button>') +
         (a.started ? '' : '<button class="link" type="button" data-hwact="delete" data-aid="' + esc(a.assignment_id) + '">Delete</button>') + '</span></div>' +
         '<div class="studs">' + a.students.map(function (s) {
-          return '<span class="stud st-' + s.state.replace(' ', '-') + '">' + esc(s.name) + ' · ' + (s.state === 'done' ? 'First Try ' + s.first_try + '/' + a.n + ' · Best ' + s.best + '/' + a.n : s.state === 'in progress' ? esc(s.progress || 'in progress') : 'not started') + '</span>';
+          return '<span class="stud st-' + s.state.replace(' ', '-') + '">' + esc(s.name) + ' · ' + (s.state === 'done' ? 'First Try ' + s.first_try + '/' + a.n + ' · Best ' + s.best + '/' + a.n : s.state === 'in progress' ? esc(s.progress || 'in progress') : 'not started') + leftHtml(s.left) + '</span>';
         }).join('') + '</div></div>';
     }).join('');
   };
   h += '<h2 class="h2">Current</h2>' + rowsOf(l.current, false) + '<h2 class="h2">Past</h2>' + rowsOf(l.past, true);
   $('#t-main').innerHTML = h;
+}
+function secStr(n) { n = Math.round(n || 0); return n >= 60 ? Math.floor(n / 60) + 'm ' + ('0' + n % 60).slice(-2) + 's' : n + ' s'; }
+/** #19 teacher only: "Left: 2× · 1m 05s · at Q3, Q5" (leaves ≥ Settings leave_flag_sec), shorter ones grey, ⚠ = left long, then answered right. */
+function leftHtml(l) {
+  if (!l) return '';
+  var h = l.n ? '<b class="leftln">Left: ' + l.n + '× · ' + secStr(l.sec) + ' · at ' + esc(l.at.join(', ')) + '</b>' : '';
+  if (l.short_n) h += ' <span class="leftsh">' + (l.n ? '+' : 'left ') + l.short_n + '× short (' + secStr(l.short_sec) + ')</span>';
+  if (l.warn) h += ' <span class="leftw" title="Left the window ≥ 20 s on a question, then answered it right">⚠</span>';
+  return '<br><small class="leftbox">' + h + '</small>';
 }
 function hwBuilderOpen(target) {
   var box = $('#hw-builder'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
@@ -126,12 +137,14 @@ $('#t-main').addEventListener('click', function (ev) {
   }
   if ((t = ev.target.closest('[data-gorow]'))) { openGo(Number(t.getAttribute('data-gorow'))); return; }
   if ((t = ev.target.closest('[data-askopen]'))) { askOpen(TB.inbox.asks[Number(t.getAttribute('data-askopen'))]); return; }
-  if ((t = ev.target.closest('[data-askres]'))) { t.disabled = true; API.resolveAsk(S.teacher, t.getAttribute('data-askres')).then(renderAsked).catch(function (e) { t.disabled = false; alertLine(API.msg(e)); }); return; }
+  if ((t = ev.target.closest('[data-askres]'))) { askDone(t.getAttribute('data-askres'), false); return; }
+  if ((t = ev.target.closest('[data-askreopen]'))) { askDone(t.getAttribute('data-askreopen'), true); return; }
 });
 $('#t-main').addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.matches('#hwb-to')) { hwForm(); hwBuilderOpen(t.value); return; }
   if (t.matches('[data-hwtick]')) { t.closest('.hwsub').querySelector('.hwopts').classList.toggle('hidden', !t.checked); return; }
+  if (t.matches('#ask-showdone')) { T.askDone = t.checked; openTeacher(true); return; }
   if (t.matches('#go-target')) { TB.target = t.value; TB.scope = ''; openTeacher(true); return; }
   if (t.matches('#go-scope')) { TB.scope = t.value; openTeacher(true); return; }
 });
@@ -187,8 +200,9 @@ function goStudents(r) {
     return '<div class="gostud" data-si="' + i + '"><div class="tbar"><b>' + esc(s.name) + '</b><span class="muted">' + esc(s.where) + ' · ' + esc(s.date) + '</span>' +
       '<span>' + tries + '</span><span class="muted">' + s.time_s + ' s' + (s.pace === 'slow' ? ' · slow' : '') + (s.locked ? ' · no tries left' : '') + '</span>' +
       (s.auto ? '<span class="chip ns" title="from the wrong answer">' + esc(tagText[s.auto] || s.auto) + '</span>' : '') + '</div>' +
-      (s.ask ? '<p class="asknote">Asked: ' + esc(s.ask_note || '(no note)') + '</p>' : '') +
-      (s.right1 && !s.ask ? '' : '<div class="tbar">' + mistakeSelect(s, opts) + '<input class="field sel mnote" maxlength="300" placeholder="Note" value="' + esc(s.mistake_note || '') + '"><span class="stamp msaved"></span></div>') + '</div>';
+      (s.left ? '<p class="' + (s.left.long ? 'leftln' : 'leftsh') + '">Left the window ' + s.left.n + '× · ' + secStr(s.left.sec) + ' on this question' + (s.left.warn ? ' <span class="leftw" title="Left ≥ 20 s, then answered it right">⚠</span>' : '') + '</p>' : '') +
+      (s.ask ? '<p class="asknote"><span class="askwhen">' + esc(s.ask_when || '') + '</span> Asked: ' + esc(s.ask_note || '(no note)') + ' <button type="button" class="btn ghost small" data-godone="' + esc(s.ask_id) + '">Done ✓</button></p>' : '') +
+      (s.right1 && !s.ask ? '' : '<div class="tbar"><span class="muted">Mistake (teacher)</span>' + mistakeSelect(s, opts) + '<input class="field sel mnote" maxlength="300" placeholder="Note" value="' + esc(s.mistake_note || '') + '"><span class="stamp msaved"></span></div>') + '</div>';
   }).join('');
 }
 function goTag(box, undo) {
@@ -202,7 +216,12 @@ function goTag(box, undo) {
 }
 $('#go-students').addEventListener('change', function (ev) { var b = ev.target.closest('.gostud'); if (b && ev.target.matches('.msel')) goTag(b, false); });
 $('#go-students').addEventListener('focusout', function (ev) { var b = ev.target.closest('.gostud'); if (b && ev.target.matches('.mnote') && b.querySelector('.msel').value) goTag(b, false); });
-$('#go-students').addEventListener('click', function (ev) { var b = ev.target.closest('.gostud'); if (b && ev.target.closest('[data-mundo]')) goTag(b, true); });
+$('#go-students').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.gostud'); if (b && ev.target.closest('[data-mundo]')) { goTag(b, true); return; }
+  var d = ev.target.closest('[data-godone]'); if (!d || !b) return;
+  var r = (TB.gopen || TB.go.rows)[TB.gi], s = r.students[Number(b.getAttribute('data-si'))]; d.disabled = true;
+  API.resolveAsk(S.teacher, d.getAttribute('data-godone')).then(function () { s.ask = false; goStudents(r); }).catch(function (e) { d.disabled = false; alertLine(API.msg(e)); });
+});
 $('#go-prev').addEventListener('click', function () { openGo(TB.gi - 1); });
 $('#go-next').addEventListener('click', function () { openGo(TB.gi + 1); });
 $('#go-back').addEventListener('click', function () { var back = TB.gopen ? 'asked' : 'go'; TB.gopen = null; T.tab = back; openTeacher(true); });
@@ -216,15 +235,26 @@ $('#go-ans').addEventListener('click', function () {
 
 /* ---------------- Asked inbox ---------------- */
 function renderAsked(d) {
-  TB.inbox = d;
-  var h = tbar('Asked', 'Updated ' + esc(d.read_at)) + tTable([
-    ['When', function (a) { return esc(a.date); }], ['Student', function (a) { return esc(a.student); }], ['Where', function (a) { return esc(a.where); }],
+  TB.inbox = d; T.askDone = !!d.show_done;
+  var h = tbar('Asked', 'Updated ' + esc(d.read_at)) + '<label class="askdone-t"><input type="checkbox" id="ask-showdone"' + (d.show_done ? ' checked' : '') + '> Show done' + (d.n_done ? ' (' + d.n_done + ')' : '') + '</label>' + tTable([
+    ['Asked', function (a) { return '<span class="askwhen">' + esc(a.when || a.date) + '</span>'; }], ['Student', function (a) { return esc(a.student); }], ['Where', function (a) { return esc(a.where); }],
     ['Question', function (a) { return esc(a.qid) + ' <span class="muted">' + esc(a.subskill) + '</span>'; }],
     ['Note', function (a) { return esc(a.note) || '<span class="muted">—</span>'; }],
-    ['', function (a) { var i = d.asks.indexOf(a); return '<span class="wbtns"><button class="btn small" type="button" data-askopen="' + i + '">Open</button><button class="btn ghost small" type="button" data-askres="' + esc(a.ask_id) + '">Resolve</button></span>'; }]
+    ['', function (a) { var i = d.asks.indexOf(a); return '<span class="wbtns"><button class="btn small" type="button" data-askopen="' + i + '">Open</button><button class="btn ghost small askdone" type="button" data-askres="' + esc(a.ask_id) + '">Done ✓</button></span>'; }]
   ], d.asks, 'No open questions from students.');
+  if (d.show_done) h += '<h2 class="h2">Done</h2>' + tTable([
+    ['Asked', function (a) { return '<span class="askwhen">' + esc(a.when) + '</span>'; }], ['Done', function (a) { return esc(a.done_when); }], ['Student', function (a) { return esc(a.student); }],
+    ['Where', function (a) { return esc(a.where); }], ['Question', function (a) { return esc(a.qid) + ' <span class="muted">' + esc(a.subskill) + '</span>'; }],
+    ['Note', function (a) { return esc(a.note) || '<span class="muted">—</span>'; }],
+    ['', function (a) { return '<button class="link" type="button" data-askreopen="' + esc(a.ask_id) + '">Reopen</button>'; }]
+  ], d.done || [], 'Nothing marked done yet.');
   $('#t-main').innerHTML = h;
   var tab = $('[data-tab="asked"]'); if (tab) tab.textContent = 'Asked' + (d.asks.length ? ' (' + d.asks.length + ')' : '');
+}
+/** Done ✓: the row leaves the list at once; the server keeps the ask (status resolved). Reopen puts it back. */
+function askDone(id, reopen) {
+  var d = TB.inbox; if (!reopen && d) { d.asks = d.asks.filter(function (a) { return a.ask_id !== id; }); d.n_done = (d.n_done || 0) + 1; renderAsked(d); }
+  API.resolveAsk(S.teacher, id, reopen, T.askDone).then(renderAsked).catch(function (e) { alertLine(API.msg(e)); openTeacher(true); });
 }
 function askOpen(a) {
   var scope = a.ref.set_id ? 'all' : 'all';

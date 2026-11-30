@@ -1,4 +1,5 @@
-# Math Skill Bank (MSB)
+# Math Gym (MSB, was Math Skill Bank)
+App name **Math Gym** since 2026-11-30 (#19; Minh 27/11). Link and repo unchanged: https://minhtranlab.github.io/math/ · minhtranlab/math.
 
 General-math practice app for Minh's tutoring students: a **skill map** (topic → skill → sub-skill) and a **question bank**
 tagged by sub-skill. A student signs in with a code, practises the sub-skills of their **path** one question at a time

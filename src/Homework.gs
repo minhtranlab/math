@@ -129,7 +129,20 @@ function cleanState_(qs, st) {
   var out = { ans: {}, cur: Math.max(0, Math.min(qs.length - 1, Number(st && st.cur) || 0)), t: {}, at: {} };
   Object.keys((st && st.ans) || {}).forEach(function (k) { var v = cleanAnswer_(by[k], st.ans[k]); if (v !== null && v !== '') out.ans[k] = v; });
   ['t', 'at'].forEach(function (x) { Object.keys((st && st[x]) || {}).forEach(function (k) { if (by[k]) out[x][k] = Math.max(0, Math.min(7200, Math.round(Number(st[x][k]) || 0))); }); });
+  // #19 silent leave log: [{q: question no (0 = Check Your Work), s: seconds away (≥ 2), a: the answer when the student left}]
+  out.lv = ((st && st.lv) || []).slice(-300).map(function (x) { return x && { q: Math.max(0, Math.min(qs.length, Math.round(Number(x.q) || 0))), s: Math.max(0, Math.min(86400, Math.round(Number(x.s) || 0))), a: String(x.a === undefined || x.a === null ? '' : x.a).slice(0, 40) }; })
+    .filter(function (x) { return x && x.s >= (Number(getSettings_().away_min_sec) || 2); });
   return out;
+}
+function leaveFlag_() { return Math.max(1, Number(getSettings_().leave_flag_sec) || 20); }
+/** #19 Teacher line "Left: n× · time · at Qx": leaves ≥ leave_flag_sec count; shorter ones grey; warn = a long leave on a question that was
+ *  then answered right (the answer changed after the leave). rightByNo = {no: true} (null while still working). null when nothing logged. */
+function leaveSummary_(lv, rightByNo, finalByNo) {
+  if (!lv || !lv.length) return null;
+  var F = leaveFlag_(), long = lv.filter(function (x) { return x.s >= F; }), short = lv.filter(function (x) { return x.s < F; }), at = [];
+  long.forEach(function (x) { var k = x.q ? 'Q' + x.q : 'Check'; if (at.indexOf(k) < 0) at.push(k); });
+  var warn = !!rightByNo && long.some(function (x) { return x.q && rightByNo[x.q] && String(finalByNo[x.q] || '') !== x.a; });
+  return { n: long.length, sec: long.reduce(function (t, x) { return t + x.s; }, 0), at: at, short_n: short.length, short_sec: short.reduce(function (t, x) { return t + x.s; }, 0), warn: warn };
 }
 /** Browser call: autosave. payload {state: {ans, cur, t (seconds on each question), at (seconds to its last change)}, copy}. */
 function hwSave(code, setId, payload) {
@@ -157,8 +170,9 @@ function hwSubmit(code, setId, payload) {
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
     if (isSubmitted_(s)) return hwResultView_(s);
     if (clean_(s.copy_token) && payload.copy && clean_(s.copy_token) !== String(payload.copy)) return { ok: false, other_copy: true, msg: 'This set is open in another window. Close this one.' };
-    var qs = hwQ_(s), st = cleanState_(qs, payload.state || parseState_(s) || {}), now = nowIso_(), resp = [], right = 0, blank = 0;
+    var qs = hwQ_(s), st = cleanState_(qs, payload.state || parseState_(s) || {}), now = nowIso_(), resp = [], right = 0, blank = 0, F = leaveFlag_();
     qs.forEach(function (q, i) {
+      var lq = st.lv.filter(function (x) { return x.q === i + 1; });
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
       var slowAt = slowAbove_(diff, q.type), slow = aSec > slowAt;
@@ -166,12 +180,15 @@ function hwSubmit(code, setId, payload) {
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
                   type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? (slow ? 'slow' : 'in_time') : '',
-                  mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now });
+                  mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
+                  left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
+                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '' });
     });
     dataAppend_(TAB.RESPONSES, resp);
     var used = resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
     dataUpdate_(TAB.SETS, s._row, { status: 'submitted', submitted_at: now, state_json: txt_(JSON.stringify(st)), progress: 'Submitted', last_saved_at: now,
-                                    first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1), post_done: '' });
+                                    first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1), post_done: '',
+                                    leave_log: st.lv.length ? txt_(JSON.stringify(st.lv)) : '' });
     var done = {}; Object.keys(s).forEach(function (k) { done[k] = s[k]; }); done.status = 'submitted'; done.submitted_at = now; done.first_try = right;
     var out = hwResultView_(done, resp); out.post = true;
     return out;
@@ -197,7 +214,7 @@ function hwPostOne_(s) {
                   correct: ok ? 'Yes' : 'No', result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0,
                   time_try1_sec: Number(r.time_try1_sec) || 0, time_total_sec: Number(r.time_total_sec) || 0, slow_above_sec: Number(r.slow_above_sec) || '', pace: clean_(r.pace),
                   step_credit: credit, device: txt_(clean_(s.device)), note: '', level_at_start: lvl, counted: credit > 0 && creditCounts_(diff, lvl) ? 'Yes' : 'No',
-                  time_answer_sec: Number(r.time_try1_sec) || 0, session_id: '' });
+                  time_answer_sec: Number(r.time_try1_sec) || 0, session_id: '', away_n: Number(r.left_n) || '', away_sec: Number(r.left_sec) || '' });
   });
   dataAppend_(TAB.TRIES, tries);
   dataAppend_(TAB.ATTEMPTS, atts);
@@ -234,11 +251,12 @@ function hwSubmitPost(code, setId) {
 }
 /** The ONE result view (lesson 10): header + First Try / Best Score + by sub-skill + mistake types + the question list. */
 function hwResultView_(s, rowsIn) {
-  var rows = rowsIn || responsesOf_(s.set_id), by = {}, mist = {}, open = 0;
+  var rows = rowsIn || responsesOf_(s.set_id), by = {}, mist = {}, tmist = {}, open = 0;
   rows.forEach(function (r) {
     var u = clean_(r.subskill), o = by[u] = by[u] || { subskill: u, name: subskillName_(u), n: 0, right1: 0, best: 0 };
     o.n++; if (Number(r.try1_correct) === 1) o.right1++; if (Number(r.best_correct) === 1) o.best++;
-    [clean_(r.mistake_auto), clean_(r.mistake_type)].forEach(function (m) { if (m && m !== 'Not A Mistake') mist[m] = (mist[m] || 0) + 1; });
+    var m = clean_(r.mistake_auto); if (m) mist[m] = (mist[m] || 0) + 1;
+    var tt = clean_(r.mistake_type); if (tt && tt !== 'Not A Mistake') { var o2 = tmist[tt] = tmist[tt] || { n: 0, nos: [] }; o2.n++; o2.nos.push('Q' + Number(r.order)); }
     if (Number(r.best_correct) !== 1 && !isYes_(r.locked)) open++;
   });
   var tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
@@ -246,8 +264,9 @@ function hwResultView_(s, rowsIn) {
            first_try: Number(s.first_try) || 0, best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, to_fix: open,
            subskills: Object.keys(by).map(function (k) { return by[k]; }),
            mistakes: Object.keys(mist).sort(function (a, b) { return mist[b] - mist[a]; }).map(function (m) { return { tag: m, text: tags[m] || m, n: mist[m] }; }),
+           teacher_notes: Object.keys(tmist).sort(function (a, b) { return tmist[b].n - tmist[a].n; }).map(function (m) { return { tag: m, text: tags[m] || m, n: tmist[m].n, nos: tmist[m].nos }; }),
            questions: rows.map(function (r) {
-             return { no: Number(r.order), qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)),
+             return { no: Number(r.order), qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), tag: teacherTagText_(r.mistake_type),
                       status: Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'fixed' : clean_(r.final_answer) === '' ? 'blank' : isYes_(r.locked) ? 'locked' : 'wrong' };
            }) };
 }
@@ -278,7 +297,7 @@ function hwFix(code, setId) {
   hwQ_(s).forEach(function (q) { qs[q.qid] = q; });
   var items = rows.filter(function (r) { return Number(r.try1_correct) !== 1 && qs[clean_(r.qid)]; }).map(function (r) {
     var q = qs[clean_(r.qid)], o = setQuestion_(q, Number(r.order) - 1), fx = fixState_(q, r, all.filter(function (t) { return clean_(t.qid) === q.qid; }));
-    Object.keys(fx).forEach(function (k) { o[k] = fx[k]; });
+    Object.keys(fx).forEach(function (k) { o[k] = fx[k]; }); o.tag = teacherTagText_(r.mistake_type);
     return o;
   });
   var first = items.filter(function (o) { return o.status === 'open'; })[0];
@@ -336,7 +355,8 @@ function hwHistory(code) {
       var rows = responsesOf_(s.set_id);
       return { set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: rows.length || Number(s.n) || 0, first_try: Number(s.first_try) || 0,
                best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length,
-               to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length };
+               to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
+               tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
     }) };
 }
 /** Browser call: Open (read-only): the questions + the student's answer, right / wrong — NEVER the key. */
@@ -349,6 +369,7 @@ function hwReview(code, setId) {
     var o = setQuestion_(qs[clean_(r.qid)], Number(r.order) - 1);
     o.answer = clean_(r.final_answer); o.first = clean_(r.try1_answer);
     o.status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'fixed' : o.answer === '' ? 'blank' : 'wrong';
+    o.tag = teacherTagText_(r.mistake_type);
     return o;
   }) };
 }
@@ -475,13 +496,21 @@ function hwPublish(code, a) {
 function hwListCore_() {
   var names = {}; studentList_().forEach(function (s) { names[s.code] = s.name; });
   var cls = {}; classRows_().forEach(function (c) { cls[clean_(c.class_id)] = String(c.name || c.class_id); });
-  var sets = dataRows_(TAB.SETS);
+  var sets = dataRows_(TAB.SETS), resp = {};
+  dataRows_(TAB.RESPONSES).forEach(function (r) { (resp[clean_(r.set_id)] = resp[clean_(r.set_id)] || []).push(r); });
+  var leftOf = function (s) {                                              // #19 teacher only: the silent leave log of this set
+    if (!s) return null;
+    if (!isSubmitted_(s)) { var st = parseState_(s); return leaveSummary_(st && st.lv, null, {}); }
+    var lv = []; try { lv = clean_(s.leave_log) ? JSON.parse(clean_(s.leave_log)) : []; } catch (e) { lv = []; }
+    var right = {}, fin = {}; (resp[clean_(s.set_id)] || []).forEach(function (r) { right[Number(r.order)] = Number(r.try1_correct) === 1; fin[Number(r.order)] = clean_(r.try1_answer); });
+    return leaveSummary_(lv, right, fin);
+  };
   var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted'; }).map(function (a) {
     var aid = clean_(a.assignment_id), mine = sets.filter(function (s) { return clean_(s.assignment_id) === aid; });
     var studs = targetMembers_(a).map(function (c) {
       var s = mine.filter(function (x) { return normCode_(x.student_code) === c; })[0], done = s && isSubmitted_(s);
       return { code: c, name: names[c] || c, state: !s ? 'not started' : done ? 'done' : 'in progress', progress: s ? clean_(s.progress) : '',
-               first_try: done ? Number(s.first_try) || 0 : null, best: done ? Number(s.best_score) || 0 : null, set_id: s ? clean_(s.set_id) : '' };
+               first_try: done ? Number(s.first_try) || 0 : null, best: done ? Number(s.best_score) || 0 : null, set_id: s ? clean_(s.set_id) : '', left: leftOf(s) };
     });
     return { assignment_id: aid, title: String(a.title), n: setQids_(a).length, who: clean_(a.target_type) === 'student' ? names[normCode_(a.target_id)] || clean_(a.target_id) : cls[clean_(a.target_id)] || clean_(a.target_id),
              from: fmtDay_(a.available_from), due: fmtDay_(a.due), status: clean_(a.status), started: mine.length, students: studs,
@@ -507,27 +536,36 @@ function hwSetStatus(code, aid, action) {
 
 /* ---- Asked inbox ---- */
 function askRef_(x) { return clean_(x.set_id) ? { set_id: clean_(x.set_id), qid: clean_(x.qid) } : { attempt_id: clean_(x.attempt_id), qid: clean_(x.qid) }; }
-/** Browser call: open asks, newest first. */
-function asksInbox(code, fresh) {
+/** #19 "Mon 30/11 09:12" */
+function askWhen_(v) { var ms = toMs_(v); return ms ? fmtDate_(new Date(ms), 'EEE dd/MM HH:mm') : ''; }
+function teacherTagText_(v) { var t = clean_(v); if (!t || t === 'Not A Mistake') return ''; var m = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {}; return m[t] || t; }
+/** Browser call: open asks, newest first (#19: with the time asked; showDone = also the ones marked Done, newest first). */
+function asksInbox(code, fresh, showDone) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var names = {}; studentList_().forEach(function (s) { names[s.code] = s.name; });
   var sets = {}; dataRows_(TAB.SETS).forEach(function (s) { sets[clean_(s.set_id)] = s; });
-  return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), asks: dataRows_(TAB.ASKS).filter(function (a) { return clean_(a.status) === 'open'; }).map(function (a) {
+  var row = function (a) {
     var r = questionRow_(clean_(a.qid)) || {}, s = sets[clean_(a.set_id)];
     return { ask_id: clean_(a.ask_id), student: names[normCode_(a.student_code)] || clean_(a.student_code), student_code: normCode_(a.student_code), qid: clean_(a.qid),
              subskill: subskillName_(clean_(r.subskill)), difficulty: clean_(r.difficulty), note: clean_(a.note), date: dateStr_(a.at), ms: toMs_(a.at),
-             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : 'Practice', ref: askRef_(a) };
-  }).sort(function (x, y) { return y.ms - x.ms; }) };
+             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : 'Practice', ref: askRef_(a), when: askWhen_(a.at),
+             done: clean_(a.status) === 'resolved', done_when: askWhen_(a.resolved_at), done_ms: toMs_(a.resolved_at) };
+  };
+  var all = dataRows_(TAB.ASKS), out = { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), show_done: !!showDone,
+    asks: all.filter(function (a) { return clean_(a.status) === 'open'; }).map(row).sort(function (x, y) { return y.ms - x.ms; }),
+    n_done: all.filter(function (a) { return clean_(a.status) === 'resolved'; }).length };
+  if (showDone) out.done = all.filter(function (a) { return clean_(a.status) === 'resolved'; }).map(row).sort(function (x, y) { return y.done_ms - x.done_ms || y.ms - x.ms; }).slice(0, 100);
+  return out;
 }
-/** Browser call: Resolve (or reopen) one ask. */
-function resolveAsk(code, askId, reopen) {
+/** Browser call: Done ✓ (or reopen) one ask — kept in the Sheet (status resolved, resolved_by teacher). */
+function resolveAsk(code, askId, reopen, showDone) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var a = dataFind_(TAB.ASKS, function (x) { return clean_(x.ask_id) === String(askId); }); if (!a) throw new Error('SESSION: Not found.');
     dataUpdate_(TAB.ASKS, a._row, reopen ? { status: 'open', resolved_at: '', resolved_by: '' } : { status: 'resolved', resolved_at: nowIso_(), resolved_by: 'teacher' });
-    return asksInbox(code, true);
+    return asksInbox(code, true, showDone);
   } finally { lock.releaseLock(); }
 }
 
@@ -568,8 +606,9 @@ function goOver(code, target, scope, fresh) {
     add(clean_(r.qid), { code: normCode_(r.student_code), name: names[normCode_(r.student_code)] || clean_(r.student_code), where: hwTitle_(s), date: dateStr_(r.submitted_at),
                          ref: { set_id: clean_(r.set_id), qid: clean_(r.qid) }, tries: tl(k), right1: Number(r.try1_correct) === 1, best: Number(r.best_correct) === 1,
                          n_tries: Number(r.n_tries) || 0, locked: isYes_(r.locked), time_s: Math.round(Number(r.time_try1_sec) || 0), pace: clean_(r.pace),
-                         ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', auto: clean_(r.mistake_auto),
-                         mistake_type: clean_(r.mistake_type), mistake_note: clean_(r.mistake_note) });
+                         ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: clean_(r.mistake_auto),
+                         mistake_type: clean_(r.mistake_type), mistake_note: clean_(r.mistake_note),
+                         left: Number(r.left_n) ? { n: Number(r.left_n), sec: Number(r.left_sec) || 0, long: (Number(r.left_max_sec) || 0) >= leaveFlag_(), warn: Number(r.left_warn) === 1 } : null });
   });
   if (!byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
     var k = 'a|' + clean_(a.attempt_id), ask = asks[k], res = clean_(a.result), open = clean_(a.status) === 'open';
@@ -578,7 +617,7 @@ function goOver(code, target, scope, fresh) {
     add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practise with teacher' : 'Practice') + (open ? ' · still working' : ''),
                          date: dateStr_(open ? a.started_at : a.finished_at), ref: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid) }, tries: tl(k), right1: res === 'right_1', best: res !== 'wrong_2', open: open,
                          n_tries: Number(a.n_tries) || 0, locked: res === 'wrong_2', time_s: Math.round(Number(a.time_try1_sec) || 0), pace: clean_(a.pace),
-                         ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', auto: (tl(k).filter(function (t) { return !t.ok; })[0] || {}).tag || '',
+                         ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: (tl(k).filter(function (t) { return !t.ok; })[0] || {}).tag || '',
                          mistake_type: clean_(a.mistake_type_teacher), mistake_note: clean_(a.mistake_note) });
   });
   var rows = priorityOrder_(Object.keys(byQ).map(function (k) { return byQ[k]; }), T.members.length === 1);

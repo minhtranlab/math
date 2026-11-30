@@ -14,11 +14,11 @@ function toolsHost(hostId, notesKey) {
   host.querySelector('.spaces').innerHTML = '';
   penSet(false); penAttach(host);
   notesSave(); TL.notesKey = notesKey || ''; notesRender();
-  TL.host = host;
+  TL.host = host; if (typeof hlHide === 'function') hlHide();
 }
 /** Leaving the question screens: pen off, panels closed (they float over every screen). */
 function toolsOff() {
-  penSet(false); notesSave();
+  penSet(false); notesSave(); if (typeof hlHide === 'function') hlHide();
   ['calc-panel', 'notes-panel'].forEach(floatClose); $('#snap').classList.add('hidden');
   $$('[data-tool="calc"],[data-tool="notes"]').forEach(function (b) { b.classList.remove('on'); });
 }

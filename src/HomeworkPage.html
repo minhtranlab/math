@@ -5,7 +5,7 @@
    types) → Fix wrong answers (MCQ 3 tries in total, typed answers unlimited; instant ✓/✗ from the encoded key of the ONE
    open item, the server re-grades) → My history → Open (read-only). The correct answer is never shown (SAT rules).
    Ask teacher (+ note) on every question screen: Practice, the set, Fix. Tools row = Tools.html. */
-var H = { set: null, cur: 0, ans: {}, t: {}, at: {}, shownAt: 0, dirty: false, saveT: 0, tickT: 0, asks: {}, fix: null, fcur: 0, res: null, review: false };
+var H = { set: null, cur: 0, ans: {}, t: {}, at: {}, lv: [], leftAt: 0, leftAns: '', leftQ: 0, shownAt: 0, dirty: false, saveT: 0, tickT: 0, asks: {}, fix: null, fcur: 0, res: null, review: false };
 
 /* ---------------- home ---------------- */
 function hwCardsHtml(list) {
@@ -26,7 +26,7 @@ function hwOpen(p) {
   $('#set-card').innerHTML = '<div class="spinner"></div>'; $('#set-nav').innerHTML = ''; $('#set-actions').innerHTML = ''; $('#set-sync').textContent = '';
   p.then(function (r) {
     if (r.submitted) { hwShowResult(r.result); return; }
-    H.set = r; H.ans = r.state.ans || {}; H.t = r.state.t || {}; H.at = r.state.at || {}; H.asks = r.asks || {}; H.dirty = false;
+    H.set = r; H.ans = r.state.ans || {}; H.t = r.state.t || {}; H.at = r.state.at || {}; H.lv = r.state.lv || []; H.leftAt = 0; H.asks = r.asks || {}; H.dirty = false;
     $('#set-title').textContent = r.title;
     clearInterval(H.tickT); H.tickT = setInterval(function () { if (H.dirty) hwSave(); }, Math.max(5, r.autosave_sec || 20) * 1000);
     hwGo(Math.min(r.state.cur || 0, r.questions.length - 1));
@@ -73,7 +73,7 @@ function hwChanged(v) {
   H.dirty = true; clearTimeout(H.saveT); H.saveT = setTimeout(hwSave, 1500);
   $('#set-sync').textContent = ''; hwNav();
 }
-function hwState() { return { ans: H.ans, cur: H.cur, t: H.t, at: H.at }; }
+function hwState() { return { ans: H.ans, cur: H.cur, t: H.t, at: H.at, lv: H.lv }; }
 function hwSave() {
   if (!H.set || H.saving) return Promise.resolve();
   hwClock(); H.dirty = false; H.saving = true; $('#set-sync').textContent = 'Saving…';
@@ -88,6 +88,23 @@ function hwStop(msg) { clearInterval(H.tickT); H.set = null; $('#set-card').inne
 /** Leaving the set (Home, history): save what is not saved yet. */
 function hwLeave() { if (H.set && H.dirty) hwSave(); clearInterval(H.tickT); }
 document.addEventListener('visibilitychange', function () { if (document.hidden && H.set && H.dirty && $('#scr-set').classList.contains('on')) hwSave(); });
+/* #19 silent leave log (Minh: looking things up can't be stopped — just let the teacher know; tell the students nothing): no
+   blocking, no notice, no toast. Leaving the set's window (tab hidden or window blur) is logged with the question number and the
+   answer at that moment; < 2 s is ignored; focus moving into a frame inside the page (calculator) is not a leave. */
+function hwLeftStart() {
+  if (!H.set || H.leftAt || !$('#scr-set').classList.contains('on')) return;
+  var q = H.cur < H.set.questions.length ? hwQ() : null;
+  H.leftAt = Date.now(); H.leftQ = q ? H.cur + 1 : 0; H.leftAns = q ? (H.ans[q.qid] || '') : '';
+}
+function hwLeftEnd() {
+  if (!H.leftAt) return; var d = Date.now() - H.leftAt; H.leftAt = 0;
+  if (!H.set || d < AWAY_MIN) return;
+  H.lv.push({ q: H.leftQ, s: Math.round(d / 1000), a: H.leftAns }); if (H.lv.length > 300) H.lv.shift();
+  H.dirty = true; clearTimeout(H.saveT); H.saveT = setTimeout(hwSave, 1500);
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) hwLeftStart(); else hwLeftEnd(); });
+window.addEventListener('blur', function () { setTimeout(function () { var a = document.activeElement; if (a && a.tagName === 'IFRAME' && !document.hidden) return; hwLeftStart(); }, 0); });
+window.addEventListener('focus', hwLeftEnd);
 function hwCheckPage() {
   H.cur = H.set.questions.length; H.shownAt = 0;
   var miss = H.set.questions.filter(function (q) { return !H.ans[q.qid]; }).length;
@@ -125,15 +142,17 @@ function hwShowResult(r) {
     '<button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open</button><button class="btn ghost" type="button" data-go="home">Home</button></div>' +
     '<h2 class="h2">By sub-skill</h2><div class="tscroll"><table class="tbl"><thead><tr><th>Sub-skill</th><th class="r">Questions</th><th class="r">Right 1st try</th><th class="r">Best</th></tr></thead><tbody>' +
     r.subskills.map(function (s) { return '<tr><td>' + esc(s.name) + '</td><td class="r">' + s.n + '</td><td class="r">' + s.right1 + '</td><td class="r">' + s.best + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  if (r.mistakes.length) h += '<h2 class="h2">Mistakes to watch</h2><ul class="mlist">' + r.mistakes.map(function (m) { return '<li>' + esc(m.text) + (m.n > 1 ? ' <span class="muted">×' + m.n + '</span>' : '') + '</li>'; }).join('') + '</ul>';
-  h += '<h2 class="h2">Questions</h2><div class="qchips">' + r.questions.map(function (q) { return '<span class="qchip st-' + q.status + '" title="' + esc(q.subskill) + '">Q' + q.no + ' ' + HWS[q.status] + '</span>'; }).join('') + '</div>';
+  var tn = r.teacher_notes || [];
+  if (r.mistakes.length || tn.length) h += '<h2 class="h2">Mistakes to watch</h2><ul class="mlist">' + r.mistakes.map(function (m) { return '<li>' + esc(m.text) + (m.n > 1 ? ' <span class="muted">×' + m.n + '</span>' : '') + '</li>'; }).join('') +
+    tn.map(function (m) { return '<li class="tnote"><b>Teacher\'s notes:</b> ' + esc(m.text) + ' ×' + m.n + ' <span class="muted">(' + esc(m.nos.join(', ')) + ')</span></li>'; }).join('') + '</ul>';
+  h += '<h2 class="h2">Questions</h2><div class="qchips">' + r.questions.map(function (q) { return '<span class="qchip st-' + q.status + '" title="' + esc(q.subskill) + '">Q' + q.no + ' ' + HWS[q.status] + (q.tag ? ' <span class="mtag">' + esc(q.tag) + '</span>' : '') + '</span>'; }).join('') + '</div>';
   $('#hw-main').innerHTML = h;
 }
 function hwHistory() {
   hwLeave(); location.hash = 'history'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
   API.hwHistory(S.code).then(function (d) {
     $('#hw-main').innerHTML = '<h2 class="h2" style="margin-top:0">My history</h2>' + (d.sets.length ? '<div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Assignment</th><th class="r">First Try</th><th class="r">Best Score</th><th></th></tr></thead><tbody>' +
-      d.sets.map(function (s) { return '<tr><td>' + esc(s.date) + '</td><td>' + esc(s.title) + '</td><td class="r">' + s.first_try + '/' + s.n + '</td><td class="r">' + s.best + '/' + s.n + '</td><td class="r"><span class="wbtns">' +
+      d.sets.map(function (s) { return '<tr><td>' + esc(s.date) + '</td><td>' + esc(s.title) + '</td><td class="r">' + s.first_try + '/' + s.n + '</td><td class="r">' + s.best + '/' + s.n + '</td><td class="r"><span class="wbtns">' + (s.tagged ? '<span class="mtag" title="Your teacher tagged ' + s.tagged + ' question' + (s.tagged === 1 ? '' : 's') + '">Teacher\'s notes ' + s.tagged + '</span>' : '') +
         '<button class="btn ghost small" type="button" data-hwres="' + esc(s.set_id) + '">Result</button><button class="btn ghost small" type="button" data-hwopen="' + esc(s.set_id) + '">Open</button>' +
         (s.to_fix ? '<button class="btn small" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="empty">No assignments submitted yet.</p>');
   }).catch(function (e) { $('#hw-main').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
@@ -163,7 +182,7 @@ function hwFixGo(i) {
   H.fcur = Math.max(0, Math.min(H.fix.items.length - 1, i)); H.fixAt = Date.now();
   var o = hwFixItem(), ro = H.review || o.status !== 'open';
   var sel = '', typed = '';
-  var h = qHtml(o, '', o.status === 'open' ? '' : o.answer, ro);
+  var h = (o.tag ? '<p class="mtagline"><span class="mtag">Teacher: ' + esc(o.tag) + '</span></p>' : '') + qHtml(o, '', o.status === 'open' ? '' : o.answer, ro);
   if (H.review) h += '<div class="fb ' + (o.status === 'right' || o.status === 'fixed' ? 'ok' : 'no') + '">Your answer: <b>' + esc(o.answer || '—') + '</b>' + (o.first && o.first !== o.answer ? ' <span class="muted">(first: ' + esc(o.first) + ')</span>' : '') +
                        ' · ' + ({ right: 'Right on the first try', fixed: 'Fixed', wrong: 'Not right', blank: 'Not answered' }[o.status]) + '</div>';
   else {

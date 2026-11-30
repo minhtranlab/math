@@ -27,7 +27,7 @@ const css = fs.readFileSync(path.join(SRC, 'Styles.html'), 'utf8'), idx = fs.rea
 ok(/color-scheme:\s*light only/.test(css), 'Styles: color-scheme: light only');
 ok(/name="color-scheme" content="light only"/.test(idx), 'Index: meta color-scheme light only');
 ok(!/SAT Math Lib|College Board|Bluebook/.test(noComments(idx + css + fs.readFileSync(path.join(SRC, 'Client.html'), 'utf8') + fs.readFileSync(path.join(SRC, 'TeacherPage.html'), 'utf8'))), 'no SAT names in the UI (comments aside)');
-ok(/Math Skill Bank/.test(idx), 'app name in the UI');
+ok(/Math Gym/.test(idx) && !/Math Skill Bank/.test(idx), 'app name in the UI = Math Gym (#19)');
 const site = noComments(fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8'));
 ok(/<meta name="robots" content="noindex, nofollow">/.test(site), 'site: noindex, nofollow');
 ok(/color-scheme" content="light only"/.test(site), 'site: light only');

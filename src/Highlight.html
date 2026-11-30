@@ -1,0 +1,107 @@
+<script>
+/* ===================== MSB — highlight toolbar on the question text (#19) =====================
+   Bluebook / Test Zone style (TZ v1.13 423d809 → SML Client.html annotate; teacher extras from TZ v1.17 c259f10):
+   select words in the question text → a small toolbar right under the selection. Students: yellow, blue, pink, underline.
+   Teacher screens (Go over, Live): also green and strike-through. Click a highlight to change or remove it.
+   Highlights are kept per question in this browser tab (like Notes) — nothing goes to the server. Never while the pen is on. */
+var HL = { map: {}, pending: null, active: null, touch: false, down: false, t: 0, mo: null, busy: false };
+var HL_TEACHER_HOSTS = { 'go-work': 1, 'tq-work': 1 };
+function hlEl(e) { var t = e && e.target; if (t && t.nodeType === 3) t = t.parentNode; return t && t.closest ? t : document.body; }
+function hlKey() { return TL.notesKey || (TL.host && TL.host.id) || ''; }
+function hlRoot() { return TL.host ? TL.host.querySelector('.qcard .stem') : null; }
+function hlTeacher() { return !!(TL.host && HL_TEACHER_HOSTS[TL.host.id]); }
+function hlTextNodes(root) {
+  var out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+    for (var p = n.parentNode; p && p !== root; p = p.parentNode) if (/^(MJX-CONTAINER|SCRIPT|STYLE)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT; } });
+  while (w.nextNode()) out.push(w.currentNode);
+  return out;
+}
+function hlOffset(root, node, off) {
+  var nodes = hlTextNodes(root), acc = 0, r = document.createRange(); r.setStart(node, off); r.collapse(true);
+  for (var j = 0; j < nodes.length; j++) { var n = nodes[j]; if (n === node) return acc + off; if (r.comparePoint(n, n.data.length) <= 0) acc += n.data.length; else return acc; }
+  return acc;
+}
+function hlSelOffsets() {
+  var sel = window.getSelection(), root = hlRoot();
+  if (!root || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+  var r = sel.getRangeAt(0); if (!root.contains(r.commonAncestorContainer)) return null;
+  var s = hlOffset(root, r.startContainer, r.startOffset), e = hlOffset(root, r.endContainer, r.endOffset);
+  return e - s >= 1 ? { s: s, e: e } : null;
+}
+function hlUnwrap(root) { root.querySelectorAll('span.hl').forEach(function (sp) { var p = sp.parentNode; while (sp.firstChild) p.insertBefore(sp.firstChild, sp); p.removeChild(sp); }); root.normalize(); }
+/** Draw the stored highlights of this question (after every render; skipped while MathJax has not typeset the text yet). */
+function hlApply() {
+  var root = hlRoot(); if (!root) return;
+  if (/\\\(|\\\[|\$\$/.test(root.textContent)) return;                      // raw TeX: offsets would not match — wait for MathJax
+  HL.busy = true;
+  try {
+    hlUnwrap(root);
+    (HL.map[hlKey()] || []).slice().sort(function (a, b) { return a.s - b.s; }).forEach(function (h) {
+      var acc = 0, segs = [];
+      hlTextNodes(root).forEach(function (n) { var a = acc, b = acc + n.data.length; acc = b; var s = Math.max(h.s, a), e = Math.min(h.e, b); if (e > s) segs.push({ n: n, s: s - a, e: e - a }); });
+      segs.forEach(function (sg) {
+        if (!sg.n.data.slice(sg.s, sg.e).trim()) return;
+        var mid = sg.n.splitText(sg.s); mid.splitText(sg.e - sg.s);
+        var sp = document.createElement('span'); sp.className = 'hl hl-' + h.c; sp.setAttribute('data-hid', h.id);
+        mid.parentNode.insertBefore(sp, mid); sp.appendChild(mid);
+      });
+    });
+  } finally { HL.busy = false; if (HL.mo) HL.mo.takeRecords(); }
+}
+function hlFind(id) { return (HL.map[hlKey()] || []).filter(function (h) { return h.id === id; })[0]; }
+function hlBar() { return document.getElementById('hl-toolbar'); }
+function hlShowAt(rects, cur) {
+  var tb = hlBar(); if (!tb || !rects.length) return;
+  tb.querySelectorAll('.hl-t').forEach(function (b) { b.classList.toggle('hidden', !hlTeacher()); });
+  tb.querySelector('[data-hl="del"]').classList.toggle('hidden', !cur);
+  tb.querySelectorAll('[data-hlc]').forEach(function (b) { b.classList.toggle('on', !!cur && cur.c === b.getAttribute('data-hlc')); });
+  tb.classList.remove('hidden');
+  var first = rects[0], last = rects[rects.length - 1], gap = HL.touch ? 26 : 8, w = tb.offsetWidth, h = tb.offsetHeight;
+  var left = Math.max(8, Math.min(window.innerWidth - w - 8, last.left)), top = last.bottom + gap;
+  if (top + h > window.innerHeight - 8) top = first.top - h - gap;
+  tb.style.left = left + 'px'; tb.style.top = Math.max(8, top) + 'px';
+}
+function hlHide() { var tb = hlBar(); if (tb) tb.classList.add('hidden'); HL.pending = null; HL.active = null; }
+function hlFromSelection() {
+  if ((typeof PEN !== 'undefined' && PEN.on) || !hlRoot()) return;
+  var o = hlSelOffsets(); if (!o) return;
+  var inside = (HL.map[hlKey()] || []).filter(function (h) { return h.s <= o.s && o.e <= h.e; }).pop();
+  HL.pending = inside ? null : o; HL.active = inside ? inside.id : null;
+  hlShowAt(window.getSelection().getRangeAt(0).getClientRects(), inside);
+}
+function hlPick(c) {
+  var k = hlKey();
+  if (HL.pending) { (HL.map[k] = HL.map[k] || []).push({ id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), s: HL.pending.s, e: HL.pending.e, c: c }); }
+  else if (HL.active) { var h = hlFind(HL.active); if (h) h.c = c; }
+  try { window.getSelection().removeAllRanges(); } catch (e) {}
+  hlHide(); hlApply();
+}
+document.addEventListener('pointerdown', function (e) { HL.down = true; HL.touch = e.pointerType === 'touch' || e.pointerType === 'pen'; }, true);
+document.addEventListener('pointerup', function () { HL.down = false; }, true);
+document.addEventListener('mouseup', function (e) { var t = hlEl(e); if (!t.closest('#hl-toolbar') && !t.closest('span.hl')) setTimeout(hlFromSelection, 10); });
+document.addEventListener('keyup', function (e) { if (e.shiftKey || /^Arrow|Shift/.test(e.key)) setTimeout(hlFromSelection, 10); if (e.key === 'Escape') hlHide(); });
+document.addEventListener('selectionchange', function () { clearTimeout(HL.t); if (!HL.touch) return; HL.t = setTimeout(function () { if (!HL.down) hlFromSelection(); }, 450); });
+document.addEventListener('mousedown', function (e) { if (hlEl(e).closest('#hl-toolbar')) e.preventDefault(); }, true);   // keep the selection
+document.addEventListener('click', function (e) {
+  var el = hlEl(e), b = el.closest('#hl-toolbar button');
+  if (b) { var c = b.getAttribute('data-hlc'), a = b.getAttribute('data-hl');
+    if (c) hlPick(c);
+    else if (a === 'del' && HL.active) { var k = hlKey(); HL.map[k] = (HL.map[k] || []).filter(function (h) { return h.id !== HL.active; }); hlHide(); hlApply(); }
+    else if (a === 'close') hlHide();
+    return; }
+  var sp = el.closest('span.hl');
+  if (sp && hlRoot() && hlRoot().contains(sp) && !(typeof PEN !== 'undefined' && PEN.on)) {
+    var h = hlFind(sp.getAttribute('data-hid')); if (!h) return;
+    HL.active = h.id; HL.pending = null; var rs = sp.getClientRects(); hlShowAt(rs.length ? rs : [sp.getBoundingClientRect()], h); return;
+  }
+  if (!el.closest('#hl-toolbar')) { var tb = hlBar(); if (tb && !tb.classList.contains('hidden') && !hlSelOffsets()) hlHide(); }
+});
+document.addEventListener('scroll', function (e) { if (HL.pending && !hlEl(e).closest('#hl-toolbar')) hlHide(); }, true);
+/* every re-render of a question card (new question, a chosen answer, MathJax typesetting) → draw the highlights again */
+(function hlWatch() {
+  if (!window.MutationObserver) return;
+  var t = 0, mo = HL.mo = new MutationObserver(function () { if (HL.busy) return; clearTimeout(t); t = setTimeout(hlApply, 120); });
+  document.querySelectorAll('.work .qcard').forEach(function (c) { mo.observe(c, { childList: true, subtree: true, characterData: true }); });
+})();
+</script>

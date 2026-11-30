@@ -17,7 +17,7 @@ function openTeacher(fresh) {
   if (T.tab === 'with') { API.tsHome(S.teacher, fresh).then(renderWith).catch(fail); return; }
   if (T.tab === 'hw') { API.hwList(S.teacher, fresh).then(renderHw).catch(fail); return; }
   if (T.tab === 'go') { API.goOver(S.teacher, TB.target, TB.scope, fresh).then(renderGo).catch(fail); return; }
-  if (T.tab === 'asked') { API.asksInbox(S.teacher, fresh).then(renderAsked).catch(fail); return; }
+  if (T.tab === 'asked') { API.asksInbox(S.teacher, fresh, T.askDone).then(renderAsked).catch(fail); return; }
   if (T.tab === 'path') API.teacherPathData(S.teacher, fresh).then(renderPath).catch(fail);
   else if (T.tab === 'grid') API.teacherGrid(S.teacher, fresh).then(renderGrid).catch(fail);
   else API.teacherHome(S.teacher, fresh).then(renderTeacher).catch(fail);
@@ -124,6 +124,7 @@ function renderCell(d) {
     ['Level', function (r) { return esc(r.level); }],
     ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>'; }],
     ['Answers', function (r) { return r.answers.map(function (a) { return '<span class="' + (a.ok ? 'ok-t' : 'no-t') + '">' + (a.ok ? '✓ ' : '✗ ') + esc(a.a) + '</span>' + (a.mt ? ' <span class="muted">' + esc(a.mt) + '</span>' : ''); }).join(' · '); }],
+    ['Mistake (teacher)', function (r) { return r.mt_teacher ? '<span class="mtag">' + esc(r.mt_teacher) + '</span>' : ''; }],
     ['Hint', function (r) { return r.hint ? 'Yes' : ''; }],
     ['Time', function (r) { return r.time ? r.time + ' s' + (r.pace === 'slow' ? ' <span class="muted">slow</span>' : '') : ''; }, 1],
     ['Step', function (r) { return r.step === '' ? '' : r.step + (r.counted === 'No' ? ' <span class="muted">(not counted)</span>' : ''); }, 1],

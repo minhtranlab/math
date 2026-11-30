@@ -145,8 +145,9 @@ function fmtDate(d, tz, pattern) {
   new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
     .formatToParts(d).forEach(x => { p[x.type] = x.value; });
   if (p.hour === '24') p.hour = '00';
+  const DOW = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'Asia/Ho_Chi_Minh', weekday: 'short' }).format(d);   // EEE (#19 ask times)
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p.month) - 1];
-  return pattern.replace('yyyy', p.year).replace('MMM', '\u0001').replace('MM', p.month).replace('\u0001', MON).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute).replace('ss', p.second);
+  return pattern.replace('EEE', '\u0002').replace('yyyy', p.year).replace('MMM', '\u0001').replace('MM', p.month).replace('\u0001', MON).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute).replace('ss', p.second).replace('\u0002', DOW);
 }
 
 function createGas(appDir, tabs, opts = {}) {

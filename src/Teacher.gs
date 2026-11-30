@@ -115,6 +115,8 @@ function teacherGrid(code, fresh) {
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: studs.filter(function (s) { return Object.keys(paths[s.code]).length; }), subs: subs, cells: cells };
 }
 /** Browser call: one student's answers for one sub-skill (newest first) + the cell. */
+/** A teacher tag as words (a skill-map tag id → its text; Settings types are words already). */
+function tagName_(t) { var m = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {}; return t ? m[t] || t : ''; }
 function teacherCell(code, student, sub, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
@@ -122,6 +124,7 @@ function teacherCell(code, student, sub, fresh) {
   if (!st) throw new Error('SESSION: Student not found.');
   var tries = {};
   dataFilter_(TAB.TRIES, function (t) { return normCode_(t.student_code) === c; }).forEach(function (t) { (tries[clean_(t.attempt_id)] = tries[clean_(t.attempt_id)] || []).push(t); });
+  var hwTag = {}; dataFilter_(TAB.RESPONSES, function (r) { return normCode_(r.student_code) === c; }).forEach(function (r) { hwTag[clean_(r.attempt_id)] = clean_(r.mistake_type); });
   var rows = dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.subskill) === u && clean_(a.status) === 'done'; })
     .sort(function (a, b) { return toMs_(b.finished_at) - toMs_(a.finished_at) || b._row - a._row; })
     .map(function (a) {
@@ -129,6 +132,7 @@ function teacherCell(code, student, sub, fresh) {
       return { when: dateStr_(a.finished_at), qid: clean_(a.qid), difficulty: clean_(a.difficulty), level: clean_(a.level_at_start), result: clean_(a.result),
                answers: ts.map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct), mt: clean_(t.mistake_type) }; }),
                hint: isYes_(a.hint_used), time: Number(a.time_try1_sec) || 0, pace: clean_(a.pace), step: a.step_credit === '' ? '' : Number(a.step_credit),
+               mt_teacher: tagName_(clean_(a.kind) === 'assignment' ? (hwTag[clean_(a.attempt_id)] || '') : clean_(a.mistake_type_teacher)),
                counted: clean_(a.counted), away: Number(a.away_sec) >= (Number(getSettings_().away_flag_sec) || 20) ? Number(a.away_sec) : 0 };
     });
   var p = progressOf_(c, u);

@@ -14,5 +14,7 @@ run node teacher_e2e_test.js      # #9 v2 browser: assign → top card → Live 
 run node homework_test.js         # #8 assignments: builder pick (E/M/H spread, new first, fill, swap queue), publish, card, autosave + live copy, submit = First Try, step credit, Review, fix (MCQ 3 total, typed unlimited, lock), history, ask (set + practice), inbox, go over priority, tagging, class target, close / delete
 run node homework_e2e_test.js     # #8 browser: build + swap + publish → set (navigation, autosave, reload, ask, Check Your Work, submit) → result → fix (instant) → history → open; teacher list, go over (Show answer, tag), asked inbox
 run node khan_e2e_test.js        # #16 Learn on Khan (students: one video + one exercise or the article; teacher-only links on the teacher side), source line, Swap level tag
+run node t19_server_test.js       # #19 homework leave log (silent, teacher Left line + ⚠, leave_flag_sec), teacher tags shown to students, grid Mistake (teacher), Asked times + Done ✓ + Show done, app_name Math Gym
+run node t19_e2e_test.js          # #19 browser: pen bar (colours right, highlighters under ink, lasso Select / drag / Delete / Undo, More space), Notes math, highlight toolbar (student / teacher), leave log silent, tags on result / history / Open, Asked Done ✓, site manifest
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

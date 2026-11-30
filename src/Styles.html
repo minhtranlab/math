@@ -1,5 +1,5 @@
 <style>
-/* ======================= Math Skill Bank — styles. LIGHT ONLY (no other theme, ever).
+/* ======================= Math Gym (MSB) — styles. LIGHT ONLY (no other theme, ever).
    Frame copied from SAT Math Lib (v1.12 home + sign-in "hz" look: Bricolage Grotesque + Noto Sans, pill buttons, white);
    own name and ONE new accent colour (teal) in the tokens below. ======================= */
 :root {
@@ -197,11 +197,18 @@ h2.h2:first-child { margin-top: 4px; }
 .snapping .tstate { visibility: hidden; }
 #tq-info { display: block; line-height: 1.6; }
 .nxpanel { margin: 0 0 14px; }
-.penbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; padding: 8px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); position: fixed; top: 0; left: 0; right: 0; z-index: 25; box-shadow: 0 4px 14px rgba(25,28,38,.1); }
+.penbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-start; padding: 8px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); position: fixed; top: 0; left: 0; right: 0; z-index: 25; box-shadow: 0 4px 14px rgba(25,28,38,.1); }
 .penbar[hidden] { display: none; }
 .penbar button { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 10px; font: 600 13px var(--sans); }
 .penbar button.on { border-color: var(--acc); background: var(--acc-soft); }
-.penbar .pc { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--c); }
+.penbar button { min-height: 32px; }
+.penbar .pc { width: 32px; height: 32px; flex: none; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1.5px #b9bfcc; }
+.penbar .pc.pb-hl { border-radius: 8px; }
+.penbar .pb-colors { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.penbar .pb-gap { width: 10px; font-style: normal; }
+.penbar .pb-w { width: 40px; display: grid; place-items: center; padding: 0; } .penbar .pb-w b { display: block; width: 22px; background: #333; border-radius: 3px; }
+.penbar [hidden] { display: none; }
+.pen-on.pen-select .pen-cv { cursor: default; }
 .penbar .pc.on { background: var(--c); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--acc); }
 .pen-host { position: relative; }
 .pen-cv { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
@@ -284,4 +291,26 @@ details.khan a { color: var(--acc-dark); font-weight: 600; text-decoration: none
   .qcard { padding: 20px 18px; }
   .calcbox { height: 320px; }
 }
+/* ---------- #19 highlight toolbar on the question text (Bluebook style; teacher: + green, strike-through) ---------- */
+.hltb { position: fixed; z-index: 40; display: flex; gap: 4px; align-items: center; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgba(25,28,38,.16); }
+.hltb.hidden { display: none; }
+.hltb .hlc { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; padding: 0; font: 700 15px var(--sans); color: var(--ink); }
+.hltb .hlc.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc-soft); }
+.hltb .hlc i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+.hltb .hlc.hidden { display: none; }
+i.hl-y, span.hl-y { background: #fde68a; } i.hl-b, span.hl-b { background: #bfdbfe; } i.hl-p, span.hl-p { background: #fbcfe8; } i.hl-g, span.hl-g { background: #bbf7d0; }
+span.hl { border-radius: 2px; cursor: pointer; } span.hl-u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #d0263c; }
+/* ---------- #19 teacher mistake tags shown to students · teacher-only Left line · Asked times ---------- */
+.mtag { display: inline-block; font: 600 11.5px var(--sans); color: #7a3e00; background: #fff1dc; border: 1px solid #f0c98c; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+.qchip .mtag { margin-left: 4px; }
+.mtagline { margin: 0 0 10px; }
+.mlist li.tnote { color: #7a3e00; }
+.leftbox { display: inline-block; margin-top: 2px; font-size: 12px; }
+.leftln { color: #9a3412; font-weight: 600; } p.leftln, p.leftsh { margin: 4px 0; font-size: 13px; }
+.leftsh { color: var(--faint); font-weight: 400; }
+.leftw { color: #b45309; font-weight: 700; }
+.askwhen { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.askdone-t { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 0 10px; }
+.btn.askdone { border-color: #1f8a4c; color: #1f8a4c; }
 </style>
