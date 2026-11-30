@@ -13,5 +13,6 @@ run node teacher_session_test.js  # #9 v2 Practise with teacher: assign, scope +
 run node teacher_e2e_test.js      # #9 v2 browser: assign → top card → Live + Refresh (no auto) → Show answer, pen, More space, Snapshot, calculator, notes → Assign next
 run node homework_test.js         # #8 assignments: builder pick (E/M/H spread, new first, fill, swap queue), publish, card, autosave + live copy, submit = First Try, step credit, Review, fix (MCQ 3 total, typed unlimited, lock), history, ask (set + practice), inbox, go over priority, tagging, class target, close / delete
 run node homework_e2e_test.js     # #8 browser: build + swap + publish → set (navigation, autosave, reload, ask, Check Your Work, submit) → result → fix (instant) → history → open; teacher list, go over (Show answer, tag), asked inbox
+run node khan_e2e_test.js        # #16 Learn on Khan (students: one video + one exercise or the article; teacher-only links on the teacher side), source line, Swap level tag
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

@@ -258,6 +258,17 @@ h2.h2:first-child { margin-top: 4px; }
 .gostud .tbar { margin: 2px 0; }
 .asknote { background: #fffaf0; border-left: 4px solid #e6c06b; padding: 6px 10px; border-radius: 0 8px 8px 0; margin: 6px 0; }
 .msel { max-width: 340px; }
+/* ---------- #16: Learn on Khan · source line · level tag ---------- */
+details.khan { margin-top: 4px; font-size: 14px; }
+details.khan summary { cursor: pointer; color: var(--acc-dark); font-weight: 700; list-style: none; display: inline-block; border: 1.5px solid var(--acc-faint); border-radius: 999px; padding: 2px 10px; }
+details.khan summary::-webkit-details-marker { display: none; }
+details.khan[open] summary { background: var(--acc-soft); }
+details.khan .kl { display: grid; gap: 4px; margin: 6px 0 2px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 10px; background: #fff; }
+details.khan a { color: var(--acc-dark); font-weight: 600; text-decoration: none; } details.khan a:hover { text-decoration: underline; }
+#q-khan { margin: -6px 0 10px; }
+.srcline { margin: 14px 0 0; color: var(--muted); font-size: 13px; font-style: italic; }
+.lvtag { font: 700 12px var(--sans); border-radius: 999px; padding: 2px 8px; background: var(--bg-2); color: var(--ink); }
+.lvtag.other { background: #fff4d6; color: var(--warn); }
 .mnote { min-width: 200px; text-transform: none; letter-spacing: 0; }
 
 @media (max-width: 700px) {

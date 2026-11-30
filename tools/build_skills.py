@@ -4,7 +4,8 @@
     python3 tools/build_skills.py "<project folder>/skillmap/trigonometry.json" [more.json ...]
 
 Only these fields go into the repo: topic, skill, sub-skill IDs and short names, suggested prerequisites, and the skill map's
-mistake tags (key + one-line description, per sub-skill the list of keys — #8 teacher mistake select). Never examples,
+mistake tags (key + one-line description, per sub-skill the list of keys — #8 teacher mistake select), and the public
+Khan Academy links (#16 "Learn on Khan": s = what students see, t = teacher-only links). Never examples,
 sources, question counts or anything from private files. The Sheet's Skills tab is re-seeded from Skills.gs on every deploy
 (Library.gs syncSkills_, safe to re-run: Minh's active/note kept; a sub-skill that left the map stays as active = No).
 """
@@ -12,6 +13,33 @@ import json, sys, os, re
 
 TOPIC_NAMES = {'PYTH': 'Pythagoras', 'TRIG': 'Trigonometry'}
 ID = re.compile(r'^[A-Z0-9]+(\.[A-Z0-9_]+){1,2}$')
+
+
+KHAN = re.compile(r'^https://www\.khanacademy\.org/[A-Za-z0-9/_:.%-]+$')
+
+
+def khan_link(x, kind):
+    if not isinstance(x, dict) or not KHAN.match(str(x.get('url', ''))):
+        return None
+    return {'kind': kind, 'title': str(x.get('title') or kind)[:120], 'url': x['url'], 'course': str(x.get('course') or '')[:80]}
+
+
+def khan_of(k):
+    """Students: ONE video + ONE exercise (good fit only); only an article when both are missing; none → no button (BRAIN §5 #34, #37, #41)."""
+    if not isinstance(k, dict):
+        return None
+    s = [l for l in (khan_link(k.get('video'), 'video'), khan_link(k.get('exercise'), 'exercise')) if l]
+    if not s:
+        a = khan_link(k.get('article'), 'article')
+        s = [a] if a else []
+    t = []
+    for x in k.get('teacher_only') or []:
+        l = khan_link(x, str(x.get('kind') or 'link')[:12])
+        if l:
+            l['fit'] = str(x.get('fit') or '')[:12]
+            l['note'] = str(x.get('note') or '')[:120]
+            t.append(l)
+    return {'s': s, 't': t} if (s or t) else None
 
 
 def main(paths):
@@ -29,7 +57,7 @@ def main(paths):
                         sys.exit(f'bad ID {x}')
                 rows.append({'topic': s['topic'], 'topic_name': TOPIC_NAMES.get(s['topic'], s['topic']), 'skill': s['id'], 'skill_name': s['name'],
                              'subskill': u['id'], 'subskill_name': u['name'], 'prereq': [x for x in u.get('prereq', []) if ID.match(x)],
-                             'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)]})
+                             'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)], 'khan': khan_of(u.get('khan'))})
         for k, v in (d.get('mistake_types') or {}).items():
             if re.match(r'^[a-z0-9_]+$', k):
                 tags[k] = str(v)[:120]

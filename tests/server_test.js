@@ -12,7 +12,7 @@ const T = n => g.table(n);
 console.log('update');
 const tabs = ['Level_Overrides', 'README', 'Settings', 'Students', 'Classes', 'Skills', 'Paths', 'Skill_Status', 'Attempts', 'Tries', 'Hints', 'Review', 'Questions', 'Batches', 'Item_Overrides', 'Time_Norms', 'Dictionary'];
 check(tabs.every(t => g.order.map(k => g.sheets[k].name).includes(t)), 'all 17 tabs exist (' + tabs.length + ')');
-check(T('Skills').length === 37, 'Skills seeded from the skill map: ' + T('Skills').length + ' sub-skills');
+check(T('Skills').length === 40, 'Skills seeded from the skill map: ' + T('Skills').length + ' sub-skills');
 check(T('Skills').every(r => /^(PYTH|TRIG)\.[A-Z0-9]+\.[A-Z0-9_]+$/.test(r.subskill)), 'sub-skill IDs look like TRIG.RT.SIDE_NUM');
 check(T('Time_Norms').length === 6, 'Time_Norms: 6 default rows');
 const qs = T('Questions');
@@ -24,7 +24,7 @@ g.ctx.SKILLMAP_.rows = g.ctx.SKILLMAP_.rows.filter(r => r.subskill !== 'TRIG.GR.
 g.fresh(); g.ctx.APP_BUILD = 'b2'; const r2 = g.admin('doUpdate');
 check(/done/.test(r2.status), 'second update runs: ' + r2.status);
 const sk = T('Skills');
-check(sk.length === 37 && sk.find(r => r.subskill === 'TRIG.GR.TRANSF').active === 'No', 'seed re-run: 37 rows, removed ID kept with active = No');
+check(sk.length === 40 && sk.find(r => r.subskill === 'TRIG.GR.TRANSF').active === 'No', 'seed re-run: 40 rows, removed ID kept with active = No');
 check(T('Questions').length === 7 && T('Time_Norms').length === 6, 'update twice: no duplicate rows');
 check(T('Settings').filter(r => r.key === 'max_tries').length === 1, 'Settings rows not doubled');
 
@@ -80,7 +80,7 @@ check(T('Review')[0].status === 'cleared' && call('homeData', 'FX-T01').review.l
 
 console.log('path');
 const hp = call('homeData', 'FX-T03');
-check(hp.path.length === 11, 'skill tick TRIG.RT (10) + sub-skill TRIG.BR.READ = 11 sub-skills on the path: ' + hp.path.length);
+check(hp.path.length === 13, 'skill tick TRIG.RT (12, map v1.1) + sub-skill TRIG.BR.READ = 13 sub-skills on the path: ' + hp.path.length);
 check(hp.path[0].id === 'TRIG.RT.LABEL' && hp.path.find(p => p.id === 'TRIG.RT.LABEL').n_live === 4 && hp.next === 'TRIG.RT.LABEL', 'skill-map order; live counts; next = first not-solid sub-skill');
 const ps = call('nextQuestion', 'FX-T03', { subskill: 'TRIG.RT.ANGLE' });
 check(ps.q.qid === 'FX-003' && ps.scope === 'sub:TRIG.RT.ANGLE', 'Practise one sub-skill → its item');

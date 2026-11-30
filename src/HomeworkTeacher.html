@@ -79,7 +79,8 @@ function hwPickRender() {
     n += t.picked.length;
     return '<div class="pickt"><b>' + esc(t.name) + '</b> <span class="muted">' + t.picked.length + ' of ' + t.n + ' · ' + t.diffs.split(',').map(function (d) { return LVL[d]; }).join(' + ') + '</span>' +
       (t.notes.length ? '<p class="warnline">' + esc(t.notes.join(' · ')) + '</p>' : '') + '<div class="cands">' + t.picked.map(function (x, i) {
-        return '<div class="cand"><span class="cq"><b>' + esc(x.qid) + '</b> <span class="muted">' + esc(LVL[x.difficulty] || x.difficulty) + ' · ' + esc(x.status) + '</span><br><span class="pv">' + esc(x.preview) + '</span></span>' +
+        var other = t.diffs.split(',').indexOf(x.difficulty) < 0;
+        return '<div class="cand"><span class="cq"><b>' + esc(x.qid) + '</b> <span class="lvtag' + (other ? ' other' : '') + '">' + esc(LVL[x.difficulty] || x.difficulty) + (other ? ' — not a ticked level' : '') + '</span> <span class="muted">' + esc(x.status) + '</span><br><span class="pv">' + esc(x.preview) + '</span></span>' +
                '<button type="button" class="btn ghost small" data-swap="' + ti + ':' + i + '"' + (t.queue.length ? '' : ' disabled') + '>Swap</button></div>';
       }).join('') + '</div></div>';
   }).join('') + '<div class="actions"><button class="btn big" type="button" id="hwb-pub"' + (n ? '' : ' disabled') + '>Publish (' + n + ' questions)</button><span class="stamp" id="hwb-pmsg"></span></div>';
@@ -158,7 +159,7 @@ function openGo(i) {
   var r = rows[TB.gi];
   show('scr-go'); location.hash = 'goover';
   $('#go-pos').textContent = (TB.gi + 1) + ' / ' + rows.length; $('#go-prev').disabled = TB.gi === 0; $('#go-next').disabled = TB.gi === rows.length - 1;
-  $('#go-info').innerHTML = '<b>' + esc(r.summary) + '</b> <span class="stamp">' + esc((TB.go && TB.go.target.title) || '') + '</span>';
+  $('#go-info').innerHTML = '<b>' + esc(r.summary) + '</b> <span class="stamp">' + esc((TB.go && TB.go.target.title) || '') + '</span><span id="go-khan"></span>';
   $('#go-sub').textContent = r.subskill_name + ' · ' + (LVL[r.difficulty] || r.difficulty); $('#go-qid').textContent = r.qid;
   $('#go-ans').classList.remove('on'); $('#go-ans').textContent = 'Show answer';
   $('#go-card').innerHTML = '<div class="spinner"></div>'; goStudents(r);
@@ -166,8 +167,8 @@ function openGo(i) {
     var q = g.q, h = '<div class="stem">' + q.stem_html + '</div>';
     q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"></div>'; });
     if (q.type === 'mcq') h += '<div class="choices">' + q.choices.map(function (c) { return '<div class="ch" data-gl="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></div>'; }).join('') + '</div>';
-    h += '<div class="tkey hidden" id="go-key"><span class="lab">Answer</span> ' + (g.answer.label ? '<b>' + esc(g.answer.label) + '</b> ' : '') + g.answer.html + (g.hint_html ? '<div class="hint"><span class="lab">Hint</span>' + g.hint_html + '</div>' : '') + '</div>';
-    $('#go-card').innerHTML = h; toolsHost('go-work', 'G:' + r.qid); typeset($('#go-card'));
+    h += srcLine(q) + '<div class="tkey hidden" id="go-key"><span class="lab">Answer</span> ' + (g.answer.label ? '<b>' + esc(g.answer.label) + '</b> ' : '') + g.answer.html + (g.hint_html ? '<div class="hint"><span class="lab">Hint</span>' + g.hint_html + '</div>' : '') + '</div>';
+    $('#go-card').innerHTML = h; toolsHost('go-work', 'G:' + r.qid); typeset($('#go-card')); $('#go-khan').innerHTML = khanHtml(g.khan, true);
   };
   if (TB.gq[r.qid]) draw(TB.gq[r.qid]);
   else API.goQuestion(S.teacher, r.qid).then(function (g) { TB.gq[r.qid] = g; if ((TB.gopen || TB.go.rows)[TB.gi] === r) { draw(g); goStudents(r); } })

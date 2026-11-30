@@ -145,49 +145,92 @@ function hwSave(code, setId, payload) {
     return { ok: true, answered: n, n: qs.length, saved_at: nowIso_().slice(11, 16) };
   } finally { lock.releaseLock(); }
 }
-/** Browser call: Submit. Graded here (first try). Idempotent: a second Submit returns the stored result. */
+/** Browser call: Submit — graded here (first try). FAST PART (#16 speed): only Responses + the Sets row are written and the
+ *  result goes back; the rest (Tries, Attempts = step credit, Review, Skill_Status) is "post" work done by hwSubmitPost —
+ *  called by the browser right after, and by every later call that needs it (hwPostPending_), so it is never lost.
+ *  Idempotent: a second Submit returns the stored result. */
 function hwSubmit(code, setId, payload) {
   payload = payload || {};
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    freshReads_();
+    cachedReads_();                                         // snapshots carry a version token bumped by every write → safe here
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
     if (isSubmitted_(s)) return hwResultView_(s);
     if (clean_(s.copy_token) && payload.copy && clean_(s.copy_token) !== String(payload.copy)) return { ok: false, other_copy: true, msg: 'This set is open in another window. Close this one.' };
-    var qs = hwQ_(s), st = cleanState_(qs, payload.state || parseState_(s) || {}), now = nowIso_(), resp = [], tries = [], atts = [], subs = {}, right = 0, blank = 0;
+    var qs = hwQ_(s), st = cleanState_(qs, payload.state || parseState_(s) || {}), now = nowIso_(), resp = [], right = 0, blank = 0;
     qs.forEach(function (q, i) {
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
-      var slowAt = slowAbove_(diff, q.type), slow = aSec > slowAt, credit = ok ? stepCredit_('right_1', slow) : 0, lvl = sub ? progressOf_(c, sub).level : '';
-      var aid = newId_('A'), auto = ok || !ans ? '' : mistakeOf_(q, ans);
+      var slowAt = slowAbove_(diff, q.type), slow = aSec > slowAt;
       if (ok) right++; if (!ans) blank++;
-      if (sub) subs[sub] = 1;
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
                   type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? (slow ? 'slow' : 'in_time') : '',
-                  mistake_auto: txt_(auto), attempt_id: txt_(aid), submitted_at: now });
-      if (ans) tries.push({ attempt_id: '', student_code: c, qid: q.qid, try_no: 1, answer: txt_(ans), correct: ok ? 'Yes' : 'No', mistake_type: txt_(auto), time_sec: tSec,
-                            client_said: '', at: now, time_answer_sec: aSec, set_id: txt_(setId) });
-      atts.push({ attempt_id: aid, student_code: c, kind: 'assignment', scope: txt_('hw:' + setId), qid: q.qid, subskill: txt_(sub), skill: txt_(clean_(row.skill)),
-                  difficulty: diff, started_at: now, finished_at: now, status: 'done', n_tries: ans ? 1 : 0, try1_correct: ok ? 'Yes' : 'No', correct: ok ? 'Yes' : 'No',
-                  result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0, time_try1_sec: aSec, time_total_sec: tSec,
-                  slow_above_sec: slowAt, pace: ok ? (slow ? 'slow' : 'in_time') : '', step_credit: credit, device: txt_(clean_(s.device)), note: '',
-                  level_at_start: lvl, counted: credit > 0 && creditCounts_(diff, lvl) ? 'Yes' : 'No', time_answer_sec: aSec, session_id: '' });
+                  mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now });
     });
     dataAppend_(TAB.RESPONSES, resp);
-    dataAppend_(TAB.TRIES, tries);
-    dataAppend_(TAB.ATTEMPTS, atts);
-    var open = {}; openReview_(c).forEach(function (r) { open[clean_(r.qid)] = 1; });
-    dataAppend_(TAB.REVIEW, resp.filter(function (r) { return Number(r.best_correct) !== 1 && !open[r.qid]; }).map(function (r) {
-      return { student_code: c, qid: r.qid, subskill: r.subskill, attempt_id: r.attempt_id, reason: 'assignment', added_at: now, status: 'open', note: '' };
-    }));
     var used = resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
     dataUpdate_(TAB.SETS, s._row, { status: 'submitted', submitted_at: now, state_json: txt_(JSON.stringify(st)), progress: 'Submitted', last_saved_at: now,
-                                    first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1) });
-    refreshStatuses_(c, Object.keys(subs));
+                                    first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1), post_done: '' });
     var done = {}; Object.keys(s).forEach(function (k) { done[k] = s[k]; }); done.status = 'submitted'; done.submitted_at = now; done.first_try = right;
-    return hwResultView_(done, resp);
+    var out = hwResultView_(done, resp); out.post = true;
+    return out;
   } finally { lock.releaseLock(); }
+}
+/** The post work of one submitted set (from its Responses rows): Tries (first tries), Attempts (step credit by the Practice
+ *  rule), Review (wrong first tries), Skill_Status. Safe to call twice (post_done + existing rows are checked). Caller holds the lock. */
+function hwPostOne_(s) {
+  if (!isSubmitted_(s) || clean_(s.post_done)) return false;
+  var sid = clean_(s.set_id), c = normCode_(s.student_code), rows = responsesOf_(sid), now = nowIso_(), subs = {};
+  if (!rows.length) return false;
+  var haveA = {}; dataRows_(TAB.ATTEMPTS).forEach(function (a) { if (clean_(a.scope) === 'hw:' + sid) haveA[clean_(a.attempt_id)] = 1; });
+  var haveT = {}; hwTries_(sid).forEach(function (t) { if (Number(t.try_no) === 1) haveT[clean_(t.qid)] = 1; });
+  var tries = [], atts = [];
+  rows.forEach(function (r) {
+    var sub = clean_(r.subskill), diff = clean_(r.difficulty), ans = clean_(r.try1_answer), ok = Number(r.try1_correct) === 1, at = clean_(r.submitted_at) || now;
+    var slow = clean_(r.pace) === 'slow', credit = ok ? stepCredit_('right_1', slow) : 0, lvl = sub ? progressOf_(c, sub).level : '';
+    if (sub) subs[sub] = 1;
+    if (ans && !haveT[clean_(r.qid)]) tries.push({ attempt_id: '', student_code: c, qid: clean_(r.qid), try_no: 1, answer: txt_(ans), correct: ok ? 'Yes' : 'No', mistake_type: txt_(clean_(r.mistake_auto)),
+                                                 time_sec: Number(r.time_total_sec) || 0, client_said: '', at: at, time_answer_sec: Number(r.time_try1_sec) || 0, set_id: txt_(sid) });
+    if (!haveA[clean_(r.attempt_id)]) atts.push({ attempt_id: clean_(r.attempt_id), student_code: c, kind: 'assignment', scope: txt_('hw:' + sid), qid: clean_(r.qid), subskill: txt_(sub),
+                  skill: txt_(clean_(r.skill)), difficulty: diff, started_at: at, finished_at: at, status: 'done', n_tries: ans ? 1 : 0, try1_correct: ok ? 'Yes' : 'No',
+                  correct: ok ? 'Yes' : 'No', result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0,
+                  time_try1_sec: Number(r.time_try1_sec) || 0, time_total_sec: Number(r.time_total_sec) || 0, slow_above_sec: Number(r.slow_above_sec) || '', pace: clean_(r.pace),
+                  step_credit: credit, device: txt_(clean_(s.device)), note: '', level_at_start: lvl, counted: credit > 0 && creditCounts_(diff, lvl) ? 'Yes' : 'No',
+                  time_answer_sec: Number(r.time_try1_sec) || 0, session_id: '' });
+  });
+  dataAppend_(TAB.TRIES, tries);
+  dataAppend_(TAB.ATTEMPTS, atts);
+  var open = {}; openReview_(c).forEach(function (r) { open[clean_(r.qid)] = 1; });
+  var rev = {}; dataRows_(TAB.REVIEW).forEach(function (r) { rev[clean_(r.attempt_id)] = 1; });
+  dataAppend_(TAB.REVIEW, rows.filter(function (r) { return Number(r.try1_correct) !== 1 && Number(r.best_correct) !== 1 && !open[clean_(r.qid)] && !rev[clean_(r.attempt_id)]; }).map(function (r) {
+    return { student_code: c, qid: clean_(r.qid), subskill: txt_(clean_(r.subskill)), attempt_id: txt_(clean_(r.attempt_id)), reason: 'assignment', added_at: now, status: 'open', note: '' };
+  }));
+  refreshStatuses_(c, Object.keys(subs));
+  dataUpdate_(TAB.SETS, s._row, { post_done: now });
+  return true;
+}
+/** Post work still pending for these students (or everyone when codes is null). Caller holds the lock and read fresh. */
+function hwPostPending_(codes) {
+  var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
+  var n = 0;
+  dataRows_(TAB.SETS).filter(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && (!m || m[normCode_(s.student_code)]); })
+    .forEach(function (s) { if (hwPostOne_(s)) n++; });
+  return n;
+}
+/** Same, for read calls that hold no lock: only when something is pending (one cheap check on the snapshot). */
+function hwPostIfPending_(codes) {
+  var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
+  var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && (!m || m[normCode_(s.student_code)]); });
+  if (!any) return 0;
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { var mode = _readMode; freshReads_(); var n = hwPostPending_(codes); if (mode === 'cached') cachedReads_(); return n; } finally { lock.releaseLock(); }
+}
+/** Browser call: right after Submit (background) — the post work of this set. */
+function hwSubmitPost(code, setId) {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { freshReads_(); var s = requireSet_(code, setId); return { ok: true, done: hwPostOne_(s) || !!clean_(s.post_done) }; }
+  finally { lock.releaseLock(); }
 }
 /** The ONE result view (lesson 10): header + First Try / Best Score + by sub-skill + mistake types + the question list. */
 function hwResultView_(s, rowsIn) {
@@ -211,7 +254,7 @@ function hwResultView_(s, rowsIn) {
 /** Browser call: a submitted set's result (My history → Open, or after Submit). */
 function hwResult(code, setId) {
   cachedReads_();
-  var s = requireSet_(code, setId);
+  var s = requireSet_(code, setId); hwPostIfPending_([s.student_code]); s = setRow_(setId);
   if (!isSubmitted_(s)) return { ok: false, msg: 'This set has not been submitted yet.' };
   return hwResultView_(s);
 }
@@ -229,7 +272,7 @@ function fixKeyFor_(s, q) { return { qid: q.qid, k: encKey_(answerSpec_(q), clea
 /** Browser call: the questions not right on the first try (never the key) + the encoded key of the first open one. */
 function hwFix(code, setId) {
   cachedReads_();
-  var s = requireSet_(code, setId);
+  var s = requireSet_(code, setId); hwPostIfPending_([s.student_code]); s = setRow_(setId);
   if (!isSubmitted_(s)) throw new Error('SESSION: Submit the set first.');
   var rows = responsesOf_(setId), all = hwTries_(setId), qs = {};
   hwQ_(s).forEach(function (q) { qs[q.qid] = q; });
@@ -257,6 +300,7 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     freshReads_();
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
     if (!isSubmitted_(s)) throw new Error('SESSION: Submit the set first.');
+    if (hwPostOne_(s)) s = setRow_(setId);                 // Review rows must exist before a fix can clear them
     var r = responsesOf_(setId).filter(function (x) { return clean_(x.qid) === String(qid); })[0], q = r && libQuestion_(String(qid));
     if (!q) throw new Error('SESSION: Question not found.');
     var tries = hwTries_(setId, qid), fx = fixState_(q, r, tries), best = function () { return responsesOf_(setId).filter(function (x) { return Number(x.best_correct) === 1; }).length; };
@@ -286,7 +330,7 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
 /** Browser call: My history — every submitted set (newest first). */
 function hwHistory(code) {
   cachedReads_();
-  var c = normCode_(requireStudent_(code).student_code);
+  var c = normCode_(requireStudent_(code).student_code); hwPostIfPending_([c]);
   return { ok: true, sets: dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c && isSubmitted_(s); })
     .sort(function (a, b) { return toMs_(b.submitted_at) - toMs_(a.submitted_at); }).map(function (s) {
       var rows = responsesOf_(s.set_id);
@@ -446,7 +490,7 @@ function hwListCore_() {
   return { current: list.filter(function (a) { return a.status === 'published'; }), past: list.filter(function (a) { return a.status === 'closed'; }) };
 }
 /** Browser call: the Assignments list (Current · Past). */
-function hwList(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
+function hwList(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); hwPostIfPending_(null); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
 /** Browser call: Close (hidden for students; sets and history stay) · reopen · delete (only while nobody has started it; row kept). */
 function hwSetStatus(code, aid, action) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -500,7 +544,7 @@ function priorityOrder_(rows, single) {
  *  Assignments: each student's answer (first try + fixes). Date scopes add Practice answers (path, review, with teacher). */
 function goOver(code, target, scope, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
-  requireTeacher_(code);
+  requireTeacher_(code); hwPostIfPending_(null);
   target = String(target || 'all');
   var T = target === 'all' ? { kind: 'all', id: 'all', title: 'All students', members: studentList_().filter(function (s) { return s.active; }).map(function (s) { return s.code; }) } : resolveTarget_(target);
   var mem = {}, names = {}; T.members.forEach(function (c) { mem[c] = 1; }); studentList_().forEach(function (s) { names[s.code] = s.name; });
@@ -557,7 +601,7 @@ function goQuestion(code, qid) {
   var q = libQuestion_(String(qid)); if (!q) throw new Error('SESSION: Question not found.');
   var r = questionRow_(q.qid) || {}, sub = clean_(r.subskill);
   return { ok: true, q: clientQuestion_(q), qid: q.qid, subskill: subskillName_(sub), difficulty: clean_(r.difficulty), answer: answerText_(q), hint_html: q.hint_html || '',
-           mistakes: mistakeOptions_(sub) };
+           mistakes: mistakeOptions_(sub), khan: khanTeacher_(sub) };
 }
 function mistakeOptions_(sub) {
   var types = String(getSettings_().mistake_types || '').split(/\s*;\s*/).filter(String), map = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_) || { rows: [], mistakes: {} };

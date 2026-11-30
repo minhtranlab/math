@@ -28,7 +28,7 @@ var TABS_ = [
   [TAB.TEACHER_SESSIONS, ['session_id', 'student_code', 'subskills', 'level', 'begin_sub', 'begin_qid', 'next_qid', 'next_set_at', 'status', 'created_at', 'closed_at', 'note']],
   [TAB.ASSIGNMENTS, ['assignment_id', 'title', 'target_type', 'target_id', 'topics', 'qids', 'available_from', 'due', 'status', 'created_at', 'created_in', 'note']],
   [TAB.SETS, ['set_id', 'student_code', 'kind', 'assignment_id', 'n', 'qids', 'created_at', 'status', 'state_json', 'progress', 'last_saved_at', 'copy_token',
-              'device', 'submitted_at', 'first_try', 'best_score', 'n_blank', 'time_used_min', 'note']],
+              'device', 'submitted_at', 'first_try', 'best_score', 'n_blank', 'time_used_min', 'note', 'post_done']],
   [TAB.RESPONSES, ['set_id', 'student_code', 'qid', 'order', 'skill', 'subskill', 'difficulty', 'level', 'type', 'try1_answer', 'try1_correct', 'final_answer',
                    'best_correct', 'n_tries', 'locked', 'fixed_at', 'time_try1_sec', 'time_total_sec', 'slow_above_sec', 'pace', 'mistake_auto', 'attempt_id',
                    'submitted_at', 'mistake_type', 'mistake_note', 'tagged_at', 'tagged_in']],

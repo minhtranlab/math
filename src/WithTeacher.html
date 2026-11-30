@@ -104,7 +104,7 @@ function renderLive(d) {
     q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
     if (q.type === 'mcq') h += '<div class="choices">' + q.choices.map(function (x) { return '<div class="ch" data-tl="' + esc(x.label) + '"><span class="lt">' + esc(x.label) + '</span><span>' + x.html + '</span></div>'; }).join('') + '</div>';
     else h += '<div class="numrow"><span class="num tnum" id="tq-typed"></span>' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
-    h += '<div class="tkey hidden" id="tq-key"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html +
+    h += srcLine(q) + '<div class="tkey hidden" id="tq-key"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html +
          (c.hint_html ? '<div class="hint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '') + '</div>';
     h += '<div class="tstate" id="tq-state"></div>';
     $('#tq-card').innerHTML = h;

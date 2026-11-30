@@ -45,7 +45,7 @@ function qHtml(q, sel, typed, ro) {
     return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
   else h += '<div class="numrow"><input class="num hwnum" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Answer" value="' + esc(typed || '') + '"' + (ro ? ' disabled' : '') + '>' +
             (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
-  return h;
+  return h + srcLine(q);
 }
 function hwGo(i) {
   hwClock();
@@ -104,7 +104,8 @@ function hwSubmit(btn) {
   btn.disabled = true; btn.textContent = 'Submitting…'; clearInterval(H.tickT); clearTimeout(H.saveT);
   API.hwSubmit(S.code, H.set.set_id, { copy: H.set.copy, state: hwState() }).then(function (r) {
     if (r.other_copy) { hwStop(r.msg); return; }
-    H.set = null; hwShowResult(r);
+    var sid = H.set.set_id; H.set = null; hwShowResult(r);
+    if (r.post) API.hwSubmitPost(S.code, sid).catch(function () {});     // the rest of the saving, in the background
   }).catch(function (e) { btn.disabled = false; btn.textContent = 'Submit'; $('#set-sync').textContent = API.msg(e); });
 }
 $('#scr-set').addEventListener('click', function (ev) {

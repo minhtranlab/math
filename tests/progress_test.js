@@ -49,7 +49,7 @@ console.log('path practice (FX-T03: path = TRIG.RT skill + TRIG.BR.READ)');
 const fast = { sec: 20, answer_sec: 12, away_n: 0, away_sec: 0 };
 function answerRight(r, t) { const spec = r.q.type === 'mcq' ? ({ 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' })[r.q.qid] : '5.00'; return call('submitTry', 'FX-T03', r.attempt_id, spec, t || fast, true); }
 let h = call('homeData', 'FX-T03');
-check(h.next === 'TRIG.RT.LABEL' && h.skills.length === 2 && h.skills[0].n === 10 && h.skills[0].solid === 0, 'home: next = TRIG.RT.LABEL; skills "0 of 10 solid" + "0 of 1"');
+check(h.next === 'TRIG.RT.LABEL' && h.skills.length === 2 && h.skills[0].n === 12 && h.skills[0].solid === 0, 'home: next = TRIG.RT.LABEL; skills "0 of 12 solid" + "0 of 1"');
 const seen = [];
 let r = call('nextQuestion', 'FX-T03', {});
 check(r.scope === 'path' && /^FX-00[17]$/.test(r.q.qid), 'Practise (path) → LABEL at level E: an Easy item (' + r.q.qid + ')');
@@ -83,7 +83,7 @@ check(w.result === 'wrong_2' && w.progress.steps === 1.5 && w.progress.level ===
 console.log('teacher: grid, cell, override, assign path');
 let grid = call('teacherGrid', TEACHER, true);
 let cell = grid.cells['FX-T03|TRIG.RT.LABEL'];
-check(grid.students.length === 1 && grid.subs.length === 11 && cell.level === 'M' && cell.steps === 1.5 && cell.wrong2 === 1 && cell.n === 6, 'grid: 1 student with a path × 11 sub-skills; LABEL = M 1.5/3, ✗1, 6 done');
+check(grid.students.length === 1 && grid.subs.length === 13 && cell.level === 'M' && cell.steps === 1.5 && cell.wrong2 === 1 && cell.n === 6, 'grid: 1 student with a path × 13 sub-skills; LABEL = M 1.5/3, ✗1, 6 done');
 check(grid.cells['FX-T03|TRIG.BR.READ'].status === 'not started', 'path sub-skill without answers = Not started');
 let c = call('teacherCell', TEACHER, 'FX-T03', 'TRIG.RT.LABEL', true);
 check(c.attempts.length === 6 && c.attempts[0].result === 'wrong_2' && c.attempts[0].answers.length === 2, "cell: that student's 6 answers, newest first, with each try");
@@ -99,19 +99,19 @@ check(/^LOGIN/.test(e), 'a student code cannot change levels');
 const pathsBefore = T('Paths').length;
 const all = X.SKILLMAP_.rows.filter(x => x.skill === 'TRIG.RT').map(x => x.subskill);
 let sp = call('teacherSetPath', TEACHER, 'FX-T01', all);
-check(sp.path.length === 10 && T('Paths').length === pathsBefore + 1 && T('Paths').slice(-1)[0].target_type === 'skill', 'tick a whole skill → ONE skill row (10 sub-skills)');
+check(sp.path.length === 12 && T('Paths').length === pathsBefore + 1 && T('Paths').slice(-1)[0].target_type === 'skill', 'tick a whole skill → ONE skill row (12 sub-skills, map v1.1)');
 sp = call('teacherSetPath', TEACHER, 'FX-T01', all.slice(1).concat(['TRIG.BR.READ']));
 const p01 = T('Paths').filter(x => x.student_code === 'FX-T01');
-check(sp.path.length === 10 && p01.find(x => x.target_type === 'skill').active === 'No' && p01.filter(x => x.active === 'Yes').length === 10, 'untick one: skill row kept as active = No + 9 sub-skill rows + BR.READ');
+check(sp.path.length === 12 && p01.find(x => x.target_type === 'skill').active === 'No' && p01.filter(x => x.active === 'Yes').length === 12, 'untick one: skill row kept as active = No + 11 sub-skill rows + BR.READ');
 sp = call('teacherSetPath', TEACHER, 'FX-T01', []);
 check(sp.path.length === 0 && T('Paths').filter(x => x.student_code === 'FX-T01').every(x => x.active === 'No'), 'untick all: every row kept, active = No (never deleted)');
 const pd = call('teacherPathData', TEACHER, true);
-check(pd.tree[0].skills.length + pd.tree[1].skills.length === 8 && pd.paths['FX-T03'].length === 11, 'Assign path data: tree of 8 skills, FX-T03 has 11 ticks');
+check(pd.tree[0].skills.length + pd.tree[1].skills.length === 8 && pd.paths['FX-T03'].length === 13, 'Assign path data: tree of 8 skills, FX-T03 has 13 ticks');
 
 console.log('My skills');
 const ms = call('mySkills', 'FX-T03');
 const lab = ms.skills[0].subs.find(x => x.id === 'TRIG.RT.LABEL');
-check(ms.n === 11 && ms.n_solid === 1 && ms.skills[0].solid === 1 && ms.skills[0].n === 10, 'My skills: 11 sub-skills, 1 solid, grouped by skill');
+check(ms.n === 13 && ms.n_solid === 1 && ms.skills[0].solid === 1 && ms.skills[0].n === 12, 'My skills: 13 sub-skills, 1 solid, grouped by skill');
 check(lab.position === 9 && lab.ft_n === 6 && lab.ft_pct === 83 && lab.gain === 9, 'LABEL: ladder 9 (Solid), first try 5/6 = 83 %, +9 this week');
 check(!/"key"|accepted|FX-T01/.test(JSON.stringify(ms)), 'My skills payload: no keys, no other student');
 

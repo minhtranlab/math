@@ -7,7 +7,7 @@
 /** Browser call. fresh = true (Refresh button): read the Sheet itself, not the snapshots. */
 function teacherHome(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
-  requireTeacher_(code);
+  requireTeacher_(code); hwPostIfPending_(null);
   var names = {}, studs = dataRows_(TAB.STUDENTS);
   studs.forEach(function (s) { names[normCode_(s.student_code)] = String(s.name || s.student_code); });
   var att = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done'; });
@@ -49,7 +49,7 @@ function skillTree_() {
       if (!(t in tIdx)) { tIdx[t] = out.length; out.push({ topic: t, name: clean_(r.topic_name), skills: [] }); }
       var T = out[tIdx[t]];
       if (!(k in sIdx)) { sIdx[k] = { id: k, name: clean_(r.skill_name), subs: [] }; T.skills.push(sIdx[k]); }
-      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0 });
+      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u) });
     });
   return out;
 }
@@ -105,7 +105,7 @@ function cellOf_(c, u, onPath) {
 /** Browser call: students × the sub-skills of their paths (union, skill-map order). */
 function teacherGrid(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
-  requireTeacher_(code);
+  requireTeacher_(code); hwPostIfPending_(null);
   var idx = skillIdx_(), studs = studentList_().filter(function (s) { return s.active; }), union = {}, paths = {};
   studs.forEach(function (s) { paths[s.code] = {}; pathSubskills_(s.code).forEach(function (u) { paths[s.code][u] = 1; union[u] = 1; }); });
   var subs = Object.keys(union).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); })

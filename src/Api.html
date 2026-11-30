@@ -48,6 +48,7 @@ var API = (function () {
     hwGet: function (code, setId, device) { return run('hwGet', [code, setId, device || '']); },
     hwSave: function (code, setId, payload) { return run('hwSave', [code, setId, payload]); },
     hwSubmit: function (code, setId, payload) { return run('hwSubmit', [code, setId, payload]); },
+    hwSubmitPost: function (code, setId) { return run('hwSubmitPost', [code, setId]); },
     hwResult: function (code, setId) { return read('hwResult', [code, setId]); },
     hwFix: function (code, setId) { return read('hwFix', [code, setId]); },
     hwFixKey: function (code, setId, qid) { return read('hwFixKey', [code, setId, qid]); },

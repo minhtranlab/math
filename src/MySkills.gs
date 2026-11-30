@@ -9,7 +9,7 @@
 
 function mySkills(code) {
   cachedReads_();
-  var st = requireStudent_(code);
+  var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
   return mySkillsOf_(normCode_(st.student_code));
 }
 
@@ -26,7 +26,7 @@ function mySkillsOf_(c) {
     var then = progressOf_(c, p.id, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2;
     byId[p.skill_id].subs.push({ id: p.id, name: p.name, level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: p.label,
                                  status: p.status, ft_n: recent.length, ft_pct: recent.length ? Math.round(100 * r1 / recent.length) : null,
-                                 gain: gain > 0 ? gain : 0, n_live: p.n_live });
+                                 gain: gain > 0 ? gain : 0, n_live: p.n_live, khan: p.khan });
   });
   var gains = pp.path.length ? skills.reduce(function (t, k) { return t + k.subs.reduce(function (u, x) { return u + x.gain; }, 0); }, 0) : 0;
   return { ok: true, skills: skills, week_gain: gains, n_solid: pp.path.filter(function (p) { return p.solid; }).length, n: pp.path.length };

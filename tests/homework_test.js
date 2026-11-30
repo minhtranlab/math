@@ -61,7 +61,10 @@ let res = call('hwSubmit', 'FX-T01', sid, { copy: set2.copy, state: { ans, t: Ob
 check(res.first_try === 1 && res.best === 1 && res.n === 4 && res.to_fix === 3, 'Submit: First Try 1/4 (graded on the server), 3 to fix');
 check(!LEAK.test(JSON.stringify(res).replace(/"mistakes":\[[^\]]*\]/, '')), 'result: no key');
 check(res.mistakes.some(m => m.tag === 'opp_adj_swapped' || m.n > 0) && res.subskills.length === 2, 'result: by sub-skill (2) + mistake types from the wrong answers');
-check(T('Responses').length === 4 && T('Tries').filter(t => t.set_id === sid).length === 4, 'Responses 4 rows · Tries: 4 first tries with set_id');
+check(res.post === true && T('Responses').length === 4 && T('Attempts').filter(a => a.kind === 'assignment').length === 0 && T('Sets')[0].post_done === '', 'fast Submit: Responses + Sets only; the rest is post work (post_done empty)');
+call('homeData', 'FX-T01');                                          // any later call finishes the post work (browser closed before hwSubmitPost)
+check(T('Tries').filter(t => t.set_id === sid).length === 4 && T('Sets')[0].post_done !== '', 'post work done by the next call: Tries 4 first tries (set_id), post_done set');
+check(call('hwSubmitPost', 'FX-T01', sid).done === true && T('Attempts').filter(a => a.kind === 'assignment').length === 4, 'hwSubmitPost again: nothing doubled');
 const atts = T('Attempts').filter(a => a.kind === 'assignment');
 check(atts.length === 4 && Number(atts.find(a => a.qid === 'FX-007').step_credit) === 1 && atts.find(a => a.qid === 'FX-007').result === 'right_1', 'step credit like Practice: FX-007 right in time = 1 step (Attempts kind assignment)');
 check(g.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').steps === 1, 'path progress: LABEL 1 step from the assignment');

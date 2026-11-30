@@ -86,7 +86,7 @@ function renderHome(h) {
     var by = {}; h.path.forEach(function (p) { (by[p.skill_id] = by[p.skill_id] || []).push(p); });
     h.skills.forEach(function (k) {
       out += '<div class="skill"><b>' + esc(k.name) + ' <span class="muted kn">' + k.solid + ' of ' + k.n + ' solid</span></b>' + by[k.id].map(function (p) {
-        return '<div class="row"><span class="nm">' + esc(p.name) + '<span class="id">' + esc(p.id) + '</span></span>' +
+        return '<div class="row"><span class="nm">' + esc(p.name) + '<span class="id">' + esc(p.id) + '</span>' + khanHtml(p.khan) + '</span>' +
                '<span>' + chipOf(p) + '</span><span class="n">' + p.n_done + ' done</span>' +
                (p.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(p.id) + '">Practise</button>' : '<span class="muted" style="font-size:14px">No questions yet</span>') + '</div>';
       }).join('') + '</div>';
@@ -116,7 +116,7 @@ function openSkills() {
     if (!d.n) h += '<p class="empty">Your teacher has not set your path yet.</p>';
     d.skills.forEach(function (k) {
       h += '<div class="skill"><b>' + esc(k.name) + ' <span class="muted kn">' + k.solid + ' of ' + k.n + ' solid</span></b>' + k.subs.map(function (x) {
-        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="id">' + esc(x.id) + '</span></span>' + ladder(x.position) +
+        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="id">' + esc(x.id) + '</span>' + khanHtml(x.khan) + '</span>' + ladder(x.position) +
                '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : '<span class="muted">—</span>') +
                (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
                (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
@@ -166,7 +166,7 @@ function openQuestion(after) {
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; tryStart();
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
-  $('#q-sub').textContent = r.subskill;
+  $('#q-sub').textContent = r.subskill; $('#q-khan').innerHTML = khanHtml(r.khan);
   $('#q-cnt').textContent = r.n_done ? r.n_done + ' done' : '';
   var q = r.q, h = '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
@@ -174,7 +174,7 @@ function renderQuestion(r) {
     return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
   else h += '<div class="numrow"><input id="q-num" class="num" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Answer">' +
             (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
-  h += '<div class="prev" id="q-prev"></div>';
+  h += srcLine(q) + '<div class="prev" id="q-prev"></div>';
   h += '<div class="actions" id="q-actions"><button class="btn big" id="q-check" type="button">Check</button>' +
        (q.has_hint ? '<button class="btn ghost" id="q-hint" type="button">Hint</button>' : '') + '<span class="sync" id="q-sync"></span></div>';
   h += '<div id="q-hintbox"></div><div id="q-fb"></div>';
@@ -187,6 +187,17 @@ function renderQuestion(r) {
   typeset($('#q-card'));
   var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { changed(); typingSoon(); }); }
 }
+/** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
+var KHAN_ICON = { video: '▶', exercise: '✎', article: '📄' };
+function khanHtml(list, teacher) {
+  if (!list || !list.length) return '';
+  return '<details class="khan"><summary>' + (teacher ? 'Khan links' : 'Learn on Khan') + '</summary><div class="kl">' + list.map(function (l) {
+    return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + (KHAN_ICON[l.kind] || '↗') + ' ' + esc(l.kind.charAt(0).toUpperCase() + l.kind.slice(1)) + ': ' + esc(l.title) + '</a>' +
+           (teacher && l.fit ? ' <span class="muted small">(' + esc(l.fit) + (l.note ? ' — ' + esc(l.note) : '') + ')</span>' : '');
+  }).join('') + (teacher ? '' : '<span class="muted small">Opens Khan Academy in a new tab — no account needed.</span>') + '</div></details>';
+}
+/** "Source: Corbettmaths" under the question (#16); nothing for other items. */
+function srcLine(q) { return q && q.source_display ? '<p class="srcline">' + esc(q.source_display) + '</p>' : ''; }
 function triesLeft(n) { return n + (n === 1 ? ' try' : ' tries') + ' left'; }
 function markTried(ans) {
   if (S.cur.q.type === 'mcq') { var b = $('.ch[data-l="' + String(ans).replace(/"/g, '') + '"]'); if (b) { b.classList.add('tried'); b.disabled = true; } }

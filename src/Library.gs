@@ -95,9 +95,19 @@ function clientQuestion_(q) {
     qid: q.qid, type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', stem_html: q.stem_html || '',
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
-    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html
+    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html,
+    source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : ''   // "Source: Corbettmaths" (#16); 0580 items: none
   };
 }
+/** Khan Academy links of a sub-skill (#16, skill map v1.1 via Skills.gs): students get ONE video + ONE exercise (or the
+ *  article when both are missing; null = no button); the teacher also gets the teacher-only links. */
+function khanOf_(sub) {
+  var m = typeof SKILLMAP_ !== 'undefined' ? SKILLMAP_ : { rows: [] };
+  for (var i = 0; i < m.rows.length; i++) if (m.rows[i].subskill === String(sub)) return m.rows[i].khan || null;
+  return null;
+}
+function khanStudent_(sub) { var k = khanOf_(sub); return k && k.s && k.s.length ? k.s : null; }
+function khanTeacher_(sub) { var k = khanOf_(sub); var all = k ? (k.s || []).concat(k.t || []) : []; return all.length ? all : null; }
 
 /* ---------------- Questions / Batches rows ---------------- */
 var _qrows = null, _batchLive = null;
