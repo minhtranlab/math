@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"
 TMP=$(mktemp -d)
-git fetch -q origin gh-pages 2>/dev/null && git worktree add -q "$TMP" origin/gh-pages --detach || { git worktree add -q --detach "$TMP" && (cd "$TMP" && git checkout -q --orphan gh-pages-new && git rm -rqf . ); }
+git fetch -q origin gh-pages:refs/remotes/origin/gh-pages 2>/dev/null && git worktree add -q "$TMP" origin/gh-pages --detach || { git worktree add -q --detach "$TMP" && (cd "$TMP" && git checkout -q --orphan gh-pages-new && git rm -rqf . ); }
 find "$TMP" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp site/* "$TMP"/ && touch "$TMP/.nojekyll"
 cd "$TMP" && git add -A
