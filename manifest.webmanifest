@@ -1,8 +1,8 @@
 {
-  "name": "Math Skill Bank",
-  "short_name": "Math Skill Bank",
-  "start_url": "./",
-  "scope": "./",
+  "name": "Math Gym",
+  "short_name": "Math Gym",
+  "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",

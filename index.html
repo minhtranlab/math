@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Math Skill Bank</title>
+<title>Math Gym</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Math Skill Bank">
+<meta name="apple-mobile-web-app-title" content="Math Gym">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <!--
-  Math Skill Bank — nice link (copied from SAT Math Lib #39). iPad: Safari → Share → Add to Home Screen opens it full screen
+  Math Gym (was Math Gym, #19) — nice link (copied from SAT Math Lib #39). iPad: Safari → Share → Add to Home Screen opens it full screen
   (manifest.webmanifest + apple tags + icons, #9 v2). This page only shows the Apps Script web app full screen.
   The app, its data and every rule stay on the Apps Script side; the script.google.com link keeps working.
   Students and the teacher sign in on the same screen. noindex: search engines do not list it. LIGHT ONLY.
@@ -32,18 +32,23 @@
   #wait p { margin: 0 0 8px; }
   #wait a { color: #0f766e; }
   #wait .muted { color: #5f6577; font-size: 14px; }
-  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; visibility: hidden; background: #ffffff; }
+  /* #19 (from SML v0.18.1 #109): Home Screen (standalone) = white everywhere; the app sits inside the safe areas (status bar,
+     home indicator, rounded corners) so nothing hides under them and no black / grey bars show */
+  html { background: #ffffff; }
+  #app { position: fixed; top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); left: env(safe-area-inset-left, 0px);
+         width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+         border: 0; display: block; visibility: hidden; background: #ffffff; }
   #app.on { visibility: visible; }
 </style>
 </head>
 <body>
 <div id="wait">
   <div>
-    <p><b>Math Skill Bank</b> is loading…</p>
-    <p class="muted" id="slow" hidden>Taking long? <a id="direct" href="#" rel="noopener">Open Math Skill Bank directly</a></p>
+    <p><b>Math Gym</b> is loading…</p>
+    <p class="muted" id="slow" hidden>Taking long? <a id="direct" href="#" rel="noopener">Open Math Gym directly</a></p>
   </div>
 </div>
-<iframe id="app" title="Math Skill Bank" allow="clipboard-read; clipboard-write; fullscreen; web-share"></iframe>
+<iframe id="app" title="Math Gym" allow="clipboard-read; clipboard-write; fullscreen; web-share"></iframe>
 <script>
   (function () {
     var APP_URL = 'https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec';
@@ -54,6 +59,6 @@
     f.src = APP_URL;
   })();
 </script>
-<noscript><p style="padding:16px">Math Skill Bank needs JavaScript. <a href="https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec">Open Math Skill Bank</a></p></noscript>
+<noscript><p style="padding:16px">Math Gym needs JavaScript. <a href="https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec">Open Math Gym</a></p></noscript>
 </body>
 </html>
