@@ -19,7 +19,7 @@ function toolsHost(hostId, notesKey) {
 /** Leaving the question screens: pen off, panels closed (they float over every screen). */
 function toolsOff() {
   penSet(false); notesSave(); if (typeof hlHide === 'function') hlHide();
-  ['calc-panel', 'notes-panel'].forEach(floatClose); $('#snap').classList.add('hidden');
+  ['calc-panel', 'notes-panel', 'ex-panel'].forEach(floatClose); $('#snap').classList.add('hidden');
   $$('[data-tool="calc"],[data-tool="notes"]').forEach(function (b) { b.classList.remove('on'); });
 }
 function moreSpace(host) {
@@ -31,7 +31,7 @@ function moreSpace(host) {
 /* ---------- floating panels ---------- */
 function floatOpen(id) {
   var p = document.getElementById(id); p.classList.remove('hidden');
-  if (!p._placed) { p._placed = 1; var w = Math.min(440, window.innerWidth - 24); p.style.width = w + 'px'; p.style.left = (id === 'notes-panel' ? 12 : Math.max(12, window.innerWidth - w - 16)) + 'px'; p.style.top = (id === 'notes-panel' ? Math.max(80, window.innerHeight - 360) : 80) + 'px'; }
+  if (!p._placed) { p._placed = 1; var w = Math.min(id === 'ex-panel' ? 520 : 440, window.innerWidth - 24); p.style.width = w + 'px'; p.style.left = (id === 'notes-panel' ? 12 : Math.max(12, window.innerWidth - w - 16)) + 'px'; p.style.top = (id === 'notes-panel' ? Math.max(80, window.innerHeight - 360) : 80) + 'px'; }
 }
 function floatClose(id) { document.getElementById(id).classList.add('hidden'); }
 (function dragging() {

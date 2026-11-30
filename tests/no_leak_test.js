@@ -14,7 +14,7 @@ for (const f of files) {
   if (/(^|\/)questions\/[^/]+\.json$/.test(f) && !inFixtures) bad(f, 'library batch file outside tests/fixtures');
   if (/(^|\/)(SAMPLE|TRIG|PYTH)[^/]*\.json$/.test(f)) bad(f, 'library / skill-map JSON in the repo');
   if (/\.(xlsx|xls|csv|tsv)$/i.test(f) && !inFixtures) bad(f, 'spreadsheet export');
-  const siteIcon = /^site\/(icon-\d+\.png|favicon\.ico)$/.test(f) && fs.statSync(path.join(ROOT, f)).size < 20000;
+  const siteIcon = /^site\/(icon-\d+(-maskable)?\.png|favicon\.ico)$/.test(f) && fs.statSync(path.join(ROOT, f)).size < 40000;   // #23 brand icons (512 ≈ 20 KB)
   if (/\.(png|jpe?g|gif|webp|pdf|ico)$/i.test(f) && !inFixtures && !siteIcon) bad(f, 'image/PDF outside tests/fixtures');
   if (/(^|\/)\.clasprc\.json$|creds?\.json$|\.pem$|\.p12$/.test(f)) bad(f, 'credentials file');
   if (/\.(png|jpe?g|gif|webp|pdf|ico)$/i.test(f)) continue;

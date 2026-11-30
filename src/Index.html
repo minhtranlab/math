@@ -65,6 +65,7 @@
       <div class="tsbar hidden" id="q-ts"><b>Practise with teacher</b></div>
       <div class="qhead"><p class="eyebrow" id="q-sub"></p><span class="cnt" id="q-cnt"></span></div>
       <div id="q-khan"></div>
+      <div id="q-ex"></div>
       <div class="tools" data-host="q-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button><button type="button" class="tool" data-tool="snap">Snapshot</button><button type="button" class="tool ask" data-ask="q">Ask teacher</button></div>
       <div class="askbox hidden" data-askbox="q"></div>
       <div class="work" id="q-work"><div class="qcard" id="q-card"><div class="spinner"></div></div><div class="spaces"></div></div>
@@ -118,6 +119,28 @@
     </div>
   </section>
 
+  <!-- ============ Example (#23): student = steps one at a time; teacher = question + figure only ============ -->
+  <section id="scr-ex" class="screen">
+    <header class="top"><button class="wm" data-go="home" type="button" title="Home"><i></i>Math Gym</button>
+      <div class="who"><button class="link" id="ex-back" type="button">Back</button><button class="link" data-go="home" type="button">Home</button></div></header>
+    <div class="qwrap">
+      <div class="qhead"><p class="eyebrow" id="ex-sub"></p><span class="cnt">Example</span></div>
+      <div id="ex-tabs"></div>
+      <div class="tools" data-host="ex-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button><button type="button" class="tool" data-tool="snap">Snapshot</button></div>
+      <div class="work" id="ex-work"><div class="qcard excard" id="ex-card"></div><div class="spaces"></div></div>
+    </div>
+  </section>
+  <section id="scr-tex" class="screen">
+    <header class="top"><button class="wm" data-go="teacher" type="button" title="Back"><i></i>Math Gym</button>
+      <div class="who"><span class="muted">Teacher view — no working shown</span><button class="link" id="tex-back" type="button">Back</button></div></header>
+    <div class="qwrap">
+      <div class="qhead"><p class="eyebrow" id="tex-sub"></p><span class="cnt">Example</span></div>
+      <div id="tex-tabs"></div>
+      <div class="tools" data-host="tex-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button><button type="button" class="tool" data-tool="snap">Snapshot</button></div>
+      <div class="work" id="tex-work"><div class="qcard excard" id="tex-card"></div><div class="spaces"></div></div>
+    </div>
+  </section>
+
   <!-- ============ Teacher: Live — the student's question on my screen (Practise with teacher) ============ -->
   <section id="scr-tq" class="screen">
     <header class="top"><button class="wm" data-go="teacher" type="button" title="Back"><i></i>Math Gym</button>
@@ -126,7 +149,7 @@
       <div class="tsbar" id="tq-info"></div>
       <div class="qhead"><p class="eyebrow" id="tq-sub"></p><span class="cnt" id="tq-qid"></span></div>
       <div class="tools" data-host="tq-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button>
-        <button type="button" class="tool" id="tq-ans">Show answer</button><button type="button" class="tool" id="tq-next">Assign next</button><button type="button" class="tool" id="tq-snap" data-tool="snap">Snapshot</button></div>
+        <button type="button" class="tool" id="tq-ans">Show answer</button><button type="button" class="tool" id="tq-next">Assign next</button><button type="button" class="tool" id="tq-snap" data-tool="snap">Snapshot</button><button type="button" class="tool hidden" id="tq-ex" data-texback="live">Example</button></div>
       <div class="nxpanel hidden" id="tq-nextpanel"></div>
       <div class="work" id="tq-work"><div class="qcard" id="tq-card"></div><div class="spaces"></div></div>
     </div>
@@ -146,6 +169,7 @@
   <div class="hltb hidden" id="hl-toolbar" role="toolbar" aria-label="Highlight">
     <button type="button" class="hlc" data-hlc="y" title="Yellow" aria-label="Yellow highlight"><i class="hl-y"></i></button><button type="button" class="hlc" data-hlc="b" title="Blue" aria-label="Blue highlight"><i class="hl-b"></i></button><button type="button" class="hlc" data-hlc="p" title="Pink" aria-label="Pink highlight"><i class="hl-p"></i></button><button type="button" class="hlc hl-t" data-hlc="g" title="Green (teacher)" aria-label="Green highlight"><i class="hl-g"></i></button><button type="button" class="hlc hlx" data-hlc="u" title="Underline" aria-label="Underline"><u>U</u></button><button type="button" class="hlc hlx hl-t" data-hlc="s" title="Strike-through (teacher)" aria-label="Strike-through"><s>S</s></button><button type="button" class="hlc hlx" data-hl="del" title="Remove" aria-label="Remove highlight">🗑</button><button type="button" class="hlc hlx" data-hl="close" title="Close" aria-label="Close">×</button>
   </div>
+  <div class="float expanel hidden" id="ex-panel"><div class="fhead" data-drag="ex-panel"><b id="ex-ptitle">Example</b><span id="ex-ptabs"></span><button type="button" class="mini" id="ex-pclose" aria-label="Close">×</button></div><div class="fbody" id="ex-pbody"></div></div>
   <div class="float hidden" id="calc-panel"><div class="fhead" data-drag="calc-panel"><b>Calculator</b><button type="button" class="mini on" id="calc-g">Graphing</button><button type="button" class="mini" id="calc-s">Scientific</button><button type="button" class="link" data-close="calc">Close</button></div>
     <div class="fbody"><p class="muted" id="calc-msg"></p><div id="calc-graph" class="calcbox"></div><div id="calc-sci" class="calcbox hidden"></div></div></div>
   <div class="float hidden" id="notes-panel"><div class="fhead" data-drag="notes-panel"><b>Notes</b><button type="button" class="mini" id="notes-math">+ Math</button><button type="button" class="mini" id="notes-text">+ Text</button><button type="button" class="mini" id="notes-clear">Clear</button><button type="button" class="link" data-close="notes">Close</button></div>
@@ -165,6 +189,7 @@
   <?!= include('Pen'); ?>
   <?!= include('Tools'); ?>
   <?!= include('Highlight'); ?>
+  <?!= include('ExamplePage'); ?>
   <?!= include('TeacherPage'); ?>
   <?!= include('WithTeacher'); ?>
   <?!= include('HomeworkPage'); ?>

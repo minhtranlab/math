@@ -32,7 +32,7 @@ function pathProgress_(code) {
   var path = subs.map(function (u) {
     var p = progressOf_(code, u);
     return { id: u, name: subskillName_(u), skill_id: idx.subOf[u], skill: skillName_(idx.subOf[u]), n_live: live[u] || 0, n_done: p.n, n_right1: p.right1,
-             status: p.status, level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: progressLabel_(p), khan: khanStudent_(u) };
+             status: p.status, level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: progressLabel_(p), khan: khanStudent_(u), n_ex: nExamples_(u) };
   });
   var skills = [], last = null;
   path.forEach(function (p) { if (!last || last.id !== p.skill_id) { last = { id: p.skill_id, name: p.skill, n: 0, solid: 0 }; skills.push(last); } last.n++; if (p.solid) last.solid++; });
@@ -78,7 +78,8 @@ function questionPayload_(a, q, scope) {
   var tries = triesOf_(a.attempt_id).map(function (t) { return { try_no: Number(t.try_no), answer: clean_(t.answer), correct: isYes_(t.correct) }; });
   return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)),
            k: encKey_(answerSpec_(q), clean_(a.attempt_id) + '|' + q.qid), max_tries: maxTries_(a), tries: tries,
-           hint_used: isYes_(a.hint_used), hint_html: isYes_(a.hint_used) ? (q.hint_html || '') : '', khan: khanStudent_(clean_(a.subskill)) };
+           hint_used: isYes_(a.hint_used), hint_html: isYes_(a.hint_used) ? (q.hint_html || '') : '', khan: khanStudent_(clean_(a.subskill)),
+           sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)) };            // #23 Example box + "See example"
 }
 
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).

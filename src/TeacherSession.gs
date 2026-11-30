@@ -141,7 +141,7 @@ function tsLive(code, student) {
   var t = {}; try { t = JSON.parse(CacheService.getScriptCache().get(tsTypKey_(c)) || '{}'); } catch (e) {}
   var p = progressOf_(c, clean_(cur.subskill)), open = clean_(cur.status) === 'open';
   out.current = { attempt_id: clean_(cur.attempt_id), in_session: !!sid && clean_(cur.session_id) === sid, kind: clean_(cur.kind), q: clientQuestion_(q), answer: answerText_(q),
-                  hint_html: q.hint_html || '', subskill: subskillName_(clean_(cur.subskill)), difficulty: clean_(cur.difficulty), status: clean_(cur.status), result: clean_(cur.result),
+                  hint_html: q.hint_html || '', subskill: subskillName_(clean_(cur.subskill)), sub_id: clean_(cur.subskill), n_ex: nExamples_(clean_(cur.subskill)), difficulty: clean_(cur.difficulty), status: clean_(cur.status), result: clean_(cur.result),
                   tries: triesOf_(cur.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct) }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p) };

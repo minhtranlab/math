@@ -49,7 +49,7 @@ function skillTree_() {
       if (!(t in tIdx)) { tIdx[t] = out.length; out.push({ topic: t, name: clean_(r.topic_name), skills: [] }); }
       var T = out[tIdx[t]];
       if (!(k in sIdx)) { sIdx[k] = { id: k, name: clean_(r.skill_name), subs: [] }; T.skills.push(sIdx[k]); }
-      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u) });
+      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
     });
   return out;
 }

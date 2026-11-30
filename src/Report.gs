@@ -69,7 +69,6 @@ function buildReport_(items) {
     teacher_notes: Object.keys(tnotes).sort(function (a, b) { return tnotes[b].length - tnotes[a].length; }).map(function (m) { return { tag: m, text: tags[m] || m, n: tnotes[m].length, nos: tnotes[m] }; })
   };
 }
-function skillName_(id) { return skillIdx_().skill[String(id)] || String(id || ''); }
 /** Assignment → report items (Responses rows). */
 function hwReportItems_(rows) {
   return rows.map(function (r) {

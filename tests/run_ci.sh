@@ -18,5 +18,7 @@ run node t19_server_test.js       # #19 homework leave log (silent, teacher Left
 run node t19_e2e_test.js          # #19 browser: pen bar (colours right, highlighters under ink, lasso Select / drag / Delete / Undo, More space), Notes math, highlight toolbar (student / teacher), leave log silent, tags on result / history / Open, Asked Done ✓, site manifest
 run node t20_server_test.js       # #20 result report (sub-skill bars, tips + Khan, types incl. lucky guess, time + S/R, try badge 2/3) for assignments + practice summaries; My history practice days; teacher try counts
 run node t20_e2e_test.js          # #20 browser: practice summary + assignment result report, hidden practice line → Practice, try badges in result / Live / Status grid / Go over
+run node t23_server_test.js       # #23 examples: Drive examples/ folder, student view (steps, answer, mistake; no source), teacher view (no steps/answer; source), n_ex everywhere, none in assignments
+run node t23_e2e_test.js          # #23 browser: Example screen step by step, Example box + See example panel, teacher view from Assign path + Live, logo + site icons
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

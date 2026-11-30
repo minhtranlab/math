@@ -8,7 +8,7 @@ function $$(s, r) { return Array.prototype.slice.call((r || document).querySelec
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function show(id) {
   $$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); }); window.scrollTo(0, 0);
-  if (['scr-q', 'scr-tq', 'scr-set', 'scr-fix', 'scr-go'].indexOf(id) < 0 && typeof toolsOff === 'function') toolsOff();
+  if (['scr-q', 'scr-tq', 'scr-set', 'scr-fix', 'scr-go', 'scr-ex', 'scr-tex'].indexOf(id) < 0 && typeof toolsOff === 'function') toolsOff();
 }
 function typeset(el) { try { if (window.MathJax && MathJax.typesetPromise) MathJax.startup.promise.then(function () { return MathJax.typesetPromise([el]); }); } catch (e) {} }
 function store(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
@@ -86,7 +86,7 @@ function renderHome(h) {
     var by = {}; h.path.forEach(function (p) { (by[p.skill_id] = by[p.skill_id] || []).push(p); });
     h.skills.forEach(function (k) {
       out += '<div class="skill"><b>' + esc(k.name) + ' <span class="muted kn">' + k.solid + ' of ' + k.n + ' solid</span></b>' + by[k.id].map(function (p) {
-        return '<div class="row"><span class="nm">' + esc(p.name) + '<span class="id">' + esc(p.id) + '</span>' + khanHtml(p.khan) + '</span>' +
+        return '<div class="row"><span class="nm">' + esc(p.name) + '<span class="id">' + esc(p.id) + '</span>' + khanHtml(p.khan) + (p.n_ex ? '<button class="btn ghost small exbtn" type="button" data-exopen="' + esc(p.id) + '">Example</button>' : '') + '</span>' +
                '<span>' + chipOf(p) + '</span><span class="n">' + p.n_done + ' done</span>' +
                (p.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(p.id) + '">Practise</button>' : '<span class="muted" style="font-size:14px">No questions yet</span>') + '</div>';
       }).join('') + '</div>';
@@ -116,7 +116,7 @@ function openSkills() {
     if (!d.n) h += '<p class="empty">Your teacher has not set your path yet.</p>';
     d.skills.forEach(function (k) {
       h += '<div class="skill"><b>' + esc(k.name) + ' <span class="muted kn">' + k.solid + ' of ' + k.n + ' solid</span></b>' + k.subs.map(function (x) {
-        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="id">' + esc(x.id) + '</span>' + khanHtml(x.khan) + '</span>' + ladder(x.position) +
+        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="id">' + esc(x.id) + '</span>' + khanHtml(x.khan) + (x.n_ex ? '<button class="btn ghost small exbtn" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + '</span>' + ladder(x.position) +
                '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : '<span class="muted">—</span>') +
                (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
                (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
@@ -166,7 +166,7 @@ function openQuestion(after) {
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; tryStart();
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
-  $('#q-sub').textContent = r.subskill; $('#q-khan').innerHTML = khanHtml(r.khan);
+  $('#q-sub').textContent = r.subskill; $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
   $('#q-cnt').textContent = r.n_done ? r.n_done + ' done' : '';
   var q = r.q, h = '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
@@ -250,13 +250,13 @@ function feedback(ok, finished, ans, r) {
   if (ok) { fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span></div>'; markRight(); finish(r); return; }
   markTried(ans);
   if (!finished) {
-    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + triesLeft(S.cur.max_tries - tryCount()) + '</div>';
+    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + triesLeft(S.cur.max_tries - tryCount()) + seeExampleLink() + '</div>';
     S.busy = false; $$('.ch').forEach(function (b) { b.classList.remove('sel'); }); S.sel = '';
     var inp = $('#q-num'); if (inp) { inp.value = ''; inp.focus(); }
     return;
   }
   $$('.ch').forEach(function (b) { b.classList.remove('sel'); });      // the last wrong choice is only crossed out, not highlighted
-  fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not this time.</div><div class="fb ans">Answer: ' + answerHtml(r) + '<br><span class="muted">Added to your review list.</span></div>';
+  fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div><div class="fb ans">Answer: ' + answerHtml(r) + '<br><span class="muted">Added to your review list.</span></div>';
   if (S.cur.q.type === 'mcq' && S.spec) { var rb = $('.ch[data-l="' + S.spec.k[0] + '"]'); if (rb) rb.classList.add('right'); }
   typeset(fb);
   finish(r);

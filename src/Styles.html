@@ -21,8 +21,8 @@ p, h1, h2, h3 { margin: 0; }
 /* ---------- top bar (logo = Home) ---------- */
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 48px; }
 .wm { font: 800 22px var(--disp); letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; white-space: nowrap; background: none; border: 0; padding: 0; color: var(--ink); }
-.wm i, .si-mark { flex: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 54 L56 54 L56 10 Z' fill='%23b9e2db' stroke='%230f766e' stroke-width='5.5' stroke-linejoin='round'/%3E%3Crect x='43' y='41' width='13' height='13' fill='%230f766e'/%3E%3C/svg%3E") center / contain no-repeat; }
-.wm i { width: 26px; height: 26px; }
+.wm i, .si-mark { flex: none; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%228 7 48 48.5%22%3E%3Cpath d=%22M32 21 C43 21 52 29.5 52 39.5 C52 45.5 49.5 50 46 53 L18 53 C14.5 50 12 45.5 12 39.5 C12 29.5 21 21 32 21 Z%22 fill=%22%230f766e%22 stroke=%22%230f766e%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M20 28 C17 22 16.5 15.5 21 12.8 C24.5 10.8 39.5 10.8 43 12.8 C47.5 15.5 47 22 44 28%22 fill=%22none%22 stroke=%22%230f766e%22 stroke-width=%225.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M21 32.5 L43 32.5%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%224.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M27.5 33 L26.5 47%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%224.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M36.5 33 L36.5 43.5 C36.5 46 37.5 47 40 47%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%224.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; }   /* #23 Math Gym mark (kettlebell + π, Brand/math-gym/export/mark.svg; never the square tile on white) */
+.wm i { width: 28px; height: 28px; }                     /* 26–32 px high, next to "Math Gym" (bold, app ink); never below 20 px */
 .si-mark { display: block; width: 52px; height: 52px; margin: 0 auto 18px; }
 .who { display: flex; gap: 20px; align-items: center; font-weight: 500; min-width: 0; }
 .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -337,4 +337,22 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .trybadge { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #f28c28; color: #fff; font: 700 11.5px/1 var(--sans); box-shadow: 0 0 0 2px #fff; vertical-align: middle; margin: 0 1px; }
 .pbadge { display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 5px; font: 700 10.5px/1 var(--sans); color: #fff; vertical-align: middle; padding: 0 3px; box-shadow: 0 0 0 2px #fff; }
 .pbadge.s { background: #6b7280; } .pbadge.r { background: #b45309; }
+/* ---------- #23 Example mode ---------- */
+.exbox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1.5px dashed #9fd3c7; background: #f3fbf8; border-radius: 12px; padding: 8px 12px; margin: 6px 0 10px; }
+.exbox b { color: var(--acc); }
+.btn.exbtn { margin-left: 8px; vertical-align: middle; }
+.extabs { display: flex; gap: 6px; margin: 4px 0 10px; } .extabs .mini { min-height: 32px; padding: 0 14px; }
+.exlvl { margin: 0 0 6px; font: 700 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--acc); }
+.exsrc { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); margin-left: 8px; }
+.exsteps { margin-top: 14px; display: grid; gap: 10px; }
+.exstep { border-left: 3px solid var(--acc); background: #f6f8fb; border-radius: 0 10px 10px 0; padding: 8px 12px; line-height: 1.6; }
+.exstep b { display: block; font-size: 14px; color: var(--acc); margin-bottom: 2px; }
+.exbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.exans { border: 1.5px solid #9fd3b4; background: var(--green-soft); border-radius: 10px; padding: 8px 12px; }
+.exmis { border: 1.5px solid #f3c58a; background: #fff6e8; border-radius: 10px; padding: 8px 12px; color: #6b3d00; }
+.expanel { width: min(520px, 94vw); max-height: 80vh; display: flex; flex-direction: column; }
+.expanel .fbody { overflow: auto; padding: 12px 14px; }
+.expanel .fig img { max-width: 100%; height: auto; }
+.expanel .extabs { margin: 0 0 0 8px; } .expanel .extabs .mini { min-height: 28px; }
+.link.seeex { margin-left: 10px; font-weight: 700; }
 </style>

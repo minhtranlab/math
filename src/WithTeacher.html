@@ -97,6 +97,7 @@ function renderLive(d) {
   $('#tq-next').disabled = !se;
   if (!c) { W.aid = ''; $('#tq-sub').textContent = ''; $('#tq-qid').textContent = ''; $('#tq-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
   $('#tq-sub').textContent = c.subskill + ' · ' + (LVW[c.difficulty] || c.difficulty);
+  var tx = $('#tq-ex'); if (tx) { tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-texopen', c.sub_id || ''); }   // #23 the same example, no working
   $('#tq-qid').textContent = c.q.qid;
   if (W.aid !== c.attempt_id) {                                         // a new question: draw it, fresh ink / space / notes
     W.aid = c.attempt_id;

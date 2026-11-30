@@ -64,7 +64,7 @@ function renderPath(d) {
     return '<h2 class="h2" style="margin-top:18px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
       var n = k.subs.filter(function (u) { return on[u.id]; }).length;
       return '<div class="tk"><input type="checkbox" data-skill="' + esc(k.id) + '"' + (n === k.subs.length ? ' checked' : '') + '> ' + esc(k.name) + ' <span class="muted" data-cnt="' + esc(k.id) + '">' + n + '/' + k.subs.length + '</span></div>' +
-        k.subs.map(function (u) { return '<label><input type="checkbox" data-sub="' + esc(u.id) + '" data-of="' + esc(k.id) + '"' + (on[u.id] ? ' checked' : '') + '> ' + esc(u.name) + ' <span class="muted">' + esc(u.id) + ' · ' + u.n_live + ' live</span></label>' + khanHtml(u.khan, true); }).join('');
+        k.subs.map(function (u) { return '<label><input type="checkbox" data-sub="' + esc(u.id) + '" data-of="' + esc(k.id) + '"' + (on[u.id] ? ' checked' : '') + '> ' + esc(u.name) + ' <span class="muted">' + esc(u.id) + ' · ' + u.n_live + ' live</span></label>' + (u.n_ex ? '<button type="button" class="btn ghost small exbtn" data-texopen="' + esc(u.id) + '" title="Show the example on your screen — no working shown">Example (' + u.n_ex + ')</button>' : '') + khanHtml(u.khan, true); }).join('');
     }).join('');
   }).join('') + '</div>';
   h += '<div class="actions"><button class="btn big" id="t-save" type="button"' + (T.student ? '' : ' disabled') + '>Save path</button><span class="stamp" id="t-saved"></span></div>';

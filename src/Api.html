@@ -62,6 +62,8 @@ var API = (function () {
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
     practiceSummary: function (code, opts) { return read('practiceSummary', [code, opts || {}]); },
+    exampleList: function (code, sub) { return read('exampleList', [code, sub]); },
+    teacherExamples: function (code, sub) { return read('teacherExamples', [code, sub]); },
     asksInbox: function (code, fresh, showDone) { return read('asksInbox', [code, !!fresh, !!showDone]); },
     resolveAsk: function (code, askId, reopen, showDone) { return run('resolveAsk', [code, askId, !!reopen, !!showDone]); },
     goOver: function (code, target, scope, fresh) { return read('goOver', [code, target || '', scope || '', !!fresh]); },

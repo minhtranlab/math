@@ -1,0 +1,97 @@
+<script>
+/* ===================== Math Gym — Example mode (#23, BRAIN §5 #40) =====================
+   Student: the sub-skill's examples (Basic, Harder) — question + figure, then "Next step" shows one step at a time
+   (title + working), then the answer and the common mistake; "Show all"; pen / Notes / More space / Snapshot on the
+   Example screen. Opened from the Example button on Home / My skills rows, the Example box at the top of the practice
+   screen, and "See example" after a wrong try (Practice and Practise with teacher only — never in assignments) which
+   opens the step view in a panel without leaving the question.
+   Teacher: the SAME example with NO steps and NO answer (question + figure only) + the explaining tools; from Assign
+   path and from Live. The book source is shown to the teacher only. */
+var EXV = { list: [], i: 0, shown: 0, sub: '', name: '', where: 'screen', back: null };
+function exSteps(e, shown) {
+  var h = e.steps.slice(0, shown).map(function (s, k) { return '<div class="exstep"><b>Step ' + (k + 1) + ' · ' + esc(s.title) + '</b><div>' + s.html + '</div></div>'; }).join('');
+  if (shown > e.steps.length) h += '<div class="exans"><b>Answer:</b> ' + e.answer_html + '</div>' + (e.mistake_html ? '<div class="exmis"><b>Common mistake:</b> ' + e.mistake_html + '</div>' : '');
+  else h += '<div class="exbtns"><button type="button" class="btn" data-exnext>' + (shown === e.steps.length ? 'Show the answer' : shown ? 'Next step' : 'First step') + '</button><button type="button" class="btn ghost" data-exall>Show all</button>' +
+            '<span class="muted">' + Math.min(shown, e.steps.length) + ' of ' + e.steps.length + ' steps</span></div>';
+  return h;
+}
+function exCardHtml(e, teacher) {
+  return '<p class="exlvl">' + esc(e.level) + (teacher && e.source ? ' <span class="exsrc">' + esc(e.source) + '</span>' : '') + '</p><div class="stem">' + e.stem_html + '</div>' +
+    e.figures.map(function (f) { return '<div class="fig"><img src="' + f.src + '" alt="' + esc(f.alt) + '"></div>'; }).join('');
+}
+function exTabs(list, i, attr) {
+  return list.length > 1 ? '<div class="extabs" role="tablist">' + list.map(function (e, k) { return '<button type="button" class="mini' + (k === i ? ' on' : '') + '" ' + attr + '="' + k + '">' + esc(e.level) + '</button>'; }).join('') + '</div>' : '';
+}
+/* ---------- student: Example screen (with tools) ---------- */
+function exRender() {
+  var e = EXV.list[EXV.i]; if (!e) return;
+  var box = EXV.where === 'panel' ? $('#ex-pbody') : $('#ex-card');
+  var h = exCardHtml(e, false) + '<div class="exsteps" id="ex-steps-' + EXV.where + '">' + exSteps(e, EXV.shown) + '</div>';
+  if (EXV.where === 'panel') { $('#ex-ptabs').innerHTML = exTabs(EXV.list, EXV.i, 'data-extab'); $('#ex-ptitle').textContent = 'Example · ' + EXV.name; }
+  else { $('#ex-tabs').innerHTML = exTabs(EXV.list, EXV.i, 'data-extab'); $('#ex-sub').textContent = EXV.name; }
+  box.innerHTML = h; typeset(box);
+  if (EXV.where !== 'panel') toolsHost('ex-work', 'EX:' + e.ex_id);
+}
+function exOpen(sub, where, back) {
+  EXV = { list: [], i: 0, shown: 0, sub: sub, name: '', where: where, back: back || null };
+  if (where === 'panel') { floatOpen('ex-panel'); $('#ex-pbody').innerHTML = '<div class="spinner"></div>'; }
+  else { location.hash = 'example'; show('scr-ex'); $('#ex-card').innerHTML = '<div class="spinner"></div>'; $('#ex-tabs').innerHTML = ''; }
+  API.exampleList(S.code, sub).then(function (d) {
+    EXV.list = d.examples; EXV.name = d.name;
+    if (!d.examples.length) { (where === 'panel' ? $('#ex-pbody') : $('#ex-card')).innerHTML = '<p class="empty">No example for this sub-skill yet.</p>'; return; }
+    exRender();
+  }).catch(function (err) { (where === 'panel' ? $('#ex-pbody') : $('#ex-card')).innerHTML = '<p class="err">' + esc(API.msg(err)) + '</p>'; });
+}
+function exClick(ev) {
+  var b = ev.target.closest('[data-exnext], [data-exall], [data-extab]'); if (!b) return;
+  var e = EXV.list[EXV.i];
+  if (b.hasAttribute('data-exnext')) EXV.shown = Math.min(e.steps.length + 1, EXV.shown + 1);
+  else if (b.hasAttribute('data-exall')) EXV.shown = e.steps.length + 1;
+  else { EXV.i = Number(b.getAttribute('data-extab')); EXV.shown = 0; }
+  if (b.hasAttribute('data-extab')) { exRender(); return; }
+  var el = document.getElementById('ex-steps-' + EXV.where); el.innerHTML = exSteps(e, EXV.shown); typeset(el);
+}
+$('#scr-ex').addEventListener('click', exClick);
+$('#ex-panel').addEventListener('click', function (ev) { if (ev.target.closest('#ex-pclose')) { floatClose('ex-panel'); return; } exClick(ev); });
+$('#ex-back').addEventListener('click', function () {
+  if (EXV.back === 'skills') openSkills(); else goHome();
+});
+/* entry points: Example buttons on Home / My skills rows, the Example box on the practice screen, "See example" */
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-exopen]'); if (!b || !S.code) return;
+  var where = b.getAttribute('data-exwhere') || 'screen';
+  exOpen(b.getAttribute('data-exopen'), where, b.closest('#ms-list') ? 'skills' : 'home');
+});
+function exBox(r) {                                                   // the Example box at the TOP of the practice screen
+  var el = $('#q-ex'); if (!el) return;
+  el.innerHTML = r && r.n_ex ? '<div class="exbox"><b>Example</b><span class="muted">See how it is done, step by step</span><button type="button" class="btn ghost small" data-exopen="' + esc(r.sub_id) + '" data-exwhere="panel">Open example</button></div>' : '';
+}
+function seeExampleLink() { return S.cur && S.cur.n_ex ? ' <button type="button" class="link seeex" data-exopen="' + esc(S.cur.sub_id) + '" data-exwhere="panel">See example</button>' : ''; }
+
+/* ---------- teacher: the same example, NO steps, NO answer ---------- */
+var TEXV = { list: [], i: 0, name: '', back: 'teacher' };
+function texRender() {
+  var e = TEXV.list[TEXV.i]; if (!e) return;
+  $('#tex-tabs').innerHTML = exTabs(TEXV.list, TEXV.i, 'data-textab'); $('#tex-sub').textContent = TEXV.name;
+  $('#tex-card').innerHTML = exCardHtml(e, true); typeset($('#tex-card'));
+  toolsHost('tex-work', 'TEX:' + e.ex_id);
+}
+function texOpen(sub, back) {
+  TEXV = { list: [], i: 0, name: '', back: back || 'teacher' };
+  location.hash = 'texample'; show('scr-tex'); $('#tex-card').innerHTML = '<div class="spinner"></div>'; $('#tex-tabs').innerHTML = '';
+  API.teacherExamples(S.teacher, sub).then(function (d) {
+    TEXV.list = d.examples; TEXV.name = d.name;
+    if (!d.examples.length) { $('#tex-card').innerHTML = '<p class="empty">No example for this sub-skill yet.</p>'; return; }
+    texRender();
+  }).catch(function (err) { $('#tex-card').innerHTML = '<p class="err">' + esc(API.msg(err)) + '</p>'; });
+}
+$('#scr-tex').addEventListener('click', function (ev) { var b = ev.target.closest('[data-textab]'); if (b) { TEXV.i = Number(b.getAttribute('data-textab')); texRender(); } });
+$('#tex-back').addEventListener('click', function () {
+  if (TEXV.back === 'live') { toolsOff(); show('scr-tq'); toolsHost('tq-work', ''); return; }
+  openTeacher(false);
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-texopen]'); if (!b || !S.teacher) return;
+  ev.preventDefault(); texOpen(b.getAttribute('data-texopen'), b.getAttribute('data-texback') || 'teacher');
+});
+</script>
