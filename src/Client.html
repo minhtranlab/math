@@ -223,7 +223,8 @@ function check() {
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
   syncText('Saving…');
   var aid = S.cur.attempt_id;
-  API.submitTry(S.code, aid, ans, sec, ok).then(function (r) {
+  var sp = API.submitTry(S.code, aid, ans, sec, ok); S.saving = sp.catch(function () {});   // #20: Summary waits for this save
+  sp.then(function (r) {
     if (!S.cur || S.cur.attempt_id !== aid) return;                  // already on the next question (saved anyway)
     if (!r.ok) { syncText(''); if (r.finished) finish(null); else { S.busy = false; S.cur.tries.pop(); $('#q-fb').innerHTML = '<div class="fb no">' + esc(r.msg || 'Not saved.') + '</div>'; } return; }
     syncText('Saved ✓');
@@ -314,7 +315,7 @@ function reportHtml(rep) {
     tn.map(function (m) { return '<li class="tnote"><b>Teacher\'s notes:</b> ' + esc(m.text) + ' ×' + m.n + ' <span class="muted">(' + esc(m.nos.join(', ')) + ')</span></li>'; }).join('') + '</ul>';
   h += '<h2 class="h2">Questions</h2><div class="qcells">' + rep.cells.map(function (c) {
     return '<div class="qcell st-' + c.status + '" title="' + esc(c.subskill) + '"><span class="qbadges">' + paceBadge(c.pace) + tryBadge(c.try_n) + '</span>' +
-      '<b>Q' + c.no + '</b><span class="qmark">' + CELL[c.status] + '</span><span class="qtime">' + (c.time ? secTxt(c.time) : '—') + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
+      '<b>Q' + c.no + '</b><span class="qmark">' + CELL[c.status] + '</span><span class="qtime">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
   }).join('') + '</div>';
   return h;
 }
@@ -330,7 +331,11 @@ function openPracticeSummary(opts) {
   location.hash = 'result'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
   API.practiceSummary(S.code, opts || {}).then(hwShowResult).catch(function (e) { $('#hw-main').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
-$('#q-summary').addEventListener('click', function () { openPracticeSummary(S.scope.teacher ? { session: S.scope.teacher } : {}); });
+$('#q-summary').addEventListener('click', function () {
+  var o = S.scope.teacher ? { session: S.scope.teacher } : {};
+  location.hash = 'result'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
+  Promise.resolve(S.saving).then(function () { openPracticeSummary(o); });        // the last answer is saved first
+});
 $('#q-card').addEventListener('click', function (ev) { if (ev.target.closest('#q-ts-sum')) openPracticeSummary({ session: S.scope.teacher }); });
 
 /** The session result (lesson 10: ONE result view; Class session = this header + the same table; #8 reuses it). */

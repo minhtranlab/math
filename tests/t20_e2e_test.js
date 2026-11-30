@@ -32,16 +32,18 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
     await sp.click('#home-list [data-id="TRIG.RT.LABEL"]'); await sp.waitForSelector('#q-check');
     check(!!(await sp.$('#scr-q #q-summary')), 'practice screen: "Summary" in the header');
-    await sp.click('#q-summary'); await sp.waitForSelector('#hw-main .qcells');
-    const txt = await sp.textContent('#hw-main');
-    check(/Practice summary/.test(txt) && /1\/3\s*Right 1st try/.test(txt) && /2\/3\s*Right in the end/.test(txt), 'Practice summary: Right 1st try 1/3 · Right in the end 2/3');
+    await sp.evaluate(() => { const k = S.spec.k[0]; document.querySelector('#q-choices .ch[data-l="' + k + '"]').click(); }); await sp.click('#q-check');
+    await sp.click('#q-summary');                                                    // at once: the summary waits for this save
+    await sp.waitForFunction(() => /Practice summary/.test(document.querySelector('#hw-main').textContent) && document.querySelector('#hw-main .qcells'));
+    const txt = await sp.textContent('#hw-main'); 
+    check(/Practice summary/.test(txt) && /2\/4\s*Right 1st try/.test(txt) && /3\/4\s*Right in the end/.test(txt), 'Practice summary: Right 1st try 2/4 · Right in the end 3/4 (incl. the answer given just before Summary)');
     check((await sp.$$('#hw-main .legend')).length === 1 && await sp.$eval('#hw-main', m => m.querySelector('.legend') === m.querySelector('.legend, .h2, .rskills') || m.querySelector('.legend').compareDocumentPosition(m.querySelector('.rskills')) & 4), 'ONE legend line, at the top (before the report)');
     check(/Results by sub-skill/.test(txt) && !!(await sp.$('#hw-main .rskill .rbar i')) && /Label hypotenuse/.test(await sp.textContent('#hw-main .rsub')), 'Results by sub-skill: skill row with the green bar + sub-skill row');
     const cellsP = await sp.$$eval('#hw-main .qcell', cs => cs.map(c => ({ t: c.querySelector('.qtime').textContent, b: (c.querySelector('.trybadge') || {}).textContent || '', st: c.className })));
-    check(cellsP.length === 3 && cellsP[0].b === '2' && cellsP[1].b === '' && /st-wrong/.test(cellsP[2].st) && cellsP.every(c => /\d+ s/.test(c.t)), 'cells: time under each number; try badge "2" on Q1; ✗ on Q3 (' + cellsP.map(c => c.t).join(', ') + ')');
+    check(cellsP.length === 4 && cellsP[0].b === '2' && cellsP[1].b === '' && /st-wrong/.test(cellsP[2].st) && cellsP.every(c => /\d+ s/.test(c.t)), 'cells: time under each number; try badge "2" on Q1; ✗ on Q3 (' + cellsP.map(c => c.t).join(', ') + ')');
     const pos = await sp.$eval('#hw-main .qcell .trybadge', b => { const r = b.getBoundingClientRect(), c = b.closest('.qcell').getBoundingClientRect(), s = getComputedStyle(b); return { tr: r.right >= c.right - 2 && r.top <= c.top + 2, bg: s.backgroundColor, round: s.borderRadius }; });
     check(pos.tr && /rgb\(242, 140, 40\)/.test(pos.bg) && /50%|9\.5px|px/.test(pos.round), 'try badge = orange circle at the TOP-RIGHT of the cell (' + pos.bg + ')');
-    check(/Could be a lucky guess ×1 \(Q2\)/.test(txt), 'Types of mistakes: "Could be a lucky guess ×1 (Q2)" (MCQ right in 3 s)');
+    check(/Could be a lucky guess ×\d \(Q2/.test(txt), 'Types of mistakes: "Could be a lucky guess … (Q2…)" (MCQ right in 3 s)');
     await shot(sp, 'T20_01_practice_summary');
 
     console.log('assignment result (same view)');

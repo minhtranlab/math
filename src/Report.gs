@@ -26,8 +26,8 @@ function buildReport_(items) {
   items.forEach(function (it) {
     var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, 2).join('.'), T = normTarget_(it.difficulty, it.type);
     var slowAt = Number(it.slow_above) > 0 ? Number(it.slow_above) : slowAbove_(it.difficulty, it.type), t = Number(it.time) || 0;
-    var pace = it.blank || !t ? '' : t > slowAt ? 'S' : t < T / 2 ? 'R' : '';
-    var isLucky = !!it.first && it.type === 'mcq' && t > 0 && t < lucky;
+    var pace = it.blank ? '' : t > slowAt ? 'S' : t < T / 2 ? 'R' : '';
+    var isLucky = !!it.first && it.type === 'mcq' && t < lucky;                // 0 s = under a second
     if (!sk[skill]) { sk[skill] = { skill: skill, name: skillName_(skill), n: 0, right: 0, subs: {}, order: [] }; skOrder.push(skill); }
     var S = sk[skill], o = S.subs[u];
     if (!o) { o = S.subs[u] = { subskill: u, name: subskillName_(u), n: 0, right: 0, missed: [], rushed_wrong: 0, slow_right: 0, khan: khanStudent_(u) }; S.order.push(u); }
