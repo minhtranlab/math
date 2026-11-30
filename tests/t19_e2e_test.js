@@ -125,7 +125,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     await shot(sp, 'T19_04_history_tag');
     await sp.click(`[data-hwres="${sid}"]`); await sp.waitForSelector('#hw-main .stats');
     const resTxt = await sp.textContent('#hw-main');
-    check(/Teacher's notes: Misread A Detail ×1 \(Q2\)/.test(resTxt) && (await sp.$$('#hw-main .qchip .mtag')).length === 1 && !/private note/.test(resTxt), 'result: label on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"; the private note is not shown');
+    check(/Teacher's notes: Misread A Detail ×1 \(Q2\)/.test(resTxt) && (await sp.$$('#hw-main .qcell .mtag')).length === 1 && !/private note/.test(resTxt), 'result: label on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"; the private note is not shown');
     await shot(sp, 'T19_05_result_teacher_tag');
     await sp.click(`[data-hwopen="${sid}"]`); await sp.waitForSelector('#fix-card .stem');
     await sp.click('[data-fixnav="1"]'); await sp.waitForSelector('#fix-card .mtag');

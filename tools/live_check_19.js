@@ -110,7 +110,7 @@ const visibleHl = f => f.$$eval('#hl-toolbar button', bs => bs.filter(b => !b.cl
   await sp.screenshot({ path: OUT + 'L19_09_history_tag_ipad.png' });
   await s.click('[data-hwres]'); await s.waitForSelector('#scr-hw.on .stats', W);
   const rt = await s.textContent('#hw-main');
-  check(/Teacher's notes: Misread A Detail ×1 \(Q2\)/.test(rt) && (await s.$$('#hw-main .qchip .mtag')).length === 1, 'student result: tag on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"');
+  check(/Teacher's notes: Misread A Detail ×1 \(Q2\)/.test(rt) && (await s.$$('#hw-main .qcell .mtag')).length === 1, 'student result: tag on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"');
   await sp.screenshot({ path: OUT + 'L19_10_result_tag_ipad.png', fullPage: true });
 
   await t.click('[data-tab="hw"]'); await t.waitForSelector('[data-hwact="close"]', W);

@@ -313,4 +313,28 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .askwhen { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .askdone-t { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 0 10px; }
 .btn.askdone { border-color: #1f8a4c; color: #1f8a4c; }
+/* ---------- #20 result report (Results by sub-skill bars, tips, types, cells with time + S / R + try badge) ---------- */
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; line-height: 1.9; }
+.rskills { display: grid; gap: 12px; }
+.rskill { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #fff; }
+.rsk-h { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 2fr) auto; gap: 12px; align-items: center; }
+.rbar { height: 10px; border-radius: 999px; background: #e6e8ee; overflow: hidden; } .rbar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+.rxy { font: 700 14px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rsub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 0 0 14px; font-size: 14px; color: var(--ink); }
+.rmiss { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.mchip { font: 700 11.5px var(--sans); color: var(--red); background: var(--red-soft); border-radius: 6px; padding: 1px 6px; }
+.tips { margin: 0; padding-left: 20px; } .tips li { margin: 6px 0; }
+.tip .subchip { font-weight: 700; } .tipline { margin: 6px 0 2px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; } .tipline.hidden { display: none; }
+.tipline details.khan { display: inline-block; }
+.mlist li.lucky { color: #7a5a00; }
+.qcells { display: flex; flex-wrap: wrap; gap: 10px; }
+.qcell { position: relative; width: 74px; min-height: 70px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 8px 4px 6px; }
+.qcell b { font: 700 14px var(--sans); } .qcell .qmark { font-weight: 700; } .qcell .qtime { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qcell.st-right, .qcell.st-later { border-color: #9fd3b4; background: var(--green-soft); } .qcell.st-right .qmark, .qcell.st-later .qmark { color: var(--green); }
+.qcell.st-wrong, .qcell.st-open { border-color: #f0b3bb; background: var(--red-soft); } .qcell.st-wrong .qmark, .qcell.st-open .qmark { color: var(--red); }
+.qcell .mtag { font-size: 10px; padding: 0 5px; margin-top: 2px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qbadges { position: absolute; top: -7px; right: -7px; display: flex; gap: 2px; } .qbadges.inl { position: static; display: inline-flex; vertical-align: middle; }
+.trybadge { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #f28c28; color: #fff; font: 700 11.5px/1 var(--sans); box-shadow: 0 0 0 2px #fff; vertical-align: middle; margin: 0 1px; }
+.pbadge { display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 5px; font: 700 10.5px/1 var(--sans); color: #fff; vertical-align: middle; padding: 0 3px; box-shadow: 0 0 0 2px #fff; }
+.pbadge.s { background: #6b7280; } .pbadge.r { background: #b45309; }
 </style>

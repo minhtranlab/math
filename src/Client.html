@@ -159,7 +159,7 @@ function openQuestion(after) {
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; opts.device = deviceId();
   API.nextQuestion(S.code, opts).then(function (r) {
-    if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
+    if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
 }
@@ -288,6 +288,51 @@ function typingSoon() {
   clearTimeout(S.typT); var aid = S.cur.attempt_id;
   S.typT = setTimeout(function () { if (S.cur && S.cur.attempt_id === aid) API.liveTyping(S.code, aid, typedNow()).catch(function () {}); }, 700);
 }
+/* ---------------- #20 the result report (copied from Test Zone v1.17.1, adapted) — ONE view for an assignment result
+   and a practice summary. Try badge (BRAIN §5 #42): right on the 2nd / 3rd try = small orange circle "2" / "3"
+   at the top-right of the cell, next to S (slow) / R (rushed). ---------------- */
+function tryBadge(n) { return n >= 2 ? '<span class="trybadge" title="Right on try ' + n + '">' + n + '</span>' : ''; }
+function paceBadge(p) { return p === 'S' ? '<span class="pbadge s" title="Slow">S</span>' : p === 'R' ? '<span class="pbadge r" title="Rushed">R</span>' : ''; }
+var REPORT_LEGEND = '<span class="ok-t">✓</span> right on the 1st try · <span class="no-t">✗</span> not right · <span class="trybadge">2</span><span class="trybadge">3</span> right on the 2nd / 3rd try · <span class="pbadge s">S</span> slow · <span class="pbadge r">R</span> rushed · seconds = time to the first answer';
+function secTxt(n) { n = Math.round(n || 0); return n >= 60 ? Math.floor(n / 60) + 'm ' + ('0' + n % 60).slice(-2) + 's' : n + ' s'; }
+function reportHtml(rep) {
+  var CELL = { right: '✓', later: '✓', wrong: '✗', blank: '—', open: '✗' };
+  var h = '<p class="legend">' + REPORT_LEGEND + '</p>';
+  h += '<h2 class="h2">Results by sub-skill</h2><div class="rskills">' + rep.skills.map(function (S) {
+    var pc = S.n ? Math.round(100 * S.right / S.n) : 0;
+    return '<div class="rskill"><div class="rsk-h"><b>' + esc(S.name) + '</b><span class="rbar"><i style="width:' + pc + '%"></i></span><span class="rxy">' + S.right + '/' + S.n + '</span></div>' +
+      S.subs.map(function (u) { return '<div class="rsub"><span class="rsn">' + esc(u.name) + '</span><span class="rmiss">' + u.missed.map(function (n) { return '<span class="mchip">Q' + n + '</span>'; }).join('') + '</span><span class="rxy">' + u.right + '/' + u.n + '</span></div>'; }).join('') + '</div>';
+  }).join('') + '</div>';
+  h += '<h2 class="h2">What to practise first</h2><ul class="tips">' + rep.tips.map(function (t, i) {
+    var line = t.subskill ? '<div class="tipline hidden" id="tipl-' + i + '">Practise: <button type="button" class="btn small" data-practise="' + esc(t.subskill) + '">' + esc(t.name) + '</button> in ' + esc(rep.app) +
+      (t.khan && t.khan.length ? ' · ' + khanHtml(t.khan) : '') + '</div>' : '';
+    return '<li class="tip tip-' + esc(t.kind) + '"><b>' + esc(t.label) + ':</b> ' + (t.subskill ? '<button type="button" class="link subchip" data-tip="' + i + '">' + esc(t.name) + '</button> — ' : '') + esc(t.text) + line + '</li>';
+  }).join('') + '</ul>';
+  var ty = rep.types.concat(rep.mistakes), tn = rep.teacher_notes || [];
+  if (ty.length || tn.length) h += '<h2 class="h2">Types of mistakes</h2><ul class="mlist">' +
+    ty.map(function (m) { return '<li' + (m.kind === 'lucky' ? ' class="lucky"' : '') + '>' + esc(m.text) + ' ×' + m.n + ' <span class="muted">(' + esc(m.nos.join(', ')) + ')</span></li>'; }).join('') +
+    tn.map(function (m) { return '<li class="tnote"><b>Teacher\'s notes:</b> ' + esc(m.text) + ' ×' + m.n + ' <span class="muted">(' + esc(m.nos.join(', ')) + ')</span></li>'; }).join('') + '</ul>';
+  h += '<h2 class="h2">Questions</h2><div class="qcells">' + rep.cells.map(function (c) {
+    return '<div class="qcell st-' + c.status + '" title="' + esc(c.subskill) + '"><span class="qbadges">' + paceBadge(c.pace) + tryBadge(c.try_n) + '</span>' +
+      '<b>Q' + c.no + '</b><span class="qmark">' + CELL[c.status] + '</span><span class="qtime">' + (c.time ? secTxt(c.time) : '—') + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-tip]');
+  if (b) { var l = document.getElementById('tipl-' + b.getAttribute('data-tip')); if (l) l.classList.toggle('hidden'); return; }
+  b = ev.target.closest && ev.target.closest('[data-practise]');
+  if (b && S.code) { S.scope = { subskill: b.getAttribute('data-practise') }; openQuestion(null); }
+});
+/** Practice summary (#20): today's practice, a day from My history, or one Practise-with-teacher session — same view as an assignment result. */
+function openPracticeSummary(opts) {
+  if (typeof hwLeave === 'function') hwLeave();
+  location.hash = 'result'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
+  API.practiceSummary(S.code, opts || {}).then(hwShowResult).catch(function (e) { $('#hw-main').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+}
+$('#q-summary').addEventListener('click', function () { openPracticeSummary(S.scope.teacher ? { session: S.scope.teacher } : {}); });
+$('#q-card').addEventListener('click', function (ev) { if (ev.target.closest('#q-ts-sum')) openPracticeSummary({ session: S.scope.teacher }); });
+
 /** The session result (lesson 10: ONE result view; Class session = this header + the same table; #8 reuses it). */
 function resultTable(sm, teacher) {
   var h = '<div class="tscroll"><table class="tbl"><thead><tr>' + (teacher ? '<th>Student</th>' : '') + '<th class="r">Questions</th><th class="r">Right 1st try</th><th class="r">Tries</th><th class="r">Hints</th><th class="r">Messages</th><th class="r">Answer shown</th><th class="r">Steps</th></tr></thead><tbody>' +

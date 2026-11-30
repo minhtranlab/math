@@ -136,16 +136,12 @@ $('#scr-set').addEventListener('input', function (ev) { if (ev.target.matches('.
 var HWS = { right: '✓', fixed: '✓ fixed', wrong: '✗', locked: '✗', blank: '—' };
 function hwShowResult(r) {
   H.res = r; location.hash = 'result'; show('scr-hw');
-  var h = '<p class="eyebrow">Assignment · ' + esc(r.date) + '</p><h2 class="h2" style="margin-top:0">' + esc(r.title) + '</h2>' +
-    '<div class="stats"><div class="stat"><b>' + r.first_try + '/' + r.n + '</b><span>First Try</span></div><div class="stat"><b>' + r.best + '/' + r.n + '</b><span>Best Score</span></div></div>' +
-    '<div class="actions">' + (r.to_fix ? '<button class="btn big" type="button" data-hwfix="' + esc(r.set_id) + '">Fix wrong answers (' + r.to_fix + ')</button>' : '') +
-    '<button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open</button><button class="btn ghost" type="button" data-go="home">Home</button></div>' +
-    '<h2 class="h2">By sub-skill</h2><div class="tscroll"><table class="tbl"><thead><tr><th>Sub-skill</th><th class="r">Questions</th><th class="r">Right 1st try</th><th class="r">Best</th></tr></thead><tbody>' +
-    r.subskills.map(function (s) { return '<tr><td>' + esc(s.name) + '</td><td class="r">' + s.n + '</td><td class="r">' + s.right1 + '</td><td class="r">' + s.best + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  var tn = r.teacher_notes || [];
-  if (r.mistakes.length || tn.length) h += '<h2 class="h2">Mistakes to watch</h2><ul class="mlist">' + r.mistakes.map(function (m) { return '<li>' + esc(m.text) + (m.n > 1 ? ' <span class="muted">×' + m.n + '</span>' : '') + '</li>'; }).join('') +
-    tn.map(function (m) { return '<li class="tnote"><b>Teacher\'s notes:</b> ' + esc(m.text) + ' ×' + m.n + ' <span class="muted">(' + esc(m.nos.join(', ')) + ')</span></li>'; }).join('') + '</ul>';
-  h += '<h2 class="h2">Questions</h2><div class="qchips">' + r.questions.map(function (q) { return '<span class="qchip st-' + q.status + '" title="' + esc(q.subskill) + '">Q' + q.no + ' ' + HWS[q.status] + (q.tag ? ' <span class="mtag">' + esc(q.tag) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+  var pr = r.kind === 'practice';
+  var h = '<p class="eyebrow">' + (pr ? esc(r.title) + ' · ' + esc(r.date) : 'Assignment · ' + esc(r.date)) + '</p><h2 class="h2" style="margin-top:0">' + (pr ? (r.session ? 'Practise with teacher — summary' : 'Practice summary') : esc(r.title)) + '</h2>' +
+    '<div class="stats"><div class="stat"><b>' + r.first_try + '/' + r.n + '</b><span>' + (pr ? 'Right 1st try' : 'First Try') + '</span></div><div class="stat"><b>' + r.best + '/' + r.n + '</b><span>' + (pr ? 'Right in the end' : 'Best Score') + '</span></div></div>' +
+    '<div class="actions">' + (!pr && r.to_fix ? '<button class="btn big" type="button" data-hwfix="' + esc(r.set_id) + '">Fix wrong answers (' + r.to_fix + ')</button>' : '') +
+    (pr ? '' : '<button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open</button>') + '<button class="btn ghost" type="button" data-go="home">Home</button></div>';
+  h += r.n ? reportHtml(r.report) : '<p class="empty">No questions finished ' + (pr && !r.session ? 'on this day' : 'here') + ' yet.</p>';
   $('#hw-main').innerHTML = h;
 }
 function hwHistory() {
@@ -154,13 +150,17 @@ function hwHistory() {
     $('#hw-main').innerHTML = '<h2 class="h2" style="margin-top:0">My history</h2>' + (d.sets.length ? '<div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Assignment</th><th class="r">First Try</th><th class="r">Best Score</th><th></th></tr></thead><tbody>' +
       d.sets.map(function (s) { return '<tr><td>' + esc(s.date) + '</td><td>' + esc(s.title) + '</td><td class="r">' + s.first_try + '/' + s.n + '</td><td class="r">' + s.best + '/' + s.n + '</td><td class="r"><span class="wbtns">' + (s.tagged ? '<span class="mtag" title="Your teacher tagged ' + s.tagged + ' question' + (s.tagged === 1 ? '' : 's') + '">Teacher\'s notes ' + s.tagged + '</span>' : '') +
         '<button class="btn ghost small" type="button" data-hwres="' + esc(s.set_id) + '">Result</button><button class="btn ghost small" type="button" data-hwopen="' + esc(s.set_id) + '">Open</button>' +
-        (s.to_fix ? '<button class="btn small" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="empty">No assignments submitted yet.</p>');
+        (s.to_fix ? '<button class="btn small" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="empty">No assignments submitted yet.</p>') +
+      '<h2 class="h2">Practice</h2>' + ((d.practice || []).length ? '<div class="tscroll"><table class="tbl"><thead><tr><th>Day</th><th class="r">Questions</th><th class="r">Right 1st try</th><th></th></tr></thead><tbody>' +
+        d.practice.map(function (p) { return '<tr><td>' + esc(p.date) + '</td><td class="r">' + p.n + '</td><td class="r">' + p.right1 + '/' + p.n + '</td><td class="r"><button class="btn ghost small" type="button" data-prday="' + esc(p.day) + '">Summary</button></td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="empty">No practice in the last 30 days.</p>');
   }).catch(function (e) { $('#hw-main').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
 $('#hw-main').addEventListener('click', function (ev) {
   var b;
   if ((b = ev.target.closest('[data-hwfix]'))) { hwFixOpen(b.getAttribute('data-hwfix'), false); return; }
   if ((b = ev.target.closest('[data-hwopen]'))) { hwFixOpen(b.getAttribute('data-hwopen'), true); return; }
+  if ((b = ev.target.closest('[data-prday]'))) { openPracticeSummary({ day: b.getAttribute('data-prday') }); return; }
   if ((b = ev.target.closest('[data-hwres]'))) { b.disabled = true; API.hwResult(S.code, b.getAttribute('data-hwres')).then(hwShowResult).catch(function (e) { b.disabled = false; }); }
 });
 

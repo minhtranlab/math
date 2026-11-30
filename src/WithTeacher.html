@@ -121,7 +121,7 @@ function renderLive(d) {
     });
   } else { var tn = $('#tq-typed'); if (tn) tn.textContent = c.status === 'open' ? (c.typed || '') : (c.tries.length ? c.tries[c.tries.length - 1].a : ''); }
   var st = [];
-  st.push('<b>' + (c.status === 'open' ? 'Working' : c.result === 'right_1' ? '✓ Right 1st try' : c.result === 'right_2' ? '✓ Right after ' + c.tries.length + ' tries' : c.status === 'done' ? '✗ Not right — answer shown to the student' : esc(c.status)) + '</b>');
+  st.push('<b>' + (c.status === 'open' ? 'Working' : c.result === 'right_1' ? '✓ Right 1st try' : c.result === 'right_2' ? '✓ Right on try ' + c.tries.length + ' ' + tryBadge(c.tries.length) : c.status === 'done' ? '✗ Not right — answer shown to the student' : esc(c.status)) + '</b>');
   st.push('Tries ' + c.tries.length + ' of ' + c.max_tries + (c.tries.length ? ': ' + c.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + esc(t.a) + '</span>'; }).join(' · ') : ''));
   if (c.status === 'open') st.push(c.typed ? 'Now ' + (c.q.type === 'mcq' ? 'chosen' : 'typed') + ': <b>' + esc(c.typed) + '</b>' + (c.typed_ago !== null ? ' <span class="muted">(' + secText(c.typed_ago) + ' ago)</span>' : '') : '<span class="muted">Nothing chosen yet</span>');
   st.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));

@@ -260,7 +260,8 @@ function hwResultView_(s, rowsIn) {
     if (Number(r.best_correct) !== 1 && !isYes_(r.locked)) open++;
   });
   var tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
-  return { ok: true, submitted: true, set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: rows.length,
+  return { ok: true, kind: 'assignment', submitted: true, set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: rows.length,
+           report: buildReport_(hwReportItems_(rows.slice().sort(function (a, b) { return Number(a.order) - Number(b.order); }))),          // #20 the result report
            first_try: Number(s.first_try) || 0, best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, to_fix: open,
            subskills: Object.keys(by).map(function (k) { return by[k]; }),
            mistakes: Object.keys(mist).sort(function (a, b) { return mist[b] - mist[a]; }).map(function (m) { return { tag: m, text: tags[m] || m, n: mist[m] }; }),
@@ -357,7 +358,7 @@ function hwHistory(code) {
                best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length,
                to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
                tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
-    }) };
+    }), practice: practiceDays_(c) };
 }
 /** Browser call: Open (read-only): the questions + the student's answer, right / wrong — NEVER the key. */
 function hwReview(code, setId) {

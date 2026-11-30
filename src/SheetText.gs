@@ -22,6 +22,7 @@ var SETTING_MEANINGS_ = {
   review_after: 'When a question goes to the review list.',
   away_min_sec: 'Leaving the window shorter than this is not logged.',
   away_flag_sec: 'Leaving the window at least this long is shown to the teacher (students are never told).',
+  lucky_guess_sec: 'Result report: an MCQ right on the first try faster than this (s) is listed as "Could be a lucky guess" (the score is unchanged).',
   leave_flag_sec: 'Assignments: a leave of the window at least this long counts in the teacher\'s "Left" line (shorter ones are grey). Students are never told.',
   ms_window_days: 'My skills: first-try % counts the answers of the last n days.',
   class_max_tries: 'Practise with teacher: tries before the answer is shown.',

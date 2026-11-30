@@ -192,13 +192,19 @@ function mistakeSelect(s, opts) {
   if (opts.tags.length) o += '<optgroup label="This sub-skill">' + opts.tags.map(function (t) { return '<option value="' + esc(t.id) + '"' + (cur === t.id ? ' selected' : '') + '>' + esc(t.text) + '</option>'; }).join('') + '</optgroup>';
   return '<select class="field sel msel">' + o + '</select>';
 }
+/** #20 try badge (+ S) on a student's answer: right on the 2nd / 3rd try = orange "2" / "3". */
+function goBadges(s) {
+  var k = -1; s.tries.forEach(function (t, i) { if (k < 0 && t.ok) k = i; });
+  var b = (s.pace === 'slow' ? paceBadge('S') : '') + (k >= 1 ? tryBadge(k + 1) : '');
+  return b ? '<span class="qbadges inl">' + b + '</span>' : '';
+}
 function goStudents(r) {
   var g = TB.gq[r.qid], opts = g ? g.mistakes : { types: [], tags: [] }, tagText = {};
   (opts.tags || []).forEach(function (t) { tagText[t.id] = t.text; });
   $('#go-students').innerHTML = '<h2 class="h2">Students (' + r.students.length + ')</h2>' + r.students.map(function (s, i) {
     var tries = s.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + esc(t.a) + '</span>'; }).join(' · ') || '<span class="muted">no answer</span>';
     return '<div class="gostud" data-si="' + i + '"><div class="tbar"><b>' + esc(s.name) + '</b><span class="muted">' + esc(s.where) + ' · ' + esc(s.date) + '</span>' +
-      '<span>' + tries + '</span><span class="muted">' + s.time_s + ' s' + (s.pace === 'slow' ? ' · slow' : '') + (s.locked ? ' · no tries left' : '') + '</span>' +
+      '<span>' + tries + '</span>' + goBadges(s) + '<span class="muted">' + s.time_s + ' s' + (s.pace === 'slow' ? ' · slow' : '') + (s.locked ? ' · no tries left' : '') + '</span>' +
       (s.auto ? '<span class="chip ns" title="from the wrong answer">' + esc(tagText[s.auto] || s.auto) + '</span>' : '') + '</div>' +
       (s.left ? '<p class="' + (s.left.long ? 'leftln' : 'leftsh') + '">Left the window ' + s.left.n + '× · ' + secStr(s.left.sec) + ' on this question' + (s.left.warn ? ' <span class="leftw" title="Left ≥ 20 s, then answered it right">⚠</span>' : '') + '</p>' : '') +
       (s.ask ? '<p class="asknote"><span class="askwhen">' + esc(s.ask_when || '') + '</span> Asked: ' + esc(s.ask_note || '(no note)') + ' <button type="button" class="btn ghost small" data-godone="' + esc(s.ask_id) + '">Done ✓</button></p>' : '') +
