@@ -85,10 +85,13 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     gas.call('nextQuestion', ['FX-T01', { teacher: gas.table('Teacher_Sessions').slice(-1)[0].session_id }]);
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     check(!(await tp.$eval('#tp-ex', b => b.classList.contains('hidden'))), 'Present (was Live): an "Example" button for the student\'s sub-skill');
+    await tp.click('#scr-tp [data-tool="pen"]'); await tp.click('#scr-tp [data-tool="space"]');
+    { const bx = await (await tp.$('#tp-work .pen-cv')).boundingBox(); await tp.mouse.move(bx.x + 60, bx.y + 60); await tp.mouse.down(); await tp.mouse.move(bx.x + 240, bx.y + 120, { steps: 6 }); await tp.mouse.up(); }
+    await tp.click('#pen-bar [data-pt="off"]');
     await tp.click('#tp-ex'); await tp.waitForSelector('#scr-tex.on #tex-card .stem');
-    check(!(await tp.$('#scr-tex .exstep')), 'from Live: the same teacher view (no working)');
+    check(!(await tp.$('#scr-tex .exstep')), 'from Present: the same teacher view (no working)');
     await tp.click('#tex-back'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
-    check(true, 'Back → Present');
+    check(await tp.evaluate(() => PEN.strokes.length === 1 && document.querySelectorAll('#tp-work .spaces .blank').length === 1), '#40: Back → Present keeps the ink + More space (same question)');
     console.log('logo (#24 → app)');
     const fs = require('fs'), path = require('path'), site = path.join(__dirname, '..', 'site');
     const dim = f => { const b = fs.readFileSync(path.join(site, f)); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; };

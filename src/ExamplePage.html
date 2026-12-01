@@ -80,6 +80,8 @@ function texRender() {
 }
 function texOpen(sub, back) {
   TEXV = { list: [], i: 0, name: '', back: back || 'teacher' };
+  if (TEXV.back === 'present' && W.pres && W.pres.aid && PEN.host && PEN.host.id === 'tp-work')   // #40: keep the teacher's ink on Present
+    TEXV.keep = { aid: W.pres.aid, strokes: PEN.strokes.slice(), spaces: PEN.host.querySelector('.spaces').innerHTML };
   location.hash = 'texample'; show('scr-tex'); $('#tex-card').innerHTML = '<div class="spinner"></div>'; $('#tex-tabs').innerHTML = '';
   API.teacherExamples(S.teacher, sub).then(function (d) {
     TEXV.list = d.examples; TEXV.name = d.name;
@@ -93,7 +95,11 @@ $('#scr-tex').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-textab]'); if (b) { TEXV.i = Number(b.getAttribute('data-textab')); texRender(); }
 });
 $('#tex-back').addEventListener('click', function () {
-  if (TEXV.back === 'present') { toolsOff(); show('scr-tp'); toolsHost('tp-work', W.pres && W.pres.aid ? 'T:' + W.pres.aid : ''); return; }
+  if (TEXV.back === 'present') {
+    toolsOff(); show('scr-tp'); toolsHost('tp-work', W.pres && W.pres.aid ? 'T:' + W.pres.aid : '');
+    var k = TEXV.keep; if (k && W.pres && k.aid === W.pres.aid) { $('#tp-work .spaces').innerHTML = k.spaces; PEN.strokes = k.strokes; penSize(); }   // #40: same question → ink + space back
+    return;
+  }
   openTeacher(false);
 });
 document.addEventListener('click', function (ev) {
