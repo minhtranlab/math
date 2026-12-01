@@ -16,7 +16,8 @@ var TAB = {
   QUESTIONS: 'Questions', BATCHES: 'Batches', ITEM_OVERRIDES: 'Item_Overrides', TIME_NORMS: 'Time_Norms',
   ATTEMPTS: 'Attempts', TRIES: 'Tries', HINTS: 'Hints', REVIEW: 'Review', SKILL_STATUS: 'Skill_Status', LEVEL_OVERRIDES: 'Level_Overrides',
   TEACHER_SESSIONS: 'Teacher_Sessions',
-  ASSIGNMENTS: 'Assignments', SETS: 'Sets', RESPONSES: 'Responses', ASKS: 'Asks'
+  ASSIGNMENTS: 'Assignments', SETS: 'Sets', RESPONSES: 'Responses', ASKS: 'Asks',
+  PRACTICE_SETS: 'Practice_Sets'
 };
 
 /* ---------------- spreadsheet ---------------- */
@@ -39,7 +40,7 @@ var _tables = {}, _readMode = 'fresh', TAB_CACHE_SEC = 900, TAB_CHUNK = 90000, E
 var _forceFresh = false;
 var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PATHS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES,
                      TAB.TIME_NORMS, TAB.ATTEMPTS, TAB.TRIES, TAB.HINTS, TAB.REVIEW, TAB.SKILL_STATUS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
-                     TAB.ASSIGNMENTS, TAB.SETS, TAB.RESPONSES, TAB.ASKS];
+                     TAB.ASSIGNMENTS, TAB.SETS, TAB.RESPONSES, TAB.ASKS, TAB.PRACTICE_SETS];
 /** Tabs read from the versioned snapshot even in a write call (token checked; every app write + onEdit + ?flush bumps it).
  *  #35: + Students, Paths, Level_Overrides, Teacher_Sessions (small, changed only by the teacher / the app) — the big
  *  per-answer tabs (Attempts, Tries, …) are still read from the Sheet in write calls. */

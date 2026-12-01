@@ -7,11 +7,13 @@
 var API = (function () {
   function run(fn, args) {
     return new Promise(function (resolve, reject) {
-      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) { reject(e || new Error('Network error')); });
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
+        if (/^LOGIN: Your code has changed/.test(String((e && e.message) || '')) && typeof codeChanged === 'function') codeChanged();   // #45/#46: the teacher changed this code
+        reject(e || new Error('Network error')); });
       r[fn].apply(r, args);
     });
   }
-  function isNet(e) { var m = String((e && e.message) || e || ''); return !/^(LOGIN|SESSION)/.test(m); }
+  function isNet(e) { var m = String((e && e.message) || e || ''); return !/^(LOGIN|SESSION|FORM)/.test(m); }
   function read(fn, args) { return run(fn, args).catch(function (e) { if (!isNet(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return run(fn, args); }); }); }
   /** SAT Math Lib #43: the encoded answer spec of the ONE open question (salt = attempt|qid). Obfuscation only. */
   function decodeKey(hex, salt) {
@@ -30,6 +32,7 @@ var API = (function () {
     reviewList: function (code) { return read('reviewList', [code]); },
     nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]); },
     submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
+    psStart: function (code, subs, n, device) { return run('psStart', [code, subs, n, device || '']); },
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
     teacherHome: function (code, fresh) { return read('teacherHome', [code, !!fresh]); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
@@ -43,6 +46,7 @@ var API = (function () {
     tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
     ping: function () { return read('ping', []); },
     perfReads: function (code, student) { return read('perfReads', [code, student]); },
+    teacherPreview: function (code, sub, level, seen) { return read('teacherPreview', [code, sub, level || '', seen || []]); },
     studentProfile: function (code, student, fresh) { return read('studentProfile', [code, student, !!fresh]); },
     studentSummary: function (code, student, opts) { return read('studentSummary', [code, student, opts || {}]); },
     studentEdit: function (code, student, f) { return run('studentEdit', [code, student, f]); },

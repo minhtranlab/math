@@ -64,7 +64,7 @@ function hwBuilderRender() {
       return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
         return '<div class="tk">' + esc(k.name) + '</div>' + k.subs.map(function (u) {
           var s = (keep.sel || {})[u.id];
-          return '<div class="hwsub' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label><input type="checkbox" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' +
+          return '<div class="hwsub' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label><input type="checkbox" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' + (u.count ? pvBtn(u.id) : '') +
             '<span class="cnts">' + cnt(u.count) + '</span><span class="hwopts' + (s ? '' : ' hidden') + '"><input type="number" min="1" max="30" class="nin" value="' + (s ? s.n : 2) + '" aria-label="Questions">' +
             ['E', 'M', 'H'].map(function (d) { return '<label class="dk"><input type="checkbox" data-d="' + d + '"' + ((s ? s.diffs : 'E,M').indexOf(d) >= 0 ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</span></div>';
         }).join('');
@@ -221,7 +221,7 @@ function openGo(i) {
   if (TB.goUndo && TB.goUndo.qid !== r.qid && !TB.goUndo.all) TB.goUndo = null;
   goAskBar(r);
   $('#go-sub').textContent = r.subskill_name + ' · ' + (LVL[r.difficulty] || r.difficulty); $('#go-qid').textContent = r.qid;
-  $('#go-ans').classList.remove('on'); $('#go-ans').textContent = 'Show answer';
+  $('#go-ans').classList.remove('on'); var ga = $('#go-ans span'); if (ga) ga.textContent = 'Show answer';
   $('#go-card').innerHTML = '<div class="spinner"></div>'; goStudents(r);
   var draw = function (g) {
     var q = g.q, h = '<div class="stem">' + q.stem_html + '</div>';
@@ -281,7 +281,7 @@ $('#go-back').addEventListener('click', function () { var back = TB.gopen ? 'ask
 $('#go-ans').addEventListener('click', function () {
   var k = $('#go-key'); if (!k) return;
   var on = k.classList.toggle('hidden') === false, r = (TB.gopen || TB.go.rows)[TB.gi], g = TB.gq[r.qid];
-  this.classList.toggle('on', on); this.textContent = on ? 'Hide answer' : 'Show answer';
+  this.classList.toggle('on', on); this.querySelector('span').textContent = on ? 'Hide answer' : 'Show answer';
   $$('#go-card .ch').forEach(function (c) { c.classList.toggle('right', on && g && c.getAttribute('data-gl') === g.answer.label); });
   if (on) { typeset(k); penSize(); }
 });

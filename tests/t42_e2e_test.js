@@ -64,9 +64,9 @@ const { TEACHER } = require('./server');
     await cp.click('#tc-refresh'); await cp.waitForSelector('#tc-close:not([disabled])'); await cp.click('#tc-close'); await cp.click('#tc-close'); await cp.waitForSelector('#scr-teacher.on');
     await tp.click('#tp-refresh'); await tp.waitForFunction(() => /summary/.test(document.querySelector('#tp-card').textContent));
     const pt = await tp.textContent('#tp-card');
-    check(/Right 1st try/.test(pt) && /Skipped \(key problem\): FX-007/.test(pt) && !(await tp.$('#tp-key:not(.hidden)')), 'Present Refresh after Close → the summary + "Skipped (key problem): FX-007"');
+    check(/right on the first try/i.test(pt) && /Skipped \(key problem\): FX-007/.test(pt) && !(await tp.$('#tp-key:not(.hidden)')), 'Present Refresh after Close → the summary + "Skipped (key problem): FX-007"');
     await shot(tp, 'T42_04_present_after_close_ipad');
-    await sp.click('#q-num').catch(() => {}); await sp.fill('#q-num', '5'); await sp.click('#q-check'); await sp.waitForSelector('#q-next'); await sp.click('#q-next'); await sp.waitForSelector('#q-ts-sum'); await sp.click('#q-ts-sum'); await sp.waitForSelector('#hw-main .stats');
+    await sp.click('#q-num').catch(() => {}); await sp.fill('#q-num', '5'); await sp.click('#q-check'); await sp.waitForSelector('#q-next'); await sp.click('#q-next'); await sp.waitForSelector('#q-ts-sum'); await sp.click('#q-ts-sum'); await sp.waitForSelector('#hw-main .sm-scores');
     const st = await sp.textContent('#hw-main');
     check(/Skipped \(key problem\): 1 question/.test(st) && !/Right in the end/.test(st), 'student summary: "Skipped (key problem): 1 question — not counted", only "Right 1st try"');
 

@@ -358,7 +358,21 @@ function hwHistory(code) {
                best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length,
                to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
                tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
-    }), practice: practiceDays_(c) };
+    }), practice: practiceDays_(c), psets: psHistory_(c), sessions: tsHistory_(c) };
+}
+/** #46 My history: practice sets (newest first) and Practise-with-teacher sessions, with date + result. */
+function psHistory_(c) {
+  return dataFilter_(TAB.PRACTICE_SETS, function (r) { return normCode_(r.student_code) === c; }).sort(function (a, b) { return toMs_(b.created_at) - toMs_(a.created_at) || b._row - a._row; }).map(function (r) {
+    var d = psDone_(c, clean_(r.pset_id));
+    return { pset_id: clean_(r.pset_id), date: dateStr_(r.created_at), title: psSubs_(r).map(subskillName_).join(', '), n: Number(r.n) || 0, done: d.length,
+             right1: d.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, status: clean_(r.status) };
+  }).filter(function (x) { return x.done || x.status === 'open'; });
+}
+function tsHistory_(c) {
+  return dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c; }).sort(function (a, b) { return toMs_(b.created_at) - toMs_(a.created_at); }).map(function (r) {
+    var sid = clean_(r.session_id), d = dataFilter_(TAB.ATTEMPTS, function (a) { return clean_(a.session_id) === sid && clean_(a.status) === 'done' && clean_(a.result) !== 'key_skip'; });
+    return { session_id: sid, date: dateStr_(r.created_at), n: d.length, right1: d.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, open: clean_(r.status) === 'open' };
+  }).filter(function (x) { return x.n || x.open; });
 }
 /** Browser call: Open (read-only): the questions + the student's answer, right / wrong — NEVER the key. */
 function hwReview(code, setId) {

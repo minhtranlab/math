@@ -43,7 +43,7 @@ function openForm(code, keep) {
           '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
     return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
       return '<div class="tk"><input type="checkbox" data-wskill="' + esc(k.id) + '"> ' + esc(k.name) + '</div>' +
-        k.subs.map(function (u) { return '<label><input type="checkbox" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted">' + esc(u.id) + ' · ' + u.n_live + ' live</span></label>'; }).join('');
+        k.subs.map(function (u) { return '<label><input type="checkbox" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted">' + esc(u.id) + ' · ' + u.n_live + ' live</span></label>' + (u.n_live ? pvBtn(u.id) : ''); }).join('');
     }).join('');
   }).join('') + '</div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
@@ -68,7 +68,7 @@ function wClearQ() { if (W.form) W.form.qid = ''; var q = $('#w-qid'); if (q) q.
 function candHtml(items, act) {
   if (!items.length) return '<p class="empty">No live questions at this level.</p>';
   return '<div class="cands">' + items.map(function (it) {
-    return '<div class="cand"><span class="cq"><b>' + esc(it.qid) + '</b> <span class="muted">' + esc(it.difficulty) + (it.seen ? ' · done ' + it.seen + '×' : ' · new') + '</span><br><span class="pv">' + esc(it.preview) + '</span></span>' +
+    return '<div class="cand">' + (it.thumb ? '<span class="cthumb">' + it.thumb + '</span>' : '<span class="cthumb none"></span>') + '<span class="cq"><b>' + esc(it.qid) + '</b> <span class="lvcode">' + esc(it.difficulty) + '</span> <span class="muted">' + (it.seen ? 'done ' + it.seen + '×' : 'new') + '</span><br><span class="pv">' + esc(it.preview) + '</span></span>' +
            '<button type="button" class="btn small" ' + act + '="' + esc(it.qid) + '">Choose</button></div>';
   }).join('') + '</div>';
 }
@@ -83,10 +83,10 @@ function openPresent(code) {
   presentLoad();
 }
 function presentLoad() {
-  var b = $('#tp-refresh'), me = W.pres; b.disabled = true; b.textContent = 'Refreshing…';
+  var b = $('#tp-refresh'), me = W.pres; b.disabled = true; $('#tp-stamp').textContent = 'Refreshing…';
   return API.tsLive(S.teacher, me.code, 'present').then(function (d) { if (W.pres === me) renderPresent(d); })
     .catch(function (e) { $('#tp-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; })
-    .then(function () { b.disabled = false; b.textContent = 'Refresh'; b.title = 'Updated ' + new Date().toTimeString().slice(0, 8); });
+    .then(function () { b.disabled = false; $('#tp-stamp').textContent = 'Updated ' + new Date().toTimeString().slice(0, 8); });
 }
 function qBody(q, idp) {                       // stem + figures + choices / typed box (no key)
   var h = '<div class="stem">' + q.stem_html + '</div>';
@@ -110,31 +110,32 @@ function renderPresent(d) {
   if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
     W.pres.aid = ''; $('#tp-sub').textContent = 'Practise with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
     var sm = d.summary;
-    $('#tp-card').innerHTML = sm ? '<h2 class="h2" style="margin-top:0">Practise with teacher — summary</h2><div class="stats"><div class="stat"><b>' + sm.first_try + '/' + sm.n + '</b><span>Right 1st try</span></div></div>' +
+    $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practise with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
+      '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
       (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report) : '') : '<p class="empty">This practice is closed.</p>';
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
-  $('#tp-sub').textContent = c.subskill + ' · ' + (LVW[c.difficulty] || c.difficulty);
-  tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-texopen', c.sub_id || '');
+  $('#tp-sub').textContent = c.subskill; $('#tp-lv').textContent = LVN[c.difficulty] || '';   // #46: ★ on the shared screen
+  tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
   if (W.pres.aid !== c.attempt_id) {           // a new question: draw it; fresh ink / space / notes; the answer hidden again
     W.pres.aid = c.attempt_id; W.pres.ans = null;
     $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>';
     toolsHost('tp-work', 'T:' + c.attempt_id);
-    $('#tp-ans').classList.remove('on'); $('#tp-ans').textContent = 'Show answer';
+    $('#tp-ans').classList.remove('on'); tpAnsLabel('Show answer'); tpExClose();
     typeset($('#tp-card'));
   }
   markChoices($('#tp-card'), c, 'tp');
 }
 function presentAnswer() {
   var k = $('#tp-key'), btn = $('#tp-ans'), P = W.pres; if (!k || !P || !P.aid) return;
-  if (!k.classList.contains('hidden')) { k.classList.add('hidden'); btn.classList.remove('on'); btn.textContent = 'Show answer'; return; }
-  var put = function (a) { k.innerHTML = '<span class="lab">Answer</span> ' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + a.html; k.classList.remove('hidden'); btn.classList.add('on'); btn.textContent = 'Hide answer'; typeset(k); penSize(); };
+  if (!k.classList.contains('hidden')) { k.classList.add('hidden'); btn.classList.remove('on'); tpAnsLabel('Show answer'); return; }
+  var put = function (a) { k.innerHTML = '<span class="lab">Answer</span> ' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + a.html; k.classList.remove('hidden'); btn.classList.add('on'); tpAnsLabel('Hide answer'); typeset(k); penSize(); };
   if (P.ans) { put(P.ans); return; }
-  btn.disabled = true; btn.textContent = 'Loading…';
+  btn.disabled = true; tpAnsLabel('Loading…');
   /* #42: Show answer on Present = shown to the student (their next Check closes it) */
   API.tsReveal(S.teacher, P.code, P.aid).then(function (r) { btn.disabled = false; if (W.pres !== P || r.attempt_id !== P.aid) return; P.ans = r.answer; put(r.answer); })
-    .catch(function (e) { btn.disabled = false; btn.textContent = 'Show answer'; k.innerHTML = '<span class="err">' + esc(API.msg(e)) + '</span>'; k.classList.remove('hidden'); });
+    .catch(function (e) { btn.disabled = false; tpAnsLabel('Show answer'); k.innerHTML = '<span class="err">' + esc(API.msg(e)) + '</span>'; k.classList.remove('hidden'); });
 }
 
 /* ---------------- Control: status, key + hint, Assign next (phone first) ---------------- */
@@ -195,7 +196,7 @@ function upNext(d) {
 function upNextForm(li) {
   var f = li.querySelector('.upf'), i = Number(li.getAttribute('data-upi')), x = W.ctl.d.upnext[i], subs = W.ctl.d.session.subs;
   if (!f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
-  f.innerHTML = '<select class="field sel" data-upsub>' + subs.map(function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === x.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>' +
+  f.innerHTML = '<select class="field sel" data-upsub>' + subs.map(function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === x.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>' + pvBtn(' ').replace('data-preview=" "', 'data-preview=""') +
     '<div class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (L === x.level ? ' on' : '') + '" data-uplv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
     '<button type="button" class="btn small" data-upgo="' + i + '">Use this</button>';
   f.classList.remove('hidden');
@@ -216,7 +217,7 @@ function nextPanel() {
   var other = []; ((W.d && W.d.tree) || []).forEach(function (t) { t.skills.forEach(function (k) { k.subs.forEach(function (u) { if (u.n_live && !inScope[u.id]) other.push(u); }); }); });
   var opt = function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === W.cands.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; };
   p.innerHTML = '<div class="nxhead"><b>Next question for ' + esc(d.student.name) + '</b><select id="nx-sub" class="field sel"><optgroup label="In this practice">' + subs.map(opt).join('') + '</optgroup>' +
-    (other.length ? '<optgroup label="Another sub-skill">' + other.map(opt).join('') + '</optgroup>' : '') + '</select>' +
+    (other.length ? '<optgroup label="Another sub-skill">' + other.map(opt).join('') + '</optgroup>' : '') + '</select>' + pvBtn(' ').replace('data-preview=" "', 'data-preview=""') +
     '<span class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.cands.level === L ? ' on' : '') + '" data-nxlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</span>' +
     '<span class="stamp" id="nx-msg"></span></div><div id="nx-list"><div class="spinner"></div></div><p class="muted small">Only the NEXT question — after it the app picks again. Present shows it after its Refresh.</p>';
   p.classList.remove('hidden'); $('#tc-next').classList.add('on');
@@ -256,11 +257,16 @@ $('#t-main').addEventListener('click', function (ev) {
     return;
   }
   if ((t = ev.target.closest('[data-wlv]'))) { W.form.level = t.getAttribute('data-wlv'); $$('[data-wlv]').forEach(function (b) { b.classList.toggle('on', b === t); }); wClearQ(); return; }
-  if (ev.target.closest('#w-cand')) {
+  var wcf = ev.target.closest('[data-wcf]');
+  if (ev.target.closest('#w-cand') || wcf) {
     var sub = $('#w-begin').value; if (!sub) { $('#w-msg').textContent = 'Tick sub-skills first.'; return; }
+    var lv = wcf ? wcf.getAttribute('data-wcf') : W.form.level; W.form.cf = lv;        // #46 C9: filter E / M / H / All
     $('#w-cands').innerHTML = '<div class="spinner"></div>';
-    API.tsCandidates(S.teacher, W.form.code, sub, W.form.level).then(function (r) { $('#w-cands').innerHTML = candHtml(r.items, 'data-wpick'); })
-      .catch(function (e) { $('#w-cands').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+    API.tsCandidates(S.teacher, W.form.code, sub, lv).then(function (r) {
+      $('#w-cands').innerHTML = '<div class="seg cfilt">' + [['E', 'E'], ['M', 'M'], ['H', 'H'], ['', 'All']].map(function (x) { return '<button type="button" class="mini' + (lv === x[0] ? ' on' : '') + '" data-wcf="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+        '<span class="muted small">At most 2 of each kind of question</span></div>' + candHtml(r.items, 'data-wpick');
+      typeset($('#w-cands'));
+    }).catch(function (e) { $('#w-cands').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
     return;
   }
   if ((t = ev.target.closest('[data-wpick]'))) { W.form.qid = t.getAttribute('data-wpick'); $('#w-qid').innerHTML = 'First: <b>' + esc(W.form.qid) + '</b> <button type="button" class="link" id="w-noq">Let the app pick</button>'; $('#w-cands').innerHTML = ''; return; }
@@ -285,6 +291,27 @@ $('#t-main').addEventListener('change', function (ev) {
 $('#tp-refresh').addEventListener('click', function () { if (W.pres) presentLoad(); });
 $('#tp-back').addEventListener('click', function () { W.pres = null; T.tab = 'with'; openTeacher(true); });
 $('#tp-ans').addEventListener('click', presentAnswer);
+/* #46 D14: the Example opens as a panel at the TOP of Present (Basic / Harder tabs, ×) — the question stays below, ink kept */
+function tpAnsLabel(t) { var s = $('#tp-ans span'); if (s) s.textContent = t; }
+var TPX = { list: [], i: 0, sub: '' };
+function tpExClose() { $('#tp-expanel').classList.add('hidden'); $('#tp-ex').classList.remove('on'); penSize(); }
+function tpExRender() {
+  var e = TPX.list[TPX.i]; if (!e) return;
+  $('#tp-extabs').innerHTML = TPX.list.length > 1 ? '<span class="extabs">' + TPX.list.map(function (x, k) { return '<button type="button" class="mini' + (k === TPX.i ? ' on' : '') + '" data-tpx="' + k + '">' + esc(x.level) + '</button>'; }).join('') + '</span>' : '';
+  $('#tp-exbody').innerHTML = exCardHtml(e, true); typeset($('#tp-exbody')); setTimeout(penSize, 300);
+}
+$('#tp-ex').addEventListener('click', function () {
+  var b = $('#tp-ex'), sub = b.getAttribute('data-sub') || '';
+  if (!$('#tp-expanel').classList.contains('hidden')) { tpExClose(); return; }
+  $('#tp-expanel').classList.remove('hidden'); b.classList.add('on'); $('#tp-exbody').innerHTML = '<div class="spinner"></div>'; $('#tp-extabs').innerHTML = '';
+  if (TPX.sub === sub && TPX.list.length) { tpExRender(); return; }
+  API.teacherExamples(S.teacher, sub).then(function (d) { TPX = { list: d.examples, i: 0, sub: sub }; if (!d.examples.length) { $('#tp-exbody').innerHTML = '<p class="empty">No example for this sub-skill yet.</p>'; return; } tpExRender(); })
+    .catch(function (e) { $('#tp-exbody').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+});
+$('#tp-expanel').addEventListener('click', function (ev) {
+  if (ev.target.closest('#tp-exx')) { tpExClose(); return; }
+  var t = ev.target.closest('[data-tpx]'); if (t) { TPX.i = Number(t.getAttribute('data-tpx')); tpExRender(); }
+});
 $('#tc-refresh').addEventListener('click', function () { if (W.ctl) controlLoad(); });
 $('#tc-back').addEventListener('click', function () { W.ctl = null; T.tab = 'with'; openTeacher(true); });
 $('#tc-next').addEventListener('click', nextPanel);

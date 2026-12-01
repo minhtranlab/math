@@ -27,6 +27,8 @@ run node t36_grade_test.js        # #36 list / pi_expr / pi_list grading + cm³ 
 run node t36_e2e_test.js          # #36 browser: list box, π box (MathQuill + π button, commas end a fraction), units, teacher sees the text, assignment, See example closes
 run node t45_profile_test.js       # #45 Student profile: one read-only call (header, skills, go over, activity, log, mistakes), Edit, Change code keeps every row
 run node t45_e2e_test.js          # #45 browser: "Su" is a link on every teacher page → profile; folds, filters, summaries, buttons, Change code; iPad + phone
+run node t46_server_test.js       # #46 practice sets (tick + 5/10/20, mixed, result after n, Continue), Practice tree, My skills / history, ★ labels, sample-question preview, First question variety, code changed
+run node t46_e2e_test.js          # #46 browser: SML look — Home (one highlighted box, tree, Start bar), test shell, Your Results, teacher preview panel, Present (full-screen ink, Example panel), code changed; iPad + phone
 run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), Control 375 Up next + Skip, Present Show answer → student, Close → Present summary; Go over fold / paper / Resolve + Undo / Gone over
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next

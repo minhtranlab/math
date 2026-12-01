@@ -15,6 +15,7 @@ function requireStudent_(code) {
   var st = findStudent_(code);
   if (!st && loginLockedAll_()) throw new Error('LOGIN: ' + LOCK_ALL_MSG);
   if (loginLocked_(keys)) throw new Error('LOGIN: ' + LOCK_MSG);
+  if (!st && codeMovedFrom_(code)) throw new Error('LOGIN: Your code has changed — please sign in again.');   // #46: after Change code (#45)
   if (!st) loginFailed_(keys);
   if (!st || !isYes_(st.active)) throw new Error('LOGIN: This code is not valid or is locked. Ask your teacher.');
   return st;
@@ -62,6 +63,7 @@ function login(code, deviceId, withHome) {
   if (loginLocked_(keys)) return { ok: false, locked: true, msg: LOCK_MSG };
   if (isTeacherCode_(code)) return { ok: true, teacher: true, app_name: getSettings_().app_name, version: APP_VERSION };
   var st = findStudent_(code);
+  if (!st && codeMovedFrom_(code)) return { ok: false, moved: true, msg: 'Your code has changed — please sign in again with your new code.' };   // #46
   if (!st) {
     loginFailed_(keys);
     return { ok: false, msg: loginLockedAll_() ? LOCK_ALL_MSG : loginLocked_(keys) ? LOCK_MSG : 'Code not found. Check it or ask your teacher.' };
@@ -70,4 +72,10 @@ function login(code, deviceId, withHome) {
   var home = null; if (withHome) { try { home = homeData(code); } catch (e) { home = null; } }
   return { ok: true, student: { code: normCode_(st.student_code), name: String(st.name || '') },
            app_name: getSettings_().app_name, version: APP_VERSION, home: home };
+}
+
+/** #46: was this code changed to a new one by the teacher (Students.note "code changed from <old>")? */
+function codeMovedFrom_(code) {
+  var c = normCode_(code); if (!c) return false;
+  return !!dataFind_(TAB.STUDENTS, function (r) { return new RegExp('(^|; )code changed from ' + c.replace(/[-]/g, '\\-') + '( |;|$)').test(clean_(r.note)); });
 }

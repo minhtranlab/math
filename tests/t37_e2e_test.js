@@ -2,7 +2,7 @@
 // finger scrolls), the user's choice is kept on the device; THE RACE with slow saves: the teacher presses Assign next +
 // Refresh on Control while the student's Check is still saving → the answer is saved, Next waits for the save and gives the
 // assigned question; a stale Check (another tab moved on) → box "This question has changed" + OK → the current question.
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -10,8 +10,8 @@ const { TEACHER } = require('./server');
     const gas = () => E.st.gas, srv = (fn, ...a) => { gas().fresh(); return gas().call(fn, a); };
     console.log('Finger draws: OFF by default');
     const ph = (await E.newPage('phone')).page;
-    await login(ph, E.url, 'FX-T03'); await ph.waitForSelector('#home-list .row');
-    await ph.click('#home-list [data-id="TRIG.RT.LABEL"]'); await ph.waitForSelector('#q-check');
+    await login(ph, E.url, 'FX-T03'); await ph.waitForSelector('#scr-home.on .ptree');
+    await practise(ph, 'TRIG.RT.LABEL');
     await ph.click('[data-host="q-work"] [data-tool="pen"]'); await ph.waitForSelector('#pen-bar:not([hidden])');
     const st0 = await ph.evaluate(() => ({ saved: localStorage.getItem('msb_finger_draws'), on: document.querySelector('#pen-bar [data-pt="finger"]').getAttribute('aria-pressed'), scrolls: PEN.host.classList.contains('finger-scrolls') }));
     check(st0.saved === null && st0.on === 'false' && st0.scrolls, 'fresh phone: nothing saved → "✋ Finger draws" OFF (finger scrolls)');

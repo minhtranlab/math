@@ -1,7 +1,7 @@
 // #16 "Learn on Khan" + source line (made-up FX1, skill map v1.1 in Skills.gs): home rows, the practice screen and My skills
 // show ONE video + ONE exercise (or the article) for students — no button when a sub-skill has none; teacher-only links only
 // on the teacher side (Assign path, Go over); "Source: Corbettmaths" under the question; Swap shows a non-ticked level.
-const { setup, shot, login, check, summary } = require('./h');
+const { setup, shot, login, check, summary, practise } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -11,26 +11,26 @@ const { TEACHER } = require('./server');
     check(/v1\.2/.test(map.version) && map.rows.length === 58 && map.rows.some(r => r.subskill === 'PYTH.THM.CONVERSE'), 'Skills.gs = skill map v1.2 (58 sub-skills, PYTH.THM.CONVERSE)');
     const seed = E.st.gas.table('Skills');
     check(seed.length === 58 && seed.some(r => r.subskill === 'TRIG.RT.COMPLEMENT'), 'Skills seed: 58 rows incl. TRIG.RT.COMPLEMENT');
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
-    const rowK = async id => sp.$eval(`#home-list [data-id="${id}"]`, b => { const r = b.closest('.row'), d = r.querySelector('details.khan'); return d ? [...d.querySelectorAll('a')].map(a => a.textContent.split(':')[0]) : null; }).catch(() => 'no row');
+    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
+    const rowK = async id => sp.$eval(`#home-list [data-psub="${id}"]`, r => { const d = r.querySelector('details.khan'); return d ? [...d.querySelectorAll('a')].map(a => a.textContent.split(':')[0]) : null; }).catch(() => 'no row');
     check(JSON.stringify(await rowK('TRIG.RT.LABEL')) === '["📄 Article"]', 'home: LABEL → "Learn on Khan" with the article only (no good video/exercise)');
     const sn = await rowK('TRIG.RT.SIDE_NUM');
     check(Array.isArray(sn) && sn.length <= 2 && sn.every(x => /Video|Exercise/.test(x)), 'home: SIDE_NUM → at most one video + one exercise (' + (sn || []).join(', ') + ')');
     const none = map.rows.filter(r => !r.khan || !r.khan.s.length).map(r => r.subskill);
-    const brRow = await sp.$eval('#home-list', (el, id) => { const lab = [...el.querySelectorAll('.row .id')].find(x => x.textContent === id); return lab ? !!lab.closest('.row').querySelector('details.khan') : 'missing'; }, 'TRIG.BR.READ');
+    const brRow = await sp.$eval('#home-list', (el, id) => { const r = el.querySelector('[data-psub="' + id + '"]'); return r ? !!r.querySelector('details.khan') : 'missing'; }, 'TRIG.BR.READ');
     check(none.includes('TRIG.BR.READ') && brRow === false, 'home: TRIG.BR.READ has no good Khan link → no button');
     const hrefs = await sp.$$eval('details.khan a', as => as.map(a => [a.href, a.target]));
     check(hrefs.length && hrefs.every(([h, t]) => /^https:\/\/www\.khanacademy\.org\//.test(h) && t === '_blank'), 'links: khanacademy.org only, open in a new tab');
     const teacherOnly = map.rows.flatMap(r => (r.khan ? r.khan.t : []).map(l => l.url));
     const studentUrls = map.rows.flatMap(r => (r.khan ? r.khan.s : []).map(l => l.url)), onlyT = teacherOnly.filter(u => !studentUrls.includes(u));
     check(onlyT.length > 0 && !(await sp.$$eval('a', as => as.map(a => a.href))).some(h => onlyT.includes(h)), 'no teacher-only link anywhere on the student page (' + onlyT.length + ' links are teacher-only)');
-    await sp.click('#home-list [data-id="TRIG.RT.LABEL"]'); await sp.waitForSelector('#q-check');
+    await practise(sp, 'TRIG.RT.LABEL');
     check(/Learn on Khan/.test(await sp.textContent('#q-khan')), 'practice screen: "Learn on Khan" under the sub-skill name');
     await sp.click('#q-khan summary'); await shot(sp, 'T16_01_practice_khan');
     check(await sp.evaluate(() => srcLine({ source_display: 'Source: Corbettmaths' })) === '<p class="srcline">Source: Corbettmaths</p>' && await sp.evaluate(() => srcLine({ source_display: '' })) === '', 'source line: "Source: Corbettmaths" for Corbett items, nothing otherwise');
     check(E.st.gas.ctx.clientQuestion_({ qid: 'X', type: 'mcq', stem_html: '', choices: [], source_display: 'Source: Corbettmaths', source: { private: true, file: 'x' } }).source_display === 'Source: Corbettmaths' &&
           !('source' in E.st.gas.ctx.clientQuestion_({ qid: 'X', source: { private: true } })), 'server: only source_display goes to the browser, never the source record');
-    await sp.click('#scr-q .who [data-go="home"]'); await sp.waitForSelector('#home-list .row');
+    await sp.click('#scr-q .qexit'); await sp.waitForSelector('#scr-home.on .ptree');
     await sp.click('[data-go="skills"].btn'); await sp.waitForSelector('#ms-list .row');
     check((await sp.$$('#ms-list details.khan')).length >= 2, 'My skills: "Learn on Khan" on the rows that have links');
     await shot(sp, 'T16_02_myskills_khan');

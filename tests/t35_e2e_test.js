@@ -5,7 +5,7 @@ const { setup, sleep, login, check, summary, shot } = require('./h');
   const E = await setup();
   try {
     const sp = (await E.newPage('phone')).page, nQ = () => E.st.rpcLog.filter(r => r.fn === 'nextQuestion').length;
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
+    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
     await sp.evaluate(() => { S.scope = { subskill: 'TRIG.RT.LABEL' }; openQuestion(null); }); await sp.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'));
     for (let i = 0; i < 3; i++) {
       E.st.latency = i === 1 ? 1500 : 0;

@@ -167,10 +167,11 @@ function livePool_() {
 var _skillIdx = null;
 function skillIdx_() {
   if (_skillIdx) return _skillIdx;
-  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {} };
+  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [] };
   dataRows_(TAB.SKILLS).forEach(function (r, i) {
     var t = clean_(r.topic), s = clean_(r.skill), u = clean_(r.subskill);
-    o.topic[t] = clean_(r.topic_name); o.skill[s] = clean_(r.skill_name);
+    if (!(t in o.topic)) o.tOrder.push(t); if (s && !(s in o.skill)) o.sOrder.push(s);
+    o.topic[t] = clean_(r.topic_name); o.skill[s] = clean_(r.skill_name); if (s) o.topicOf[s] = t;
     if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; }
   });
   return (_skillIdx = o);

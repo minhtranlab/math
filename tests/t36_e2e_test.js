@@ -52,8 +52,8 @@ const { TEACHER } = require('./server');
       if (i === 0) await sp.click('[data-hwnav="1"].btn');
     }
     await sp.waitForFunction(() => /Saved/.test(document.querySelector('#set-sync').textContent));
-    await sp.click('[data-hwnav="2"].qn'); await sp.waitForSelector('.chkgrid'); await sp.click('#hw-submit'); await sp.waitForSelector('#hw-main .stats');
-    check(/2\/2/.test(await sp.textContent('#hw-main .stats')), 'Submit → First Try 2/2 (π typed in the set + list)');
+    await sp.click('[data-hwnav="2"].qn'); await sp.waitForSelector('.chkgrid'); await sp.click('#hw-submit'); await sp.waitForSelector('#hw-main .sm-scores');
+    check(/2\/2/.test(await sp.textContent('#hw-main .sm-scores')), 'Submit → First Try 2/2 (π typed in the set + list)');
     console.log('See example closes on the next question');
     const ex = await sp.evaluate(() => 1);
     await sp.evaluate(() => { S.scope = { subskill: 'TRIG.RT.LABEL' }; openQuestion(null); }); await sp.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'));

@@ -56,6 +56,7 @@ var TAB_TEXT_ = [
   ['Sets', 'One row per student × assignment: their copy of the question list, state while working (autosaved), First Try and Best Score after Submit.'],
   ['Responses', 'One row per question of a submitted set: first try (graded on Submit), fixes (best_correct, n_tries, locked), mistake type (auto from the wrong choice; teacher tag).'],
   ['Asks', 'One row per "Ask teacher" (assignment or practice question): note, open / resolved.'],
+  ['Practice_Sets', 'One row per practice set a student started from Home (#46): the ticked sub-skills, 5 / 10 / 20 questions, open / done, right on the 1st try.'],
   ['Dictionary', 'Every column of every tab and what it means.']
 ];
 

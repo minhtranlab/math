@@ -17,17 +17,23 @@ function mySkillsOf_(c) {
   var s = getSettings_(), now = Date.now(), win = (Number(s.ms_window_days) || 60) * 86400000;
   var weekAgo = new Date(fmtDate_(new Date(now - 7 * 86400000), 'yyyy-MM-dd') + 'T23:59:59+07:00').getTime();
   var att = dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'done'; });
-  var pp = pathProgress_(c);
-  var skills = pp.skills.map(function (k) { return { id: k.id, name: k.name, n: k.n, solid: k.solid, subs: [] }; }), byId = {};
-  skills.forEach(function (k) { byId[k.id] = k; });
-  pp.path.forEach(function (p) {
-    var recent = att.filter(function (a) { return clean_(a.subskill) === p.id && now - toMs_(a.finished_at) <= win; });
+  // #46 (BRAIN §5 #73): every practised sub-skill + the path ones ("From your teacher"), skill-map order, grouped by skill
+  var idx = skillIdx_(), live = liveBySub_(), onPath = {}, want = {};
+  pathSubskills_(c).forEach(function (u) { onPath[u] = 1; want[u] = 1; });
+  att.forEach(function (a) { var u = clean_(a.subskill); if (u && idx.sub[u] && clean_(a.result) !== 'key_skip') want[u] = 1; });
+  var subs = Object.keys(want).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+  var skills = [], byId = {};
+  subs.forEach(function (u) {
+    var k = idx.subOf[u], K = byId[k]; if (!K) { K = byId[k] = { id: k, name: skillName_(k), n: 0, solid: 0, subs: [] }; skills.push(K); }
+    var p = progressOf_(c, u), recent = att.filter(function (a) { return clean_(a.subskill) === u && now - toMs_(a.finished_at) <= win; });
     var r1 = recent.filter(function (a) { return isYes_(a.try1_correct); }).length;
-    var then = progressOf_(c, p.id, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2;
-    byId[p.skill_id].subs.push({ id: p.id, name: p.name, level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: p.label,
-                                 status: p.status, ft_n: recent.length, ft_pct: recent.length ? Math.round(100 * r1 / recent.length) : null,
-                                 gain: gain > 0 ? gain : 0, n_live: p.n_live, khan: p.khan, n_ex: p.n_ex });
+    var then = progressOf_(c, u, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2;
+    K.n++; if (p.solid) K.solid++;
+    K.subs.push({ id: u, name: subskillName_(u), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: progressLabel_(p),
+                  status: p.status, ft_n: recent.length, ft_pct: recent.length ? Math.round(100 * r1 / recent.length) : null,
+                  gain: gain > 0 ? gain : 0, n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), from_teacher: !!onPath[u] });
   });
-  var gains = pp.path.length ? skills.reduce(function (t, k) { return t + k.subs.reduce(function (u, x) { return u + x.gain; }, 0); }, 0) : 0;
-  return { ok: true, skills: skills, week_gain: gains, n_solid: pp.path.filter(function (p) { return p.solid; }).length, n: pp.path.length };
+  var all = []; skills.forEach(function (k) { all = all.concat(k.subs); });
+  var gains = all.reduce(function (t, x) { return t + x.gain; }, 0);
+  return { ok: true, skills: skills, week_gain: gains, n_solid: all.filter(function (p) { return p.solid; }).length, n: all.length };
 }

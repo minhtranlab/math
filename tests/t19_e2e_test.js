@@ -4,7 +4,7 @@
 // (student sees nothing; teacher "Left: …" + ⚠); teacher mistake tags on the student's result / history / Open; Asked with
 // times + Done ✓ + Show done; the app is called Math Gym; site manifest (iPad full screen). Screenshots → SHOTS (T19_*).
 const fs = require('fs'), path = require('path');
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-002': '5.00', 'FX-003': '36.9' };
 async function stroke(page, pts) {                                // a pen stroke (mouse = the "pen" on a laptop)
@@ -27,11 +27,11 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
   try {
     const sp = (await E.newPage()).page, tp = (await E.newPage()).page, gas = E.st.gas;
     console.log('app name');
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
+    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
     check(/Math Gym/.test(await sp.textContent('#scr-home .wm')) && !/Math Skill Bank/.test(await sp.content()), 'the app shows "Math Gym" (header, sign-in)');
 
     console.log('pen bar');
-    await sp.click('#home-list [data-id="TRIG.RT.LABEL"]'); await sp.waitForSelector('#q-check');
+    await practise(sp, 'TRIG.RT.LABEL');
     await sp.click('[data-host="q-work"] [data-tool="pen"]'); await sp.waitForSelector('#pen-bar:not([hidden])');
     const bar = await sp.evaluate(() => {
       const b = document.getElementById('pen-bar'), kids = [...b.children], cols = b.querySelector('.pb-colors'), off = b.querySelector('[data-pt="off"]');
@@ -99,7 +99,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
 
     console.log('homework: leave log (silent) + teacher tags for the student');
     const aid = gas.call('hwPublish', [TEACHER, { title: 'Trig HW', target: 'st:FX-T03', qids: ['FX-007', 'FX-001'] }]).assignment_id;
-    await sp.click('#scr-q .who [data-go="home"]'); await sp.waitForSelector('[data-hwstart]');
+    await sp.click('#scr-q .qexit'); await sp.waitForSelector('[data-hwstart]');
     await sp.click('[data-hwstart]'); await sp.waitForSelector('#set-card .stem');
     const txt = () => sp.evaluate(() => document.body.innerText.replace(document.querySelector('#set-sync').innerText, ''));
     const bodyBefore = await txt();
@@ -115,7 +115,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     const q0 = await sp.evaluate(() => H.set.questions[0].qid), q1 = await sp.evaluate(() => H.set.questions[1].qid);
     await sp.click(`#set-card .ch[data-l="${KEY[q0]}"]`); await sp.click('[data-hwnav="1"].btn'); await sp.waitForSelector('#set-card .stem');
     await sp.click(`#set-card .ch[data-l="${q1 === 'FX-001' ? 'A' : 'B'}"]`);
-    await sp.click('[data-hwnav="2"].btn'); await sp.waitForSelector('#hw-submit'); await sp.click('#hw-submit'); await sp.waitForSelector('#hw-main .stats');
+    await sp.click('[data-hwnav="2"].btn'); await sp.waitForSelector('#hw-submit'); await sp.click('#hw-submit'); await sp.waitForSelector('#hw-main .sm-scores');
     check(!/left|leave/i.test(await sp.textContent('#hw-main')), 'result page: nothing about leaving');
     const sid = gas.table('Sets').find(s => s.assignment_id === aid).set_id;
     gas.call('homeData', ['FX-T03']);
@@ -123,9 +123,9 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     await sp.click('#scr-hw .who [data-hw="history"]'); await sp.waitForSelector('[data-hwres]');
     check(/Teacher's notes 1/.test(await sp.textContent('#hw-main')), 'My history: "Teacher\'s notes 1" on the set');
     await shot(sp, 'T19_04_history_tag');
-    await sp.click(`[data-hwres="${sid}"]`); await sp.waitForSelector('#hw-main .stats');
+    await sp.click(`[data-hwres="${sid}"]`); await sp.waitForSelector('#hw-main .sm-scores');
     const resTxt = await sp.textContent('#hw-main');
-    check(/Teacher's notes: Misread A Detail ×1 \(Q2\)/.test(resTxt) && (await sp.$$('#hw-main .qcell .mtag')).length === 1 && !/private note/.test(resTxt), 'result: label on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"; the private note is not shown');
+    check(/Teacher's note: Misread A Detail\s*1\s*Q2/.test(resTxt) && (await sp.$$('#hw-main .rcell .mtag')).length === 1 && !/private note/.test(resTxt), 'result: label on Q2 + "Teacher\'s notes: Misread A Detail ×1 (Q2)"; the private note is not shown');
     await shot(sp, 'T19_05_result_teacher_tag');
     await sp.click(`[data-hwopen="${sid}"]`); await sp.waitForSelector('#fix-card .stem');
     await sp.click('[data-fixnav="1"]'); await sp.waitForSelector('#fix-card .mtag');

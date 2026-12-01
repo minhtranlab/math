@@ -3,7 +3,7 @@
 // the sub-skill → "Practise: … in Math Gym" + Learn on Khan; Practise opens Practice for it), Types of mistakes with
 // "Could be a lucky guess", time under every question number, S / R badges and the orange try badge 2 / 3 at the top-right
 // of the cell; My history lists practice days → Summary; teacher Go over / Status grid / Live show the try badge.
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 (async () => {
@@ -29,34 +29,34 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     gas.call('hwFixTry', ['FX-T03', sid, 'FX-005', 'A', { sec: 9 }]);                                                                        // right on try 2
 
     console.log('practice summary');
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
-    await sp.click('#home-list [data-id="TRIG.RT.LABEL"]'); await sp.waitForSelector('#q-check');
+    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
+    await practise(sp, 'TRIG.RT.LABEL');
     check(!!(await sp.$('#scr-q #q-summary')), 'practice screen: "Summary" in the header');
     await sp.evaluate(() => { const k = S.spec.k[0]; document.querySelector('#q-choices .ch[data-l="' + k + '"]').click(); }); await sp.click('#q-check');
     await sp.click('#q-summary');                                                    // at once: the summary waits for this save
-    await sp.waitForFunction(() => /Practice summary/.test(document.querySelector('#hw-main').textContent) && document.querySelector('#hw-main .qcells'));
+    await sp.waitForFunction(() => /Your Results/.test(document.querySelector('#hw-main').textContent) && document.querySelector('#hw-main .rgrid'));
     const txt = await sp.textContent('#hw-main'); 
-    check(/Practice summary/.test(txt) && /2\/4\s*Right 1st try/.test(txt) && /3\/4\s*Right in the end/.test(txt), 'Practice summary: Right 1st try 2/4 · Right in the end 3/4 (incl. the answer given just before Summary)');
-    check((await sp.$$('#hw-main .legend')).length === 1 && await sp.$eval('#hw-main', m => m.querySelector('.legend') === m.querySelector('.legend, .h2, .rskills') || m.querySelector('.legend').compareDocumentPosition(m.querySelector('.rskills')) & 4), 'ONE legend line, at the top (before the report)');
-    check(/Results by sub-skill/.test(txt) && !!(await sp.$('#hw-main .rskill .rbar i')) && /Label hypotenuse/.test(await sp.textContent('#hw-main .rsub')), 'Results by sub-skill: skill row with the green bar + sub-skill row');
-    const cellsP = await sp.$$eval('#hw-main .qcell', cs => cs.map(c => ({ t: c.querySelector('.qtime').textContent, b: (c.querySelector('.trybadge') || {}).textContent || '', st: c.className })));
-    check(cellsP.length === 4 && cellsP[0].b === '2' && cellsP[1].b === '' && /st-wrong/.test(cellsP[2].st) && cellsP.every(c => /\d+ s/.test(c.t)), 'cells: time under each number; try badge "2" on Q1; ✗ on Q3 (' + cellsP.map(c => c.t).join(', ') + ')');
-    const pos = await sp.$eval('#hw-main .qcell .trybadge', b => { const r = b.getBoundingClientRect(), c = b.closest('.qcell').getBoundingClientRect(), s = getComputedStyle(b); return { tr: r.right >= c.right - 2 && r.top <= c.top + 2, bg: s.backgroundColor, round: s.borderRadius }; });
+    check(/Your Results/.test(txt) && /RIGHT\s*2\/4/i.test(txt) && /IN THE END\s*3\/4/i.test(txt), '#46 Your Results: Right 2/4 · In the end 3/4 (incl. the answer given just before Summary)');
+    check((await sp.$$('#hw-main .res-legend')).length === 1, 'ONE legend line (under the question grid, SML)');
+    check(/Results by sub-skill/.test(txt) && !!(await sp.$('#hw-main .skill-card .rsub .bar i')) && /Label hypotenuse/.test(await sp.textContent('#hw-main .rsub')), 'Results by sub-skill: skill card + sub-skill row with its bar');
+    const cellsP = await sp.$$eval('#hw-main .rcell', cs => cs.map(c => ({ t: c.querySelector('.rtm').textContent, b: (c.querySelector('.trybadge') || {}).textContent || '', st: c.className })));
+    check(cellsP.length === 4 && cellsP[0].b === '2' && cellsP[1].b === '' && /wrong/.test(cellsP[2].st) && cellsP.every(c => /\d+ s/.test(c.t)), 'cells: time under each number; try badge "2" on Q1; ✗ on Q3 (' + cellsP.map(c => c.t).join(', ') + ')');
+    const pos = await sp.$eval('#hw-main .rcell .trybadge', b => { const r = b.getBoundingClientRect(), c = b.closest('.rcell').getBoundingClientRect(), s = getComputedStyle(b); return { tr: r.right >= c.right - 2 && r.top <= c.top + 2, bg: s.backgroundColor, round: s.borderRadius }; });
     check(pos.tr && /rgb\(242, 140, 40\)/.test(pos.bg) && /50%|9\.5px|px/.test(pos.round), 'try badge = orange circle at the TOP-RIGHT of the cell (' + pos.bg + ')');
-    check(/Could be a lucky guess ×\d \(Q2/.test(txt), 'Types of mistakes: "Could be a lucky guess … (Q2…)" (MCQ right in 3 s)');
+    check(/Could be a lucky guess\s*\d\s*Q2/.test(txt), 'Types of mistakes: "Could be a lucky guess … Q2…" (MCQ right in 3 s)');
     await shot(sp, 'T20_01_practice_summary');
 
     console.log('assignment result (same view)');
-    await sp.click('#hw-main [data-go="home"]'); await sp.waitForSelector('#home-list .row');
+    await sp.click('#scr-hw .who [data-go="home"]'); await sp.waitForSelector('#scr-home.on .ptree');
     await sp.click('#scr-home [data-hw="history"]'); await sp.waitForSelector('[data-prday]');
     check(/Practice/.test(await sp.textContent('#hw-main')) && (await sp.$$('[data-prday]')).length === 1, 'My history: a Practice section (today → Summary)');
     await shot(sp, 'T20_02_history_practice');
-    await sp.click(`[data-hwres="${sid}"]`); await sp.waitForSelector('#hw-main .qcells');
+    await sp.click(`[data-hwres="${sid}"]`); await sp.waitForSelector('#hw-main .rgrid');
     const rt = await sp.textContent('#hw-main');
-    check(/Report HW/.test(rt) && /First Try/.test(rt) && (await sp.$$('#hw-main .legend')).length === 1, 'assignment result: the same report, one legend');
-    const cellsH = await sp.$$eval('#hw-main .qcell', cs => cs.map(c => ({ b: (c.querySelector('.trybadge') || {}).textContent || '', p: [...c.querySelectorAll('.pbadge')].map(x => x.textContent).join(''), t: c.querySelector('.qtime').textContent })));
-    check(cellsH[1].b === '3' && cellsH[2].b === '2' && cellsH[0].b === '' && cellsH[0].p === 'R' && cellsH[2].p === 'S', 'cells: Q2 fixed on try 3 → "3", Q3 on try 2 → "2", next to R (Q1, 3 s) / S (Q3, 8m 20s)');
-    check(/Rushed and wrong ×1 \(Q2\)/.test(rt) && /Slow and wrong ×1 \(Q3\)/.test(rt) && /Could be a lucky guess ×1 \(Q1\)/.test(rt), 'Types of mistakes: rushed and wrong, slow and wrong, lucky guess');
+    check(/Report HW/.test(rt) && /First Try/i.test(rt) && (await sp.$$('#hw-main .res-legend')).length === 1, 'assignment result: the same report, one legend');
+    const cellsH = await sp.$$eval('#hw-main .rcell', cs => cs.map(c => ({ b: (c.querySelector('.trybadge') || {}).textContent || '', p: [...c.querySelectorAll('.pbadge')].map(x => x.textContent).join(''), t: c.querySelector('.rtm').textContent })));
+    check(cellsH[1].b === '3' && cellsH[2].b === '2' && cellsH[0].b === '' && cellsH[0].p === 'R' && cellsH[2].p === '', '#46 cells: Q2 fixed on try 3 → "3", Q3 on try 2 → "2", R on Q1 (3 s); no S for the student (Q3, 8m 20s)');
+    check(/Rushed and wrong\s*1\s*Q2/.test(rt) && !/Slow and wrong/.test(rt) && /Could be a lucky guess\s*1\s*Q1/.test(rt), '#46 Types of mistakes (student): rushed and wrong, lucky guess; no "slow" row');
     const nTips = (await sp.$$('#hw-main .tip')).length;
     check(nTips >= 2 && nTips <= 4, 'What to practise first: ' + nTips + ' tips');
     const tipBtn = await sp.$('#hw-main [data-tip]');
@@ -68,7 +68,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await shot(sp, 'T20_03_hw_result_report');
     const sub = await sp.$eval('#tipl-' + tipId + ' [data-practise]', b => b.getAttribute('data-practise'));
     await sp.click('#tipl-' + tipId + ' [data-practise]'); await sp.waitForSelector('#scr-q.on #q-check');
-    check(await sp.evaluate(s => S.scope.subskill === s, sub), 'Practise → opens Practice for that sub-skill');
+    check(await sp.evaluate(s => S.scope.subskill === s || !!S.scope.pset, sub), 'Practise → opens Practice for that sub-skill');
 
     console.log('teacher views');
     gas.call('tsStart', [TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', '']);

@@ -106,14 +106,16 @@ function practiceSummary(code, opts) {
 /** The summary itself (student page, and #42 the teacher's Present after Close). A session lists the teacher's
  *  "Skip — key problem" questions on their own line (codes for the teacher, a count for the student); they count nowhere. */
 function practiceSummaryCore_(c, opts, teacher) {
+  var pset = String(opts.pset || ''), psr = pset ? dataFind_(TAB.PRACTICE_SETS, function (r) { return clean_(r.pset_id) === pset && normCode_(r.student_code) === c; }) : null;   // #46 one practice set
   var sess = String(opts.session || ''), day = /^\d{4}-\d\d-\d\d$/.test(String(opts.day || '')) ? String(opts.day) : fmtDate_(new Date(), 'yyyy-MM-dd');
   var list = dataFilter_(TAB.ATTEMPTS, function (a) {
     if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done' || !practiceKinds_(a)) return false;
-    return sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
+    return pset ? clean_(a.scope) === 'ps:' + pset : sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
   }).sort(function (a, b) { return toMs_(a.started_at) - toMs_(b.started_at) || a._row - b._row; });
   var items = practiceReportItems_(list);
-  return { ok: true, kind: 'practice', title: sess ? 'Practise with teacher' : 'Practice', day: day, session: sess,
-           date: fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length,
+  if (psr) day = fmtDate_(new Date(toMs_(psr.created_at)), 'yyyy-MM-dd');
+  return { ok: true, kind: 'practice', title: sess ? 'Practise with teacher' : psr ? 'Practice · ' + psSubs_(psr).map(subskillName_).join(', ') : 'Practice', day: day, session: sess, pset: pset,
+           date: psr ? dateStr_(psr.created_at) : fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length, planned: psr ? Number(psr.n) || 0 : 0,
            first_try: items.filter(function (x) { return x.first; }).length, best: items.filter(function (x) { return x.right; }).length,
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })

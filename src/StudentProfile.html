@@ -36,7 +36,7 @@ function renderProfile(d) {
     d.skills.forEach(function (u) {
       if (u.skill !== lastSk) { lastSk = u.skill; sk += '<tr class="sk"><td colspan="8">' + esc(u.skill) + '</td></tr>'; }
       sk += '<tr><td><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + (u.on_path ? '' : ' <span class="muted">(not on path)</span>') + ' <span class="muted pfid">' + esc(u.id) + '</span></td>' +
-        '<td>' + (u.started || u.n ? ladder(u.position) : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
+        '<td>' + (u.started || u.n ? ladder(u.position, true) : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
         '<td class="r">' + (u.hints || '') + '</td><td class="r">' + (u.wrong2 || '') + '</td><td class="r">' + (u.slow || u.rushed ? u.slow + ' / ' + u.rushed : '') + '</td><td class="pfwhen">' + esc(u.last) + '</td></tr>';
     });
     sk += '</tbody></table></div>';
@@ -122,9 +122,9 @@ function pfSummary(kind, id) {
   var o = kind === 'day' ? { day: id } : { session: id };
   API.studentSummary(S.teacher, PF.d.student.code, o).then(function (r) {
     box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + (r.session ? 'Practise with teacher — summary' : 'Practice summary') + ' · ' + esc(r.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
-      '<div class="stats"><div class="stat"><b>' + r.first_try + '/' + r.n + '</b><span>Right 1st try</span></div></div>' +
+      '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
       (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
-      (r.n ? reportHtml(r.report) : '<p class="empty">No questions finished here.</p>') + '</div>';
+      (r.n ? reportHtml(r.report, true) : '<p class="empty">No questions finished here.</p>') + '</div>';
     box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }

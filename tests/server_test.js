@@ -37,7 +37,9 @@ let thrown = ''; try { call('teacherHome', 'FX-T01'); } catch (e) { thrown = e.m
 
 console.log('home + one question (sample: no path)');
 const h = call('homeData', 'FX-T01');
-check(h.path.length === 0 && h.sample_n === 6 && h.review.length === 0, 'no path → 6 sample questions, empty review list');
+const nLive = h.tree.reduce((a, T) => a + T.skills.reduce((b, K) => b + K.subs.reduce((c, u) => c + u.n_live, 0), 0), 0);
+check(h.path.length === 0 && h.sample_n === undefined && nLive === 6 && h.tree.every(T => T.skills.every(K => K.subs.every(u => !u.from_teacher))) && h.review.length === 0 && h.pset_open === null,
+      '#46 no path → no "sample questions": the Practice tree holds the 6 live questions (none "From your teacher"), empty review list, no open set');
 const q1 = call('nextQuestion', 'FX-T01', {});
 check(q1.ok && q1.q.qid === 'FX-001' && q1.max_tries === 2, 'first question: FX-001 (skill-map order), 2 tries');
 const pay = JSON.stringify(q1);

@@ -21,7 +21,7 @@ async function routes(ctx) {
     if (fs.existsSync(f)) r.fulfill({ path: f, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript' }); else r.abort();
   });
   await ctx.route(/www\.desmos\.com\/api\//, r => r.fulfill({ contentType: 'application/javascript', body: DESMOS_STUB }));
-  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  if (!process.env.FONTS) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());   // FONTS=1: real web fonts (parity screenshots)
 }
 const DESMOS_STUB = `window.DESMOS_URL = (document.currentScript || {}).src || '';
 window.Desmos = { GraphingCalculator: function (el) { el.innerHTML = '<div class="desmos-stub" style="padding:20px;border:1px dashed #999;height:100%">Desmos graphing (test stand-in)</div>'; return { resize: function () {} }; },
@@ -51,3 +51,19 @@ let FAILS = 0, PASSES = 0;
 function check(cond, msg) { if (cond) { PASSES++; console.log('  ✓ ' + msg); } else { FAILS++; console.log('  ✗ FAIL: ' + msg); } }
 function summary() { console.log(`\n${PASSES} passed, ${FAILS} failed`); return FAILS; }
 module.exports = { setup, sleep, shot, login, check, summary, SHOTS };
+/** #46: tick sub-skills on Home (opens topic + skill) and Start a practice set of n questions. */
+async function practise(page, subs, n = 20) {
+  await page.waitForSelector('#scr-home.on .ptree');
+  for (const s of [].concat(subs)) {
+    await page.evaluate(id => { const b = document.querySelector('[data-pstick="' + id + '"]'); let d = b && b.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }, s);
+    await page.check(`[data-pstick="${s}"]`);
+  }
+  await page.click(`#ps-seg [data-psn="${n}"]`); await page.click('#ps-start'); await page.waitForSelector('#q-check');
+}
+module.exports.practise = practise;
+/** #46: open the Home Practice tree down to a sub-skill (topics / skills start folded). */
+async function homeOpen(page, sub) {
+  await page.waitForSelector('#scr-home.on .ptree');
+  await page.evaluate(id => { const r = document.querySelector('[data-psub="' + id + '"]'); let d = r && r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }, sub);
+}
+module.exports.homeOpen = homeOpen;

@@ -93,7 +93,7 @@ function refreshStatus_(code, sub) { progressReset_(); var p = progressOf_(code,
 
 /** Short student-facing words for a progress state. */
 function progressLabel_(p) {
-  if (p.solid) return 'Solid';
-  var names = { E: 'Easy', M: 'Medium', H: 'Hard' };
+  if (p.solid) return 'Solid ✓';
+  var names = { E: '★', M: '★★', H: '★★★' };                     // #46: stars for students (never Easy / Medium / Hard)
   return names[p.level] + ' · ' + p.steps + ' of ' + p.need;
 }

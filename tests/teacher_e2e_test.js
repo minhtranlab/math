@@ -31,12 +31,12 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await shot(tp, 'T9_02_teacher_assigned');
 
     console.log('student: card at the top → question');
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .card');
-    check(await sp.$eval('#home-list', el => el.firstElementChild.classList.contains('tcard')), 'home: "Practise with teacher" card is the FIRST card');
+    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
+    check(await sp.$eval('#home-list', el => el.firstElementChild.classList.contains('hfocus')) && !(await sp.$('.hasg.hi')), '#46 home: the "Practise with teacher" box is FIRST and the ONLY highlighted one');
     await shot(sp, 'T9_03_student_home_card');
     await sp.click('[data-start="teacher"]'); await sp.waitForSelector('.ch');
     check(await sp.evaluate(() => S.cur.q.qid) === 'FX-001' && !(await sp.$eval('#q-ts', e => e.classList.contains('hidden'))), 'first question = FX-001; "Practise with teacher" bar shown');
-    check((await sp.$$('#scr-q .tools .tool')).length === 6 && /Ask teacher/.test(await sp.textContent('#scr-q .tools')), 'student tools: Pen · Calculator · Notes · More space · Snapshot · Ask teacher');
+    check((await sp.$$eval('#scr-q .tools .tool', b => b.map(x => x.textContent.trim()))).join() === 'Calculator,Notes,Pen,More space,Snapshot' && !!(await sp.$('#scr-q .qbar [data-ask="q"]')), '#46 student tools (SML top bar): Calculator · Notes · Pen · More space · Snapshot; Ask teacher in the question bar');
     await sp.click('.ch[data-l="A"]'); await sp.click('#q-check'); await sp.waitForSelector('.fb.no');
     check(/try again/.test(await sp.textContent('#q-fb')) && !(await sp.$('[data-ask="q"]:not(.hidden)')), '#42: wrong → "Not quite — try again." (no try limit) · no Ask teacher in the session');
     await sp.waitForFunction(() => /Saved/.test(document.querySelector('#q-sync').textContent));
@@ -52,7 +52,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(await tp.$eval('#tp-card .ch[data-tl="A"]', e => e.classList.contains('tried')) && await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')), 'Present: the same question, A crossed out (tried), C marked (current choice)');
     const pHtml = await tp.evaluate(() => document.querySelector('#scr-tp').innerHTML + JSON.stringify(W.pres.d));
     check(!/Answer<\/span>|"answer"|hint_html|class="hint"|You could try|Tries 1 of|Now chosen/.test(pHtml) && !(await tp.$('#tp-key .lab')), 'Present: NO key, NO hint, NO status in the page before Show answer');
-    check((await tp.$$eval('#scr-tp .tools [data-tool], #scr-tp .tools .tool', b => [...new Set(b.map(x => x.textContent.trim()))])).join() === 'Pen,Calculator,Notes,More space,Snapshot,Show answer,Example,Refresh', 'Present tools: Pen · Calculator · Notes · More space · Snapshot · Show answer · Example · Refresh');
+    check((await tp.$$eval('#scr-tp .tools [data-tool], #scr-tp .tools .tool', b => [...new Set(b.map(x => x.textContent.trim()))])).join() === 'Calculator,Notes,Pen,More space,Snapshot,Example,Show answer,Refresh', 'Present tools: Calculator · Notes · Pen · More space · Snapshot · Example · Show answer · Example · Refresh');
     check(!(await tp.$('#scr-tp #tc-next, #scr-tp [data-nxpick], #scr-tp .clines')), 'Present: no Assign next, no status line, no student list');
     await shot(tp, 'T29_01_present');
     const ct = await cp.textContent('#scr-tc');
@@ -150,7 +150,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await cp.click('#tc-close'); check(/Tap again/.test(await cp.textContent('#tc-close')), 'Control Close practice: first tap asks "Tap again to close"');
     await cp.click('#tc-close'); await cp.waitForSelector('#scr-teacher.on');
     check(E.st.gas.table('Teacher_Sessions')[0].status === 'closed', 'second tap → the practice is closed');
-    await sp.click('#scr-q .who [data-go="home"]'); await sp.waitForSelector('#home-list .card');
+    await sp.click('#scr-q .qexit'); await sp.waitForSelector('#scr-home.on .ptree');
     check(!(await sp.$('.tcard')), 'closed → the card leaves the student home');
     await sp.setViewportSize({ width: 820, height: 1180 });
     check(E.errors.length === 0, 'no page errors (' + E.errors.length + ')');

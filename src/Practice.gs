@@ -52,8 +52,9 @@ function homeData(code) {
   var pp = pathProgress_(code), att = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'done'; });
   var rv = openReview_(code).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
   var nx = nextPathSub_(pp.path), ts = tsOpenFor_(code);
+  var po = psOpenFor_(code);
   return { teacher_open: ts ? tsCard_(ts, code) : null, assigned: hwCards_(code), name: String(st.name || ''), path: pp.path, skills: pp.skills, next: nx, next_name: nx ? subskillName_(nx) : '',
-           sample_n: pp.path.length ? 0 : livePool_().length, review: rv, n_done: att.length };
+           review: rv, n_done: att.length, pset_open: po ? psCard_(po, code) : null, tree: practiceTree_(code), sizes: PS_SIZES };   // #46: no "sample questions" home
 }
 
 /* ---------------- one question ---------------- */
@@ -81,7 +82,7 @@ function questionPayload_(a, q, scope) {
   return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)),
            k: encKey_(answerSpec_(q), clean_(a.attempt_id) + '|' + q.qid), max_tries: maxTries_(a), tries: tries,
            hint_used: isYes_(a.hint_used), hint_html: isYes_(a.hint_used) ? (q.hint_html || '') : '', khan: khanStudent_(clean_(a.subskill)),
-           sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)) };            // #23 Example box + "See example"
+           sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), lv: clean_(a.difficulty).toUpperCase() };   // #46 lv → ★ on the question bar            // #23 Example box + "See example"
 }
 
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
@@ -97,14 +98,18 @@ function nextQuestion_(code, opts) {
     requireStudent_(code);
     var ts = opts.teacher ? tsOpenFor_(code) : null;
     if (opts.teacher && (!ts || clean_(ts.session_id) !== String(opts.teacher))) return { ok: false, empty: true, msg: 'Your teacher has closed this practice.' };
-    var scope = ts ? 'teacher:' + clean_(ts.session_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
+    var ps = !ts && opts.pset ? psRow_(code, opts.pset) : null;                    // #46 a practice set from Home
+    if (opts.pset && !ts && !ps) return { ok: false, empty: true, msg: 'This practice was not found. Go back to Home.' };
+    var scope = ts ? 'teacher:' + clean_(ts.session_id) : ps ? 'ps:' + clean_(ps.pset_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
     var mine = attemptsOf_(code);
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
     if (open && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
+    if (ps && !open && clean_(ps.status) !== 'open') return { ok: false, empty: true, set_done: true, pset_id: clean_(ps.pset_id), msg: 'This practice is finished.' };
     if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
+      if (ps) { op.n = Number(ps.n) || 5; op.pos = psDone_(code, clean_(ps.pset_id)).length + 1; op.pset_id = clean_(ps.pset_id); }
       if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device))) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
@@ -114,6 +119,11 @@ function nextQuestion_(code, opts) {
       if (!pk.sub) return { ok: false, empty: true, done_all: pk.done_all, msg: pk.msg };
       kind = 'teacher'; sub = pk.sub; level = pk.level; forced = pk.qid;
       pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
+    } else if (ps) {                                                           // #46 mixed over the ticked sub-skills, the app picks the level
+      var pp = psPick_(code, ps, mine);
+      if (pp.done) return { ok: false, empty: true, set_done: true, pset_id: clean_(ps.pset_id), msg: 'This practice is finished.' };
+      if (pp.empty) return { ok: false, empty: true, msg: 'No questions here yet.' };
+      sub = pp.sub; level = progressOf_(code, sub).level; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
     } else if (opts.review) {
       var want = {}; openReview_(code).forEach(function (r) { want[clean_(r.qid)] = 1; });
       pool = pool.filter(function (r) { return want[clean_(r.qid)]; }); kind = 'review';
@@ -140,6 +150,7 @@ function nextQuestion_(code, opts) {
     a.attempt_id = String(a.attempt_id); a.subskill = clean_(pick.subskill);
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
     var out = questionPayload_(a, q, scope); out.n_done = done; out.pool_n = pool.length;
+    if (ps) { out.n = Number(ps.n) || 5; out.pos = pp.pos; out.pset_id = clean_(ps.pset_id); }
     return out;
   }
 }
@@ -237,6 +248,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       step_credit: credit, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
       away_n: awayN, away_sec: awaySec, counted: a.level_at_start ? (credit > 0 && creditCounts_(a.difficulty, a.level_at_start) ? 'Yes' : 'No') : '' });
     out.result = result; out.step_credit = credit; out.slow = slow;
+    var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
     if (track) {
       var p = refreshStatus_(code, clean_(a.subskill));
       out.progress = { label: progressLabel_(p), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position,
@@ -255,8 +267,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       out.review_cleared = true;
     }
     // #35 speed: Practice (not Practise with teacher) gets its next question in the same call — Next then needs no server call
-    if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher') {
-      try { var no = {}; ['subskill', 'review', 'device'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
+    if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done)) {
+      try { var no = {}; ['subskill', 'review', 'device', 'pset'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
             out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
     }
     return out;

@@ -279,11 +279,16 @@ function tsCandidates(code, student, sub, level) {
   var c = normCode_(student), lv = String(level || '').toUpperCase(), seen = {};
   attemptsOf_(c).forEach(function (a) { if (clean_(a.status) === 'done') seen[clean_(a.qid)] = (seen[clean_(a.qid)] || 0) + 1; });
   var rows = livePool_().filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv); })
-    .sort(function (a, b) { return (seen[clean_(a.qid)] || 0) - (seen[clean_(b.qid)] || 0) || (Number(a.level) || 1) - (Number(b.level) || 1) || (clean_(a.qid) < clean_(b.qid) ? -1 : 1); })
-    .slice(0, 15);
-  return { ok: true, items: rows.map(function (r) {
-    var q = libQuestion_(clean_(r.qid)), txt = q ? String(q.stem_html || '').replace(/<svg[\s\S]*?<\/svg>/g, ' [figure] ').replace(/<[^>]+>/g, ' ').replace(/\\[()]/g, '').replace(/\s+/g, ' ').trim() : '';
-    return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), level: Number(r.level) || 1, seen: seen[clean_(r.qid)] || 0, preview: txt.slice(0, 110) };
+    .sort(function (a, b) { return (seen[clean_(a.qid)] || 0) - (seen[clean_(b.qid)] || 0) || (Number(a.level) || 1) - (Number(b.level) || 1) || (clean_(a.qid) < clean_(b.qid) ? -1 : 1); });
+  var per = {}, out = [];                                                       // #46 C9: variety — at most 2 per pattern / template
+  rows.forEach(function (r) {
+    if (out.length >= 15) return;
+    var q = libQuestion_(clean_(r.qid)), k = previewPat_(q) || clean_(r.qid);
+    if ((per[k] || 0) >= 2) return; per[k] = (per[k] || 0) + 1; out.push([r, q]);
+  });
+  return { ok: true, level: lv, items: out.map(function (x) {
+    var r = x[0], q = x[1], txt = q ? String(q.stem_html || '').replace(/<svg[\s\S]*?<\/svg>/g, ' [figure] ').replace(/<[^>]+>/g, ' ').replace(/\\[()]/g, '').replace(/\s+/g, ' ').trim() : '';
+    return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), level: Number(r.level) || 1, seen: seen[clean_(r.qid)] || 0, preview: txt.slice(0, 110), thumb: previewThumb_(q) };
   }) };
 }
 /** Browser call: Assign next — the student's NEXT question is this one (once); then the app picks again. */

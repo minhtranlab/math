@@ -33,6 +33,7 @@ var TABS_ = [
                    'best_correct', 'n_tries', 'locked', 'fixed_at', 'time_try1_sec', 'time_total_sec', 'slow_above_sec', 'pace', 'mistake_auto', 'attempt_id',
                    'submitted_at', 'mistake_type', 'mistake_note', 'tagged_at', 'tagged_in', 'left_n', 'left_sec', 'left_max_sec', 'left_warn']],
   [TAB.ASKS, ['ask_id', 'student_code', 'kind', 'set_id', 'attempt_id', 'qid', 'note', 'at', 'status', 'resolved_at', 'resolved_by']],
+  [TAB.PRACTICE_SETS, ['pset_id', 'student_code', 'subskills', 'n', 'created_at', 'status', 'finished_at', 'n_done', 'right1', 'device', 'note']],
   [TAB.DICTIONARY, ['tab', 'column', 'meaning', 'example']]
 ];
 

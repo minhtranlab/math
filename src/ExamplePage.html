@@ -66,7 +66,7 @@ document.addEventListener('click', function (ev) {
 });
 function exBox(r) {                                                   // the Example box at the TOP of the practice screen
   var el = $('#q-ex'); if (!el) return;
-  el.innerHTML = r && r.n_ex ? '<div class="exbox"><b>Example</b><span class="muted">See how it is done, step by step</span><button type="button" class="btn ghost small" data-exopen="' + esc(r.sub_id) + '" data-exwhere="panel">Open example</button></div>' : '';
+  el.innerHTML = r && r.n_ex ? '<button type="button" class="exlink" data-exopen="' + esc(r.sub_id) + '" data-exwhere="panel" title="See how it is done, step by step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M12 5.5V19" stroke="currentColor" stroke-width="1.6"/></svg>Example</button>' : '';   // #46: a link in the question bar (SML look)
 }
 function seeExampleLink() { return S.cur && S.cur.n_ex ? ' <button type="button" class="link seeex" data-exopen="' + esc(S.cur.sub_id) + '" data-exwhere="panel">See example</button>' : ''; }
 

@@ -105,6 +105,7 @@ function studentRenameCode(code, oldCode, newCode) {
     if (findStudent_(b)) throw new Error('FORM: That code is already used by another student.');
     if (isTeacherCode_(b)) throw new Error('FORM: That code is the teacher code.');
     var n = dataRenameStudentCode_(a, b);
+    var row = findStudent_(b); if (row) dataUpdate_(TAB.STUDENTS, row._row, { note: txt_((clean_(row.note) ? clean_(row.note) + '; ' : '') + 'code changed from ' + a + ' (' + fmtDate_(new Date(), 'dd/MM/yyyy') + ')') });   // #46: the old code tells a signed-in student
     try { CacheService.getScriptCache().removeAll([tsTypKey_(a)]); } catch (e) {}
     var out = studentProfile(code, b, true); out.renamed = n; out.old_code = a;
     return out;

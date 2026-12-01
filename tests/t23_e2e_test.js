@@ -2,7 +2,7 @@
 // time, then the answer + common mistake, Show all, pen + Notes), the Example box at the top of the practice screen and
 // "See example" after a wrong try (panel, the question stays), nothing in assignments; teacher view from Assign path and
 // from Live: the same example with NO steps and NO answer + the book source + pen with Select. Screenshots → T23_*.
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise, homeOpen } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 (async () => {
@@ -10,7 +10,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
   try {
     const gas = E.st.gas, sp = (await E.newPage()).page, tp = (await E.newPage()).page;
     console.log('student: Example screen');
-    await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#home-list .row');
+    await login(sp, E.url, 'FX-T03'); await homeOpen(sp, 'TRIG.RT.LABEL');
     check(!!(await sp.$('#home-list [data-exopen="TRIG.RT.LABEL"]')) && !(await sp.$('#home-list [data-exopen="TRIG.RT.SIDE_NUM"]')), 'Home: "Example" button only on sub-skills that have examples');
     await sp.click('#home-list [data-exopen="TRIG.RT.LABEL"]'); await sp.waitForSelector('#scr-ex.on #ex-card .stem');
     const tabs = await sp.$$eval('#ex-tabs [data-extab]', b => b.map(x => x.textContent));
@@ -38,8 +38,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(true, 'Back → Home');
 
     console.log('student: practice — Example box + "See example" after a wrong try');
-    await sp.click('#home-list [data-id="TRIG.RT.LABEL"]'); await sp.waitForSelector('#q-check');
-    check(!!(await sp.$('#q-ex .exbox [data-exopen="TRIG.RT.LABEL"]')) && await sp.$eval('#q-ex', x => x.compareDocumentPosition(document.querySelector('#q-work')) & 4), 'practice screen: the Example box at the TOP, above the question');
+    await practise(sp, 'TRIG.RT.LABEL');
+    check(!!(await sp.$('#q-ex .exlink[data-exopen="TRIG.RT.LABEL"]')) && await sp.$eval('#q-ex', x => x.compareDocumentPosition(document.querySelector('#q-work')) & 4), '#46 practice screen: "Example" in the question bar, above the question');
     const aid = await sp.evaluate(() => S.cur.attempt_id), qid = await sp.evaluate(() => S.cur.q.qid);
     const wrong = await sp.evaluate(k => S.cur.q.choices.map(c => c.label).find(l => l !== k), KEY[qid]);
     await sp.click(`#q-card .ch[data-l="${wrong}"]`); await sp.click('#q-check'); await sp.waitForSelector('#q-fb .seeex');
@@ -55,7 +55,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 
     console.log('assignments: no example');
     const ha = gas.call('hwPublish', [TEACHER, { title: 'HW', target: 'st:FX-T03', qids: ['FX-001', 'FX-005'] }]).assignment_id;
-    await sp.click('#scr-q .who [data-go="home"]'); await sp.waitForSelector(`[data-hwstart]`); await sp.click('[data-hwstart]'); await sp.waitForSelector('#set-card .stem');
+    await sp.click('#scr-q .qexit'); await sp.waitForSelector(`[data-hwstart]`); await sp.click('[data-hwstart]'); await sp.waitForSelector('#set-card .stem');
     check(!(await sp.$('#scr-set [data-exopen]')) && !(await sp.$('#scr-set .exbox')), 'the assignment set has no Example box / "See example"');
 
     console.log('teacher: same example, no working');
@@ -76,7 +76,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(!(await tp.$('#tex-card [data-exinfo]')), 'an MSB-written example has no ⓘ');
     await tp.click('[data-textab="0"]'); await tp.waitForSelector('#tex-card [data-exinfo]');
     const tools = await tp.$$eval('[data-host="tex-work"] [data-tool]', b => b.map(x => x.getAttribute('data-tool')).join());
-    check(tools === 'pen,notes,space,snap', 'explaining tools: Pen · Notes · More space · Snapshot');
+    check(tools === 'notes,pen,space,snap', 'explaining tools: Notes · Pen · More space · Snapshot');
     await tp.click('[data-host="tex-work"] [data-tool="pen"]'); await tp.waitForSelector('#pen-bar:not([hidden]) [data-pt="select"]');
     check(true, 'pen with Select (lasso)');
     await shot(tp, 'T23_04_teacher_example');
@@ -88,10 +88,11 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await tp.click('#scr-tp [data-tool="pen"]'); await tp.click('#scr-tp [data-tool="space"]');
     { const bx = await (await tp.$('#tp-work .pen-cv')).boundingBox(); await tp.mouse.move(bx.x + 60, bx.y + 60); await tp.mouse.down(); await tp.mouse.move(bx.x + 240, bx.y + 120, { steps: 6 }); await tp.mouse.up(); }
     await tp.click('#pen-bar [data-pt="off"]');
-    await tp.click('#tp-ex'); await tp.waitForSelector('#scr-tex.on #tex-card .stem');
-    check(!(await tp.$('#scr-tex .exstep')), 'from Present: the same teacher view (no working)');
-    await tp.click('#tex-back'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
-    check(await tp.evaluate(() => PEN.strokes.length === 1 && document.querySelectorAll('#tp-work .spaces .blank').length === 1), '#40: Back → Present keeps the ink + More space (same question)');
+    await tp.click('#tp-ex'); await tp.waitForSelector('#scr-tp.on #tp-expanel:not(.hidden) .stem');
+    check(!(await tp.$('#tp-expanel .exstep')) && (await tp.$$('#tp-extabs [data-tpx]')).length === 2, '#46 D14: Example opens as a panel at the top of Present (teacher view, no working; Basic / Harder tabs)');
+    check(await tp.evaluate(() => document.querySelector('#tp-expanel').compareDocumentPosition(document.querySelector('#tp-work')) & 4) && !!(await tp.$('#scr-tp.on #tp-card .stem')), 'the student\'s question stays below the panel (same screen)');
+    await tp.click('#tp-exx');
+    check(await tp.evaluate(() => PEN.strokes.length === 1 && document.querySelectorAll('#tp-work .spaces .blank').length === 1 && document.querySelector('#tp-expanel').classList.contains('hidden')), '× closes it: the ink + More space are kept (same question)');
     console.log('logo (#24 → app)');
     const fs = require('fs'), path = require('path'), site = path.join(__dirname, '..', 'site');
     const dim = f => { const b = fs.readFileSync(path.join(site, f)); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; };
@@ -99,6 +100,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
           'site icons: 32 / 180 (no alpha) / 192 / 512 / 512 maskable');
     const man = JSON.parse(fs.readFileSync(path.join(site, 'manifest.webmanifest'), 'utf8'));
     check(man.icons.some(i => i.src === 'icon-512-maskable.png' && i.purpose === 'maskable') && /Math Gym|kettlebell|<svg/i.test(fs.readFileSync(path.join(site, 'icon.svg'), 'utf8')), 'manifest: icon-512-maskable.png "purpose": "maskable"');
+    await sp.evaluate(() => goHome()); await sp.waitForSelector('#scr-home.on .ptree');   // #46: the question screens show Exit, not the logo (SML)
     const mk = await sp.evaluate(() => { const i = document.querySelector('.screen.on .wm i') || document.querySelector('.wm i'); const r = i.getBoundingClientRect(), cs = getComputedStyle(i); return { h: r.height, bg: cs.backgroundImage, txt: i.parentNode.textContent.trim(), fw: getComputedStyle(i.parentNode).fontWeight }; });
     check(mk.h >= 26 && mk.h <= 32 && /M32 21/.test(decodeURIComponent(mk.bg)) && /0f766e/.test(decodeURIComponent(mk.bg)) && mk.txt === 'Math Gym' && Number(mk.fw) >= 700, 'header: the kettlebell + π mark (' + mk.h + ' px) next to bold "Math Gym" (not the tile)');
     await shot(sp, 'T23_05_header_logo');

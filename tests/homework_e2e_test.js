@@ -32,11 +32,11 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     const qids = E.st.gas.table('Assignments')[0].qids.split(',');
 
     console.log('student: the set');
-    await login(sp, E.url, 'FX-T01'); await sp.waitForSelector('.hwcard');
-    check(/Assigned by your teacher/.test(await sp.textContent('.hwcard')) && /4 questions/.test(await sp.textContent('.hwcard')), 'home: "Assigned by your teacher · Labels homework · 4 questions"');
+    await login(sp, E.url, 'FX-T01'); await sp.waitForSelector('.hasg');
+    check(/Assigned by your teacher/i.test(await sp.textContent('.hbox')) && /4 questions/.test(await sp.textContent('.hasg')) && !!(await sp.$('.hasg.hi')), 'home: "Assigned by your teacher · Labels homework · 4 questions"');
     await shot(sp, 'T8_03_home_card');
     await sp.click('[data-hwstart]'); await sp.waitForSelector('#set-card .stem');
-    check((await sp.$$('#set-nav .qn')).length === 5 && /Question 1 of 4/.test(await sp.textContent('#set-pos')) && !(await sp.$('#q-hint')), 'set: 4 numbers + Check, "Question 1 of 4", no Hint');
+    check((await sp.$$('#set-nav .qn')).length === 5 && /Question 1 of 4/.test(await sp.textContent('#set-pill')) && !(await sp.$('#q-hint')), 'set: 4 numbers + Check, "Question 1 of 4", no Hint');
     const order = await sp.evaluate(() => H.set.questions.map(q => q.qid));
     const wrongOf = q => q === 'FX-002' ? '9' : q === 'FX-001' ? 'A' : q === 'FX-005' ? 'B' : 'B';
     for (let i = 0; i < order.length; i++) {
@@ -50,15 +50,15 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     await shot(sp, 'T8_04_set_question');
     const saved = JSON.parse(E.st.gas.table('Sets')[0].state_json || '{}');
     check(Object.keys(saved.ans || {}).length === 4, 'autosave: 4 answers in the Sheet before Submit');
-    await sp.reload(); await sp.waitForSelector('.hwcard');
-    check(/4\/4 answered/.test(await sp.textContent('.hwcard')) && /Continue/.test(await sp.textContent('.hwcard')), 'reload → home card "Continue · 4/4 answered"');
+    await sp.reload(); await sp.waitForSelector('.hasg');
+    check(/4\/4 answered/.test(await sp.textContent('.hasg')) && /Continue/.test(await sp.textContent('.hasg')), 'reload → home card "Continue · 4/4 answered"');
     await sp.click('[data-hwstart]'); await sp.waitForSelector('#set-card .stem');
     check(await sp.evaluate(() => Object.keys(H.ans).length) === 4, 'Continue: the 4 answers are back');
     await sp.click(`[data-hwnav="${order.length}"].qn`); await sp.waitForSelector('.chkgrid');
     check(/Check Your Work/.test(await sp.textContent('#set-card')) && (await sp.$$('.chkgrid .qn.done')).length === 4, 'Check Your Work: 4 answered');
     await shot(sp, 'T8_05_check_your_work');
-    await sp.click('#hw-submit'); await sp.waitForSelector('.stats');
-    check(/1\/4/.test(await sp.textContent('.stats')) && /Fix wrong answers \(3\)/.test(await sp.textContent('#hw-main')), 'result: First Try 1/4 · Best 1/4 · "Fix wrong answers (3)"');
+    await sp.click('#hw-submit'); await sp.waitForSelector('.sm-scores');
+    check(/1\/4/.test(await sp.textContent('.sm-scores')) && /Fix wrong answers \(3\)/.test(await sp.textContent('#hw-main')), 'result: First Try 1/4 · Best 1/4 · "Fix wrong answers (3)"');
     check(!/Answer:/.test(await sp.textContent('#hw-main')), 'result: no correct answer shown');
     await shot(sp, 'T8_06_result');
 
@@ -77,8 +77,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     check(true, 'fix right → "✓ Fixed" · Best Score 2/4');
     check(!E.st.rpcLog.some(r => /^hw/.test(r.fn) && /"key"|"answer":\{|mistake_auto|accepted/.test(r.res)), 'no key in any assignment payload (' + E.st.rpcLog.filter(r => /^hw/.test(r.fn)).length + ' calls)');
     await shot(sp, 'T8_07_fix');
-    await sp.click('#fix-back'); await sp.waitForSelector('#scr-hw.on .stats');
-    check(/2\/4/.test(await sp.textContent('.stats')), 'Result again: Best Score 2/4');
+    await sp.click('#fix-back'); await sp.waitForSelector('#scr-hw.on .sm-scores');
+    check(/2\/4/.test(await sp.textContent('.sm-scores')), 'Result again: Best Score 2/4');
     await sp.click('#scr-hw.on [data-hw="history"]'); await sp.waitForSelector('#hw-main table');
     check(/Labels homework/.test(await sp.textContent('#hw-main')) && /2\/4/.test(await sp.textContent('#hw-main')), 'My history: Labels homework · Best 2/4');
     await sp.click('[data-hwopen]'); await sp.waitForSelector('#fix-card .fb');
@@ -86,7 +86,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     await shot(sp, 'T8_08_open_review');
 
     console.log('practice ask');
-    await sp.click('#scr-fix [data-go="home"].link'); await sp.waitForSelector('#home-list .card');
+    await sp.click('#scr-fix .qf-r [data-go="home"]'); await sp.waitForSelector('#scr-home.on .ptree');
     await sp.evaluate(() => { S.scope = { subskill: 'TRIG.RT.LABEL' }; openQuestion(null); }); await sp.waitForSelector('#q-check');
     await sp.click('[data-ask="q"]'); await sp.fill('[data-askbox="q"] textarea', 'help'); await sp.click('[data-asksend="q"]'); await sp.waitForSelector('[data-ask="q"].on');
     check(E.st.gas.table('Asks').length === 2, 'Practice: Ask teacher saved (2 asks in all)');
