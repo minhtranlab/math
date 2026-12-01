@@ -49,6 +49,9 @@ function pageConfigJs_() {
   return 'window.MSB_CFG = ' + JSON.stringify({ desmos: k }) + ';';
 }
 
+/** #35: an empty call — its round trip from the browser = the fixed cost of one google.script.run (speed checks). */
+function ping() { return { ok: true, t: Date.now() }; }
+
 function include(name) {
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
