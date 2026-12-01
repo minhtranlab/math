@@ -56,7 +56,9 @@
     document.getElementById('direct').href = APP_URL;
     f.addEventListener('load', function () { f.className = 'on'; try { f.focus(); } catch (e) {} });
     setTimeout(function () { document.getElementById('slow').hidden = false; }, 12000);
-    f.src = APP_URL;
+    // #29 "Open Present" / Control on another tab: …/math/#present=<practice id> → the app opens it after the teacher signs in
+    var m = /^#(present|control)=([A-Za-z0-9_-]{4,40})$/.exec(location.hash || '');
+    f.src = APP_URL + (m ? '?go=' + m[1] + '&ts=' + m[2] : '');
   })();
 </script>
 <noscript><p style="padding:16px">Math Gym needs JavaScript. <a href="https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec">Open Math Gym</a></p></noscript>
