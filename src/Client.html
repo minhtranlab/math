@@ -236,6 +236,7 @@ function check() {
   var nx = null; if (!S.scope.teacher) { nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); }   // #35: the next question comes back with the save
   var sp = API.submitTry(S.code, aid, ans, sec, ok, nx); S.saving = sp.catch(function () {});   // #20: Summary waits for this save
   sp.then(function (r) {
+    if (r && r.next && r.next.from === aid) S.next = r.next;           // #35: Next shows it without another server call (even if Next was already pressed)
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
       msgBox(CHANGED_T, 'Your answer was not saved. ' + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);
@@ -243,7 +244,6 @@ function check() {
     }
     if (!S.cur || S.cur.attempt_id !== aid) return;                  // already on the next question (saved anyway)
     if (!r.ok) { syncText(''); if (r.finished) finish(null); else { S.busy = false; S.cur.tries.pop(); $('#q-fb').innerHTML = '<div class="fb no">' + esc(r.msg || 'Not saved.') + '</div>'; } return; }
-    if (r.next && r.next.from === aid) S.next = r.next;               // #35: Next shows it without another server call
     syncText('Saved ✓');
     if (ok === null || r.mismatch) feedback(r.correct, r.finished, ans, r);   // the server is the judge
     else if (r.finished && !r.correct) feedback(false, true, ans, r);

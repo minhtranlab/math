@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 //          phone). STAGE 3: an assignment (build 5 → answer → Submit → Fix → Go over + tag → the student sees the tag).
 // Screenshots + timings hold question text: PROJECT/app/shots only (private), never the repo.
 const fs = require('fs');
-const EXEC = 'https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec';
+const EXEC = process.env.EXEC || 'https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec';   // EXEC = a test deployment
 const OUT = (process.env.SHOTS || 'tests/.work/live40') + '/'; fs.mkdirSync(OUT, { recursive: true });
 const STU = process.env.STU, TEA = process.env.TEA, STAGE = process.env.STAGE || '1', ONLY = process.env.DEV || '';
 let P = 0, F = 0; const notes = [], slow = [];

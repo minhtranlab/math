@@ -102,7 +102,7 @@ function nextQuestion_(code, opts) {
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
     if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
-      if (opts.from && String(opts.from) !== clean_(open.attempt_id)) op.changed = true;   // #37: the page was on another question → box
+      if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device))) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null;
