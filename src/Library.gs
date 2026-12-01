@@ -72,10 +72,15 @@ function libBatch_(batch) {
 function libQuestion_(qid) {
   var r = questionRow_(qid);
   if (!r) return null;
-  var data = libBatch_(clean_(r.batch));
-  var q = data && (data.questions || []).filter(function (x) { return x.qid === String(qid); })[0];
+  var q = libQuestionCached_(clean_(r.batch), String(qid));                 // #35: one small cache key per question
+  if (q === undefined) {
+    var data = libBatch_(clean_(r.batch));
+    q = data && (data.questions || []).filter(function (x) { return x.qid === String(qid); })[0];
+    if (data) libQuestionsToCache_(clean_(r.batch), data.questions || []);
+    if (!q) return null;
+    q = JSON.parse(JSON.stringify(q));
+  }
   if (!q) return null;
-  q = JSON.parse(JSON.stringify(q));
   var k = sheetKey_(r, q);
   if (k) { q.key = k.key; if (k.accepted) q.accepted = k.accepted; }
   return q;
@@ -129,6 +134,19 @@ function questionRows_() {
     return c;
   });
   return _qrows;
+}
+/** #35 speed: each question of a library file in its own cache key (the key holds the file's version), so opening a
+ *  question reads ~5 KB instead of the whole batch (~1 MB) + its JSON.parse. undefined = not cached. */
+function libQKey_(batch, qid) { var ref = libIndex_()[batch]; return ref ? 'msb_q_' + ref.replace(/[^A-Za-z0-9]/g, '_').slice(-60) + '_' + String(qid).replace(/[^A-Za-z0-9_-]/g, '_') : ''; }
+function libQuestionCached_(batch, qid) {
+  try { var k = libQKey_(batch, qid); if (!k) return undefined; var t = CacheService.getScriptCache().get(k); return t ? JSON.parse(t) : undefined; } catch (e) { return undefined; }
+}
+function libQuestionsToCache_(batch, list) {
+  try {
+    var put = {}, n = 0, c = CacheService.getScriptCache();
+    list.forEach(function (x) { var k = libQKey_(batch, x.qid), t = JSON.stringify(x); if (k && t.length < 95000) { put[k] = t; n++; } if (n >= 40) { c.putAll(put, 21600); put = {}; n = 0; } });
+    if (n) c.putAll(put, 21600);
+  } catch (e) {}
 }
 function questionRow_(qid) { var q = String(qid); return questionRows_().filter(function (r) { return clean_(r.qid) === q; })[0] || null; }
 function batchLive_() {

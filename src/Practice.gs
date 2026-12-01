@@ -86,7 +86,8 @@ function questionPayload_(a, q, scope) {
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
   var lock = scriptLock_(20000);
-  try { return nextQuestion_(code, opts || {}); } finally { lock.releaseLock(); }
+  var t0 = Date.now();
+  try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
 }
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save. */
 function nextQuestion_(code, opts) {
