@@ -157,15 +157,58 @@ function renderGo(d) {
     '<optgroup label="Students">' + d.targets.students.map(function (s) { return opt(s.id, s.name, d.target.id); }).join('') + '</optgroup>' +
     (d.targets.classes.length ? '<optgroup label="Classes">' + d.targets.classes.map(function (c) { return opt(c.id, c.name, d.target.id); }).join('') + '</optgroup>' : '') + '</select>' +
     '<select class="field sel" id="go-scope">' + d.scopes.map(function (s) { return opt(s.id, s.label, d.scope); }).join('') + '</select></div>';
-  h += tTable([
+  var cols = [
     ['#', function (r) { return '<button type="button" class="link" data-gorow="' + d.rows.indexOf(r) + '">' + (d.rows.indexOf(r) + 1) + '</button>'; }],
     ['Question', function (r) { return '<button type="button" class="link" data-gorow="' + d.rows.indexOf(r) + '">' + esc(r.qid) + '</button> <span class="muted">' + esc(LVL[r.difficulty] || r.difficulty) + '</span>'; }],
     ['Sub-skill', function (r) { return esc(r.subskill_name); }],
     ['', function (r) { return '<span class="gsum g' + r.group + '">' + esc(r.summary) + '</span>'; }],
     ['Students', function (r) { return esc(r.students.map(function (s) { return s.name.split(' ')[0]; }).join(', ')); }]
-  ], d.rows, 'Nothing to go over in this scope.');
+  ];
+  var gone = d.rows.filter(goGone), todo = d.rows.filter(function (r) { return !goGone(r); });   // #42 (SML #111) "Gone over" folded at the bottom
+  h += tTable(cols, todo, gone.length ? 'Everything here is gone over.' : 'Nothing to go over in this scope.');
+  if (gone.length) h += '<details class="gonegroup" id="go-gone"><summary>Gone over (' + gone.length + ')</summary>' + tTable(cols, gone, '') + '</details>';
   $('#t-main').innerHTML = h;
 }
+/** #42 "Gone over": every student wrong on the first try has a mistake tag, and nobody's Ask is still open. */
+function goGone(r) {
+  var wrong = r.students.filter(function (s) { return !s.right1 && !s.open; });
+  return wrong.length > 0 && wrong.every(function (s) { return !!s.mistake_type; }) && !r.students.some(function (s) { return s.ask; });
+}
+function goFoldSet(on) {
+  var b = $('#go-bar'); b.classList.toggle('folded', on); $('#go-fold').textContent = on ? '▸' : '▾'; $('#go-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
+  try { localStorage.setItem('msb_go_fold', on ? '1' : ''); } catch (e) {}
+  if (typeof penSize === 'function') penSize();
+}
+/** #42 Resolve / Resolve all in the bar: this question's open asks · every open ask in this Go over list · then Undo. */
+function goAskBar(r) {
+  var box = $('#go-ask'), rows = TB.gopen || (TB.go && TB.go.rows) || [];
+  var mine = r.students.filter(function (s) { return s.ask; }), all = [];
+  rows.forEach(function (x) { x.students.forEach(function (s) { if (s.ask) all.push(s.ask_id); }); });
+  var undo = TB.goUndo && TB.goUndo.qid === r.qid ? TB.goUndo : (TB.goUndo && TB.goUndo.all ? TB.goUndo : null);
+  box.innerHTML = (mine.length ? '<span class="asknote"><b>Asked (' + mine.length + ')</b> ' + esc(mine.map(function (s) { return s.name.split(' ')[0] + (s.ask_note ? ': ' + s.ask_note : ''); }).join(' · ')) + '</span>' +
+      '<button type="button" class="btn ghost small" data-goresolve="one">Resolve</button>' : '') +
+    (all.length > mine.length || (all.length && !mine.length) ? '<button type="button" class="btn ghost small" data-goresolve="all">Resolve all (' + all.length + ')</button>' : '') +
+    (undo ? '<span class="stamp">Resolved ' + undo.ids.length + ' · <button type="button" class="link" data-goundo>Undo</button></span>' : '');
+}
+function goResolve(which) {
+  var rows = TB.gopen || TB.go.rows, r = rows[TB.gi], ids = [], who = [];
+  (which === 'all' ? rows : [r]).forEach(function (x) { x.students.forEach(function (s) { if (s.ask) { ids.push(s.ask_id); who.push(s); } }); });
+  if (!ids.length) return;
+  $$('#go-ask button').forEach(function (b) { b.disabled = true; });
+  API.resolveAsks(S.teacher, ids, false).then(function () {
+    who.forEach(function (s) { s.ask = false; }); TB.goUndo = { ids: ids, who: who, qid: r.qid, all: which === 'all' }; goAskBar(r); goStudents(r);
+  }).catch(function (e) { goAskBar(r); alertLine(API.msg(e)); });
+}
+function goUndo() {
+  var u = TB.goUndo, r = (TB.gopen || TB.go.rows)[TB.gi]; if (!u) return;
+  API.resolveAsks(S.teacher, u.ids, true).then(function () { u.who.forEach(function (s) { s.ask = true; }); TB.goUndo = null; goAskBar(r); goStudents(r); })
+    .catch(function (e) { alertLine(API.msg(e)); });
+}
+$('#go-fold').addEventListener('click', function () { goFoldSet(!$('#go-bar').classList.contains('folded')); });
+$('#go-ask').addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-goresolve]'); if (t) { goResolve(t.getAttribute('data-goresolve')); return; }
+  if (ev.target.closest('[data-goundo]')) goUndo();
+});
 function openGo(i) {
   var rows = TB.gopen || TB.go.rows; if (!rows.length) return;
   TB.gi = Math.max(0, Math.min(rows.length - 1, i));
@@ -173,6 +216,10 @@ function openGo(i) {
   show('scr-go'); location.hash = 'goover';
   $('#go-pos').textContent = (TB.gi + 1) + ' / ' + rows.length; $('#go-prev').disabled = TB.gi === 0; $('#go-next').disabled = TB.gi === rows.length - 1;
   $('#go-info').innerHTML = '<b>' + esc(r.summary) + '</b> <span class="stamp">' + esc((TB.go && TB.go.target.title) || '') + '</span><span id="go-khan"></span>';
+  $('#go-line').textContent = (TB.gi + 1) + ' / ' + rows.length + ' · ' + r.qid + ' · ' + r.summary;
+  var fo = false; try { fo = localStorage.getItem('msb_go_fold') === '1'; } catch (e) {} goFoldSet(fo);
+  if (TB.goUndo && TB.goUndo.qid !== r.qid && !TB.goUndo.all) TB.goUndo = null;
+  goAskBar(r);
   $('#go-sub').textContent = r.subskill_name + ' · ' + (LVL[r.difficulty] || r.difficulty); $('#go-qid').textContent = r.qid;
   $('#go-ans').classList.remove('on'); $('#go-ans').textContent = 'Show answer';
   $('#go-card').innerHTML = '<div class="spinner"></div>'; goStudents(r);
@@ -215,7 +262,7 @@ function goTag(box, undo) {
   var r = (TB.gopen || TB.go.rows)[TB.gi], s = r.students[Number(box.getAttribute('data-si'))], sel = box.querySelector('.msel'), note = box.querySelector('.mnote'), st = box.querySelector('.msaved');
   var type = undo ? '' : sel.value; st.textContent = 'Saving…';
   API.tagMistake(S.teacher, s.ref, type, note.value, undo).then(function (x) {
-    s.mistake_type = type; s.mistake_note = note.value; if (x.ask_resolved) s.ask = false; if (x.ask_reopened) s.ask = true;
+    s.mistake_type = type; s.mistake_note = note.value; if (x.ask_resolved) s.ask = false; if (x.ask_reopened) s.ask = true; goAskBar(r);
     if (undo) sel.value = '';
     st.innerHTML = undo ? 'Cleared' : 'Saved ✓' + (x.ask_resolved ? ' · Ask resolved' : '') + (x.review_added ? ' · in Review' : '') + ' <button type="button" class="link" data-mundo>Undo</button>';
   }).catch(function (e) { st.textContent = API.msg(e); });
@@ -226,7 +273,7 @@ $('#go-students').addEventListener('click', function (ev) {
   var b = ev.target.closest('.gostud'); if (b && ev.target.closest('[data-mundo]')) { goTag(b, true); return; }
   var d = ev.target.closest('[data-godone]'); if (!d || !b) return;
   var r = (TB.gopen || TB.go.rows)[TB.gi], s = r.students[Number(b.getAttribute('data-si'))]; d.disabled = true;
-  API.resolveAsk(S.teacher, d.getAttribute('data-godone')).then(function () { s.ask = false; goStudents(r); }).catch(function (e) { d.disabled = false; alertLine(API.msg(e)); });
+  API.resolveAsk(S.teacher, d.getAttribute('data-godone')).then(function () { s.ask = false; goStudents(r); goAskBar(r); }).catch(function (e) { d.disabled = false; alertLine(API.msg(e)); });
 });
 $('#go-prev').addEventListener('click', function () { openGo(TB.gi - 1); });
 $('#go-next').addEventListener('click', function () { openGo(TB.gi + 1); });

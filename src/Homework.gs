@@ -550,7 +550,7 @@ function asksInbox(code, fresh, showDone) {
     var r = questionRow_(clean_(a.qid)) || {}, s = sets[clean_(a.set_id)];
     return { ask_id: clean_(a.ask_id), student: names[normCode_(a.student_code)] || clean_(a.student_code), student_code: normCode_(a.student_code), qid: clean_(a.qid),
              subskill: subskillName_(clean_(r.subskill)), difficulty: clean_(r.difficulty), note: clean_(a.note), date: dateStr_(a.at), ms: toMs_(a.at),
-             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : 'Practice', ref: askRef_(a), when: askWhen_(a.at),
+             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : clean_(a.kind) === 'key_skip' ? 'Key problem · Practise with teacher' : 'Practice', ref: askRef_(a), when: askWhen_(a.at),
              done: clean_(a.status) === 'resolved', done_when: askWhen_(a.resolved_at), done_ms: toMs_(a.resolved_at) };
   };
   var all = dataRows_(TAB.ASKS), out = { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), show_done: !!showDone,
@@ -567,6 +567,22 @@ function resolveAsk(code, askId, reopen, showDone) {
     var a = dataFind_(TAB.ASKS, function (x) { return clean_(x.ask_id) === String(askId); }); if (!a) throw new Error('SESSION: Not found.');
     dataUpdate_(TAB.ASKS, a._row, reopen ? { status: 'open', resolved_at: '', resolved_by: '' } : { status: 'resolved', resolved_at: nowIso_(), resolved_by: 'teacher' });
     return asksInbox(code, true, showDone);
+  } finally { lock.releaseLock(); }
+}
+
+/** Browser call (#42, from SML #111): Resolve / Resolve all in the Go over bar — many asks at once (reopen = Undo). */
+function resolveAsks(code, ids, reopen) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var want = {}, n = 0; (ids || []).slice(0, 500).forEach(function (x) { want[String(x)] = 1; });
+    dataRows_(TAB.ASKS).forEach(function (a) {
+      if (!want[clean_(a.ask_id)]) return;
+      var st = clean_(a.status);
+      if (!reopen && st === 'open') { dataUpdate_(TAB.ASKS, a._row, { status: 'resolved', resolved_at: nowIso_(), resolved_by: 'teacher' }); n++; }
+      if (reopen && st === 'resolved') { dataUpdate_(TAB.ASKS, a._row, { status: 'open', resolved_at: '', resolved_by: '' }); n++; }
+    });
+    return { ok: true, n: n, reopen: !!reopen };
   } finally { lock.releaseLock(); }
 }
 
