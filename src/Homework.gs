@@ -204,7 +204,7 @@ function hwPostOne_(s) {
   var haveT = {}; hwTries_(sid).forEach(function (t) { if (Number(t.try_no) === 1) haveT[clean_(t.qid)] = 1; });
   var tries = [], atts = [];
   rows.forEach(function (r) {
-    var sub = clean_(r.subskill), diff = clean_(r.difficulty), ans = clean_(r.try1_answer), ok = Number(r.try1_correct) === 1, at = clean_(r.submitted_at) || now;
+    var sub = clean_(r.subskill), diff = clean_(r.difficulty), ans = clean_(r.try1_answer), ok = Number(r.try1_correct) === 1, at = toMs_(r.submitted_at) ? new Date(toMs_(r.submitted_at)).toISOString() : now;   // #45: ISO, not the Date's toString()
     var slow = clean_(r.pace) === 'slow', credit = ok ? stepCredit_('right_1', slow) : 0, lvl = sub ? progressOf_(c, sub).level : '';
     if (sub) subs[sub] = 1;
     if (ans && !haveT[clean_(r.qid)]) tries.push({ attempt_id: '', student_code: c, qid: clean_(r.qid), try_no: 1, answer: txt_(ans), correct: ok ? 'Yes' : 'No', mistake_type: txt_(clean_(r.mistake_auto)),

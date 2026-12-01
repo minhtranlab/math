@@ -23,16 +23,16 @@ function teacherHome(code, fresh) {
              last: lastMs ? dateStr_(new Date(lastMs)) : '' };
   });
   var recent = att.slice().sort(function (a, b) { return toMs_(b.finished_at) - toMs_(a.finished_at); }).slice(0, 30).map(function (a) {
-    return { when: dateStr_(a.finished_at), student: names[normCode_(a.student_code)] || normCode_(a.student_code), subskill: subskillName_(clean_(a.subskill)),
+    return { when: dateStr_(a.finished_at), student: names[normCode_(a.student_code)] || normCode_(a.student_code), code: normCode_(a.student_code), subskill: subskillName_(clean_(a.subskill)),
              qid: clean_(a.qid), difficulty: clean_(a.difficulty), result: clean_(a.result), tries: Number(a.n_tries) || 0,
              hint: isYes_(a.hint_used), time: Number(a.time_try1_sec) || 0, pace: clean_(a.pace), step: a.step_credit === '' ? '' : Number(a.step_credit) };
   });
   var wrong2 = dataRows_(TAB.REVIEW).filter(function (r) { return clean_(r.status) === 'open'; }).map(function (r) {
-    return { student: names[normCode_(r.student_code)] || normCode_(r.student_code), subskill: subskillName_(clean_(r.subskill)), qid: clean_(r.qid), added: dateStr_(r.added_at) };
+    return { student: names[normCode_(r.student_code)] || normCode_(r.student_code), code: normCode_(r.student_code), subskill: subskillName_(clean_(r.subskill)), qid: clean_(r.qid), added: dateStr_(r.added_at) };
   });
   var hintBy = {};
   hints.forEach(function (h) { var k = normCode_(h.student_code) + '|' + clean_(h.subskill); hintBy[k] = (hintBy[k] || 0) + 1; });
-  var hintRows = Object.keys(hintBy).map(function (k) { var p = k.split('|'); return { student: names[p[0]] || p[0], subskill: subskillName_(p[1]), n: hintBy[k] }; })
+  var hintRows = Object.keys(hintBy).map(function (k) { var p = k.split('|'); return { student: names[p[0]] || p[0], code: p[0], subskill: subskillName_(p[1]), n: hintBy[k] }; })
     .sort(function (a, b) { return b.n - a.n; });
   return { ok: true, version: APP_VERSION, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: students, recent: recent, wrong2: wrong2, hints: hintRows,
            n_live: livePool_().length, n_subskills: Object.keys(skillIdx_().sub).length };

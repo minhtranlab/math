@@ -15,7 +15,7 @@ function renderWith(d) {
   W.d = d;
   var h = tbar('Practise with teacher', 'Updated ' + esc(d.read_at));
   h += tTable([
-    ['Student', function (s) { return esc(s.name); }],
+    ['Student', function (s) { return stuLink(s.code, s.name); }],
     ['Assigned', function (s) {
       if (!s.open) return '<span class="muted">—</span>';
       var o = s.open;
@@ -38,7 +38,7 @@ function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
   if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '' };
   var on = {}; if (s.open) s.open.subs.forEach(function (u) { on[u.id] = 1; });
-  var h = '<div class="panel" id="w-panel"><h3>Practise with teacher · ' + esc(s.name) + '</h3>' +
+  var h = '<div class="panel" id="w-panel"><h3>Practise with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
           '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
     return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
@@ -160,7 +160,7 @@ function renderControl(d) {
   var se = d.session, c = d.current, pr = $('#tc-present'), cl = $('#tc-close');
   pr.href = se ? PAGES_URL + '#present=' + encodeURIComponent(se.session_id) : '#'; pr.classList.toggle('disabled', !se);
   cl.disabled = !se; cl.textContent = 'Close practice'; cl.classList.remove('arm'); $('#tc-next').disabled = !se;
-  var h = '<div class="cname"><b>' + esc(d.student.name) + '</b> <span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
+  var h = '<div class="cname"><b>' + stuLink(d.student.code, d.student.name) + '</b> <span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
   h += se ? '<div class="cline">' + esc(se.subs.map(function (u) { return u.name; }).join(', ')) + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>'
           : '<div class="cline"><b>No open "Practise with teacher"</b> · the last question</div>';

@@ -22,7 +22,7 @@ var API = (function () {
     } catch (e) { return null; }
   }
   /** Message for the student from a server error ("LOGIN: …" → the text after the colon). */
-  function msg(e) { var m = String((e && e.message) || e || ''); return /^(LOGIN|SESSION): /.test(m) ? m.replace(/^\w+: /, '') : 'No connection. Check the internet and try again.'; }
+  function msg(e) { var m = String((e && e.message) || e || ''); return /^(LOGIN|SESSION|FORM): /.test(m) ? m.replace(/^\w+: /, '') : 'No connection. Check the internet and try again.'; }
   return {
     login: function (code, device, withHome) { return read('login', [code, device, withHome]); },
     homeData: function (code) { return read('homeData', [code]); },
@@ -43,6 +43,10 @@ var API = (function () {
     tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
     ping: function () { return read('ping', []); },
     perfReads: function (code, student) { return read('perfReads', [code, student]); },
+    studentProfile: function (code, student, fresh) { return read('studentProfile', [code, student, !!fresh]); },
+    studentSummary: function (code, student, opts) { return read('studentSummary', [code, student, opts || {}]); },
+    studentEdit: function (code, student, f) { return run('studentEdit', [code, student, f]); },
+    studentRenameCode: function (code, oldCode, newCode) { return run('studentRenameCode', [code, oldCode, newCode]); },
     tsReveal: function (code, student, aid) { return run('tsReveal', [code, student, aid]); },
     resolveAsks: function (code, ids, reopen) { return run('resolveAsks', [code, ids, !!reopen]); },
     tsSkip: function (code, student, aid) { return run('tsSkip', [code, student, aid]); },

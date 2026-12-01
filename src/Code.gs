@@ -114,6 +114,7 @@ function toMs_(v) {
   if (!v) return 0;
   if (Object.prototype.toString.call(v) === '[object Date]') return v.getTime();
   var d = new Date(String(v).replace(' ', 'T') + (/[zZ+]/.test(String(v).slice(10)) ? '' : '+07:00'));
+  if (isNaN(d.getTime())) d = new Date(String(v));                // #45: "Tue Dec 01 2026 18:02:41 GMT+0700 …" (old assignment posts)
   return isNaN(d.getTime()) ? 0 : d.getTime();
 }
 /** Dates shown in the app: "06 Nov, 19:52". */

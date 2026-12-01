@@ -318,3 +318,28 @@ function perfReads(code, student) {
   t('SpreadsheetApp.flush()', function () { SpreadsheetApp.flush(); return ''; });
   return { ok: true, at: fmtDate_(new Date(), 'HH:mm:ss'), steps: out };
 }
+
+/** #45: rename a student code everywhere (call under scriptLock_): every tab with a student_code column (only that
+ *  column is written, one call per tab), Assignments.target_id of a student assignment, Classes.student_codes lists.
+ *  Returns {tab: n cells changed}. */
+function dataRenameStudentCode_(oldC, newC) {
+  var ss = ss_(), out = {};
+  ss.getSheets().forEach(function (sh) {
+    var name = sh.getName(); if (name.charAt(0) === '_' || sh.getLastRow() < 2) return;
+    var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); }), n = sh.getLastRow() - 1, k = 0;
+    var fix = function (col, f) {
+      var i = h.indexOf(col); if (i < 0) return;
+      var r = sh.getRange(2, i + 1, n, 1), v = r.getValues(), ch = false;
+      v.forEach(function (row, j) { var x = f(row[0], j); if (x !== null) { v[j][0] = x; ch = true; k++; } });
+      if (ch) r.setValues(v);
+    };
+    fix('student_code', function (x) { return normCode_(x) === oldC ? newC : null; });
+    if (name === TAB.ASSIGNMENTS) { var tt = h.indexOf('target_type'), tv = tt >= 0 ? sh.getRange(2, tt + 1, n, 1).getValues() : [];
+      fix('target_id', function (x, j) { return tv[j] && clean_(tv[j][0]) === 'student' && normCode_(x) === oldC ? newC : null; }); }
+    if (name === TAB.CLASSES) fix('student_codes', function (x) { var m = String(x || '').split(/[,;\s]+/).filter(String), hit = false;
+      m = m.map(function (y) { if (normCode_(y) === oldC) { hit = true; return newC; } return y; }); return hit ? "'" + m.join(', ') : null; });
+    if (k) { out[name] = k; tabChanged_(name); }
+  });
+  return out;
+}
+
