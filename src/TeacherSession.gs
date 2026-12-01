@@ -132,7 +132,7 @@ function liveTyping(code, attemptId, typed) {
   cachedReads_();
   var st = requireStudent_(code), a = attemptRow_(st.student_code, attemptId);
   if (clean_(a.status) !== 'open') return { ok: false };
-  try { CacheService.getScriptCache().put(tsTypKey_(st.student_code), JSON.stringify({ a: String(attemptId), t: String(typed || '').slice(0, 40), at: Date.now() }), 21600); } catch (e) {}
+  try { CacheService.getScriptCache().put(tsTypKey_(st.student_code), JSON.stringify({ a: String(attemptId), t: String(typed || '').slice(0, 80), at: Date.now() }), 21600); } catch (e) {}
   return { ok: true };
 }
 

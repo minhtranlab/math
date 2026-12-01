@@ -55,7 +55,7 @@ function cleanAnswer_(q, v) {
   if (!q) return null;
   if (v === null || v === undefined || v === '') return '';
   if (typeof v !== 'string' && typeof v !== 'number') return null;
-  var s = String(v).trim().slice(0, 40);
+  var s = String(v).trim().slice(0, 80);
   if (!s) return '';
   if ((q.type || 'mcq') !== 'mcq') return s;
   s = s.toUpperCase();

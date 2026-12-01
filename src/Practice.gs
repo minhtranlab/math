@@ -209,7 +209,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var tries = triesOf_(attemptId), max = maxTries_(a);
     if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
-    answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 40);
+    answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);   // #36: lists of answers
     if (!answer) return { ok: false, msg: 'Type an answer first.' };
     var q = libQuestion_(clean_(a.qid));
     if (!q) throw new Error('SESSION: This question could not be loaded.');

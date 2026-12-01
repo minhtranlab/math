@@ -35,7 +35,7 @@ function msbParseNum_(s) {
   // #28 (Minh 30/11, BRAIN §5 #52): ONE trailing unit word is ignored for every item — cm, m, km, mm, miles, mi, ft, m², cm², °,
   // degrees (+ the forms kept from before: º, deg, km², mm², cm^2 / cm2 …, units, square units), with or without a space, any
   // case ("65 miles" = "65", "65Miles" = "65"). Nothing else is stripped: "65 apples" or "65 x" is not a number.
-  if (rest && !/^(°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|units?|square units)\.?$/.test(rest)) return null;
+  if (rest && !/^(°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|cm³|m³|mm³|cm\^3|m\^3|mm\^3|cm3|m3|mm3|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|units?|square units)\.?$/.test(rest)) return null;   // #36: + cm³ m³ mm³, hours h, minutes min, seconds s
   return { v: v, dec: dec, sf: sf };
 }
 
@@ -60,15 +60,77 @@ function msbNumMatch_(answer, key, rule) {
   return a.dec >= n && msbRoundDp_(a.v, n) === msbRoundDp_(k.v, n);
 }
 
+/** #36 (BRAIN §5 #62, #67) "pi_expr": the value of an expression with π as a SYMBOL → a polynomial in π {power: coef},
+ *  or null. Accepts 4π/3, (4/3)π, 4/3π (= (4/3)π, left to right), 4pi/3, 2 π, 2*π, 2·π, -π/2, π, 10π + 24, 24 + 10π, and the
+ *  text the π answer box sends from MathQuill ((4)/(3)π). One trailing unit word is ignored (cm, cm², …). No π → {0: c}. */
+function msbPiVal_(s) {
+  var t = String(s === undefined || s === null ? '' : s).toLowerCase().replace(/−/g, '-').replace(/pi/g, 'π').replace(/[×·*]/g, '*').replace(/\s+/g, '');
+  t = t.replace(/^[a-zθ]{1,6}=/, '').replace(/(cm|mm|km|m)(²|³|\^2|\^3|2|3)?$|(units?|radians?|rad)$/, '');
+  if (!t || !/^[0-9.π()*\/+-]+$/.test(t)) return null;
+  var i = 0;
+  function P(c, p) { var o = {}; if (c !== 0) o[p] = c; return o; }
+  function add(a, b, sg) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); Object.keys(b).forEach(function (k) { o[k] = (o[k] || 0) + sg * b[k]; if (Math.abs(o[k]) < 1e-12) delete o[k]; }); return o; }
+  function mul(a, b) { var o = {}; Object.keys(a).forEach(function (x) { Object.keys(b).forEach(function (y) { var k = Number(x) + Number(y); o[k] = (o[k] || 0) + a[x] * b[y]; }); }); return o; }
+  function div(a, b) { var k = Object.keys(b); if (k.length !== 1) return null; var o = {}; Object.keys(a).forEach(function (x) { o[Number(x) - Number(k[0])] = a[x] / b[k[0]]; }); return o; }
+  function num() { var m = /^\d*\.?\d+/.exec(t.slice(i)); if (!m) return null; i += m[0].length; return P(Number(m[0]), 0); }
+  function factor() {
+    var ch = t.charAt(i);
+    if (ch === '-') { i++; var f = factor(); return f ? mul(f, P(-1, 0)) : null; }
+    if (ch === '+') { i++; return factor(); }
+    if (ch === 'π') { i++; return P(1, 1); }
+    if (ch === '(') { i++; var e = expr(); if (!e || t.charAt(i) !== ')') return null; i++; return e; }
+    return num();
+  }
+  function term() {
+    var a = factor(); if (!a) return null;
+    for (;;) {
+      var ch = t.charAt(i);
+      if (ch === '*' || ch === '/') { i++; var b = factor(); if (!b) return null; a = ch === '*' ? mul(a, b) : div(a, b); if (!a) return null; }
+      else if (ch === 'π' || ch === '(' || /\d|\./.test(ch)) { var d = factor(); if (!d) return null; a = mul(a, d); }   // 2π, (4/3)π
+      else return a;
+    }
+  }
+  function expr() {
+    var a = term(); if (!a) return null;
+    while (t.charAt(i) === '+' || t.charAt(i) === '-') { var sg = t.charAt(i) === '-' ? -1 : 1; i++; var b = term(); if (!b) return null; a = add(a, b, sg); }
+    return a;
+  }
+  var v = expr();
+  if (!v || i !== t.length) return null;
+  for (var k in v) if (!isFinite(v[k])) return null;
+  return v;
+}
+function msbPiMatch_(answer, key) {
+  var a = msbPiVal_(answer), k = msbPiVal_(key); if (!a || !k) return false;
+  var ks = Object.keys(a).concat(Object.keys(k));
+  return ks.every(function (p) { var x = a[p] || 0, y = k[p] || 0; return Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)); });
+}
+/** #36 a comma list ("list" / "pi_list"): split at commas outside brackets; empty parts are kept (so "30,,150" is wrong). */
+function msbSplit_(s) {
+  var out = [], cur = '', d = 0, t = String(s === undefined || s === null ? '' : s);
+  for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (c === '(') d++; if (c === ')') d--; if (c === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += c; }
+  out.push(cur.trim());
+  return out;
+}
+/** every key value matched by exactly one answer value (any order); missing or extra = wrong. */
+function msbListMatch_(answer, key, one) {
+  var a = msbSplit_(answer), k = msbSplit_(key), used = [];
+  if (a.length !== k.length || a.some(function (x) { return !x; })) return false;
+  return k.every(function (kk) { for (var j = 0; j < a.length; j++) if (!used[j] && one(a[j], kk)) { used[j] = true; return true; } return false; });
+}
+
 /** true / false for one answer against an answer spec {t, k, r}. */
 function msbGrade_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
+  if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r); }); });   // #36
+  if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
+  if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_); });
   return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r); });
 }
 
-var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbGrade_];
+var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -78,7 +140,9 @@ function answerSpec_(q) {
   var k = Array.isArray(q.key) ? q.key.slice() : (q.key === undefined || q.key === null || q.key === '' ? [] : [q.key]);
   (q.accepted || []).forEach(function (a) { if (k.indexOf(a) < 0) k.push(a); });
   var a = q.answer || {};
-  return { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
+  var o = { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
+  if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '')) o.y = a.type;   // #36 answer types
+  return o;
 }
 /** What the student sees after the 2nd wrong try: the correct answer (no solution). */
 function answerText_(q) {
