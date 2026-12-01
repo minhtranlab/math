@@ -42,6 +42,7 @@ var API = (function () {
     tsAnswer: function (code, student, aid) { return read('tsAnswer', [code, student, aid]); },
     tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
     ping: function () { return read('ping', []); },
+    perfReads: function (code, student) { return read('perfReads', [code, student]); },
     tsReveal: function (code, student, aid) { return run('tsReveal', [code, student, aid]); },
     resolveAsks: function (code, ids, reopen) { return run('resolveAsks', [code, ids, !!reopen]); },
     tsSkip: function (code, student, aid) { return run('tsSkip', [code, student, aid]); },

@@ -22,6 +22,7 @@ run node t23_server_test.js       # #23 examples: Drive examples/ folder, studen
 run node t23_e2e_test.js          # #23 browser: Example screen step by step, Example box + See example panel, teacher view from Assign path + Live, logo + site icons
 run node t35_speed_test.js        # #35 speed: Sheet reads per call, one getDataRange per tab, snapshots for small tabs (+ hand edit seen), Practice next question with the save (+ replaced if never started), none in Practise with teacher
 run node t42_session_test.js       # #42 Up next (3, Change / Swap), until right / Show answer / Skip, first try only (right_later), Skip — key problem (Asked + own line), Present after Close = summary
+run node t42_speed_test.js         # #42 speed 2: answer tabs from the snapshot the writer leaves after flush; snapshot === Sheet after 35 writing calls; open / Refresh = 0 Sheet reads; onEdit / ?flush
 run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), Control 375 Up next + Skip, Present Show answer → student, Close → Present summary; Go over fold / paper / Resolve + Undo / Gone over
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next

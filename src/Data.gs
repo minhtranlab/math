@@ -44,7 +44,9 @@ var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PA
  *  #35: + Students, Paths, Level_Overrides, Teacher_Sessions (small, changed only by the teacher / the app) — the big
  *  per-answer tabs (Attempts, Tries, …) are still read from the Sheet in write calls. */
 var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS,
-                 TAB.STUDENTS, TAB.PATHS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS];
+                 TAB.STUDENTS, TAB.PATHS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
+                 TAB.ATTEMPTS, TAB.TRIES, TAB.REVIEW, TAB.SKILL_STATUS];   // #42 speed round 2: the per-answer tabs too — the writer stores
+                                                                            // its own (patched) copy as the new snapshot when it releases the lock
 var _preRef = null;   // #35: the REF snapshots' tokens + first chunks in ONE cache round trip per call
 var _pre = null;
 /** Read-only call: use snapshots (no Sheet open). */
@@ -73,7 +75,14 @@ function scriptLock_(ms, tryOnly) {
   return { releaseLock: function () {
     try { SpreadsheetApp.flush(); } catch (e) { console.error('flush failed: ' + e); }
     var d = Object.keys(_dirtyTabs || {}); _dirtyTabs = {};
-    if (d.length) try { var put = {}; d.forEach(function (n) { put[tabVerKey_(n)] = newToken_(); }); CacheService.getScriptCache().putAll(put, 21600); } catch (e) {}
+    if (d.length) try {
+      var c = CacheService.getScriptCache(), put = {}, ep = c.get(EPOCH_KEY_);
+      d.forEach(function (n) {
+        var v = newToken_(); put[tabVerKey_(n)] = v;
+        if (ep && _tables[n] && REF_TABS_.indexOf(n) >= 0) tabToCache_(n, _tables[n], v + '@' + ep);   // #42: after the flush, this call's copy IS the Sheet
+      });
+      c.putAll(put, 21600);
+    } catch (e) {}
     l.releaseLock();
   } };
 }
@@ -281,4 +290,31 @@ function dataWriteText_(tab, lines) {
   sh.getRange(1, 1, lines.length, 1).setValues(lines.map(function (l) { return [l]; }));
   sh.getRange(1, 1).setFontWeight('bold');
   tabChanged_(tab);
+}
+
+/**
+ * MSB — speed checks (#35 / #42, from SML's Perf.gs idea). Teacher only, READ ONLY (never writes the Sheet).
+ * perfReads(code): ms of each building block of a student call on the live data, so speed work aims at the real cost.
+ */
+function perfReads(code, student) {
+  requireTeacher_(code);
+  var out = [], t = function (label, fn) { var a = Date.now(), r = fn(); out.push([label, Date.now() - a, r]); return r; };
+  var c = normCode_(student || '');
+  t('ping (nothing)', function () { return ''; });
+  t('Attempts: full read (Sheet)', function () { _tables = {}; return readTableSheet_(TAB.ATTEMPTS).rows.length + ' rows'; });
+  t('Attempts: again getDataRange', function () { return sheet_(TAB.ATTEMPTS).getDataRange().getValues().length + ' rows'; });
+  t('Attempts: getRange(lastRow,lastCol)', function () { var sh = sheet_(TAB.ATTEMPTS); return sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues().length + ' rows'; });
+  t('Attempts: per column (slowest 3)', function () { var sh = sheet_(TAB.ATTEMPTS), n = sh.getLastColumn(), lr = sh.getLastRow(), h = headers_(TAB.ATTEMPTS), ms = [];
+    for (var i = 1; i <= n; i++) { var a = Date.now(); sh.getRange(1, i, lr, 1).getValues(); ms.push([Date.now() - a, h[i - 1]]); }
+    ms.sort(function (x, y) { return y[0] - x[0]; }); return JSON.stringify(ms.slice(0, 3)) + ' sum ' + ms.reduce(function (s, x) { return s + x[0]; }, 0); });
+  t('Attempts: getDisplayValues', function () { return sheet_(TAB.ATTEMPTS).getDataRange().getDisplayValues().length + ' rows'; });
+  t('Tries: full read (Sheet)', function () { return readTableSheet_(TAB.TRIES).rows.length + ' rows'; });
+  t('Attempts: 1 column (student_code)', function () { var sh = sheet_(TAB.ATTEMPTS), h = headers_(TAB.ATTEMPTS), i = h.indexOf('student_code'); return sh.getRange(1, i + 1, sh.getLastRow(), 1).getValues().length + ' cells'; });
+  t('REF snapshot (Students, Settings, Questions …)', function () { _tables = {}; _preRef = null; _readMode = 'fresh'; return readTable_(TAB.QUESTIONS).rows.length + readTable_(TAB.STUDENTS).rows.length + ' rows'; });
+  t('libQuestion_ (one question)', function () { var r = livePool_()[0]; return r ? (libQuestion_(clean_(r.qid)) ? 'ok' : 'none') : 'no pool'; });
+  t('progressOf_ (one sub-skill)', function () { var r = livePool_()[0]; return c && r ? progressOf_(c, clean_(r.subskill)).level : ''; });
+  t('CacheService get (1 key)', function () { return String(!!CacheService.getScriptCache().get('msb_epoch')); });
+  t('LockService lock + release', function () { var l = LockService.getScriptLock(); l.waitLock(5000); l.releaseLock(); return ''; });
+  t('SpreadsheetApp.flush()', function () { SpreadsheetApp.flush(); return ''; });
+  return { ok: true, at: fmtDate_(new Date(), 'HH:mm:ss'), steps: out };
 }
