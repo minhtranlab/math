@@ -106,7 +106,7 @@ check(sp.path.length === 12 && p01.find(x => x.target_type === 'skill').active =
 sp = call('teacherSetPath', TEACHER, 'FX-T01', []);
 check(sp.path.length === 0 && T('Paths').filter(x => x.student_code === 'FX-T01').every(x => x.active === 'No'), 'untick all: every row kept, active = No (never deleted)');
 const pd = call('teacherPathData', TEACHER, true);
-check(pd.tree[0].skills.length + pd.tree[1].skills.length === 8 && pd.paths['FX-T03'].length === 13, 'Assign path data: tree of 8 skills, FX-T03 has 13 ticks');
+check(pd.tree[0].skills.length + pd.tree[1].skills.length === 11 && pd.paths['FX-T03'].length === 13, 'Assign path data: tree of 11 skills (skill map v1.2), FX-T03 has 13 ticks');
 
 console.log('My skills');
 const ms = call('mySkills', 'FX-T03');

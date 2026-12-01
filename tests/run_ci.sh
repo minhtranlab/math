@@ -23,6 +23,8 @@ run node t23_e2e_test.js          # #23 browser: Example screen step by step, Ex
 run node t35_speed_test.js        # #35 speed: Sheet reads per call, one getDataRange per tab, snapshots for small tabs (+ hand edit seen), Practice next question with the save (+ replaced if never started), none in Practise with teacher
 run node t42_session_test.js       # #42 Up next (3, Change / Swap), until right / Show answer / Skip, first try only (right_later), Skip — key problem (Asked + own line), Present after Close = summary
 run node t42_speed_test.js         # #42 speed 2: answer tabs from the snapshot the writer leaves after flush; snapshot === Sheet after 35 writing calls; open / Refresh = 0 Sheet reads; onEdit / ?flush
+run node t36_grade_test.js        # #36 list / pi_expr / pi_list grading + cm³ h min s (made-up; the real TRIG4/5 cases run outside the repo)
+run node t36_e2e_test.js          # #36 browser: list box, π box (MathQuill + π button, commas end a fraction), units, teacher sees the text, assignment, See example closes
 run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), Control 375 Up next + Skip, Present Show answer → student, Close → Present summary; Go over fold / paper / Resolve + Undo / Gone over
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next

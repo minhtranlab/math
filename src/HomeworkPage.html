@@ -43,8 +43,7 @@ function qHtml(q, sel, typed, ro) {
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices">' + q.choices.map(function (c) {
     return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
-  else h += '<div class="numrow"><input class="num hwnum" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Answer" value="' + esc(typed || '') + '"' + (ro ? ' disabled' : '') + '>' +
-            (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
+  else h += numBoxHtml(q, 'hwnum', '', typed, ro);                 // #36 list / π answer types
   return h + srcLine(q);
 }
 function hwGo(i) {
@@ -59,6 +58,7 @@ function hwGo(i) {
     (H.cur < H.set.questions.length - 1 ? '<button class="btn big" type="button" data-hwnav="' + (H.cur + 1) + '">Next</button>' : '<button class="btn big" type="button" data-hwnav="' + H.set.questions.length + '">Check Your Work</button>');
   toolsHost('set-work', 'H:' + H.set.set_id + ':' + q.qid);
   typeset($('#set-card'));
+  numBoxUp($('#set-card'));
   var inp = $('#set-card .hwnum'); if (inp) inp.focus();
 }
 function hwNav() {
@@ -190,7 +190,7 @@ function hwFixGo(i) {
     h += '<div class="prev" id="fix-prev"></div><div class="actions" id="fix-actions">' + (o.status === 'open' ? '<button class="btn big" id="fix-check" type="button">Check</button>' : '') + '<span class="sync" id="fix-sync"></span></div><div id="fix-fb"></div>';
   }
   h += '<div class="actions"><button class="btn ghost" type="button" data-fixnav="' + (H.fcur - 1) + '"' + (H.fcur ? '' : ' disabled') + '>Back</button><button class="btn ghost" type="button" data-fixnav="' + (H.fcur + 1) + '"' + (H.fcur < H.fix.items.length - 1 ? '' : ' disabled') + '>Next</button></div>';
-  $('#fix-card').innerHTML = h;
+  $('#fix-card').innerHTML = h; numBoxUp($('#fix-card'));
   if (!H.review) hwFixMarks();
   $('#fix-pos').textContent = 'Question ' + o.no + ' · ' + (H.fcur + 1) + ' of ' + H.fix.items.length + (H.review ? '' : ' to fix');
   $('#fix-nav').innerHTML = H.fix.items.map(function (x, k) { return '<button type="button" class="qn' + (k === H.fcur ? ' on' : '') + ' st-' + x.status + '" data-fixnav="' + k + '">' + x.no + '</button>'; }).join('');

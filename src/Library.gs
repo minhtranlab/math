@@ -100,7 +100,7 @@ function clientQuestion_(q) {
     qid: q.qid, type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', stem_html: q.stem_html || '',
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
-    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html,
+    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: (q.answer && /^(list|pi_expr|pi_list)$/.test(q.answer.type || '') && q.answer.type) || '',   // #36
     source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : ''   // "Source: Corbettmaths" (#16); 0580 items: none
   };
 }

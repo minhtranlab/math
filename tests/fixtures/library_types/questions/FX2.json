@@ -1,0 +1,187 @@
+{
+ "batch": "FX2",
+ "title": "Made-up fixtures for #36 answer types",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-101",
+   "batch": "FX2",
+   "source": {
+    "set": "FX2",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: solve sin x = 0.5 for 0° ≤ x ≤ 360°. Give all solutions, separated by commas.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "30, 150",
+   "accepted": [],
+   "answer": {
+    "type": "list",
+    "unit": "°",
+    "round": "int"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.GR",
+    "subskill": "TRIG.GR.EQ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX101"
+  },
+  {
+   "qid": "FX-102",
+   "batch": "FX2",
+   "source": {
+    "set": "FX2",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: change 240° to radians. Give your answer in terms of π.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "4π/3",
+   "accepted": [
+    "(4/3)π"
+   ],
+   "answer": {
+    "type": "pi_expr",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RAD",
+    "subskill": "TRIG.RAD.CONVERT",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX102"
+  },
+  {
+   "qid": "FX-103",
+   "batch": "FX2",
+   "source": {
+    "set": "FX2",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: solve 2cos²x − cos x = 0 for 0 ≤ x ≤ 2π. Give exact answers in terms of π, separated by commas.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "π/3, π/2, 3π/2, 5π/3",
+   "accepted": [],
+   "answer": {
+    "type": "pi_list",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.GR",
+    "subskill": "TRIG.GR.EQ_QUAD",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX103"
+  },
+  {
+   "qid": "FX-104",
+   "batch": "FX2",
+   "source": {
+    "set": "FX2",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: a sector has radius 6 cm and angle 60°. Find its arc length in terms of π.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "2π",
+   "accepted": [],
+   "answer": {
+    "type": "pi_expr",
+    "unit": "cm"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX104"
+  },
+  {
+   "qid": "FX-105",
+   "batch": "FX2",
+   "source": {
+    "set": "FX2",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: a cone holds 90 cm³ of water. How many cm³ is that?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "90",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "cm³"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.SECTOR",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX105"
+  }
+ ]
+}

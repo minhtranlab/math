@@ -414,4 +414,12 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 #go-work .gopaper { height: 100vh; background: #fff; }
 .gonegroup { margin-top: 14px; }
 .gonegroup > summary { cursor: pointer; font-weight: 700; color: #5b6472; padding: 6px 0; }
+/* #36 answer box: list (commas) · π (MathQuill like Notes + a π button) */
+.numrow .mqans { display: inline-block; min-width: 180px; min-height: 44px; padding: 8px 10px; font-size: 20px; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; vertical-align: middle; }
+.numrow .mqans.mq-focused { border-color: var(--teal, #12806f); box-shadow: 0 0 0 3px rgba(18,128,111,.15); }
+.numrow .mqans.off { pointer-events: none; opacity: .6; }
+.numrow input.num.mqhide { display: none; }
+.numrow .pibtn { min-width: 48px; min-height: 44px; font-size: 20px; margin-left: 8px; }
+.numrow.at-list input.num, .numrow.at-pi_list input.num { min-width: 220px; }
+.ahelp { margin: 4px 0 0; }
 </style>

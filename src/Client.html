@@ -175,6 +175,7 @@ function openQuestion(after, from) {
 }
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; tryStart();
+  if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.subskill; $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
   $('#q-cnt').textContent = r.n_done ? r.n_done + ' done' : '';
@@ -182,8 +183,7 @@ function renderQuestion(r) {
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices" id="q-choices">' + q.choices.map(function (c) {
     return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
-  else h += '<div class="numrow"><input id="q-num" class="num" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Answer">' +
-            (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
+  else h += numBoxHtml(q, '', 'id="q-num"', '', false);              // #36 list / π answer types
   h += srcLine(q) + '<div class="prev" id="q-prev"></div>';
   h += '<div class="actions" id="q-actions"><button class="btn big" id="q-check" type="button">Check</button>' +
        (q.has_hint ? '<button class="btn ghost" id="q-hint" type="button">Hint</button>' : '') + '<span class="sync" id="q-sync"></span></div>';
@@ -196,6 +196,7 @@ function renderQuestion(r) {
   if (r.hint_used && r.hint_html) showHint(r.hint_html);
   if (r.tries && r.tries.length) $('#q-fb').innerHTML = '<div class="fb no">Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(r.max_tries - r.tries.length)) + '</div>';
   typeset($('#q-card'));
+  numBoxUp($('#q-card'));
   var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { changed(); typingSoon(); }); }
 }
 /** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
@@ -272,7 +273,7 @@ function feedback(ok, finished, ans, r) {
   if (!finished) {
     fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(S.cur.max_tries - tryCount())) + seeExampleLink() + '</div>';   // #42 a session: until right
     S.busy = false; $$('.ch').forEach(function (b) { b.classList.remove('sel'); }); S.sel = '';
-    var inp = $('#q-num'); if (inp) { inp.value = ''; inp.focus(); }
+    numBoxSet($('#q-num'), '');
     return;
   }
   $$('.ch').forEach(function (b) { b.classList.remove('sel'); });      // the last wrong choice is only crossed out, not highlighted
@@ -291,7 +292,7 @@ function markRight() { if (S.cur.q.type === 'mcq') $$('.ch.sel').forEach(functio
 function finish() {
   S.busy = true;
   $$('.ch').forEach(function (b) { b.disabled = true; });
-  var inp = $('#q-num'); if (inp) inp.disabled = true;
+  numBoxSet($('#q-num'), undefined, true);
   var a = $('#q-actions'), sync = $('#q-sync') ? $('#q-sync').textContent : '';
   if (!$('#q-next')) a.innerHTML = '<button class="btn big" id="q-next" type="button">Next question</button><button class="btn ghost" type="button" data-go="home">Home</button><span class="sync" id="q-sync">' + sync + '</span>';
 }
