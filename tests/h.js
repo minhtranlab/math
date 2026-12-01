@@ -38,7 +38,7 @@ async function setup(opts = {}) {
     const ctx = await browser.newContext(ctxOpts);
     await routes(ctx);
     const page = await ctx.newPage();
-    page.on('pageerror', e => { errors.push(e.message); console.log('PAGEERROR', e.message); });
+    page.on('pageerror', e => { errors.push(e.message); console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(0, 4).join(' / ')); });
     page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g|ERR_FAILED/.test(m.text())) { errors.push(m.text()); console.log('CONSOLE', m.text()); } });
     return { ctx, page };
   }

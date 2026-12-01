@@ -15,6 +15,7 @@ function msbParseNum_(s) {
   var t = String(s === undefined || s === null ? '' : s).trim().toLowerCase().replace(/−/g, '-').replace(/\s+/g, ' ');
   t = t.replace(/^[a-zθ]{1,6}\s*=\s*/, '');                                   // "x = 4", "angle = 35"
   if (/^-?\d+,\d+$/.test(t.split(' ')[0])) t = t.replace(',', '.');          // 7,88 → 7.88 (one comma, no dot)
+  t = t.replace(/^([+-]?\d+)\s*\/\s*(\d+)/, '$1/$2');                          // "3 / 4" = "3/4" (a fraction is graded by VALUE: 0.75 ✓)
   var m = /^([+-]?)(\d+)\/(\d+)(.*)$/.exec(t);
   var rest, v, dec, sf;
   if (m) {
@@ -31,7 +32,10 @@ function msbParseNum_(s) {
     rest = m[4];
   }
   rest = String(rest || '').trim();
-  if (rest && !/^(°|º|deg|degrees?|cm|mm|m|km|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|units?|square units)\.?$/.test(rest)) return null;
+  // #28 (Minh 30/11, BRAIN §5 #52): ONE trailing unit word is ignored for every item — cm, m, km, mm, miles, mi, ft, m², cm², °,
+  // degrees (+ the forms kept from before: º, deg, km², mm², cm^2 / cm2 …, units, square units), with or without a space, any
+  // case ("65 miles" = "65", "65Miles" = "65"). Nothing else is stripped: "65 apples" or "65 x" is not a number.
+  if (rest && !/^(°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|units?|square units)\.?$/.test(rest)) return null;
   return { v: v, dec: dec, sf: sf };
 }
 

@@ -16,7 +16,9 @@ function exSteps(e, shown) {
   return h;
 }
 function exCardHtml(e, teacher) {
-  return '<p class="exlvl">' + esc(e.level) + (teacher && e.source ? ' <span class="exsrc">' + esc(e.source) + '</span>' : '') + '</p><div class="stem">' + e.stem_html + '</div>' +
+  // #28 (BRAIN §5 #44, #50): the book source sits behind a small ⓘ on the teacher screen (tap = show, tap again = hide), so a
+  // projected screen does not show it; students never get it at all.
+  return '<p class="exlvl">' + esc(e.level) + (teacher && e.source ? ' <button type="button" class="exinfo" data-exinfo aria-expanded="false" title="Book source" aria-label="Book source">ⓘ</button><span class="exsrc" hidden>' + esc(e.source) + '</span>' : '') + '</p><div class="stem">' + e.stem_html + '</div>' +
     e.figures.map(function (f) { return '<div class="fig"><img src="' + f.src + '" alt="' + esc(f.alt) + '"></div>'; }).join('');
 }
 function exTabs(list, i, attr) {
@@ -85,7 +87,11 @@ function texOpen(sub, back) {
     texRender();
   }).catch(function (err) { $('#tex-card').innerHTML = '<p class="err">' + esc(API.msg(err)) + '</p>'; });
 }
-$('#scr-tex').addEventListener('click', function (ev) { var b = ev.target.closest('[data-textab]'); if (b) { TEXV.i = Number(b.getAttribute('data-textab')); texRender(); } });
+$('#scr-tex').addEventListener('click', function (ev) {
+  var i = ev.target.closest('[data-exinfo]');
+  if (i) { var sp = i.nextElementSibling, on = sp.hidden; sp.hidden = !on; i.setAttribute('aria-expanded', on ? 'true' : 'false'); i.classList.toggle('on', on); return; }
+  var b = ev.target.closest('[data-textab]'); if (b) { TEXV.i = Number(b.getAttribute('data-textab')); texRender(); }
+});
 $('#tex-back').addEventListener('click', function () {
   if (TEXV.back === 'live') { toolsOff(); show('scr-tq'); toolsHost('tq-work', ''); return; }
   openTeacher(false);

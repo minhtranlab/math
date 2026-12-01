@@ -20,6 +20,18 @@ t({ t: 'num', k: ['-5.14'], r: '3sf' }, '−5.14', true);
 t({ t: 'num', k: ['12'], r: 'int' }, '12.4', true);
 t({ t: 'num', k: ['12'], r: 'int' }, '12.6', false);
 t({ t: 'mcq', k: ['B'] }, 'b', true); t({ t: 'mcq', k: ['B'] }, 'A', false); t({ t: 'mcq', k: ['B'] }, '', false);
+// #28 fractions by VALUE (BRAIN §5 #52): 3/4 = 0.75 ✓; a rounded value of a non-terminating fraction ✗ (exact rule)
+const fr = { t: 'num', k: ['3/4'], r: 'exact' }, fr3 = { t: 'num', k: ['2/3'], r: 'exact' }, fr12 = { t: 'num', k: ['12/13'], r: 'exact' };
+[['3/4', true], ['0.75', true], ['6/8', true], ['3 / 4', true], ['-3/4', false], ['0.7', false], ['3/5', false], ['.75', true], ['3/0', false]].forEach(([a, w]) => t(fr, a, w));
+[['2/3', true], ['4/6', true], ['0.667', false], ['0.6667', false], ['0.67', false]].forEach(([a, w]) => t(fr3, a, w));
+[['12/13', true], ['24/26', true], ['0.923', false], ['13/12', false]].forEach(([a, w]) => t(fr12, a, w));
+t({ t: 'num', k: ['0.7'], r: 'exact' }, '7/10', true); t({ t: 'num', k: ['36'], r: 'exact' }, '36°', true);
+// #28 units (BRAIN §5 #52): one trailing unit word is ignored for every item — "65 miles" = 65; nothing else is stripped
+const mi = { t: 'num', k: ['65.0'], r: '3sf', u: 'miles' };
+[['65', true], ['65 miles', true], ['65miles', true], ['65 Miles', true], ['65 MILES', true], ['65 mi', true], ['65.0 mi', true], ['65 ft', true], ['65 km', true],
+ ['65 m', true], ['65 cm', true], ['65 mm', true], ['65 m²', true], ['65 cm²', true], ['65°', true], ['65 °', true], ['65 degrees', true], ['65 Degrees', true],
+ ['65 apples', false], ['65 x', false], ['65 miles away', false], ['65 mile', false], ['65 m m', false], ['miles 65', false], ['85 miles', false], ['64.9 miles', false]]
+  .forEach(([a, w]) => t(mi, a, w));
 // the page gets the same text
 const js = G.gradeClientJs_();
 ['msbParseNum_', 'msbRoundSf_', 'msbRoundDp_', 'msbNumMatch_', 'msbGrade_'].forEach(f => { n++; if (!js.includes('function ' + f + '(')) { fails++; console.log('  ✗ FAIL page misses', f); } });
