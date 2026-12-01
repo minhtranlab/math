@@ -40,12 +40,17 @@ var _forceFresh = false;
 var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PATHS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES,
                      TAB.TIME_NORMS, TAB.ATTEMPTS, TAB.TRIES, TAB.HINTS, TAB.REVIEW, TAB.SKILL_STATUS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
                      TAB.ASSIGNMENTS, TAB.SETS, TAB.RESPONSES, TAB.ASKS];
-var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS];
+/** Tabs read from the versioned snapshot even in a write call (token checked; every app write + onEdit + ?flush bumps it).
+ *  #35: + Students, Paths, Level_Overrides, Teacher_Sessions (small, changed only by the teacher / the app) — the big
+ *  per-answer tabs (Attempts, Tries, …) are still read from the Sheet in write calls. */
+var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS,
+                 TAB.STUDENTS, TAB.PATHS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS];
+var _preRef = null;   // #35: the REF snapshots' tokens + first chunks in ONE cache round trip per call
 var _pre = null;
 /** Read-only call: use snapshots (no Sheet open). */
 function cachedReads_() { if (_forceFresh) return; _readMode = 'cached'; preloadTabs_(); }
 /** Teacher "Refresh" and the update: always read the Sheet itself. */
-function freshReads_() { _readMode = 'fresh'; _tables = {}; _pre = null; }
+function freshReads_() { _readMode = 'fresh'; _tables = {}; _pre = null; _preRef = null; }
 function preloadTabs_() {
   _pre = null;
   try { var keys = [EPOCH_KEY_]; PRELOAD_TABS_.forEach(function (n) { keys.push(tabVerKey_(n), tabHeadKey_(n)); }); _pre = CacheService.getScriptCache().getAll(keys) || {}; } catch (e) { _pre = null; }
@@ -55,7 +60,7 @@ function onEdit(e) { try { tabChanged_(e.range.getSheet().getName()); } catch (x
 function tabVerKey_(name) { return 'msbv_' + name; }
 function tabHeadKey_(name) { return 'msbh_' + name; }
 function tabChanged_(name) {
-  delete _tables[name]; _pre = null; _dirtyTabs[name] = 1;
+  delete _tables[name]; _pre = null; _preRef = null; _dirtyTabs[name] = 1;
   try { CacheService.getScriptCache().put(tabVerKey_(name), newToken_(), 21600); } catch (e) {}
 }
 /** #37 (Math App Engine lessons #18, from SML #117 b489d83): EVERY LockService lock goes through here. Release =
@@ -73,7 +78,7 @@ function scriptLock_(ms, tryOnly) {
   } };
 }
 function flushTabCache_() {
-  _tables = {}; _pre = null;
+  _tables = {}; _pre = null; _preRef = null;
   try { CacheService.getScriptCache().put(EPOCH_KEY_, newToken_(), 21600); } catch (e) {}
   return 'cache: flushed';
 }
@@ -89,7 +94,10 @@ function tabToken_(name, got, c, make) {
 function tabFromCache_(name) {
   try {
     var c = CacheService.getScriptCache(), hk = tabHeadKey_(name);
-    var g = _pre && PRELOAD_TABS_.indexOf(name) >= 0 ? _pre : (c.getAll([tabVerKey_(name), hk, EPOCH_KEY_]) || {});
+    if (!_pre && !_preRef && REF_TABS_.indexOf(name) >= 0) {
+      var ks = [EPOCH_KEY_]; REF_TABS_.forEach(function (n) { ks.push(tabVerKey_(n), tabHeadKey_(n)); }); _preRef = c.getAll(ks) || {};
+    }
+    var g = _pre && PRELOAD_TABS_.indexOf(name) >= 0 ? _pre : _preRef && REF_TABS_.indexOf(name) >= 0 ? _preRef : (c.getAll([tabVerKey_(name), hk, EPOCH_KEY_]) || {});
     var v = tabToken_(name, g, c, false), head = g[hk];
     if (!v || !head) return null;
     var nl = head.indexOf('\n'), meta = JSON.parse(head.slice(0, nl));
@@ -134,9 +142,8 @@ function readTable_(name) {
 }
 function readTableSheet_(name) {
   var sh = sheet_(name);
-  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
-  if (lastCol < 1) return tableObj_(name, [], []);
-  var values = sh.getRange(1, 1, Math.max(lastRow, 1), lastCol).getValues();
+  var values = sh.getDataRange().getValues();                                   // #35: one call (was getLastRow + getLastColumn + getValues)
+  if (!values.length || !values[0].length || (values.length === 1 && values[0].join('') === '')) return tableObj_(name, [], []);
   var headers = values[0].map(function (h) { return String(h).trim(); });
   var rows = [];
   for (var r = 1; r < values.length; r++) {
@@ -194,7 +201,9 @@ function dataAppend_(tab, objs) {
   try {
     ensureGrid_(sh, start + data.length - 1, headers.length);
     sh.getRange(start, 1, data.length, headers.length).setValues(data);
+    var memo = _tables[tab];
     tabChanged_(tab);
+    if (memo) { data.forEach(function (row, i) { var o = { _row: start + i }; headers.forEach(function (h, j) { if (h && !(h in o)) o[h] = memoCell_(row[j]); }); memo.rows.push(o); }); _tables[tab] = memo; }   // #35: no re-read in this call
   } catch (e) { console.error('WRITE FAILED dataAppend_(' + tab + ', ' + data.length + ' rows at row ' + start + '): ' + e); throw e; }
 }
 /** Update named fields of one row (1-based Sheet row). #37 (lessons #18): writes ONLY the named cells (contiguous runs),
@@ -207,9 +216,16 @@ function dataUpdate_(tab, rowNum, fields) {
   var runs = [], cur = null;
   cols.forEach(function (i) { var v = fields[headers[i]] === null ? '' : fields[headers[i]];
     if (cur && i === cur.at + cur.vals.length) cur.vals.push(v); else runs.push(cur = { at: i, vals: [v] }); });
-  try { runs.forEach(function (r) { sh.getRange(rowNum, r.at + 1, 1, r.vals.length).setValues([r.vals]); }); tabChanged_(tab); }
+  try {
+    runs.forEach(function (r) { sh.getRange(rowNum, r.at + 1, 1, r.vals.length).setValues([r.vals]); });
+    var memo = _tables[tab], mr = memo ? memo.rows.filter(function (x) { return x._row === rowNum; })[0] : null;
+    tabChanged_(tab);
+    if (mr) { cols.forEach(function (i) { mr[headers[i]] = memoCell_(fields[headers[i]] === null ? '' : fields[headers[i]]); }); _tables[tab] = memo; }   // #35: the call's copy stays right → no re-read
+  }
   catch (e) { console.error('WRITE FAILED dataUpdate_(' + tab + ', row ' + rowNum + '): ' + e); throw e; }
 }
+/** #35: a value as a later read would see it ("'3/4" → "3/4"). Dates stay text ("yyyy-MM-dd HH:mm:ss"; toMs_ reads both). */
+function memoCell_(v) { return typeof v === 'string' && v.charAt(0) === "'" ? v.slice(1) : v; }
 /** Rewrite a script-built tab: keep rows where keep(row), then add newObjs (Test Zone safe order). */
 function dataRewrite_(tab, keep, newObjs) {
   checkTab_(tab);
