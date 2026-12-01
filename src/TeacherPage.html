@@ -2,7 +2,7 @@
 /* ===================== MSB — teacher page: Overview · Practise with teacher (WithTeacher.html) · Assign path · Status grid =====================
    One overview: students · wrong twice (to explain) · hint use · recent answers. "Refresh" reads the Sheet itself
    (SAT lesson #4: snapshots make teacher views stale). Assign path + status grid come in the next ticket. */
-var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
+var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', key_skip: 'Skipped — key problem', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
 var T = { tab: 'overview', student: '', path: null, cell: null };
 var TABS = [['overview', 'Overview'], ['with', 'Practise with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['path', 'Assign path'], ['grid', 'Status grid']];
 function tabsBar() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
@@ -46,7 +46,7 @@ function renderTeacher(d) {
   h += '<h2 class="h2">Recent answers</h2>' + tTable([
     ['When', function (r) { return esc(r.when); }], ['Student', function (r) { return esc(r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }],
     ['Question', function (r) { return esc(r.qid) + ' <span class="muted">' + esc(r.difficulty) + '</span>'; }],
-    ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>' + (r.result === 'right_2' ? ' ' + tryBadge(r.tries || 2) : ''); }],
+    ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>' + (r.result === 'right_2' || r.result === 'right_later' ? ' ' + tryBadge(r.tries || 2) : ''); }],
     ['Hint', function (r) { return r.hint ? 'Yes' : ''; }], ['Time', function (r) { return r.time ? r.time + ' s' + (r.pace === 'slow' ? ' <span class="muted">slow</span>' : '') : ''; }, 1],
     ['Step', function (r) { return r.step === '' ? '' : r.step; }, 1]
   ], d.recent, 'No answers yet.');
@@ -122,7 +122,7 @@ function renderCell(d) {
   h += tTable([
     ['When', function (r) { return esc(r.when); }], ['Question', function (r) { return esc(r.qid) + ' <span class="muted">' + esc(r.difficulty) + '</span>'; }],
     ['Level', function (r) { return esc(r.level); }],
-    ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>' + (r.result === 'right_2' ? ' ' + tryBadge(r.n_tries || 2) : '') + (r.pace === 'slow' ? ' ' + paceBadge('S') : ''); }],
+    ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>' + (r.result === 'right_2' || r.result === 'right_later' ? ' ' + tryBadge(r.n_tries || 2) : '') + (r.pace === 'slow' ? ' ' + paceBadge('S') : ''); }],
     ['Answers', function (r) { return r.answers.map(function (a) { return '<span class="' + (a.ok ? 'ok-t' : 'no-t') + '">' + (a.ok ? '✓ ' : '✗ ') + esc(a.a) + '</span>' + (a.mt ? ' <span class="muted">' + esc(a.mt) + '</span>' : ''); }).join(' · '); }],
     ['Mistake (teacher)', function (r) { return r.mt_teacher ? '<span class="mtag">' + esc(r.mt_teacher) + '</span>' : ''; }],
     ['Hint', function (r) { return r.hint ? 'Yes' : ''; }],

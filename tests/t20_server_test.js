@@ -81,9 +81,9 @@ call('submitTry', 'FX-T03', tq2.attempt_id, tw[0], { sec: 20 }, false); call('su
 const tsum = call('practiceSummary', 'FX-T03', { session: sessId });
 check(tsum.n === 1 && tsum.session === sessId && tsum.report.cells[0].try_n === 3, 'Practise with teacher summary: right on the 3rd try → badge 3');
 const tc = call('teacherCell', TEACHER, 'FX-T03', 'TRIG.RT.LABEL', true);
-check(tc.attempts[0].result === 'right_2' && tc.attempts[0].n_tries === 3, 'Status grid details: n_tries 3 for the badge');
+check(tc.attempts[0].result === 'right_later' && tc.attempts[0].n_tries === 3, 'Status grid details: n_tries 3 for the badge');
 const ov = call('teacherHome', TEACHER, true);
-check(ov.recent.some(x => x.result === 'right_2' && x.tries === 3), 'Overview recent answers: tries 3 for the badge');
+check(ov.recent.some(x => x.result === 'right_later' && x.tries === 3), 'Overview recent answers: tries 3 for the badge');
 
 console.log(`\nt20_server_test: ${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);

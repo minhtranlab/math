@@ -26,7 +26,7 @@ check(!call('homeData', 'FX-T03').teacher_open, 'other students: no card');
 console.log('practise inside the scope');
 const sid = o.session_id;
 let q = call('nextQuestion', 'FX-T01', { teacher: sid });
-check(q.ok && q.q.qid === 'FX-002' && q.scope === 'teacher:' + sid && q.max_tries === 3, 'first question: SIDE_NUM (where to begin), 3 tries');
+check(q.ok && q.q.qid === 'FX-002' && q.scope === 'teacher:' + sid && q.max_tries === 99, 'first question: SIDE_NUM (where to begin), no try limit in a session (#42)');
 check(T('Attempts').slice(-1)[0].kind === 'teacher' && T('Attempts').slice(-1)[0].session_id === sid, 'Attempts row: kind teacher + session id');
 check(call('nextQuestion', 'FX-T01', { teacher: sid }).attempt_id === q.attempt_id, 'reload → the same open question');
 const before = T('Attempts').length + T('Tries').length + T('Teacher_Sessions').length;
@@ -42,11 +42,11 @@ check(An.answer.html === '5.00 cm' && An.attempt_id === q.attempt_id, '#29 Show 
 e = ''; try { call('tsAnswer', TEACHER, 'FX-T03', q.attempt_id); } catch (x) { e = x.message; } check(/^SESSION/.test(e), '#29 tsAnswer: an attempt of another student is refused');
 e = ''; try { call('tsAnswer', 'FX-T01', 'FX-T01', q.attempt_id); } catch (x) { e = x.message; } check(/^LOGIN/.test(e), '#29 students cannot call tsAnswer');
 let r = call('submitTry', 'FX-T01', q.attempt_id, '8.66', fast, false); r = call('submitTry', 'FX-T01', q.attempt_id, '9', fast, false);
-check(!r.finished && r.tries_left === 1, '2 wrong → still 1 try left (3 tries)');
+check(!r.finished && r.tries_left > 1, '2 wrong → still open (#42: until right / Show answer / Skip)');
 call('liveTyping', 'FX-T01', q.attempt_id, '5');
 check(call('tsLive', TEACHER, 'FX-T01').current.tries.length === 2 && call('tsLive', TEACHER, 'FX-T01').current.typed === '5', 'Refresh → the latest state: 2 wrong tries, now typing "5"');
 r = call('submitTry', 'FX-T01', q.attempt_id, '5', fast, true);
-check(r.correct && r.result === 'right_2' && r.step_credit === 0, 'right on the 3rd try → right later, step 0 (like Practice)');
+check(r.correct && r.result === 'right_later' && r.step_credit <= 0, 'right on the 3rd try → right_later, no credit (#42: only the first try counts)');
 L = call('tsLive', TEACHER, 'FX-T01');
 check(L.current.status === 'done' && L.current.typed === '' && L.current.tries.length === 3, 'Live after the answer: done, 3 tries, nothing typed');
 

@@ -43,7 +43,7 @@ function tsLevel_(ts, code, sub, mine) {
  *  first not-solid scope sub-skill that has live questions, at tsLevel_. */
 function tsPick_(ts, code, mine) {
   var sid = clean_(ts.session_id), used = mine.filter(function (a) { return clean_(a.session_id) === sid; });
-  var forced = clean_(ts.next_qid) || (!used.length ? clean_(ts.begin_qid) : '');
+  var pl = tsPlanOf_(ts), forced = clean_(ts.next_qid) || (pl[0] && pl[0].qid) || (!used.length ? clean_(ts.begin_qid) : '');   // #42: Up next slot 1 (fixed) too
   if (forced) { var fr = questionRow_(forced); if (fr && clean_(fr.status) === 'live') return { sub: clean_(fr.subskill), level: tsLevel_(ts, code, clean_(fr.subskill), mine), qid: forced }; }
   var live = liveBySub_(), subs = tsSubs_(ts), withQ = subs.filter(function (u) { return live[u]; });
   if (!withQ.length) return { msg: 'No questions here yet.' };
@@ -52,7 +52,71 @@ function tsPick_(ts, code, mine) {
 }
 /** A chosen question was served: Assign next is used up (the begin question is used up by the first attempt itself). */
 function tsUsed_(ts, qid) {
-  if (clean_(ts.next_qid) === String(qid)) dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { next_qid: '', note: 'next ' + qid + ' served ' + nowIso_().slice(11, 16) });
+  var f = {}, pl = tsPlanOf_(ts);
+  if (clean_(ts.next_qid) === String(qid)) { f.next_qid = ''; f.note = 'next ' + qid + ' served ' + nowIso_().slice(11, 16); }
+  if (pl.length) { pl = pl.slice(1); pl.push(null); f.plan = txt_(JSON.stringify(pl)); ts.plan = f.plan; }   // #42: Up next moves up by one
+  if (Object.keys(f).length) dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
+}
+
+/* ---------- #42 "Up next" (from SML #112): the next 3 questions the app will give; the teacher can change / Swap any of them.
+   Teacher_Sessions.plan = JSON [slot1, slot2, slot3], each null (the app picks) or {qid, fixed: true} (the teacher chose it).
+   Slot 1 = Assign next (next_qid). Free slots are planned for the screen only (Refresh never writes); the same rule picks
+   them when the student goes on, so what Control shows is what comes (unless the level moves up meanwhile). ---------- */
+var TS_PLAN_N = 3;
+function tsPlanOf_(ts) { try { var p = JSON.parse(clean_(ts && ts.plan) || '[]'); return Array.isArray(p) ? p.slice(0, TS_PLAN_N) : []; } catch (e) { return []; } }
+function tsPlanLive_(qid, ts) { var r = qid && questionRow_(qid); return !!(r && clean_(r.status) === 'live' && tsSubs_(ts).indexOf(clean_(r.subskill)) >= 0); }
+/** The 3 slots as the student will get them: [{qid, sub, level, fixed, assigned}]. */
+function tsPlan_(ts, code, mine) {
+  var sid = clean_(ts.session_id), pl = tsPlanOf_(ts), out = [], used = {}, cur = null;
+  mine.forEach(function (a) { if (clean_(a.session_id) === sid) { used[clean_(a.qid)] = 1; if (clean_(a.status) === 'open') cur = a; } });
+  var nx = clean_(ts.next_qid), started = mine.some(function (a) { return clean_(a.session_id) === sid; });
+  var sim = mine.slice();
+  for (var i = 0; i < TS_PLAN_N; i++) {
+    var want = i === 0 && nx ? nx : (pl[i] && pl[i].qid) || (i === 0 && !started ? clean_(ts.begin_qid) : '');
+    var taken = {}; out.forEach(function (x) { taken[x.qid] = 1; }); if (cur) taken[clean_(cur.qid)] = 1;
+    if (want && tsPlanLive_(want, ts) && !taken[want]) { var wr = questionRow_(want); out.push({ qid: want, sub: clean_(wr.subskill), level: clean_(wr.difficulty).toUpperCase(), fixed: true, assigned: i === 0 && !!nx }); }
+    else {
+      var pk = tsPick_({ session_id: sid, subskills: ts.subskills, level: ts.level, begin_sub: ts.begin_sub, next_qid: '', plan: '[]', begin_qid: '' }, code, sim);
+      if (!pk.sub) break;
+      var pool = livePool_().filter(function (r) { return clean_(r.subskill) === pk.sub && !taken[clean_(r.qid)]; });
+      if (!pool.length) break;
+      var p = orderPool_(pool, sim, pk.level, out.length ? out[out.length - 1].qid : (cur ? clean_(cur.qid) : ''))[0];
+      out.push({ qid: clean_(p.qid), sub: pk.sub, level: clean_(p.difficulty).toUpperCase(), fixed: false });
+    }
+    sim = sim.concat([{ qid: out[out.length - 1].qid, status: 'planned', session_id: sid, subskill: out[out.length - 1].sub }]);
+  }
+  return out;
+}
+function tsPlanView_(plan) {
+  var DN = { E: 'Easy', M: 'Medium', H: 'Hard' };
+  return plan.map(function (x, i) { return { i: i, qid: x.qid, sub: x.sub, sub_name: subskillName_(x.sub), level: x.level, level_name: DN[x.level] || x.level, fixed: !!x.fixed, assigned: !!x.assigned }; });
+}
+/** Browser call (#42): change one Up next slot — {sub, level} or {swap: true}; the app re-plans the free slots after it. */
+function tsPlanEdit(code, student, i, spec) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
+    var mine = attemptsOf_(c), plan = tsPlan_(ts, c, mine); i = Math.max(0, Math.min(TS_PLAN_N - 1, Number(i) || 0)); spec = spec || {};
+    var x = plan[i]; if (!x) throw new Error('FORM: Nothing planned there.');
+    var sub = String(spec.sub || x.sub), lv = String(spec.level || x.level).toUpperCase();
+    if (tsSubs_(ts).indexOf(sub) < 0 || !/^[EMH]$/.test(lv)) throw new Error('FORM: Pick a sub-skill of this practice and a level.');
+    var ex = {}; plan.forEach(function (y, j) { if (j !== i) ex[y.qid] = 1; }); if (spec.swap) ex[x.qid] = 1;
+    mine.forEach(function (a) { if (clean_(a.session_id) === clean_(ts.session_id)) ex[clean_(a.qid)] = 1; });
+    var pool = livePool_().filter(function (r) { return clean_(r.subskill) === sub && !ex[clean_(r.qid)]; });
+    var same = pool.filter(function (r) { return clean_(r.difficulty).toUpperCase() === lv; });
+    var p = orderPool_(same.length ? same : pool, mine, lv, '')[0];
+    if (!p || (spec.swap && clean_(p.qid) === x.qid)) throw new Error('FORM: No other question for this sub-skill and level.');
+    var pl = tsPlanOf_(ts); while (pl.length < TS_PLAN_N) pl.push(null);
+    plan.forEach(function (y, j) { pl[j] = y.fixed && !y.assigned ? { qid: y.qid, fixed: true } : null; });
+    pl[i] = { qid: clean_(p.qid), fixed: true };
+    var f = { plan: txt_(JSON.stringify(pl)) }; if (i === 0) { f.next_qid = txt_(clean_(p.qid)); f.next_set_at = nowIso_(); }
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
+    var out = tsLive(code, c);
+    var DN = { E: 'Easy', M: 'Medium', H: 'Hard' };
+    if (clean_(p.difficulty).toUpperCase() !== lv) out.note = 'No ' + DN[lv] + ' question left in ' + subskillName_(sub) + ' · nearest: ' + DN[clean_(p.difficulty).toUpperCase()];
+    return out;
+  } finally { lock.releaseLock(); }
 }
 /** Home card data for the student. */
 function tsCard_(ts, code) {
@@ -130,7 +194,7 @@ function tsLive(code, student, mode) {
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
   var ts = tsOpenFor_(c), sid = ts ? clean_(ts.session_id) : '';
-  var mine = attemptsOf_(c).filter(function (a) { return clean_(a.status) !== 'skipped'; }).sort(function (a, b) { return a._row - b._row; });
+  var all = attemptsOf_(c), mine = all.filter(function (a) { return clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'; }).sort(function (a, b) { return a._row - b._row; });
   var inTs = sid ? mine.filter(function (a) { return clean_(a.session_id) === sid; }) : [];
   var cur = (inTs.length ? inTs : mine).slice(-1)[0] || null;
   var out = { ok: true, student: { code: c, name: String(st.name || c) }, read_at: fmtDate_(new Date(), 'HH:mm:ss'), session: null, current: null };
@@ -138,6 +202,15 @@ function tsLive(code, student, mode) {
     var nx = clean_(ts.next_qid) ? questionRow_(clean_(ts.next_qid)) : null;
     out.session = { session_id: sid, subs: tsSubs_(ts).map(function (u) { return { id: u, name: subskillName_(u) }; }), level: clean_(ts.level),
                     next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '' };
+  }
+  if (ts && mode !== 'present') out.upnext = tsPlanView_(tsPlan_(ts, c, all));        // #42 Up next (planned for the screen only)
+  if (!ts && mode === 'present') {                                                   // #42 (SML #119): Present after Close = the summary
+    var last = dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c && clean_(r.status) === 'closed'; })
+      .sort(function (x, y) { return toMs_(x.closed_at) - toMs_(y.closed_at) || x._row - y._row; }).pop();
+    if (last && Date.now() - toMs_(last.closed_at) < 12 * 3600e3) {
+      var sm = practiceSummaryCore_(c, { session: clean_(last.session_id) }, true);
+      return { ok: true, mode: 'present', ended: true, student: out.student, read_at: out.read_at, session: { session_id: clean_(last.session_id) }, summary: sm.n || sm.skipped.length ? sm : null };
+    }
   }
   if (!cur) return out;
   var q = libQuestion_(clean_(cur.qid)); if (!q) return out;
@@ -148,6 +221,8 @@ function tsLive(code, student, mode) {
                   tries: triesOf_(cur.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct) }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p) };
+  if (clean_(cur.result) === 'key_skip') out.current.status = 'key_skip';
+  out.current.shown = isYes_(cur.answer_shown) && open;
   if (mode === 'present') {
     var k = out.current;
     out.current = { attempt_id: k.attempt_id, q: k.q, subskill: k.subskill, sub_id: k.sub_id, n_ex: k.n_ex, difficulty: k.difficulty, status: k.status,
@@ -164,6 +239,38 @@ function tsAnswer(code, student, attemptId) {
   if (!a) throw new Error('SESSION: That question is not this student\'s.');
   var q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
   return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q) };
+}
+
+/** Browser call (#42): Show answer on Present = shown to the student too (the screen is shared): the key, and the open
+ *  question is marked answer_shown — the student's next Check closes it (no credit) and Next comes. A write, under the lock. */
+function tsReveal(code, student, attemptId) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var c = normCode_(student), a = attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === String(attemptId || ''); })[0];
+    if (!a) throw new Error('SESSION: That question is not this student\'s.');
+    var q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
+    if (clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' && !isYes_(a.answer_shown)) dataUpdate_(TAB.ATTEMPTS, a._row, { answer_shown: 'Yes' });
+    return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q), shown: clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' };
+  } finally { lock.releaseLock(); }
+}
+/** Browser call (#42, SML #114): "Skip — key problem" on Control — the open question is closed with result key_skip (counted
+ *  nowhere: not done, no tries counted), listed on its own line in the summary, and put in the teacher's Asked list
+ *  ("Key problem — skipped in Practise with teacher") to fix later. The student moves on at the next Check (or Next / reload). */
+function tsSkip(code, student, attemptId) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
+    var a = attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === String(attemptId || ''); })[0];
+    if (!a || clean_(a.session_id) !== clean_(ts.session_id)) throw new Error('SESSION: That question is not in this practice.');
+    if (clean_(a.status) !== 'open') throw new Error('FORM: This question is already finished.');
+    dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'skipped', result: 'key_skip', finished_at: nowIso_(), step_credit: 0, counted: 'No' });
+    dataAppend_(TAB.ASKS, [{ ask_id: newId_('Q'), student_code: c, kind: 'key_skip', set_id: '', attempt_id: txt_(clean_(a.attempt_id)), qid: clean_(a.qid),
+                             note: txt_('Key problem — skipped in Practise with teacher'), at: nowIso_(), status: 'open', resolved_at: '', resolved_by: '' }]);
+    var out = tsLive(code, c); out.skipped_qid = clean_(a.qid);
+    return out;
+  } finally { lock.releaseLock(); }
 }
 
 /** Browser call: questions to choose from for Assign next / the first question — one sub-skill at one level. */
@@ -187,7 +294,8 @@ function tsAssignNext(code, student, qid) {
     var c = normCode_(student), ts = tsOpenFor_(c);
     if (!ts) throw new Error('SESSION: Assign "Practise with teacher" to this student first.');
     var r = questionRow_(qid); if (!r || clean_(r.status) !== 'live') throw new Error('SESSION: This question is not live.');
-    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { next_qid: txt_(qid), next_set_at: nowIso_() });
+    var pl = tsPlanOf_(ts); while (pl.length < TS_PLAN_N) pl.push(null); pl[0] = { qid: String(qid), fixed: true };   // #42: = Up next slot 1
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { next_qid: txt_(qid), next_set_at: nowIso_(), plan: txt_(JSON.stringify(pl)) });
     return tsLive(code, c);
   } finally { lock.releaseLock(); }
 }

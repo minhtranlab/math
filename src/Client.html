@@ -190,10 +190,11 @@ function renderQuestion(r) {
   h += '<div id="q-hintbox"></div><div id="q-fb"></div>';
   $('#q-card').innerHTML = h;
   toolsHost('q-work', 'S:' + r.attempt_id); askSync('q');
+  var ab = $('[data-ask="q"]'); if (ab) ab.classList.toggle('hidden', !!S.scope.teacher);   // #42: no Ask teacher in Practise with teacher
   // resume: tries already made on this question
   (r.tries || []).forEach(function (t) { markTried(t.answer); });
   if (r.hint_used && r.hint_html) showHint(r.hint_html);
-  if (r.tries && r.tries.length) $('#q-fb').innerHTML = '<div class="fb no">Not quite — ' + triesLeft(r.max_tries - r.tries.length) + '</div>';
+  if (r.tries && r.tries.length) $('#q-fb').innerHTML = '<div class="fb no">Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(r.max_tries - r.tries.length)) + '</div>';
   typeset($('#q-card'));
   var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { changed(); typingSoon(); }); }
 }
@@ -243,10 +244,12 @@ function check() {
       return;
     }
     if (!S.cur || S.cur.attempt_id !== aid) return;                  // already on the next question (saved anyway)
+    if (r.skipped) { syncText(''); $('#q-fb').innerHTML = '<div class="fb no">' + esc(r.msg) + '</div>'; finish(r); return; }   // #42 the teacher's Skip — key problem
+    if (r.shown && r.correct) { syncText('Saved ✓'); $('#q-fb').innerHTML = '<div class="fb ok"><span class="big">✓</span> Right — your teacher had shown the answer, so it does not count.</div>'; finish(r); return; }
     if (!r.ok) { syncText(''); if (r.finished) finish(null); else { S.busy = false; S.cur.tries.pop(); $('#q-fb').innerHTML = '<div class="fb no">' + esc(r.msg || 'Not saved.') + '</div>'; } return; }
     syncText('Saved ✓');
     if (ok === null || r.mismatch) feedback(r.correct, r.finished, ans, r);   // the server is the judge
-    else if (r.finished && !r.correct) feedback(false, true, ans, r);
+    else if (r.finished && !r.correct) feedback(false, true, ans, r);   // (#42: also the teacher's Show answer)
     if (r.progress) showProgress(r.progress);
     tryStart();
   }).catch(function (e) {
@@ -267,13 +270,14 @@ function feedback(ok, finished, ans, r) {
   if (ok) { fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span></div>'; markRight(); finish(r); return; }
   markTried(ans);
   if (!finished) {
-    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + triesLeft(S.cur.max_tries - tryCount()) + seeExampleLink() + '</div>';
+    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(S.cur.max_tries - tryCount())) + seeExampleLink() + '</div>';   // #42 a session: until right
     S.busy = false; $$('.ch').forEach(function (b) { b.classList.remove('sel'); }); S.sel = '';
     var inp = $('#q-num'); if (inp) { inp.value = ''; inp.focus(); }
     return;
   }
   $$('.ch').forEach(function (b) { b.classList.remove('sel'); });      // the last wrong choice is only crossed out, not highlighted
-  fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div><div class="fb ans">Answer: ' + answerHtml(r) + '<br><span class="muted">Added to your review list.</span></div>';
+  fb.innerHTML = (r && r.shown ? '<div class="fb no">Your teacher showed the answer.</div>' : '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div>') +
+    '<div class="fb ans">Answer: ' + answerHtml(r) + (r && r.review_added === false ? '' : '<br><span class="muted">Added to your review list.</span>') + '</div>';
   if (S.cur.q.type === 'mcq' && S.spec) { var rb = $('.ch[data-l="' + S.spec.k[0] + '"]'); if (rb) rb.classList.add('right'); }
   typeset(fb);
   finish(r);
@@ -360,7 +364,7 @@ function resultTable(sm, teacher) {
   var h = '<div class="tscroll"><table class="tbl"><thead><tr>' + (teacher ? '<th>Student</th>' : '') + '<th class="r">Questions</th><th class="r">Right 1st try</th><th class="r">Tries</th><th class="r">Hints</th><th class="r">Messages</th><th class="r">Answer shown</th><th class="r">Steps</th></tr></thead><tbody>' +
     sm.students.map(function (s) { return '<tr>' + (teacher ? '<td>' + esc(s.name) + '</td>' : '') + '<td class="r">' + s.n + '</td><td class="r">' + s.right1 + '</td><td class="r">' + s.tries + '</td><td class="r">' + s.hints + '</td><td class="r">' + s.messages + '</td><td class="r">' + s.reveals + '</td><td class="r">' + half(s.steps) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   if (sm.questions && sm.questions.length) {
-    var RT = { right_1: 'Right 1st try', right_2: 'Right later', wrong_2: 'Wrong', revealed: 'Answer shown', open: 'Not answered' };
+    var RT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', wrong_2: 'Wrong', revealed: 'Answer shown', open: 'Not answered' };
     h += '<h2 class="h2">Questions</h2><div class="tscroll"><table class="tbl"><thead><tr>' + (teacher ? '<th>Student</th>' : '') + '<th>Question</th><th>Sub-skill</th><th>Result</th><th class="r">Tries</th><th>Hint</th><th class="r">Step</th></tr></thead><tbody>' +
       sm.questions.filter(function (q) { return teacher || true; }).map(function (q) {
         return '<tr>' + (teacher ? '<td>' + esc(q.student) + '</td>' : '') + '<td>' + esc(q.qid) + ' <span class="muted">' + esc(q.difficulty) + '</span></td><td>' + esc(q.subskill) + '</td><td><span class="res-' + esc(q.result) + '">' + esc(RT[q.result] || q.result) + '</span>' + (q.helped ? ' <span class="muted">helped</span>' : '') + '</td><td class="r">' + q.tries + '</td><td>' + (q.hint ? 'Yes' : '') + '</td><td class="r">' + half(q.step) + '</td></tr>';

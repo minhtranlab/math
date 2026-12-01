@@ -111,10 +111,12 @@
     <header class="top"><button class="wm" data-go="teacher" type="button" title="Back"><i></i>Math Gym</button>
       <div class="who"><button class="btn ghost small" id="go-prev" type="button">‹ Prev</button><span id="go-pos"></span><button class="btn ghost small" id="go-next" type="button">Next ›</button><button class="link" id="go-back" type="button">List</button></div></header>
     <div class="qwrap">
-      <div class="tsbar" id="go-info"></div>
+      <div class="gobar" id="go-bar"><button type="button" class="gofold" id="go-fold" aria-expanded="true" title="Fold / unfold this bar">▾</button>
+        <div class="gobody"><div class="tsbar" id="go-info"></div><div class="goask" id="go-ask"></div></div>
+        <div class="goline" id="go-line"></div></div>
       <div class="qhead"><p class="eyebrow" id="go-sub"></p><span class="cnt" id="go-qid"></span></div>
       <div class="tools" data-host="go-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button><button type="button" class="tool" data-tool="snap">Snapshot</button><button type="button" class="tool" id="go-ans">Show answer</button></div>
-      <div class="work" id="go-work"><div class="qcard" id="go-card"></div><div class="spaces"></div></div>
+      <div class="work" id="go-work"><div class="qcard" id="go-card"></div><div class="spaces"></div><div class="gopaper" aria-hidden="true"></div></div>
       <div id="go-students"></div>
     </div>
   </section>
@@ -159,9 +161,11 @@
     <div class="cwrap">
       <div class="crow" id="tc-pick"></div>
       <div class="cbtns"><button class="btn big" id="tc-refresh" type="button">Refresh</button><button class="btn big ghost" id="tc-next" type="button">Assign next</button>
-        <a class="btn big ghost" id="tc-present" target="_blank" rel="noopener">Open Present</a><button class="btn big ghost cdanger" id="tc-close" type="button">Close practice</button></div>
+        <a class="btn big ghost" id="tc-present" target="_blank" rel="noopener">Open Present</a><button class="btn big ghost cdanger" id="tc-close" type="button">Close practice</button>
+        <button class="btn big ghost" id="tc-skip" type="button" title="The answer key is wrong: the question counts nowhere and goes to Asked">Skip — key problem</button></div>
       <div class="nxpanel hidden" id="tc-nextpanel"></div>
       <div class="cstate" id="tc-state"></div>
+      <div class="cupnext" id="tc-upnext"></div>
       <div class="ckey" id="tc-key"></div>
       <details class="cqbox" id="tc-qbox"><summary>Question</summary><div id="tc-q"></div></details>
     </div>

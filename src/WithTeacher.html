@@ -107,6 +107,13 @@ function markChoices(box, c, idp) {            // tried = crossed out, right = g
 function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
   var c = d.current, tx = $('#tp-ex');
+  if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
+    W.pres.aid = ''; $('#tp-sub').textContent = 'Practise with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
+    var sm = d.summary;
+    $('#tp-card').innerHTML = sm ? '<h2 class="h2" style="margin-top:0">Practise with teacher — summary</h2><div class="stats"><div class="stat"><b>' + sm.first_try + '/' + sm.n + '</b><span>Right 1st try</span></div></div>' +
+      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report) : '') : '<p class="empty">This practice is closed.</p>';
+    typeset($('#tp-card')); return;
+  }
   if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
   $('#tp-sub').textContent = c.subskill + ' · ' + (LVW[c.difficulty] || c.difficulty);
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-texopen', c.sub_id || '');
@@ -125,7 +132,8 @@ function presentAnswer() {
   var put = function (a) { k.innerHTML = '<span class="lab">Answer</span> ' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + a.html; k.classList.remove('hidden'); btn.classList.add('on'); btn.textContent = 'Hide answer'; typeset(k); penSize(); };
   if (P.ans) { put(P.ans); return; }
   btn.disabled = true; btn.textContent = 'Loading…';
-  API.tsAnswer(S.teacher, P.code, P.aid).then(function (r) { btn.disabled = false; if (W.pres !== P || r.attempt_id !== P.aid) return; P.ans = r.answer; put(r.answer); })
+  /* #42: Show answer on Present = shown to the student (their next Check closes it) */
+  API.tsReveal(S.teacher, P.code, P.aid).then(function (r) { btn.disabled = false; if (W.pres !== P || r.attempt_id !== P.aid) return; P.ans = r.answer; put(r.answer); })
     .catch(function (e) { btn.disabled = false; btn.textContent = 'Show answer'; k.innerHTML = '<span class="err">' + esc(API.msg(e)) + '</span>'; k.classList.remove('hidden'); });
 }
 
@@ -156,9 +164,12 @@ function renderControl(d) {
   h += se ? '<div class="cline">' + esc(se.subs.map(function (u) { return u.name; }).join(', ')) + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>'
           : '<div class="cline"><b>No open "Practise with teacher"</b> · the last question</div>';
-  if (!c) { $('#tc-state').innerHTML = h + '<p class="empty">No question yet — the student has not started.</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
-  var st = '<b>' + (c.status === 'open' ? 'Working' : c.result === 'right_1' ? '✓ Right 1st try' : c.result === 'right_2' ? '✓ Right on try ' + c.tries.length + ' ' + tryBadge(c.tries.length) : c.status === 'done' ? '✗ Not right — answer shown to the student' : esc(c.status)) + '</b>';
-  var lines = [st, 'Tries ' + c.tries.length + ' of ' + c.max_tries + (c.tries.length ? ': ' + c.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + esc(t.a) + '</span>'; }).join(' · ') : '')];
+  upNext(d);
+  if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">No question yet — the student has not started.</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
+  var st = '<b>' + (c.status === 'key_skip' ? 'Skipped — key problem (counts nowhere)' : c.status === 'open' ? 'Working' + (c.shown ? ' · answer shown on Present' : '') : c.result === 'right_1' ? '✓ Right 1st try' :
+            c.result === 'right_2' || c.result === 'right_later' ? '✓ Right on try ' + c.tries.length + ' ' + tryBadge(c.tries.length) + (c.result === 'right_later' ? ' <span class="muted">(no credit)</span>' : '') :
+            c.status === 'done' ? '✗ Not right — answer shown to the student' : esc(c.status)) + '</b>';
+  var lines = [st, 'Tries ' + c.tries.length + (c.max_tries < 50 ? ' of ' + c.max_tries : '') + (c.tries.length ? ': ' + c.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + esc(t.a) + '</span>'; }).join(' · ') : '')];
   if (c.status === 'open') lines.push(c.typed ? 'Now ' + (c.q.type === 'mcq' ? 'chosen' : 'typed') + ': <b>' + esc(c.typed) + '</b>' + (c.typed_ago !== null ? ' <span class="muted">(' + secText(c.typed_ago) + ' ago)</span>' : '') : '<span class="muted">Nothing chosen yet</span>');
   lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
@@ -168,7 +179,30 @@ function renderControl(d) {
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');
   $('#tc-q').innerHTML = qBody(c.q, 'tc'); markChoices($('#tc-q'), c, 'tc');
+  $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q'));
+}
+/** #42 Up next (SML #112): the next 3 questions the app will give — Change (sub-skill + level) or Swap any of them. */
+function upNext(d) {
+  var box = $('#tc-upnext'), u = d.upnext || [], se = d.session;
+  if (!se) { box.innerHTML = ''; return; }
+  box.innerHTML = '<h2 class="h2">Up next</h2>' + (u.length ? '<ol class="upn">' + u.map(function (x) {
+    return '<li data-upi="' + x.i + '"><div class="upl"><b>' + esc(x.qid) + '</b> <span class="muted">' + esc(x.sub_name) + ' · ' + esc(x.level_name) + '</span>' +
+      (x.assigned ? ' <span class="chip">Assigned</span>' : x.fixed ? ' <span class="chip">Chosen</span>' : '') + '</div>' +
+      '<div class="upb"><button type="button" class="btn ghost small" data-upchg="' + x.i + '">Change</button><button type="button" class="btn ghost small" data-upswap="' + x.i + '">Swap</button></div><div class="upf hidden"></div></li>';
+  }).join('') + '</ol>' : '<p class="muted">Nothing left to plan here.</p>') + '<p class="muted small" id="upn-msg">' + esc(d.note || '') + '</p>';
+}
+function upNextForm(li) {
+  var f = li.querySelector('.upf'), i = Number(li.getAttribute('data-upi')), x = W.ctl.d.upnext[i], subs = W.ctl.d.session.subs;
+  if (!f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
+  f.innerHTML = '<select class="field sel" data-upsub>' + subs.map(function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === x.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>' +
+    '<div class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (L === x.level ? ' on' : '') + '" data-uplv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
+    '<button type="button" class="btn small" data-upgo="' + i + '">Use this</button>';
+  f.classList.remove('hidden');
+}
+function upNextSend(i, spec, btn) {
+  if (btn) btn.disabled = true; $('#upn-msg').textContent = 'Saving…';
+  API.tsPlanEdit(S.teacher, W.ctl.code, i, spec).then(function (d) { renderControl(d); }).catch(function (e) { if (btn) btn.disabled = false; $('#upn-msg').textContent = API.msg(e); });
 }
 function secText(s) { return s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s'; }
 function nextPanel() {
@@ -254,6 +288,20 @@ $('#tp-ans').addEventListener('click', presentAnswer);
 $('#tc-refresh').addEventListener('click', function () { if (W.ctl) controlLoad(); });
 $('#tc-back').addEventListener('click', function () { W.ctl = null; T.tab = 'with'; openTeacher(true); });
 $('#tc-next').addEventListener('click', nextPanel);
+$('#tc-upnext').addEventListener('click', function (ev) {
+  var t, li = ev.target.closest('li[data-upi]'); if (!li) return;
+  if ((t = ev.target.closest('[data-upchg]'))) { upNextForm(li); return; }
+  if ((t = ev.target.closest('[data-upswap]'))) { upNextSend(Number(t.getAttribute('data-upswap')), { swap: true }, t); return; }
+  if ((t = ev.target.closest('[data-uplv]'))) { li.querySelectorAll('[data-uplv]').forEach(function (b) { b.classList.toggle('on', b === t); }); return; }
+  if ((t = ev.target.closest('[data-upgo]'))) { var lv = li.querySelector('[data-uplv].on'); upNextSend(Number(t.getAttribute('data-upgo')), { sub: li.querySelector('[data-upsub]').value, level: lv ? lv.getAttribute('data-uplv') : '' }, t); }
+});
+$('#tc-skip').addEventListener('click', function () {        // #42 (SML #114) tap twice: the open question counts nowhere + goes to Asked
+  var b = this, d = W.ctl && W.ctl.d; if (!d || !d.current) return;
+  if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Tap again to skip'; setTimeout(function () { if (b.classList.contains('arm')) { b.classList.remove('arm'); b.textContent = 'Skip — key problem'; } }, 4000); return; }
+  b.disabled = true; b.classList.remove('arm'); b.textContent = 'Skipping…';
+  API.tsSkip(S.teacher, W.ctl.code, d.current.attempt_id).then(function (r) { renderControl(r); $('#upn-msg').textContent = 'Skipped ' + r.skipped_qid + ' — it is in Asked to fix later.'; })
+    .catch(function (e) { b.disabled = false; b.textContent = 'Skip — key problem'; $('#tc-state').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(API.msg(e)) + '</p>'); });
+});
 $('#tc-pick').addEventListener('change', function (ev) { if (ev.target.matches('#tc-stu')) openControl(ev.target.value); });
 $('#tc-present').addEventListener('click', function (ev) { if (this.classList.contains('disabled')) ev.preventDefault(); });
 $('#tc-close').addEventListener('click', function () {      // tap twice: closing ends the student's practice

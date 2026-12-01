@@ -38,7 +38,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(await sp.evaluate(() => S.cur.q.qid) === 'FX-001' && !(await sp.$eval('#q-ts', e => e.classList.contains('hidden'))), 'first question = FX-001; "Practise with teacher" bar shown');
     check((await sp.$$('#scr-q .tools .tool')).length === 6 && /Ask teacher/.test(await sp.textContent('#scr-q .tools')), 'student tools: Pen · Calculator · Notes · More space · Snapshot · Ask teacher');
     await sp.click('.ch[data-l="A"]'); await sp.click('#q-check'); await sp.waitForSelector('.fb.no');
-    check(/2 tries left/.test(await sp.textContent('#q-fb')), '3 tries: wrong → "2 tries left"');
+    check(/try again/.test(await sp.textContent('#q-fb')) && !(await sp.$('[data-ask="q"]:not(.hidden)')), '#42: wrong → "Not quite — try again." (no try limit) · no Ask teacher in the session');
     await sp.waitForFunction(() => /Saved/.test(document.querySelector('#q-sync').textContent));
     check(!(await sp.$('#scr-q .lad')), 'no E1–E3/M1–M3/H1–H3 ladder on the question screen');
     await sp.click('.ch[data-l="C"]'); await sleep(1200);
@@ -56,7 +56,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(!(await tp.$('#scr-tp #tc-next, #scr-tp [data-nxpick], #scr-tp .clines')), 'Present: no Assign next, no status line, no student list');
     await shot(tp, 'T29_01_present');
     const ct = await cp.textContent('#scr-tc');
-    check(/FX-001/.test(ct) && /Now chosen: C/.test(ct) && /Tries 1 of 3/.test(ct) && /Answer\s*B/.test(await cp.textContent('#tc-key')), 'Control: "Tries 1 of 3: ✗ A · Now chosen: C" + the key (B) always visible');
+    check(/FX-001/.test(ct) && /Now chosen: C/.test(ct) && /Tries 1: ✗ A/.test(ct) && /Answer\s*B/.test(await cp.textContent('#tc-key')), 'Control: "Tries 1: ✗ A · Now chosen: C" + the key (B) always visible');
     check(/Hint/.test(await cp.textContent('#tc-key')), 'Control: the hint text (teacher only)');
     const cw = await cp.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, small: [...document.querySelectorAll('#scr-tc .cbtns .btn, #scr-tc #tc-stu')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).length }));
     if (cw.sw > cw.cw) console.log('   WIDE', await cp.evaluate(() => [...document.querySelectorAll('#scr-tc *, #scr-tc')].filter(e => e.getBoundingClientRect().right > 376 && e.offsetParent).slice(0, 6).map(e => e.tagName + '.' + e.className + '#' + e.id + ' ' + Math.round(e.getBoundingClientRect().right)).join(' | ')));

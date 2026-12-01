@@ -83,7 +83,7 @@ function practiceReportItems_(attempts) {
   return attempts.map(function (a, i) {
     var res = clean_(a.result), q = libQuestion_(clean_(a.qid)) || {};
     return { no: i + 1, qid: clean_(a.qid), subskill: clean_(a.subskill), type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', difficulty: clean_(a.difficulty),
-             first: res === 'right_1', right: res === 'right_1' || res === 'right_2', try_n: res === 'right_2' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,
+             first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: Number(a.time_try1_sec) || Number(a.time_answer_sec) || 0, slow_above: Number(a.slow_above_sec) || 0,     // time to the FIRST answer
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
              teacher: clean_(a.mistake_type_teacher) };
@@ -100,7 +100,12 @@ function practiceDays_(code) {
 /** Browser call: the practice summary — a day ('yyyy-MM-dd', default today) or one Practise-with-teacher session. Same view as an assignment result. */
 function practiceSummary(code, opts) {
   cachedReads_();
-  var st = requireStudent_(code), c = normCode_(st.student_code); opts = opts || {};
+  var st = requireStudent_(code);
+  return practiceSummaryCore_(normCode_(st.student_code), opts || {}, false);
+}
+/** The summary itself (student page, and #42 the teacher's Present after Close). A session lists the teacher's
+ *  "Skip — key problem" questions on their own line (codes for the teacher, a count for the student); they count nowhere. */
+function practiceSummaryCore_(c, opts, teacher) {
   var sess = String(opts.session || ''), day = /^\d{4}-\d\d-\d\d$/.test(String(opts.day || '')) ? String(opts.day) : fmtDate_(new Date(), 'yyyy-MM-dd');
   var list = dataFilter_(TAB.ATTEMPTS, function (a) {
     if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done' || !practiceKinds_(a)) return false;
@@ -110,5 +115,7 @@ function practiceSummary(code, opts) {
   return { ok: true, kind: 'practice', title: sess ? 'Practise with teacher' : 'Practice', day: day, session: sess,
            date: fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length,
            first_try: items.filter(function (x) { return x.first; }).length, best: items.filter(function (x) { return x.right; }).length,
-           report: buildReport_(items) };
+           report: buildReport_(items),
+           skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
+                             .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [] };
 }

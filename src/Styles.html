@@ -118,7 +118,7 @@ h2.h2:first-child { margin-top: 4px; }
 .tbl th { text-align: left; color: var(--faint); font-weight: 600; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl td { padding: 8px; border-bottom: 1px solid var(--line2); vertical-align: top; }
 .tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; }
-.res-right_1 { color: var(--green); font-weight: 700; } .res-right_2 { color: var(--warn); font-weight: 700; } .res-wrong_2 { color: var(--red); font-weight: 700; }
+.res-right_1 { color: var(--green); font-weight: 700; } .res-right_2, .res-right_later { color: var(--warn); font-weight: 700; } .res-wrong_2 { color: var(--red); font-weight: 700; }
 .tbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
 .tbar .stamp { color: var(--faint); font-size: 14px; }
 .tscroll { overflow-x: auto; }
@@ -373,6 +373,18 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .control .cbtns .btn { min-height: 48px; width: 100%; min-width: 0; padding: 8px 10px; white-space: normal; line-height: 1.2; justify-content: center; text-align: center; display: flex; align-items: center; }
 .control .cwrap { box-sizing: border-box; width: 100%; } .control .cwrap > * { min-width: 0; max-width: 100%; }
 .control .cbtns .btn.disabled { opacity: .45; pointer-events: none; }
+/* #42 Up next + Skip — key problem */
+.control #tc-skip.arm, .control #tc-close.arm { background: #fdecee; border-color: #d0263c; color: #a01828; }
+.control .cupnext { margin: 10px 0; }
+.control .upn { list-style: decimal; padding-left: 22px; margin: 6px 0; }
+.control .upn li { padding: 8px 0; border-bottom: 1px solid #e6e8ec; }
+.control .upn .upl { overflow-wrap: anywhere; }
+.control .upn .upb { display: flex; gap: 8px; margin-top: 6px; }
+.control .upn .upb .btn, .control .upn .upf .btn { min-height: 44px; }
+.control .upn .upf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.control .upn .upf .sel { max-width: 100%; min-height: 44px; }
+.control .upn .upf .mini { min-height: 44px; min-width: 64px; }
+.present .skipline, #hw-main .skipline { color: #8a5a00; background: #fff6e0; border-radius: 8px; padding: 6px 10px; }
 .control .cdanger { color: var(--red); border-color: #f0b3bb; } .control .cdanger.arm { background: var(--red); color: #fff; border-color: var(--red); }
 .control .cname { font-size: 18px; margin-bottom: 4px; } .control .cname .stamp { color: var(--faint); font-size: 13px; font-weight: 400; }
 .control .cline { color: var(--muted); font-size: 14px; margin-bottom: 8px; } .control .nextq { color: var(--warn); font-weight: 700; }
@@ -388,4 +400,18 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .control .nxpanel .mini, .control .nxpanel .btn { min-height: 44px; }
 .control .cands { overflow-x: hidden; }
 @media (max-width: 480px) { .control .top .who .muted { display: none; } }
+/* #42 Go over (from SML #111): fold the bar · blank paper under the question · Resolve in the bar · "Gone over" group */
+.gobar { display: flex; align-items: flex-start; gap: 8px; border: 1px solid #e6e8ec; border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; background: #fff; }
+.gobar .gofold { min-width: 32px; min-height: 32px; border: 1px solid #d7dbe2; border-radius: 8px; background: #fff; cursor: pointer; font-size: 16px; line-height: 1; }
+.gobar .gobody { flex: 1; min-width: 0; }
+.gobar .goline { display: none; flex: 1; min-width: 0; font-size: 13px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gobar.folded { padding: 2px 8px; }
+.gobar.folded .gobody { display: none; } .gobar.folded .goline { display: block; }
+.gobar.folded .gofold { min-height: 22px; min-width: 28px; font-size: 13px; }
+.goask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.goask:empty { display: none; }
+.goask .asknote { margin: 0; }
+#go-work .gopaper { height: 100vh; background: #fff; }
+.gonegroup { margin-top: 14px; }
+.gonegroup > summary { cursor: pointer; font-weight: 700; color: #5b6472; padding: 6px 0; }
 </style>

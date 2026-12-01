@@ -138,7 +138,8 @@ function hwShowResult(r) {
   H.res = r; location.hash = 'result'; show('scr-hw');
   var pr = r.kind === 'practice';
   var h = '<p class="eyebrow">' + (pr ? esc(r.title) + ' · ' + esc(r.date) : 'Assignment · ' + esc(r.date)) + '</p><h2 class="h2" style="margin-top:0">' + (pr ? (r.session ? 'Practise with teacher — summary' : 'Practice summary') : esc(r.title)) + '</h2>' +
-    '<div class="stats"><div class="stat"><b>' + r.first_try + '/' + r.n + '</b><span>' + (pr ? 'Right 1st try' : 'First Try') + '</span></div><div class="stat"><b>' + r.best + '/' + r.n + '</b><span>' + (pr ? 'Right in the end' : 'Best Score') + '</span></div></div>' +
+    '<div class="stats"><div class="stat"><b>' + r.first_try + '/' + r.n + '</b><span>' + (pr ? 'Right 1st try' : 'First Try') + '</span></div>' + (r.session ? '' : '<div class="stat"><b>' + r.best + '/' + r.n + '</b><span>' + (pr ? 'Right in the end' : 'Best Score') + '</span></div>') + '</div>' +   // #42 a session: only the first try counts
+    (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + (r.skipped.join('') ? esc(r.skipped.join(', ')) : r.skipped.length + (r.skipped.length === 1 ? ' question' : ' questions') + ' — not counted') + '</p>' : '') +
     '<div class="actions">' + (!pr && r.to_fix ? '<button class="btn big" type="button" data-hwfix="' + esc(r.set_id) + '">Fix wrong answers (' + r.to_fix + ')</button>' : '') +
     (pr ? '' : '<button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open</button>') + '<button class="btn ghost" type="button" data-go="home">Home</button></div>';
   h += r.n ? reportHtml(r.report) : '<p class="empty">No questions finished ' + (pr && !r.session ? 'on this day' : 'here') + ' yet.</p>';

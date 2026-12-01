@@ -66,10 +66,12 @@ function triesOf_(attemptId) {
   return dataFilter_(TAB.TRIES, function (r) { return clean_(r.attempt_id) === String(attemptId); })
     .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); });
 }
-/** Tries per question: Practice 2 (max_tries) · Practise with teacher 3 (class_max_tries, BRAIN #31). */
+/** Tries per question: Practice 2 (max_tries) · Practise with teacher: no limit (#42, BRAIN §5 #69 — Next only after a right
+ *  answer, the teacher's Show answer or Skip; MCQ: each choice once). */
+var TS_TRIES = 99;
 function maxTries_(a) {
   var st = getSettings_();
-  if (a && clean_(a.kind) === 'teacher') return Math.max(1, Number(st.class_max_tries) || 3);
+  if (a && clean_(a.kind) === 'teacher') return TS_TRIES;                     // #42 (SML #112/#114): in a session the question stays open until right
   return Math.max(1, Number(st.max_tries) || 2);
 }
 
@@ -134,7 +136,7 @@ function nextQuestion_(code, opts) {
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
     dataAppend_(TAB.ATTEMPTS, [a]);
-    if (ts && forced) tsUsed_(ts, forced);
+    if (ts) tsUsed_(ts, q.qid);                                                 // #42: Assign next used up + Up next moves up
     a.attempt_id = String(a.attempt_id); a.subskill = clean_(pick.subskill);
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
     var out = questionPayload_(a, q, scope); out.n_done = done; out.pool_n = pool.length;
@@ -202,6 +204,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
   try {
     requireStudent_(code);
     var a = attemptRow_(code, attemptId);
+    if (clean_(a.status) === 'skipped' && clean_(a.result) === 'key_skip')            // #42 the teacher skipped it (key problem): nothing counted
+      return { ok: true, skipped: true, finished: true, msg: 'Your teacher skipped this question. It does not count.' };
     var tries = triesOf_(attemptId), max = maxTries_(a);
     if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
@@ -215,17 +219,21 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
                               time_answer_sec: tm.answer }]);
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
-    var finished = correct || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
+    var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)
+    var closed = inTs && (function () { var t = tsRow_(clean_(a.session_id)); return !t || clean_(t.status) !== 'open'; })();   // the teacher closed it: this Check ends the question
+    var finished = correct || shown || closed || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
                mismatch: clientSaid !== undefined && clientSaid !== null && !!clientSaid !== correct };
     if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
     var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
+    if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
+    if (shown) { out.shown = true; out.answer = answerText_(q); }
     var slow = t1 > slowAt, credit = stepCredit_(result, slow);             // Practise with teacher counts exactly like Practice (BRAIN #31)
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
-      correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct ? '' : 'Yes', time_try1_sec: t1,
-      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: correct && tryNo === 1 ? (slow ? 'slow' : 'in_time') : '',
+      correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
+      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' ? (slow ? 'slow' : 'in_time') : '',
       step_credit: credit, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
       away_n: awayN, away_sec: awaySec, counted: a.level_at_start ? (credit > 0 && creditCounts_(a.difficulty, a.level_at_start) ? 'Yes' : 'No') : '' });
     out.result = result; out.step_credit = credit; out.slow = slow;

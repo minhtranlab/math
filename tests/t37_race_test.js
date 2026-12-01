@@ -59,7 +59,7 @@ check(w.filter(e => e.sheet === 'Teacher_Sessions').every(e => e.nc <= 2) && w.s
 check(w.filter(e => e.sheet === 'Attempts' && e.nr === 1).every(e => e.nc < HEADS('Attempts')), 'the Attempts update writes only its own cells (no whole-row write)');
 check(lockOrder(ev) === 2, 'each write call: lock → writes → SpreadsheetApp.flush() → release (' + lockOrder(ev) + ' locks)');
 const sessRow1 = T('Teacher_Sessions').find(r => r.session_id === sid);
-check(sessRow1.status === 'open' && Object.keys(sessRow0).filter(h => !/^next_/.test(h)).every(h => String(sessRow1[h]) === String(sessRow0[h])), 'other cells of the session row untouched');
+check(sessRow1.status === 'open' && Object.keys(sessRow0).filter(h => !/^next_|^plan$|^note$/.test(h)).every(h => String(sessRow1[h]) === String(sessRow0[h])), 'other cells of the session row untouched');
 
 console.log('Next → the assigned question; a second tab is behind');
 let q2 = call('nextQuestion', 'FX-T01', { teacher: sid, from: q1.attempt_id });
