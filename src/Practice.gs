@@ -86,7 +86,7 @@ function questionPayload_(a, q, scope) {
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
   opts = opts || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     requireStudent_(code);
     var ts = opts.teacher ? tsOpenFor_(code) : null;
@@ -94,7 +94,9 @@ function nextQuestion(code, opts) {
     var scope = ts ? 'teacher:' + clean_(ts.session_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
     var mine = attemptsOf_(code);
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
-    if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) return questionPayload_(open, oq, scope); }
+    if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
+      if (opts.from && String(opts.from) !== clean_(open.attempt_id)) op.changed = true;   // #37: the page was on another question → box
+      return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null;
     if (ts) {                                                                  // Practise with teacher (#9 v2)
@@ -188,12 +190,13 @@ function timing_(t) {
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     requireStudent_(code);
     var a = attemptRow_(code, attemptId);
     var tries = triesOf_(attemptId), max = maxTries_(a);
-    if (clean_(a.status) !== 'open' || tries.length >= max) return { ok: false, finished: true, msg: 'This question is already finished.' };
+    if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
+      return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
     answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 40);
     if (!answer) return { ok: false, msg: 'Type an answer first.' };
     var q = libQuestion_(clean_(a.qid));
@@ -241,7 +244,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid) {
 
 /** Browser call: the student pressed Hint. Logged every time (Hints tab); the step is not changed. */
 function useHint(code, attemptId) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     requireStudent_(code);
     var a = attemptRow_(code, attemptId), q = libQuestion_(clean_(a.qid));

@@ -91,7 +91,7 @@ function tsHome(code, fresh) {
 }
 /** Browser call: assign "Practise with teacher". An older open one of the same student is closed. */
 function tsStart(code, student, subIds, level, beginSub, beginQid) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var c = normCode_(student), st = findStudent_(c);
@@ -111,7 +111,7 @@ function tsStart(code, student, subIds, level, beginSub, beginQid) {
 }
 /** Browser call: close an assignment (the card leaves the student's home; an unanswered open question stays as it is). */
 function tsClose(code, sid) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var r = tsRow_(sid); if (!r) throw new Error('SESSION: Not found.');
@@ -181,7 +181,7 @@ function tsCandidates(code, student, sub, level) {
 }
 /** Browser call: Assign next — the student's NEXT question is this one (once); then the app picks again. */
 function tsAssignNext(code, student, qid) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var c = normCode_(student), ts = tsOpenFor_(c);

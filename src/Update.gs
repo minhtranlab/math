@@ -11,8 +11,8 @@ var UPDATE_PREFIX = 'MSB update: ';
 function stamp_() { return APP_VERSION + ' · ' + APP_BUILD; }
 
 function runUpdateIfNeeded_() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return UPDATE_PREFIX + 'busy (another update is running) · ' + stamp_();
+  var lock = scriptLock_(20000, true);
+  if (!lock) return UPDATE_PREFIX + 'busy (another update is running) · ' + stamp_();
   try {
     if (String(currentStamp_().value) === stamp_()) return UPDATE_PREFIX + 'already up to date · ' + stamp_();
     return UPDATE_PREFIX + doUpdate_().status + ' · ' + stamp_();
@@ -22,8 +22,7 @@ function runUpdateIfNeeded_() {
 /** Editor (owner): always runs. Also the function Minh runs once to give the app its permissions. */
 function updateAfterNewVersion() {
   requireEditor_();
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var lock = scriptLock_(30000);
   try { var r = doUpdate_(); console.log(r.line); } finally { lock.releaseLock(); }
 }
 /** Editor: seed / re-seed the Skills tab from Skills.gs only (after a new skill map). */

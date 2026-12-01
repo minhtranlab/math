@@ -196,6 +196,10 @@
     <main class="main" id="t-main"><div class="spinner"></div></main>
   </section>
 
+  <!-- #37: small box for "This question has changed" (a stale Check / Next) -->
+  <div id="msgbox" class="msgbox hidden" role="alertdialog" aria-modal="true" aria-labelledby="mb-t"><div class="mb-card">
+    <p class="mb-t" id="mb-t"></p><p class="mb-p muted" id="mb-p"></p><div class="actions"><button class="btn" type="button" id="mb-ok">OK</button></div></div></div>
+
   <?!= include('Api'); ?>
   <?!= include('Client'); ?>
   <?!= include('Pen'); ?>

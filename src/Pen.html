@@ -4,13 +4,13 @@
    undo, clear. #19 (from TZ v1.17 c259f10 via SML #108 0cf36c1): Select = a loop around strokes → dashed box → drag / Delete /
    Undo; strokes are kept in the work area's coordinates, so they scroll with it and stay put when More space adds room.
    #19 (from SML v0.18.1 c22c98c, #109): colours at the RIGHT end of the bar — 4 pens Black / Blue / Red / Green + 3 see-through
-   highlighters Yellow / Pink / Light green, drawn UNDER the ink. iPad (SML #107): Apple Pencil draws at once, a finger scrolls; a finger draws only until a Pencil has been seen
-   on this device — or always / never by the "✋ Finger draws" switch (kept on this device). Cleared on the next question. */
+   highlighters Yellow / Pink / Light green, drawn UNDER the ink. iPad (SML #107): Apple Pencil draws at once, a finger scrolls. #37 (from SML #111 ddf7384): "✋ Finger draws" is OFF
+   when nothing is saved on this device (every device); the user's own choice is kept on the device. Cleared on the next question. */
 var PEN = { on: false, color: 'blue', w: 1, tool: 'pen', strokes: [], hist: [], cv: null, host: null, penSeen: false, sel: [], lasso: null };
 var PEN_C = { black: '#1b1b1b', blue: '#1f5fd6', red: '#d0263c', green: '#1f8a4c', yellow: 'rgba(245,196,0,0.38)', pink: 'rgba(255,111,181,0.34)', lgreen: 'rgba(110,214,110,0.36)' };
 var PEN_HL = { yellow: 1, pink: 1, lgreen: 1 };                           // highlighters: see-through, wide, under the ink
 function penFingerPref() { try { return localStorage.getItem('msb_finger_draws') || ''; } catch (e) { return ''; } }
-function penFingerDraws() { var p = penFingerPref(); return p === 'on' ? true : p === 'off' ? false : !PEN.penSeen; }
+function penFingerDraws() { return penFingerPref() === 'on'; }      // #37: default OFF (Pencil draws, a finger scrolls); saved choice kept
 function penFingerSync() {
   var on = penFingerDraws(), b = document.querySelector('#pen-bar [data-pt="finger"]');
   if (PEN.host) PEN.host.classList.toggle('finger-scrolls', !on);

@@ -29,6 +29,7 @@ function convert(v) {
 const shown = v => (v && v.formula) ? v.formula : v;
 
 let CALLS = 0;
+let EV = null;   // #37: write / flush / lock events (EV = [] to record)
 function strict(obj, label) {
   return new Proxy(obj, { get(t, k) {
     if (k in t || typeof k === 'symbol' || k === 'then' || k === 'toJSON' || k === 'inspect') { if (typeof t[k] === 'function') CALLS++; return t[k]; }
@@ -52,6 +53,7 @@ class Range {
   }
   getValue() { return this.getValues()[0][0]; }
   setValues(vals) {
+    if (EV) EV.push({ t: 'write', sheet: this.sh.name, r: this.r, c: this.c, nr: this.nr, nc: this.nc });
     if (vals.length !== this.nr || vals.some(r => r.length !== this.nc)) throw new Error(`setValues dims ${vals.length}x${vals[0] && vals[0].length} vs ${this.nr}x${this.nc} on ${this.sh.name}`);
     for (let i = 0; i < this.nr; i++) {
       const ri = this.r - 1 + i;
@@ -66,7 +68,7 @@ class Range {
     return this;
   }
   setValue(v) { return this.setValues([[v]]); }
-  clearContent() { for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i]; if (row) for (let j = 0; j < this.nc; j++) row[this.c - 1 + j] = ''; } return this; }
+  clearContent() { if (EV) EV.push({ t: 'clear', sheet: this.sh.name, r: this.r, nr: this.nr }); for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i]; if (row) for (let j = 0; j < this.nc; j++) row[this.c - 1 + j] = ''; } return this; }
   clear() { this.clearContent(); return this.cells((r, c) => { delete this.sh.fmt[r + ':' + c]; }); }
   clearDataValidations() { return this.cells((r, c) => { delete this.sh.dv[r + ':' + c]; }); }
   setNumberFormat() { return this; }
@@ -165,11 +167,11 @@ function createGas(appDir, tabs, opts = {}) {
   const ctx = {
     console, JSON, Math, Object, Array, String, Number, Boolean, RegExp, Error, isNaN, parseInt, parseFloat, Promise,
     Date: SDate,
-    SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss, newDataValidation: rule,
+    SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss, newDataValidation: rule, flush: () => { if (EV) EV.push({ t: 'flush' }); },
       BorderStyle: { SOLID: 'SOLID' }, GroupControlTogglePosition: { BEFORE: 'BEFORE', AFTER: 'AFTER' },
       getUi: () => { throw new Error('no UI in this context'); } },
     Charts: { ChartHiddenDimensionStrategy: { SHOW_BOTH: 'SHOW_BOTH' } },
-    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() { if (EV) EV.push({ t: 'lock' }); }, tryLock() { if (EV) EV.push({ t: 'lock' }); return true; }, releaseLock() { if (EV) EV.push({ t: 'release' }); } }) },
     CacheService: { getScriptCache: () => cache },
     DriveApp: {
       // the library folder = opts.libDir on disk (subfolders questions/, figures/<BATCH>/); file id = 'DRV:' + path
@@ -217,6 +219,7 @@ function createGas(appDir, tabs, opts = {}) {
   return {
     ctx, sheets, order, cache: store, cstats, dstats, drive: driveState,
     calls() { return CALLS; }, resetCalls() { CALLS = 0; },
+    record() { EV = []; return EV; }, stopRecord() { const e = EV; EV = null; return e || []; },
     admin(fn) { return ctx[fn + '_'](); },
     call(fn, args) { if (typeof ctx[fn] !== 'function' || fn.endsWith('_')) throw new Error('No such server function: ' + fn); ctx._tables = {}; ctx._readMode = 'fresh'; ctx._pre = null; return ctx[fn](...args); },   // one call = one fresh execution
     fresh() { ['_settings', '_qrows', '_batchLive', '_skillIdx', '_libIdx', '_ss', '_progEv'].forEach(k => { if (k in ctx) ctx[k] = null; }); ctx._batch = {}; ctx._tables = {}; ctx._heads = {}; ctx._grid = {}; ctx._readMode = 'fresh'; ctx._pre = null; ctx._forceFresh = false; for (const k of [...store.keys()]) if (/^msb[vth]_/.test(k)) store.delete(k); }, // = a new Apps Script execution

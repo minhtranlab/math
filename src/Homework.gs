@@ -91,7 +91,7 @@ function hwCards_(code) {
 
 /** Browser call: Start / Continue an assignment → the set (questions, saved state, live-copy token). */
 function hwStart(code, aid, device) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   var setId;
   try {
     freshReads_();
@@ -110,7 +110,7 @@ function hwStart(code, aid, device) {
 }
 /** Browser call: open (or reopen) a set. This window becomes the live copy (an older window stops saving). */
 function hwGet(code, setId, device, keep) {
-  var copy = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), s, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var copy = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), s, lock = scriptLock_(20000);
   try {
     if (!keep) freshReads_();
     s = requireSet_(code, setId);
@@ -147,7 +147,7 @@ function leaveSummary_(lv, rightByNo, finalByNo) {
 /** Browser call: autosave. payload {state: {ans, cur, t (seconds on each question), at (seconds to its last change)}, copy}. */
 function hwSave(code, setId, payload) {
   payload = payload || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_();
     var s = requireSet_(code, setId);
@@ -164,7 +164,7 @@ function hwSave(code, setId, payload) {
  *  Idempotent: a second Submit returns the stored result. */
 function hwSubmit(code, setId, payload) {
   payload = payload || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var lock = scriptLock_(30000);
   try {
     cachedReads_();                                         // snapshots carry a version token bumped by every write → safe here
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
@@ -240,12 +240,12 @@ function hwPostIfPending_(codes) {
   var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
   var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && (!m || m[normCode_(s.student_code)]); });
   if (!any) return 0;
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var lock = scriptLock_(30000);
   try { var mode = _readMode; freshReads_(); var n = hwPostPending_(codes); if (mode === 'cached') cachedReads_(); return n; } finally { lock.releaseLock(); }
 }
 /** Browser call: right after Submit (background) — the post work of this set. */
 function hwSubmitPost(code, setId) {
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var lock = scriptLock_(30000);
   try { freshReads_(); var s = requireSet_(code, setId); return { ok: true, done: hwPostOne_(s) || !!clean_(s.post_done) }; }
   finally { lock.releaseLock(); }
 }
@@ -315,7 +315,7 @@ function hwFixKey(code, setId, qid) {
 }
 /** Browser call: one fix try — graded here (truth); returns right / wrong + tries left, never the key. */
 function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_();
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
@@ -385,7 +385,7 @@ function asksFor_(ref) {
 /** Browser call: Ask teacher on / off (+ note ≤ ask_note_max). ref = {set_id, qid} (assignment) or {attempt_id} (practice). */
 function askTeacher(code, ref, on, note) {
   ref = ref || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_();
     var st = requireStudent_(code), c = normCode_(st.student_code), qid, kind;
@@ -478,7 +478,7 @@ function qPreview_(qid) {
 /** Browser call: Publish with the frozen list of questions. a = {title, target, topics, qids, available_from, due}. */
 function hwPublish(code, a) {
   a = a || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var T = resolveTarget_(a.target), live = {}; livePool_().forEach(function (r) { live[clean_(r.qid)] = 1; });
@@ -523,7 +523,7 @@ function hwListCore_() {
 function hwList(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); hwPostIfPending_(null); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
 /** Browser call: Close (hidden for students; sets and history stay) · reopen · delete (only while nobody has started it; row kept). */
 function hwSetStatus(code, aid, action) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var a = asgRow_(aid); if (!a || clean_(a.status) === 'deleted') throw new Error('SESSION: Assignment not found.');
@@ -561,7 +561,7 @@ function asksInbox(code, fresh, showDone) {
 }
 /** Browser call: Done ✓ (or reopen) one ask — kept in the Sheet (status resolved, resolved_by teacher). */
 function resolveAsk(code, askId, reopen, showDone) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var a = dataFind_(TAB.ASKS, function (x) { return clean_(x.ask_id) === String(askId); }); if (!a) throw new Error('SESSION: Not found.');
@@ -652,7 +652,7 @@ function mistakeOptions_(sub) {
  *  the open Ask of that answer (Undo = tag '' with undo_ask); a real mistake (not "Not A Mistake") puts the item in Review. */
 function tagMistake(code, ref, type, note, undoAsk) {
   ref = ref || {};
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     type = String(type || '').trim();

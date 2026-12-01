@@ -68,7 +68,7 @@ function teacherPathData(code, fresh) {
 /** Browser call: save one student's ticks (sub-skill IDs). A fully ticked skill is stored as ONE skill row (new sub-skills
  *  of that skill join the path later); otherwise one row per sub-skill. Removed ticks: row kept, active = No. */
 function teacherSetPath(code, student, subIds) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var c = normCode_(student);
@@ -141,7 +141,7 @@ function teacherCell(code, student, sub, fresh) {
 }
 /** Browser call: teacher override — set_to E / M / H (steps 0) or SOLID. Logged in Level_Overrides; Skill_Status rewritten. */
 function teacherSetLevel(code, student, sub, setTo) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var c = normCode_(student), u = String(sub), to = String(setTo || '').toUpperCase();

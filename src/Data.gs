@@ -55,8 +55,22 @@ function onEdit(e) { try { tabChanged_(e.range.getSheet().getName()); } catch (x
 function tabVerKey_(name) { return 'msbv_' + name; }
 function tabHeadKey_(name) { return 'msbh_' + name; }
 function tabChanged_(name) {
-  delete _tables[name]; _pre = null;
+  delete _tables[name]; _pre = null; _dirtyTabs[name] = 1;
   try { CacheService.getScriptCache().put(tabVerKey_(name), newToken_(), 21600); } catch (e) {}
+}
+/** #37 (Math App Engine lessons #18, from SML #117 b489d83): EVERY LockService lock goes through here. Release =
+ *  SpreadsheetApp.flush() (the writes are in the Sheet) → new cache tokens for the tabs this call wrote (a reader that
+ *  read the Sheet before the flush cannot keep a stale copy under the new token) → releaseLock. tryOnly: null if busy. */
+var _dirtyTabs = {};
+function scriptLock_(ms, tryOnly) {
+  var l = LockService.getScriptLock();
+  if (tryOnly) { if (!l.tryLock(ms)) return null; } else l.waitLock(ms);
+  return { releaseLock: function () {
+    try { SpreadsheetApp.flush(); } catch (e) { console.error('flush failed: ' + e); }
+    var d = Object.keys(_dirtyTabs || {}); _dirtyTabs = {};
+    if (d.length) try { var put = {}; d.forEach(function (n) { put[tabVerKey_(n)] = newToken_(); }); CacheService.getScriptCache().putAll(put, 21600); } catch (e) {}
+    l.releaseLock();
+  } };
 }
 function flushTabCache_() {
   _tables = {}; _pre = null;
@@ -183,13 +197,17 @@ function dataAppend_(tab, objs) {
     tabChanged_(tab);
   } catch (e) { console.error('WRITE FAILED dataAppend_(' + tab + ', ' + data.length + ' rows at row ' + start + '): ' + e); throw e; }
 }
-/** Update named fields of one row (1-based Sheet row). The row is read right before it is written; other cells kept. */
+/** Update named fields of one row (1-based Sheet row). #37 (lessons #18): writes ONLY the named cells (contiguous runs),
+ *  never the whole row — a stale copy of the other cells can never be written back. Call it under scriptLock_. */
 function dataUpdate_(tab, rowNum, fields) {
   checkTab_(tab);
-  var sh = sheet_(tab), headers = headers_(tab);
-  var cur = sh.getRange(rowNum, 1, 1, headers.length).getValues()[0].map(keepCell_), changed = false;
-  headers.forEach(function (h, i) { if (h in fields && fields[h] !== undefined) { cur[i] = fields[h] === null ? '' : fields[h]; changed = true; } });
-  try { if (changed) { sh.getRange(rowNum, 1, 1, headers.length).setValues([cur]); tabChanged_(tab); } }
+  var sh = sheet_(tab), headers = headers_(tab), cols = [];
+  headers.forEach(function (h, i) { if (h && headers.indexOf(h) === i && h in fields && fields[h] !== undefined) cols.push(i); });
+  if (!cols.length) return;
+  var runs = [], cur = null;
+  cols.forEach(function (i) { var v = fields[headers[i]] === null ? '' : fields[headers[i]];
+    if (cur && i === cur.at + cur.vals.length) cur.vals.push(v); else runs.push(cur = { at: i, vals: [v] }); });
+  try { runs.forEach(function (r) { sh.getRange(rowNum, r.at + 1, 1, r.vals.length).setValues([r.vals]); }); tabChanged_(tab); }
   catch (e) { console.error('WRITE FAILED dataUpdate_(' + tab + ', row ' + rowNum + '): ' + e); throw e; }
 }
 /** Rewrite a script-built tab: keep rows where keep(row), then add newObjs (Test Zone safe order). */
