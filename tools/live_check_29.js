@@ -54,19 +54,21 @@ async function app(page) { for (let i = 0; i < 160; i++) { for (const f of page.
   await s.waitForTimeout(2500);
   await c.click('#tc-refresh'); await c.waitForFunction(k => new RegExp('Now (chosen|typed): ' + k.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).test(document.querySelector('#tc-state').textContent), String(key), W8);
   check(await t.evaluate(() => PEN.strokes.length) === 1, 'Control Refresh shows the new choice; Present not changed (ink still there)');
-  await t.click('#tp-refresh'); await t.waitForTimeout(3000);
+  await t.click('#tp-refresh'); await t.waitForFunction(() => !document.querySelector('#tp-refresh').disabled, null, W8);
   check(await t.evaluate(() => PEN.strokes.length) === 1, 'Present Refresh on the same question keeps the ink');
   // Assign next from Control
   await c.click('#tc-next'); await c.waitForSelector('#nx-list [data-nxpick]', W8);
-  const nq = await c.$eval('#nx-list [data-nxpick]', x => x.getAttribute('data-nxpick'));
+  const curQ = await s.evaluate(() => S.cur.q.qid), oldAid = await t.evaluate(() => W.pres.aid);
+  const nq = await c.$$eval('#nx-list [data-nxpick]', (xs, cq) => (xs.map(x => x.getAttribute('data-nxpick')).filter(q => q !== cq)[0]), curQ);   // a DIFFERENT question
   check(await c.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'Assign next panel at 375 px: no sideways scroll');
   await cp.screenshot({ path: OUT + 'L29_04_control_assign_next_phone.png' });
   await c.click(`#nx-list [data-nxpick="${nq}"]`); await c.waitForFunction(q => document.querySelector('#tc-state').textContent.includes('Next: ' + q), nq, W8);
   check(true, 'Control → Assign next ' + nq);
+  if (mcq) await s.click(`.ch[data-l="${key}"]`); else await s.fill('#q-num', String(key));
   await s.click('#q-check'); await s.waitForSelector('#q-next', W8); await s.click('#q-next');
-  await s.waitForFunction(q => S.cur && S.cur.q.qid === q, nq, W8);
+  try { await s.waitForFunction(q => S.cur && S.cur.q.qid === q, nq, W8); } catch (e) { await sp.screenshot({ path: OUT + 'L29_ERR_student.png' }); console.log('   STU', JSON.stringify(await s.evaluate(() => ({ q: S.cur && S.cur.q.qid, scr: document.querySelector('.screen.on').id, fb: (document.querySelector('#q-fb') || {}).textContent, card: document.querySelector('#q-card').textContent.slice(0, 120) })))); throw e; }
   check(true, 'student gets ' + nq + ' next');
-  await t.click('#tp-refresh'); await t.waitForFunction(() => W.pres.d && W.pres.d.current && document.querySelector('#tp-card .stem'), null, W8); await t.waitForTimeout(1500);
+  await t.click('#tp-refresh'); await t.waitForFunction(o => W.pres.aid && W.pres.aid !== o && !document.querySelector('#tp-refresh').disabled, oldAid, W8); await t.waitForTimeout(800);
   check(await t.evaluate(q => W.pres.d.current.q.qid === q && PEN.strokes.length === 0, nq), 'Present Refresh → the new question, clean ink');
   await tp.screenshot({ path: OUT + 'L29_05_present_new_question_ipad.png' });
   // "Open Present" link on another tab
