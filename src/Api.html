@@ -29,7 +29,7 @@ var API = (function () {
     mySkills: function (code) { return read('mySkills', [code]); },
     reviewList: function (code) { return read('reviewList', [code]); },
     nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]); },
-    submitTry: function (code, attemptId, answer, sec, clientSaid) { return run('submitTry', [code, attemptId, answer, sec, clientSaid]); },
+    submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
     teacherHome: function (code, fresh) { return read('teacherHome', [code, !!fresh]); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },

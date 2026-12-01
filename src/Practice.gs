@@ -85,15 +85,22 @@ function questionPayload_(a, q, scope) {
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
-  opts = opts || {};
   var lock = scriptLock_(20000);
-  try {
+  try { return nextQuestion_(code, opts || {}); } finally { lock.releaseLock(); }
+}
+/** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save. */
+function nextQuestion_(code, opts) {
+  {
     requireStudent_(code);
     var ts = opts.teacher ? tsOpenFor_(code) : null;
     if (opts.teacher && (!ts || clean_(ts.session_id) !== String(opts.teacher))) return { ok: false, empty: true, msg: 'Your teacher has closed this practice.' };
     var scope = ts ? 'teacher:' + clean_(ts.session_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
     var mine = attemptsOf_(code);
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
+    if (open && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
+      dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
+      mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
+    }
     if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
       if (opts.from && String(opts.from) !== clean_(open.attempt_id)) op.changed = true;   // #37: the page was on another question → box
       return op; } }
@@ -131,7 +138,7 @@ function nextQuestion(code, opts) {
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
     var out = questionPayload_(a, q, scope); out.n_done = done; out.pool_n = pool.length;
     return out;
-  } finally { lock.releaseLock(); }
+  }
 }
 
 /** Order a pool for picking (spec §5): items at the student's level first, then one level up (its right answers still
@@ -189,7 +196,7 @@ function timing_(t) {
 }
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
-function submitTry(code, attemptId, answer, timeSec, clientSaid) {
+function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
   var lock = scriptLock_(20000);
   try {
     requireStudent_(code);
@@ -237,6 +244,11 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid) {
         dataUpdate_(TAB.REVIEW, r._row, { status: 'cleared', cleared_at: nowIso_(), cleared_by: 'right_first_try' });
       });
       out.review_cleared = true;
+    }
+    // #35 speed: Practice (not Practise with teacher) gets its next question in the same call — Next then needs no server call
+    if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher') {
+      try { var no = {}; ['subskill', 'review', 'device'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
+            out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
     }
     return out;
   } finally { lock.releaseLock(); }
