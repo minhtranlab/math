@@ -161,7 +161,7 @@ function renderControl(d) {
   var lines = [st, 'Tries ' + c.tries.length + ' of ' + c.max_tries + (c.tries.length ? ': ' + c.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + esc(t.a) + '</span>'; }).join(' · ') : '')];
   if (c.status === 'open') lines.push(c.typed ? 'Now ' + (c.q.type === 'mcq' ? 'chosen' : 'typed') + ': <b>' + esc(c.typed) + '</b>' + (c.typed_ago !== null ? ' <span class="muted">(' + secText(c.typed_ago) + ' ago)</span>' : '') : '<span class="muted">Nothing chosen yet</span>');
   lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
-  lines.push(esc(c.subskill) + ' · ' + esc(LVW[c.difficulty] || c.difficulty) + ' · <span class="muted">' + esc(c.progress) + '</span>');
+  lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practise with teacher)</span>');
   $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
