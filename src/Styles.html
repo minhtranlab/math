@@ -192,10 +192,9 @@ h2.h2:first-child { margin-top: 4px; }
 .tkey > .lab { color: var(--green); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; margin-right: 6px; }
 .tstate { margin-top: 16px; font-size: 15px; line-height: 1.8; }
 .tnum { display: inline-block; min-height: 50px; min-width: 220px; background: var(--bg-2); }
-#tq-card .ch { cursor: default; }
+#tp-card .ch, #tc-q .ch { cursor: default; }
 .snapping .ch.sel, .snapping .ch.right { box-shadow: none !important; border-width: 3px; padding: 10.5px 14.5px; }
 .snapping .tstate { visibility: hidden; }
-#tq-info { display: block; line-height: 1.6; }
 .nxpanel { margin: 0 0 14px; }
 .penbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-start; padding: 8px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); position: fixed; top: 0; left: 0; right: 0; z-index: 25; box-shadow: 0 4px 14px rgba(25,28,38,.1); }
 .penbar[hidden] { display: none; }
@@ -359,4 +358,27 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .exinfo { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--muted); font: 600 16px/1 var(--sans); vertical-align: middle; margin-left: 6px; padding: 0; text-transform: none; }
 .exinfo.on { border-color: var(--acc); color: var(--acc); }
 .exsrc[hidden] { display: none; }
+/* ---------- #29 Present (shared screen) + Control (phone) ---------- */
+.present .tools .tool-refresh { margin-left: auto; border-color: var(--acc); color: var(--acc); font-weight: 700; }
+.control .cwrap { max-width: 720px; margin: 0 auto; padding: 12px 14px 40px; overflow-wrap: anywhere; }
+.control .crow { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; } .control .crow select { flex: 1; min-height: 44px; font-size: 16px; }
+.control .cbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.control .cbtns .btn { min-height: 48px; width: 100%; min-width: 0; padding: 8px 10px; white-space: normal; line-height: 1.2; justify-content: center; text-align: center; display: flex; align-items: center; }
+.control .cwrap { box-sizing: border-box; width: 100%; } .control .cwrap > * { min-width: 0; max-width: 100%; }
+.control .cbtns .btn.disabled { opacity: .45; pointer-events: none; }
+.control .cdanger { color: var(--red); border-color: #f0b3bb; } .control .cdanger.arm { background: var(--red); color: #fff; border-color: var(--red); }
+.control .cname { font-size: 18px; margin-bottom: 4px; } .control .cname .stamp { color: var(--faint); font-size: 13px; font-weight: 400; }
+.control .cline { color: var(--muted); font-size: 14px; margin-bottom: 8px; } .control .nextq { color: var(--warn); font-weight: 700; }
+.control .cqid { font: 600 12px var(--sans); color: var(--faint); margin-top: 6px; }
+.control .clines { list-style: none; margin: 4px 0 12px; padding: 0; font-size: 15px; line-height: 1.7; } .control .clines li { padding: 2px 0; border-bottom: 1px solid var(--line); }
+.control .ckey .tkey { margin-top: 0; }
+.control .chint { margin-top: 10px; border-radius: 12px; padding: 12px 16px; background: #fff6e8; line-height: 1.6; }
+.control .chint .lab { color: #9a5b00; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; margin-right: 6px; display: block; }
+.control .cqbox { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; } .control .cqbox summary { font-weight: 700; min-height: 32px; cursor: pointer; }
+.control svg, .control img { max-width: 100%; height: auto; }
+.control mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.control .nxpanel { padding: 12px; } .control .nxhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .control .nxhead select { max-width: 100%; min-height: 44px; }
+.control .nxpanel .mini, .control .nxpanel .btn { min-height: 44px; }
+.control .cands { overflow-x: hidden; }
+@media (max-width: 480px) { .control .top .who .muted { display: none; } }
 </style>

@@ -8,7 +8,7 @@ function $$(s, r) { return Array.prototype.slice.call((r || document).querySelec
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function show(id) {
   $$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); }); window.scrollTo(0, 0);
-  if (['scr-q', 'scr-tq', 'scr-set', 'scr-fix', 'scr-go', 'scr-ex', 'scr-tex'].indexOf(id) < 0 && typeof toolsOff === 'function') toolsOff();
+  if (['scr-q', 'scr-tp', 'scr-set', 'scr-fix', 'scr-go', 'scr-ex', 'scr-tex'].indexOf(id) < 0 && typeof toolsOff === 'function') toolsOff();
 }
 function typeset(el) { try { if (window.MathJax && MathJax.typesetPromise) MathJax.startup.promise.then(function () { return MathJax.typesetPromise([el]); }); } catch (e) {} }
 function store(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
@@ -28,7 +28,7 @@ $('#login-form').addEventListener('submit', function (ev) {
     btn.disabled = false;
     if (!r.ok) { err.textContent = r.msg || 'Code not found.'; return; }
     $('#login-code').value = '';
-    if (r.teacher) { S.teacher = code; location.hash = 'teacher'; openTeacher(false); return; }   // teacher code: memory only
+    if (r.teacher) { S.teacher = code; location.hash = 'teacher'; if (typeof wDeep === 'function' && wDeep()) return; openTeacher(false); return; }   // teacher code: memory only
     S.code = r.student.code; S.name = r.student.name; store('msb_code', S.code);
     renderHome(r.home);
   }).catch(function (e) { btn.disabled = false; err.textContent = API.msg(e); });

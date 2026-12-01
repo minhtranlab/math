@@ -141,17 +141,29 @@
     </div>
   </section>
 
-  <!-- ============ Teacher: Live — the student's question on my screen (Practise with teacher) ============ -->
-  <section id="scr-tq" class="screen">
+
+  <!-- ============ Teacher (#29): Present = the clean screen to share (iPad) · Control = status, key + hint, Assign next (phone) ============ -->
+  <section id="scr-tp" class="screen present">
     <header class="top"><button class="wm" data-go="teacher" type="button" title="Back"><i></i>Math Gym</button>
-      <div class="who"><span id="tq-who"></span><button class="btn small" id="tq-refresh" type="button">Refresh</button><button class="link" id="tq-close" type="button">Close</button></div></header>
+      <div class="who"><span id="tp-who"></span><button class="link" id="tp-back" type="button">Back</button></div></header>
     <div class="qwrap">
-      <div class="tsbar" id="tq-info"></div>
-      <div class="qhead"><p class="eyebrow" id="tq-sub"></p><span class="cnt" id="tq-qid"></span></div>
-      <div class="tools" data-host="tq-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button>
-        <button type="button" class="tool" id="tq-ans">Show answer</button><button type="button" class="tool" id="tq-next">Assign next</button><button type="button" class="tool" id="tq-snap" data-tool="snap">Snapshot</button><button type="button" class="tool hidden" id="tq-ex" data-texback="live">Example</button></div>
-      <div class="nxpanel hidden" id="tq-nextpanel"></div>
-      <div class="work" id="tq-work"><div class="qcard" id="tq-card"></div><div class="spaces"></div></div>
+      <div class="qhead"><p class="eyebrow" id="tp-sub"></p></div>
+      <div class="tools" data-host="tp-work"><button type="button" class="tool" data-tool="pen">Pen</button><button type="button" class="tool" data-tool="calc">Calculator</button><button type="button" class="tool" data-tool="notes">Notes</button><button type="button" class="tool" data-tool="space">More space</button><button type="button" class="tool" id="tp-snap" data-tool="snap">Snapshot</button>
+        <button type="button" class="tool" id="tp-ans">Show answer</button><button type="button" class="tool hidden" id="tp-ex" data-texback="present">Example</button><button type="button" class="tool tool-refresh" id="tp-refresh">Refresh</button></div>
+      <div class="work" id="tp-work"><div class="qcard" id="tp-card"></div><div class="spaces"></div></div>
+    </div>
+  </section>
+  <section id="scr-tc" class="screen control">
+    <header class="top"><button class="wm" data-go="teacher" type="button" title="Back"><i></i>Math Gym</button>
+      <div class="who"><span class="muted">Control</span><button class="link" id="tc-back" type="button">Back</button></div></header>
+    <div class="cwrap">
+      <div class="crow" id="tc-pick"></div>
+      <div class="cbtns"><button class="btn big" id="tc-refresh" type="button">Refresh</button><button class="btn big ghost" id="tc-next" type="button">Assign next</button>
+        <a class="btn big ghost" id="tc-present" target="_blank" rel="noopener">Open Present</a><button class="btn big ghost cdanger" id="tc-close" type="button">Close practice</button></div>
+      <div class="nxpanel hidden" id="tc-nextpanel"></div>
+      <div class="cstate" id="tc-state"></div>
+      <div class="ckey" id="tc-key"></div>
+      <details class="cqbox" id="tc-qbox"><summary>Question</summary><div id="tc-q"></div></details>
     </div>
   </section>
 

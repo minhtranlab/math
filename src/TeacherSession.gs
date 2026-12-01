@@ -122,7 +122,10 @@ function tsClose(code, sid) {
 
 /** Browser call: Live / Refresh — the question the student is on now (their latest attempt of the open assignment; else
  *  their latest attempt anywhere), what is typed / chosen (cache), the tries, the key (teacher only). Read on demand only. */
-function tsLive(code, student) {
+/** #29 (BRAIN §5 #54): the teacher follows the student on TWO screens. mode 'control' (default): everything — status, the
+ *  key and the hint. mode 'present' (the screen the teacher shares): the question, the tries and the current choice ONLY —
+ *  no key, no hint, no status (Show answer asks tsAnswer). Both are read only when that screen opens or presses Refresh. */
+function tsLive(code, student, mode) {
   freshReads_(); requireTeacher_(code);
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
@@ -145,7 +148,22 @@ function tsLive(code, student) {
                   tries: triesOf_(cur.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct) }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p) };
+  if (mode === 'present') {
+    var k = out.current;
+    out.current = { attempt_id: k.attempt_id, q: k.q, subskill: k.subskill, sub_id: k.sub_id, n_ex: k.n_ex, difficulty: k.difficulty, status: k.status,
+                    tries: k.tries, typed: k.typed };
+    out.mode = 'present'; if (out.session) out.session = { session_id: out.session.session_id };
+  } else out.mode = 'control';
+  out.done = sid ? inTs.filter(function (a) { return clean_(a.status) === 'done'; }).length : 0;
   return out;
+}
+/** Browser call (#29): Show answer on the Present screen — the key of THIS student's attempt only. */
+function tsAnswer(code, student, attemptId) {
+  cachedReads_(); requireTeacher_(code);
+  var c = normCode_(student), a = attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === String(attemptId || ''); })[0];
+  if (!a) throw new Error('SESSION: That question is not this student\'s.');
+  var q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
+  return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q) };
 }
 
 /** Browser call: questions to choose from for Assign next / the first question — one sub-skill at one level. */

@@ -8,7 +8,7 @@ var TL = { host: null, notes: {}, notesKey: '', mq: null, calc: null, sci: null,
 function loadJs(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('Could not load ' + src)); }; document.head.appendChild(s); }); }
 function loadOnce(name, fn) { if (!TL.loading[name]) { TL.loading[name] = fn(); TL.loading[name].catch(function () { TL.loading[name] = null; }); } return TL.loading[name]; }
 
-/** The active work area (#q-work or #tq-work): pen host + "More space" target. Called by both screens on each new question. */
+/** The active work area (#q-work, #tp-work, …): pen host + "More space" target. Called by both screens on each new question. */
 function toolsHost(hostId, notesKey) {
   var host = document.getElementById(hostId);
   host.querySelector('.spaces').innerHTML = '';

@@ -1,8 +1,8 @@
 // #9 v2 "Practise with teacher" in the browser: teacher + one student window.
 // Assign (sub-skills, level, begin, first question) → the card is at the TOP of the student's home → student chooses →
-// teacher Live shows the same question + what is chosen + tries → NO auto-refresh → Refresh shows the new choice →
-// Show answer (instant) → pen + More space + Snapshot + Calculator + Notes → Assign next (one question, then the app picks)
-// → Close. Also: no E/M/H ladder on the question screen; student tools. Screenshots → SHOTS (T9_*).
+// #29: Live is replaced by Present (the shared screen: question, tries, choice, tools, Show answer — no key/hint/status in
+// the DOM before Show answer) + Control (phone 375 px: status, key + hint, Assign next, Close) — each only on its own
+// Refresh → Assign next from Control shows on Present after Present's Refresh → Close. Also: no E/M/H ladder on the question screen; student tools. Screenshots → SHOTS (T9_*).
 const { setup, sleep, shot, login, check, summary } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 async function draw(pg, sel, x0, y0, x1, y1) {
@@ -16,7 +16,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     console.log('teacher: assign');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]');
-    check(!(await tp.$('[data-wlive="FX-T03"]')), 'nothing assigned yet: no Live button');
+    check(!(await tp.$('[data-wpresent="FX-T03"]')) && !(await tp.$('[data-wcontrol="FX-T03"]')), 'nothing assigned yet: no Present / Control buttons');
     await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
     await tp.check('input[data-wsub="TRIG.RT.LABEL"]'); await tp.check('input[data-wsub="TRIG.RT.ANGLE"]');
     check((await tp.$$eval('#w-begin option', o => o.map(x => x.value))).join() === 'TRIG.RT.LABEL,TRIG.RT.ANGLE', 'Begin at: the ticked sub-skills');
@@ -43,56 +43,79 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(!(await sp.$('#scr-q .lad')), 'no E1–E3/M1–M3/H1–H3 ladder on the question screen');
     await sp.click('.ch[data-l="C"]'); await sleep(1200);
 
-    console.log('teacher: Live');
-    await tp.click('[data-wlive="FX-T03"]'); await tp.waitForSelector('#scr-tq.on #tq-state');
-    check(/FX-001/.test(await tp.textContent('#tq-qid')) && await tp.$eval('#tq-card .ch[data-tl="A"]', e => e.classList.contains('tried')), 'Live: the same question FX-001, A marked as tried');
-    check(await tp.$eval('#tq-card .ch[data-tl="C"]', e => e.classList.contains('sel')) && /Now chosen: C/.test(await tp.textContent('#tq-state')) && /Tries 1 of 3/.test(await tp.textContent('#tq-state')), 'Live: "Now chosen: C", "Tries 1 of 3"');
-    await shot(tp, 'T9_04_teacher_live');
-    const nLive = E.st.rpcLog.filter(r => r.fn === 'tsLive').length;
+    console.log('teacher: Present (shared screen) + Control (phone)');
+    check(!(await tp.$('[data-wlive]')) && !!(await tp.$('[data-wpresent="FX-T03"]')) && !!(await tp.$('[data-wcontrol="FX-T03"]')), 'the Live button is gone: Present + Control');
+    const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 375, height: 812 });
+    await login(cp, E.url, 'TEACH-FX-9'); await cp.waitForSelector('#t-refresh');
+    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#scr-tc.on .clines');
+    await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
+    check(await tp.$eval('#tp-card .ch[data-tl="A"]', e => e.classList.contains('tried')) && await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')), 'Present: the same question, A crossed out (tried), C marked (current choice)');
+    const pHtml = await tp.evaluate(() => document.querySelector('#scr-tp').innerHTML + JSON.stringify(W.pres.d));
+    check(!/Answer<\/span>|"answer"|hint_html|class="hint"|You could try|Tries 1 of|Now chosen/.test(pHtml) && !(await tp.$('#tp-key .lab')), 'Present: NO key, NO hint, NO status in the page before Show answer');
+    check((await tp.$$eval('#scr-tp .tools [data-tool], #scr-tp .tools .tool', b => [...new Set(b.map(x => x.textContent.trim()))])).join() === 'Pen,Calculator,Notes,More space,Snapshot,Show answer,Example,Refresh', 'Present tools: Pen · Calculator · Notes · More space · Snapshot · Show answer · Example · Refresh');
+    check(!(await tp.$('#scr-tp #tc-next, #scr-tp [data-nxpick], #scr-tp .clines')), 'Present: no Assign next, no status line, no student list');
+    await shot(tp, 'T29_01_present');
+    const ct = await cp.textContent('#scr-tc');
+    check(/FX-001/.test(ct) && /Now chosen: C/.test(ct) && /Tries 1 of 3/.test(ct) && /Answer\s*B/.test(await cp.textContent('#tc-key')), 'Control: "Tries 1 of 3: ✗ A · Now chosen: C" + the key (B) always visible');
+    check(/Hint/.test(await cp.textContent('#tc-key')), 'Control: the hint text (teacher only)');
+    const cw = await cp.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, small: [...document.querySelectorAll('#scr-tc .cbtns .btn, #scr-tc #tc-stu')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).length }));
+    if (cw.sw > cw.cw) console.log('   WIDE', await cp.evaluate(() => [...document.querySelectorAll('#scr-tc *, #scr-tc')].filter(e => e.getBoundingClientRect().right > 376 && e.offsetParent).slice(0, 6).map(e => e.tagName + '.' + e.className + '#' + e.id + ' ' + Math.round(e.getBoundingClientRect().right)).join(' | ')));
+    check(cw.sw <= cw.cw && cw.small === 0, 'Control at 375 px: no horizontal scroll (' + cw.sw + ' ≤ ' + cw.cw + '), every button ≥ 44 px');
+    check(!(await cp.$('#scr-tc .pen-cv')) && !(await cp.$('#scr-tc [data-tool]')), 'Control: no pen / canvas');
+    check(/#present=/.test(await cp.$eval('#tc-present', a => a.href)) && await cp.$eval('#tc-present', a => a.target === '_blank'), 'Control: "Open Present" opens a new tab (…/math/#present=<practice id>)');
+    await shot(cp, 'T29_02_control_phone');
+    const nP = () => E.st.rpcLog.filter(r => r.fn === 'tsLive' && /"present"/.test(JSON.stringify(r.args || r.a || ''))).length, nAll = () => E.st.rpcLog.filter(r => r.fn === 'tsLive').length;
+    const n0 = nAll();
     await sp.click('.ch[data-l="B"]'); await sleep(2500);
-    check(/Now chosen: C/.test(await tp.textContent('#tq-state')) && E.st.rpcLog.filter(r => r.fn === 'tsLive').length === nLive, 'no auto-refresh: still C, no new Live read');
-    await tp.click('#tq-refresh'); await tp.waitForFunction(() => /Now chosen: B/.test(document.querySelector('#tq-state').textContent));
-    check(true, 'Refresh → "Now chosen: B"');
-    await tp.click('#tq-ans'); check(/B/.test(await tp.textContent('#tq-key')) && !(await tp.$eval('#tq-key', e => e.classList.contains('hidden'))), 'Show answer: the key (B) at once');
+    check(await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')) && /Now chosen: C/.test(await cp.textContent('#tc-state')) && nAll() === n0, 'no auto-refresh on either screen (still C, no new read)');
+    await cp.click('#tc-refresh'); await cp.waitForFunction(() => /Now chosen: B/.test(document.querySelector('#tc-state').textContent));
+    check(await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')) && nAll() === n0 + 1, 'Control Refresh → "Now chosen: B"; Present unchanged (independent)');
+    await tp.click('#tp-refresh'); await tp.waitForFunction(() => document.querySelector('#tp-card .ch[data-tl="B"]').classList.contains('sel'));
+    check(nAll() === n0 + 2, 'Present Refresh → B marked on Present');
+    await tp.click('#tp-ans'); await tp.waitForSelector('#tp-key:not(.hidden) .lab');
+    check(/Answer\s*B/.test(await tp.textContent('#tp-key')) && !/Hint/.test(await tp.textContent('#tp-key')), 'Show answer on Present: the key (B), no hint');
+    await tp.click('#tp-ans'); check(await tp.$eval('#tp-key', e => e.classList.contains('hidden')), 'Hide answer');
     // pen + More space
-    await tp.click('#scr-tq [data-tool="pen"]'); check(!(await tp.$eval('#pen-bar', e => e.hidden)), 'Pen → pen bar');
-    await draw(tp, '#tq-work .pen-cv', 80, 60, 260, 120);
-    const h0 = await tp.$eval('#tq-work', e => e.scrollHeight);
-    await tp.click('#scr-tq [data-tool="space"]');
-    const h1 = await tp.$eval('#tq-work', e => e.scrollHeight), cvh = await tp.$eval('#tq-work .pen-cv', e => e.clientHeight);
+    await tp.click('#scr-tp [data-tool="pen"]'); check(!(await tp.$eval('#pen-bar', e => e.hidden)) && !!(await tp.$('#pen-bar [data-pt="select"]')) && (await tp.$$('#pen-bar [data-pc]')).length === 7, 'Pen → pen bar (Select, 4 pens + 3 highlighters)');
+    await draw(tp, '#tp-work .pen-cv', 80, 60, 260, 120);
+    const h0 = await tp.$eval('#tp-work', e => e.scrollHeight);
+    await tp.click('#scr-tp [data-tool="space"]');
+    const h1 = await tp.$eval('#tp-work', e => e.scrollHeight), cvh = await tp.$eval('#tp-work .pen-cv', e => e.clientHeight);
     check(h1 > h0 + 300 && cvh >= h1 - 2, 'More space: blank area added below, the pen covers it (' + h0 + ' → ' + h1 + ')');
-    await tp.evaluate(() => $('#tq-work .blank').scrollIntoView({ block: 'center' }));
-    const bb = await (await tp.$('#tq-work .blank')).boundingBox(); await tp.mouse.move(bb.x + 80, bb.y + 80); await tp.mouse.down(); await tp.mouse.move(bb.x + 300, bb.y + 160, { steps: 10 }); await tp.mouse.up();
+    await tp.evaluate(() => $('#tp-work .blank').scrollIntoView({ block: 'center' }));
+    const bb = await (await tp.$('#tp-work .blank')).boundingBox(); await tp.mouse.move(bb.x + 80, bb.y + 80); await tp.mouse.down(); await tp.mouse.move(bb.x + 300, bb.y + 160, { steps: 10 }); await tp.mouse.up();
     await tp.evaluate(() => window.scrollTo(0, 0));
     check(await tp.evaluate(() => PEN.strokes.length) === 2, 'pen: 2 strokes (on the question + in the space)');
-    await tp.click('[data-pc="red"]'); await draw(tp, '#tq-work .pen-cv', 300, 70, 420, 70);
+    await tp.click('[data-pc="red"]'); await draw(tp, '#tp-work .pen-cv', 300, 70, 420, 70);
     await tp.click('[data-pt="off"]');
-    await tp.click('#tq-refresh'); await sleep(800);
-    check(await tp.evaluate(() => PEN.strokes.length) === 3 && !!(await tp.$('#tq-work .blank')), 'Refresh on the same question keeps the ink and the space');
+    await tp.click('#tp-refresh'); await sleep(800);
+    check(await tp.evaluate(() => PEN.strokes.length) === 3 && !!(await tp.$('#tp-work .blank')), 'Refresh on the same question keeps the ink and the space');
     // calculator + notes
-    await tp.click('#scr-tq [data-tool="calc"]'); await tp.waitForSelector('#calc-graph .desmos-stub');
+    await tp.click('#scr-tp [data-tool="calc"]'); await tp.waitForSelector('#calc-graph .desmos-stub');
     check(await tp.evaluate(() => /apiKey=dcb31709b452b1cf9dc26972add0fda6/.test(window.DESMOS_URL)), 'Calculator: Desmos panel (demo key from Settings default)');
     await tp.click('#calc-s'); await tp.waitForSelector('#calc-sci .desmos-stub'); await tp.click('#calc-g');
-    await tp.click('#scr-tq [data-tool="notes"]'); await tp.waitForSelector('#notes-lines .mq-editable-field', { timeout: 10000 });
+    await tp.click('#scr-tp [data-tool="notes"]'); await tp.waitForSelector('#notes-lines .mq-editable-field', { timeout: 10000 });
     await tp.click('#notes-lines .mq-editable-field'); await tp.keyboard.type('x^2'); await tp.keyboard.press('ArrowRight'); await tp.keyboard.type('+1');
     const tex = await tp.evaluate(() => $$('#notes-lines .nl')[0]._mf.latex());
-    check(/x\^2\+1|x\^{2}\+1/.test(tex) && await tp.evaluate(() => typeof $ === 'function' && $('#tq-card') !== null && window.jQuery === undefined), 'Notes: math line (MathQuill) → "' + tex + '"; the page $ still works');
+    check(/x\^2\+1|x\^{2}\+1/.test(tex) && await tp.evaluate(() => typeof $ === 'function' && $('#tp-card') !== null && window.jQuery === undefined), 'Notes: math line (MathQuill) → "' + tex + '"; the page $ still works');
     await tp.click('#notes-text'); await tp.keyboard.type('opposite / hypotenuse');
     await shot(tp, 'T9_05_teacher_tools');
     await tp.click('[data-close="calc"]'); await tp.click('[data-close="notes"]');
     // snapshot
-    await tp.click('#tq-snap'); await tp.waitForSelector('#snap:not(.hidden)', { timeout: 15000 });
+    await tp.click('#tp-snap'); await tp.waitForSelector('#snap:not(.hidden)', { timeout: 15000 });
     const snap = await tp.evaluate(() => new Promise(r => { const i = $('#snap-img'); const f = () => r({ w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 22), dl: $('#snap-dl').download }); if (i.complete && i.naturalWidth) f(); else i.onload = f; }));
     check(snap.src === 'data:image/png;base64,' && snap.w > 600 && snap.h > 900 && /^question_\d+\.png$/.test(snap.dl), 'Snapshot: one PNG of question + ink + blank area (' + snap.w + '×' + snap.h + '), Download ' + snap.dl);
     await shot(tp, 'T9_06_teacher_snapshot');
     await tp.click('#snap-close');
-    // assign next
-    await tp.click('#tq-next'); await tp.waitForSelector('#nx-list .cands, #nx-list .empty');
-    check(!!(await tp.$('#nx-sub optgroup[label="Another sub-skill"] option[value="TRIG.RT.SIDE_NUM"]')), 'Assign next: another sub-skill can be chosen too (SIDE_NUM listed)');
-    await tp.click('[data-nxlv="H"]'); await tp.waitForSelector('[data-nxpick="FX-006"]');
-    await shot(tp, 'T9_07_teacher_assign_next');
-    await tp.click('[data-nxpick="FX-006"]'); await tp.waitForFunction(() => /Next: FX-006/.test(document.querySelector('#tq-info').textContent));
-    check(E.st.gas.table('Teacher_Sessions')[0].next_qid === 'FX-006', 'Assign next → stored (FX-006), shown "Next: FX-006"');
+    // assign next (Control)
+    await cp.click('#tc-next'); await cp.waitForSelector('#nx-list .cands, #nx-list .empty');
+    check(!!(await cp.$('#nx-sub optgroup[label="Another sub-skill"] option[value="TRIG.RT.SIDE_NUM"]')), 'Control → Assign next: another sub-skill can be chosen too (SIDE_NUM listed)');
+    await cp.click('[data-nxlv="H"]'); await cp.waitForSelector('[data-nxpick="FX-006"]');
+    const cw2 = await cp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    check(cw2, 'Assign next panel at 375 px: no horizontal scroll');
+    await shot(cp, 'T29_03_control_assign_next');
+    await cp.click('[data-nxpick="FX-006"]'); await cp.waitForFunction(() => /Next: FX-006/.test(document.querySelector('#tc-state').textContent));
+    check(E.st.gas.table('Teacher_Sessions')[0].next_qid === 'FX-006', 'Assign next → stored (FX-006), shown "Next: FX-006" on Control');
 
     console.log('student: the assigned next question, then the app picks');
     await sp.click('.ch[data-l="B"]'); await sp.click('#q-check'); await sp.waitForSelector('.fb.ok');
@@ -116,13 +139,17 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(E.errors.length === 0, 'Next before the save came back: no page error, the late reply is ignored');
     const at = E.st.gas.table('Attempts').filter(a => a.kind === 'teacher');
     check(at.length === 3 && at.every(a => a.session_id === ts[0].session_id), 'Sheet: 3 attempts kind "teacher" with the session id');
-    await tp.click('#tq-refresh'); await tp.waitForFunction(q => document.querySelector('#tq-qid').textContent !== 'FX-006' && document.querySelector('#tq-qid').textContent !== 'FX-001', null);
-    check(!(await tp.$('#tq-work .blank')), 'teacher Refresh after a new question: the new question, fresh space');
+    check(await tp.evaluate(() => W.pres.aid) !== null && !!(await tp.$('#tp-work .blank')), 'Present before its Refresh: still the old question (no push)');
+    await tp.click('#tp-refresh'); await tp.waitForFunction(a => W.pres.aid && W.pres.aid !== a, await tp.evaluate(() => W.pres.aid));
+    check(!(await tp.$('#tp-work .blank')) && await tp.evaluate(() => PEN.strokes.length === 0) && await tp.$eval('#tp-key', e => e.classList.contains('hidden') && !e.textContent), 'Present Refresh after a new question: the new question, clean ink / space, answer hidden again');
     check(!E.st.rpcLog.some(r => !/^(ts|teacher)/.test(r.fn) && /"key"|accepted|mistake_type/.test(r.res)), 'no key / mistake type in any student payload (' + E.st.rpcLog.length + ' calls)');
 
     console.log('teacher: close');
-    await tp.click('#tq-close'); await tp.waitForSelector('[data-wclose]');
-    await tp.click('[data-wclose]'); await tp.waitForFunction(() => !document.querySelector('[data-wclose]'));
+    await tp.click('#tp-back'); await tp.waitForSelector('[data-wclose]');
+    await cp.click('#tc-refresh'); await cp.waitForSelector('#tc-close:not([disabled])');
+    await cp.click('#tc-close'); check(/Tap again/.test(await cp.textContent('#tc-close')), 'Control Close practice: first tap asks "Tap again to close"');
+    await cp.click('#tc-close'); await cp.waitForSelector('#scr-teacher.on');
+    check(E.st.gas.table('Teacher_Sessions')[0].status === 'closed', 'second tap → the practice is closed');
     await sp.click('#scr-q .who [data-go="home"]'); await sp.waitForSelector('#home-list .card');
     check(!(await sp.$('.tcard')), 'closed → the card leaves the student home');
     await sp.setViewportSize({ width: 820, height: 1180 });

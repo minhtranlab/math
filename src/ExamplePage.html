@@ -93,7 +93,7 @@ $('#scr-tex').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-textab]'); if (b) { TEXV.i = Number(b.getAttribute('data-textab')); texRender(); }
 });
 $('#tex-back').addEventListener('click', function () {
-  if (TEXV.back === 'live') { toolsOff(); show('scr-tq'); toolsHost('tq-work', ''); return; }
+  if (TEXV.back === 'present') { toolsOff(); show('scr-tp'); toolsHost('tp-work', W.pres && W.pres.aid ? 'T:' + W.pres.aid : ''); return; }
   openTeacher(false);
 });
 document.addEventListener('click', function (ev) {

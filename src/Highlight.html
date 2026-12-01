@@ -5,7 +5,7 @@
    Teacher screens (Go over, Live): also green and strike-through. Click a highlight to change or remove it.
    Highlights are kept per question in this browser tab (like Notes) — nothing goes to the server. Never while the pen is on. */
 var HL = { map: {}, pending: null, active: null, touch: false, down: false, t: 0, mo: null, busy: false };
-var HL_TEACHER_HOSTS = { 'go-work': 1, 'tq-work': 1 };
+var HL_TEACHER_HOSTS = { 'go-work': 1, 'tp-work': 1 };
 function hlEl(e) { var t = e && e.target; if (t && t.nodeType === 3) t = t.parentNode; return t && t.closest ? t : document.body; }
 function hlKey() { return TL.notesKey || (TL.host && TL.host.id) || ''; }
 function hlRoot() { return TL.host ? TL.host.querySelector('.qcard .stem') : null; }
