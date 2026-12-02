@@ -119,23 +119,30 @@ function msbListMatch_(answer, key, one) {
   return k.every(function (kk) { for (var j = 0; j < a.length; j++) if (!used[j] && one(a[j], kk)) { used[j] = true; return true; } return false; });
 }
 
+/** #57 proof_fill: one true / false per blank ("id|id|id" in blank order, an empty blank = ''). */
+function msbProofMarks_(answer, key) {
+  var a = String(answer === undefined || answer === null ? '' : answer).split('|'), k = String(key || '').split('|');
+  return k.map(function (x, i) { return !!x && String(a[i] || '').trim() === String(x).trim(); });
+}
 /** true / false for one answer against an answer spec {t, k, r}. */
 function msbGrade_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
+  if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r); }); });   // #36
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_); });
   return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r); });
 }
 
-var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbGrade_];
+var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
 /** Answer spec of a library question (Sheet key wins over the file, see Library.gs libQuestions_). */
 function answerSpec_(q) {
+  if (q.type === 'proof_fill') return { t: 'proof', k: [String(q.key || (q.proof && q.proof.blanks || []).map(function (b) { return b.key; }).join('|'))], r: '', u: '' };   // #57
   var t = (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num';
   var k = Array.isArray(q.key) ? q.key.slice() : (q.key === undefined || q.key === null || q.key === '' ? [] : [q.key]);
   (q.accepted || []).forEach(function (a) { if (k.indexOf(a) < 0) k.push(a); });
@@ -147,6 +154,7 @@ function answerSpec_(q) {
 /** What the student sees after the 2nd wrong try: the correct answer (no solution). */
 function answerText_(q) {
   var s = answerSpec_(q);
+  if (s.t === 'proof') return { label: '', html: proofKeyHtml_(q) };              // #57 the missing cells, in order
   if (s.t === 'mcq') {
     var ch = (q.choices || []).filter(function (c) { return String(c.label).toUpperCase() === String(s.k[0]).toUpperCase(); })[0];
     return { label: s.k[0], html: ch ? ch.html : '' };

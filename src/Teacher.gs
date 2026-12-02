@@ -141,7 +141,7 @@ function teacherCell(code, student, sub, fresh) {
     .map(function (a) {
       var ts = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
       return { when: dateStr_(a.finished_at), qid: clean_(a.qid), difficulty: clean_(a.difficulty), level: clean_(a.level_at_start), result: clean_(a.result),
-               answers: ts.map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct), mt: clean_(t.mistake_type) }; }),
+               answers: ts.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct), mt: clean_(t.mistake_type) }; }),
                n_tries: Number(a.n_tries) || ts.length, hint: isYes_(a.hint_used), time: Number(a.time_try1_sec) || 0, pace: clean_(a.pace), step: a.step_credit === '' ? '' : Number(a.step_credit),
                mt_teacher: tagName_(clean_(a.kind) === 'assignment' ? (hwTag[clean_(a.attempt_id)] || '') : clean_(a.mistake_type_teacher)),
                counted: clean_(a.counted), away: Number(a.away_sec) >= (Number(getSettings_().away_flag_sec) || 20) ? Number(a.away_sec) : 0 };

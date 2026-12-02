@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.12.0 (2026-12-02, #51 Mixed sub-skills (TRIG.MIX, no lock) + multi-part questions, Practise with teacher Revise / Master, speed; skill map v1.3)';
+var APP_VERSION = 'v0.13.0 (2026-12-02, #57 proof_fill (Given / Prove, Statement | Reason drop-downs), 4-part sub-skill IDs, several topics in the skill tree; skill map trig v1.3)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

@@ -63,7 +63,7 @@ function studentProfile(code, student, fresh) {
     var tl = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
     return { at: dateStr_(a.finished_at), day: fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'), qid: clean_(a.qid), sub_id: clean_(a.subskill), subskill: subskillName_(clean_(a.subskill)), difficulty: clean_(a.difficulty),
              kind: clean_(a.kind), result: clean_(a.result), n_tries: Number(a.n_tries) || tl.length, time: Math.round(Number(a.time_try1_sec) || 0), hint: isYes_(a.hint_used),
-             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; }) };
+             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
   });
   var mt = {}, wk = Date.now() - 7 * 864e5, wk2 = wk - 7 * 864e5;
   var addM = function (k, ms, src) { if (!k || k === 'Not A Mistake') return; var o = mt[k] = mt[k] || { tag: k, text: tagName_(k), n: 0, last7: 0, prev7: 0, auto: 0, teacher: 0 }; o.n++; if (ms >= wk) o.last7++; else if (ms >= wk2) o.prev7++; o[src]++; };

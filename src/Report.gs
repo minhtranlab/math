@@ -24,7 +24,7 @@ function buildReport_(items) {
   var lucky = Math.max(0, Number(getSettings_().lucky_guess_sec) || 5), tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
   var sk = {}, skOrder = [], types = { rushed_wrong: [], slow_wrong: [], slow_right: [], blank: [], lucky: [] }, auto = {}, tnotes = {}, cells = [], mixWrong = [];
   items.forEach(function (it) {
-    var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, 2).join('.'), T = normTarget_(it.difficulty, it.type);
+    var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, -1).join('.'), T = normTarget_(it.difficulty, it.type);
     var slowAt = Number(it.slow_above) > 0 ? Number(it.slow_above) : slowAbove_(it.difficulty, it.type), t = Number(it.time) || 0;
     var pace = it.blank ? '' : t > slowAt ? 'S' : t < T / 2 ? 'R' : '';
     var isLucky = !!it.first && it.type === 'mcq' && t < lucky;                // 0 s = under a second
@@ -46,7 +46,7 @@ function buildReport_(items) {
   });
   mixWrong.forEach(function (m) {                                               // #51 a wrong Mixed item counts against each component ("in a mixed problem")
     m.comps.forEach(function (u) {
-      var skill = skillIdx_().subOf[u] || u.split('.').slice(0, 2).join('.');
+      var skill = skillIdx_().subOf[u] || u.split('.').slice(0, -1).join('.');
       if (!sk[skill]) { sk[skill] = { skill: skill, name: skillName_(skill), n: 0, right: 0, subs: {}, order: [] }; skOrder.push(skill); }
       var S = sk[skill], o = S.subs[u];
       if (!o) { o = S.subs[u] = { subskill: u, name: subskillName_(u), n: 0, right: 0, missed: [], rushed_wrong: 0, slow_right: 0, khan: khanStudent_(u) }; S.order.push(u); }
@@ -163,6 +163,8 @@ function reviewQuestion(code, ref) {
     if (kind !== 'assignment') key = answerText_(q);
     o.shown = isYes_(a.answer_shown);
   }
+  tries.forEach(function (t) { t.txt = proofAnsText_(q, t.a); });                 // #57 proof ids → words (other types unchanged)
+  if (key && q.type === 'proof_fill') o.key_ids = answerSpec_(q).k[0].split('|');  // practice / sessions only (never an assignment)
   o.kind = kind; o.tries = tries; o.status = status; o.tag = tag || ''; o.key = key; o.level = level; o.subskill = subskillName_(sub || clean_(q.subskill));
   o.has_hint = false;
   return { ok: true, q: o };

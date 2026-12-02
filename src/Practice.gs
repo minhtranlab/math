@@ -200,6 +200,7 @@ function stepCredit_(result, slow) {
   return Number(s.wrong_credit) || 0;
 }
 function mistakeOf_(q, answer) {
+  if (q.type === 'proof_fill') return '';                                          // #57
   if ((q.type || 'mcq') === 'mcq') {
     var c = (q.choices || []).filter(function (x) { return String(x.label).toUpperCase() === String(answer).trim().toUpperCase(); })[0];
     return c ? clean_(c.mistake_type) : '';
@@ -228,10 +229,11 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var tries = triesOf_(attemptId), max = maxTries_(a);
     if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
-    answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);   // #36: lists of answers
-    if (!answer) return { ok: false, msg: 'Type an answer first.' };
     profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
     if (!q) throw new Error('SESSION: This question could not be loaded.');
+    if (q.type === 'proof_fill') { answer = proofClean_(q, String(answer === undefined || answer === null ? '' : answer)); if (answer === null) return { ok: false, msg: 'Choose from the lists.' }; }   // #57
+    else answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);   // #36: lists of answers
+    if (!answer) return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : 'Type an answer first.' };
     var tm = timing_(timeSec), correct = msbGrade_(answerSpec_(q), answer), tryNo = tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
                               correct: correct ? 'Yes' : 'No', mistake_type: correct ? '' : mistakeOf_(q, answer), time_sec: sec,
@@ -242,6 +244,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var closed = inTs && (function () { var t = tsRow_(clean_(a.session_id)); return !t || clean_(t.status) !== 'open'; })();   // the teacher closed it: this Check ends the question
     var finished = correct || shown || closed || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
                mismatch: clientSaid !== undefined && clientSaid !== null && !!clientSaid !== correct };
+    if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(answer, answerSpec_(q).k[0]);   // #57 which blanks were right
     if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
