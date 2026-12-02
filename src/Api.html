@@ -34,7 +34,7 @@ var API = (function () {
     submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
     psStart: function (code, subs, n, device) { return run('psStart', [code, subs, n, device || '']); },
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
-    teacherHome: function (code, fresh) { return read('teacherHome', [code, !!fresh]); },
+    teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetPath: function (code, student, subIds) { return run('teacherSetPath', [code, student, subIds]); },
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
@@ -70,6 +70,7 @@ var API = (function () {
     hwFixTry: function (code, setId, qid, answer, sec, clientSaid) { return run('hwFixTry', [code, setId, qid, answer, sec, clientSaid]); },
     hwHistory: function (code) { return read('hwHistory', [code]); },
     hwReview: function (code, setId) { return read('hwReview', [code, setId]); },
+    reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
     hwBuilder: function (code, target, fresh) { return read('hwBuilder', [code, target || '', !!fresh]); },
     hwPick: function (code, spec) { return read('hwPick', [code, spec]); },

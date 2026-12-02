@@ -9,7 +9,7 @@ var TABS_ = [
   [TAB.SETTINGS, ['key', 'value', 'meaning']],
   [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note']],
   [TAB.CLASSES, ['class_id', 'name', 'student_codes', 'active', 'created_in', 'note']],
-  [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note']],
+  [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note', 'rank']],
   [TAB.PATHS, ['student_code', 'target_type', 'target_id', 'active', 'added_at', 'added_by', 'note']],
   [TAB.SKILL_STATUS, ['student_code', 'subskill', 'level', 'steps', 'status', 'n_attempts', 'n_right1', 'n_wrong2', 'n_hints', 'last_at', 'updated_at', 'position', 'history', 'override']],
   [TAB.ATTEMPTS, ['attempt_id', 'student_code', 'kind', 'scope', 'qid', 'subskill', 'skill', 'difficulty', 'started_at', 'finished_at', 'status',

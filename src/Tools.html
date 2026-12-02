@@ -19,7 +19,7 @@ function toolsHost(hostId, notesKey) {
 /** Leaving the question screens: pen off, panels closed (they float over every screen). */
 function toolsOff() {
   penSet(false); notesSave(); if (typeof hlHide === 'function') hlHide();
-  ['calc-panel', 'notes-panel', 'ex-panel'].forEach(floatClose); $('#snap').classList.add('hidden');
+  ['notes-panel', 'ex-panel'].forEach(floatClose); calcClose(); $('#snap').classList.add('hidden');
   $$('[data-tool="calc"],[data-tool="notes"]').forEach(function (b) { b.classList.remove('on'); });
 }
 function moreSpace(host) {
@@ -51,9 +51,70 @@ function floatClose(id) { document.getElementById(id).classList.add('hidden'); }
 
 /* ---------- calculator (Desmos; key from Settings via MSB_CFG, empty = demo key) ---------- */
 function loadDesmos() { return loadOnce('desmos', function () { return window.Desmos ? Promise.resolve() : loadJs('https://www.desmos.com/api/v1.11/calculator.js?apiKey=' + ((window.MSB_CFG || {}).desmos || '')); }); }
+/* #47 (BRAIN §5 #76): the calculator panel works like SML's — drag by the dark title bar, resize from the corner, Expand /
+   Collapse, one gesture at a time (ends on pointerup / cancel / lost capture), size + position REMEMBERED on this device
+   (localStorage). Phone (< 700 px): a bottom sheet. Copied from SML db75a09 (makeFloating / fpGesture / fpApply). */
+var FP_PHONE = 700;
+function fpViewW() { return document.documentElement.clientWidth || window.innerWidth; }
+function fpIsPhone() { return fpViewW() < FP_PHONE; }
+function fpHost() { var top = 70; return { top: top, h: window.innerHeight - top, w: fpViewW() }; }
+function fpLoad(p) { try { return JSON.parse(localStorage.getItem('msb_fp_' + p.id) || 'null'); } catch (e) { return null; } }
+function fpSave(p) { try { localStorage.setItem('msb_fp_' + p.id, JSON.stringify({ box: p._box, big: !!p._big })); } catch (e) {} }
+function fpBig() { var H = fpHost(); return { x: 8, y: H.top + 8, w: Math.min(H.w - 16, Math.max(640, Math.round(H.w * 0.6))), h: Math.max(260, H.h - 16) }; }
+function fpApply(p) {
+  var H = fpHost(), st = p.style;
+  p.classList.toggle('big', !!p._big);
+  if (fpIsPhone()) { p.classList.add('sheet'); var hh = p._big ? H.h : Math.round(H.h * 0.62); st.left = '0px'; st.right = '0px'; st.width = 'auto'; st.height = hh + 'px'; st.top = (H.top + H.h - hh) + 'px'; return; }
+  p.classList.remove('sheet');
+  var b = p._big ? fpBig() : p._box;
+  if (!p._big) { b.w = Math.max(320, Math.min(b.w, H.w - 16)); b.h = Math.max(260, Math.min(b.h, H.h - 8)); b.x = Math.max(8, Math.min(b.x, H.w - b.w - 8)); b.y = Math.max(H.top + 4, Math.min(b.y, H.top + H.h - b.h - 4)); }
+  st.left = Math.round(b.x) + 'px'; st.top = Math.round(b.y) + 'px'; st.right = 'auto'; st.width = Math.round(b.w) + 'px'; st.height = Math.round(b.h) + 'px';
+}
+function fpGesture(el, can, start, move, end) {
+  el.addEventListener('pointerdown', function (e) {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button') || !can() || el._gesture) return;
+    e.preventDefault();
+    var id = e.pointerId, sx = e.clientX, sy = e.clientY, raf = 0, last = null;
+    el._gesture = true; try { el.setPointerCapture(id); } catch (x) {}
+    start();
+    var mv = function (ev) {
+      if (ev.pointerId !== id) return;
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) { stop(); return; }
+      last = [ev.clientX - sx, ev.clientY - sy];
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (last) move(last[0], last[1]); });
+    };
+    var stop = function () {
+      if (!el._gesture) return;
+      el._gesture = false; el.removeEventListener('pointermove', mv);
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { el.removeEventListener(t, stop); });
+      try { el.releasePointerCapture(id); } catch (x) {}
+      if (raf) { cancelAnimationFrame(raf); raf = 0; if (last) move(last[0], last[1]); }
+      end();
+    };
+    el.addEventListener('pointermove', mv);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { el.addEventListener(t, stop); });
+  });
+}
+function makeFloating(p, head, handle, opts) {
+  opts = opts || {};
+  var saved = fpLoad(p); p._big = !!(saved && saved.big); p._box = saved && saved.box ? saved.box : null; p._def = opts.def;
+  var can = function () { return !fpIsPhone() && !p._big; }, b0 = null, done = function () { fpSave(p); if (opts.onChange) opts.onChange(true); };
+  fpGesture(head, can, function () { b0 = JSON.parse(JSON.stringify(p._box)); }, function (dx, dy) { p._box.x = b0.x + dx; p._box.y = b0.y + dy; fpApply(p); }, done);
+  fpGesture(handle, can, function () { b0 = JSON.parse(JSON.stringify(p._box)); }, function (dx, dy) { p._box.w = b0.w + dx; p._box.h = b0.h + dy; fpApply(p); if (opts.onChange) opts.onChange(false); }, done);
+}
+function calcResize() { try { if (TL.calc && TL.calc.resize) TL.calc.resize(); if (TL.sci && TL.sci.resize) TL.sci.resize(); } catch (e) {} }
+(function calcPanel() {
+  var p = $('#calc-panel');
+  makeFloating(p, $('#calc-head'), $('#calc-rs'), { def: function () { var H = fpHost(), w = Math.min(520, H.w - 32); return { x: Math.max(8, H.w - w - 16), y: H.top + 12, w: w, h: Math.min(600, H.h - 24) }; }, onChange: calcResize });
+  $('#calc-exp').textContent = p._big ? 'Collapse' : 'Expand';
+  $('#calc-exp').addEventListener('click', function () { p._big = !p._big; fpApply(p); fpSave(p); $('#calc-exp').textContent = p._big ? 'Collapse' : 'Expand'; calcResize(); });
+  window.addEventListener('resize', function () { if (p.classList.contains('on') && p._box) { fpApply(p); calcResize(); } });
+})();
+function calcClose() { $('#calc-panel').classList.remove('on'); $$('[data-tool="calc"]').forEach(function (b) { b.classList.remove('on'); }); }
 function calcOpen() {
-  floatOpen('calc-panel'); $$('[data-tool="calc"]').forEach(function (b) { b.classList.add('on'); });
-  if (TL.calc) return;
+  var p = $('#calc-panel'); if (!p._box) p._box = p._def(); p.classList.add('on'); fpApply(p);
+  $$('[data-tool="calc"]').forEach(function (b) { b.classList.add('on'); });
+  if (TL.calc) { calcResize(); return; }
   $('#calc-msg').textContent = 'Loading calculator…';
   loadDesmos().then(function () {
     $('#calc-msg').textContent = '';
@@ -64,7 +125,7 @@ function calcMode(m) {
   $('#calc-g').classList.toggle('on', m === 'g'); $('#calc-s').classList.toggle('on', m === 's');
   $('#calc-graph').classList.toggle('hidden', m !== 'g'); $('#calc-sci').classList.toggle('hidden', m !== 's');
   if (m === 's' && !TL.sci && window.Desmos) TL.sci = Desmos.ScientificCalculator($('#calc-sci'));
-  try { if (TL.calc) TL.calc.resize(); if (TL.sci) TL.sci.resize(); } catch (e) {}
+  calcResize();
 }
 
 /* ---------- notes (MathQuill math lines + text lines; one pad per question, kept in this tab) ---------- */
@@ -188,14 +249,14 @@ document.addEventListener('click', function (ev) {
   if (t) {
     var host = document.getElementById(t.closest('.tools').getAttribute('data-host')), k = t.getAttribute('data-tool');
     if (k === 'pen') { if (PEN.host !== host) penAttach(host); penSet(!PEN.on); }
-    else if (k === 'calc') { if ($('#calc-panel').classList.contains('hidden')) calcOpen(); else { floatClose('calc-panel'); $$('[data-tool="calc"]').forEach(function (b) { b.classList.remove('on'); }); } }
+    else if (k === 'calc') { if (!$('#calc-panel').classList.contains('on')) calcOpen(); else calcClose(); }
     else if (k === 'notes') { if ($('#notes-panel').classList.contains('hidden')) notesOpen(); else { notesSave(); floatClose('notes-panel'); $$('[data-tool="notes"]').forEach(function (b) { b.classList.remove('on'); }); } }
     else if (k === 'space') moreSpace(host);
     else if (k === 'snap') snapshot(host, t).catch(function () {});        // students too (#13, BRAIN §5 #32)
     return;
   }
   var c = ev.target.closest('[data-close]');
-  if (c) { var w = c.getAttribute('data-close'); if (w === 'notes') notesSave(); floatClose(w + '-panel'); $$('[data-tool="' + w + '"]').forEach(function (b) { b.classList.remove('on'); }); return; }
+  if (c) { var w = c.getAttribute('data-close'); if (w === 'calc') { calcClose(); return; } if (w === 'notes') notesSave(); floatClose(w + '-panel'); $$('[data-tool="' + w + '"]').forEach(function (b) { b.classList.remove('on'); }); return; }
   if (ev.target.closest('#calc-g')) { calcMode('g'); return; }
   if (ev.target.closest('#calc-s')) { calcMode('s'); return; }
   if (ev.target.closest('#notes-math')) { notesAdd('m'); return; }

@@ -3,7 +3,7 @@
    One overview: students · wrong twice (to explain) · hint use · recent answers. "Refresh" reads the Sheet itself
    (SAT lesson #4: snapshots make teacher views stale). Assign path + status grid come in the next ticket. */
 var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', key_skip: 'Skipped — key problem', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
-var T = { tab: 'overview', student: '', path: null, cell: null, prof: '', then: null };
+var T = { tab: 'overview', student: '', path: null, cell: null, prof: '', then: null, tpOpen: {} };
 var TABS = [['overview', 'Overview'], ['with', 'Practise with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['path', 'Assign path'], ['grid', 'Status grid']];
 function tabsBar() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
 function tbar(title, stamp) { return tabsBar() + '<div class="tbar"><h2 class="h2" style="margin:0">' + title + '</h2><button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">' + stamp + '</span></div>'; }
@@ -38,22 +38,31 @@ function renderTeacher(d) {
     ['Wrong twice', function (s) { return s.wrong2; }, 1], ['Hints', function (s) { return s.hints; }, 1],
     ['Last', function (s) { return esc(s.last); }]
   ], d.students, 'No students yet — add rows to the Students tab.');
-  h += '<h2 class="h2">Wrong twice — to explain</h2>' + tTable([
-    ['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }],
-    ['Question', function (r) { return esc(r.qid); }], ['Added', function (r) { return esc(r.added); }]
-  ], d.wrong2, 'Nothing to explain.');
-  h += '<h2 class="h2">Hint use</h2>' + tTable([
-    ['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }], ['Hints', function (r) { return r.n; }, 1]
-  ], d.hints, 'No hints used yet.');
-  h += '<h2 class="h2">Recent answers</h2>' + tTable([
-    ['When', function (r) { return esc(r.when); }], ['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }],
+  var parts = [['wrong2', 'Wrong twice — to explain'], ['hints', 'Hint use'], ['recent', 'Recent answers']];       // #47: folded, loaded on open
+  h += parts.map(function (p) { return '<details class="tpart" data-tpart="' + p[0] + '"' + (T.tpOpen[p[0]] ? ' open' : '') + '><summary><h2 class="h2">' + p[1] + ' <span class="muted">' + (d.counts[p[0]] || 0) + '</span></h2></summary><div class="tpbody" id="tp-' + p[0] + '"></div></details>'; }).join('');
+  $('#t-main').innerHTML = h;
+  parts.forEach(function (p) { if (T.tpOpen[p[0]]) tPartLoad(p[0], false); });
+}
+var TP_COLS = {
+  wrong2: [['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }], ['Question', function (r) { return esc(r.qid); }], ['Added', function (r) { return esc(r.added); }]],
+  hints: [['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }], ['Hints', function (r) { return r.n; }, 1]],
+  recent: [['When', function (r) { return esc(r.when); }], ['Student', function (r) { return stuLink(r.code, r.student); }], ['Sub-skill', function (r) { return esc(r.subskill); }],
     ['Question', function (r) { return esc(r.qid) + ' <span class="muted">' + esc(r.difficulty) + '</span>'; }],
     ['Result', function (r) { return '<span class="res-' + esc(r.result) + '">' + esc(RES_TEXT[r.result] || r.result) + '</span>' + (r.result === 'right_2' || r.result === 'right_later' ? ' ' + tryBadge(r.tries || 2) : ''); }],
     ['Hint', function (r) { return r.hint ? 'Yes' : ''; }], ['Time', function (r) { return r.time ? r.time + ' s' + (r.pace === 'slow' ? ' <span class="muted">slow</span>' : '') : ''; }, 1],
-    ['Step', function (r) { return r.step === '' ? '' : r.step; }, 1]
-  ], d.recent, 'No answers yet.');
-  $('#t-main').innerHTML = h;
+    ['Step', function (r) { return r.step === '' ? '' : r.step; }, 1]]
+};
+var TP_EMPTY = { wrong2: 'Nothing to explain.', hints: 'No hints used yet.', recent: 'No answers yet.' };
+function tPartLoad(part, fresh) {
+  var box = $('#tp-' + part); if (!box) return;
+  box.innerHTML = '<div class="spinner"></div>';
+  API.teacherHome(S.teacher, fresh, part).then(function (r) { var b = $('#tp-' + part); if (b) b.innerHTML = tTable(TP_COLS[part], r.rows, TP_EMPTY[part]); })
+    .catch(function (e) { var b = $('#tp-' + part); if (b) b.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
+$('#t-main').addEventListener('toggle', function (ev) {
+  var d = ev.target; if (!d.matches || !d.matches('details[data-tpart]')) return;
+  var p = d.getAttribute('data-tpart'); T.tpOpen[p] = d.open; if (d.open) tPartLoad(p, false);
+}, true);
 
 /* ---------------- Assign path ---------------- */
 function renderPath(d) {

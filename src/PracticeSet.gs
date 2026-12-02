@@ -51,6 +51,12 @@ function psPick_(code, r, mine) {
   var cnt = {}; inSet.forEach(function (a) { var u = clean_(a.subskill); cnt[u] = (cnt[u] || 0) + 1; });
   var subs = psSubs_(r).filter(function (u) { return live[u]; });
   if (!subs.length) return { empty: true };
+  if (subs.length >= 2) {                                                       // #47 smart picking (Smart.gs): easy → hard, sweep, rotate
+    var own = {}; subs.forEach(function (u) { own[u] = progressOf_(code, u).level; });
+    var rows = mine.filter(function (a) { return clean_(a.scope) === scope && clean_(a.status) !== 'skipped'; });
+    var nx = smNext_(smEvents_(rows), { order: smOrder_(subs, id), start: own[smOrder_(subs, id)[0]], own: own, need: Number(getSettings_().steps_to_move_up) || 3 });
+    return { sub: nx.sub, level: nx.level, n: n, pos: inSet.length + 1, why: nx.why };
+  }
   var ord = skillIdx_().order, last = inSet.length ? clean_(inSet[inSet.length - 1].subskill) : '';
   subs.sort(function (a, b) { return (cnt[a] || 0) - (cnt[b] || 0) || (a === last) - (b === last) || (ord[a] || 999) - (ord[b] || 999); });
   return { sub: subs[0], n: n, pos: inSet.length + 1 };

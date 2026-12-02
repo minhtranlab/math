@@ -22,7 +22,7 @@ function lockOrder(ev) {          // every lock … release: the writes, then ON
 }
 
 console.log('setup: Practise with teacher, the student on question 1');
-const H = call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.SIDE_NUM', 'TRIG.RT.LABEL'], 'E', 'TRIG.RT.SIDE_NUM', '');
+const H = call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.SIDE_NUM', 'TRIG.RT.LABEL'], 'E', 'TRIG.RT.SIDE_NUM', 'FX-002');   // #47: the API still takes a first question (the page no longer asks)
 const sid = H.students.find(s => s.code === 'FX-T01').open.session_id;
 let q1 = call('nextQuestion', 'FX-T01', { teacher: sid });
 check(q1.ok && q1.q.qid === 'FX-002', 'student on FX-002 (open)');

@@ -17,7 +17,7 @@ console.log('Up next');
 call('tsStart', TEACHER, ST, SUBS, 'E', 'TRIG.RT.LABEL', '');
 const sid = T('Teacher_Sessions').slice(-1)[0].session_id;
 let L = call('tsLive', TEACHER, ST, 'control');
-check(L.upnext && L.upnext.length === 3 && new Set(L.upnext.map(x => x.qid)).size === 3, 'Control: Up next = 3 different questions (' + L.upnext.map(x => x.qid + ' ' + x.level).join(', ') + ')');
+check(L.upnext && L.upnext.length === 5 && new Set(L.upnext.slice(0, 3).map(x => x.qid)).size === 3 && L.upnext.every(x => x.sub_name && x.stem), '#47 Control: Up next = 5 (sub-skill + level + stem; SIDE_NUM has 1 live item, so it repeats later) (' + L.upnext.map(x => x.qid + ' ' + x.level).join(', ') + ')');
 check(!call('tsLive', TEACHER, ST, 'present').upnext, 'Present: no Up next');
 const ev = g.record(); call('tsLive', TEACHER, ST, 'control'); g.stopRecord();
 check(!ev.some(e => e.t === 'write'), 'Refresh with Up next still writes nothing');
@@ -26,8 +26,8 @@ check(q.q.qid === L.upnext[0].qid, 'the student gets slot 1 (' + q.q.qid + ')');
 L = call('tsLive', TEACHER, ST, 'control');
 const plan0 = L.upnext.map(x => x.qid);
 check(L.upnext.every(x => x.qid !== q.q.qid), 'Up next moved on (the open question is not in it)');
-L = call('tsPlanEdit', TEACHER, ST, 1, { sub: 'TRIG.RT.SIDE_NUM', level: 'E' });
-check(L.upnext[1].sub === 'TRIG.RT.SIDE_NUM' && L.upnext[1].fixed && L.upnext[1].qid === 'FX-002', 'Change slot 2 → SIDE_NUM Easy (FX-002, "Chosen")');
+L = call('tsPlanEdit', TEACHER, ST, 1, { sub: 'TRIG.RT.LABEL', level: 'H' });
+check(L.upnext[1].sub === 'TRIG.RT.LABEL' && L.upnext[1].locked && L.upnext[1].qid === 'FX-006', 'Change slot 2 → LABEL H (FX-006, locked by the teacher)');
 const s3 = L.upnext[2] && L.upnext[2].qid;
 let e2 = ''; try { call('tsPlanEdit', TEACHER, ST, 1, { swap: true }); } catch (x) { e2 = x.message; }
 check(/No other question/.test(e2), 'Swap with nothing else at that level → "No other question for this sub-skill and level."');
@@ -49,7 +49,7 @@ check(r.ok && r.answer && T('Attempts').find(a => a.attempt_id === q.attempt_id)
 r = call('submitTry', ST, q.attempt_id, wrong(q.q.qid)[0], fast, false);
 check(r.finished && r.shown && r.result === 'wrong_2' && r.answer, 'after Show answer: the next Check closes it (wrong, answer shown) → Next');
 q = call('nextQuestion', ST, { teacher: sid, after: q.q.qid });
-check(q.q.qid === want[1] && q.q.qid === 'FX-002', 'Next → the teacher\'s chosen slot (FX-002)');
+check(q.q.qid === want[1] && q.q.qid === 'FX-006', 'Next → the teacher\'s chosen slot (FX-006)');
 call('tsReveal', TEACHER, ST, q.attempt_id);
 r = call('submitTry', ST, q.attempt_id, key(q.q.qid), fast, true);
 check(r.finished && r.correct && r.result === 'right_later', 'Show answer before any try → right, but no credit (right_later)');

@@ -167,12 +167,12 @@ function livePool_() {
 var _skillIdx = null;
 function skillIdx_() {
   if (_skillIdx) return _skillIdx;
-  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [] };
+  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [], rank: {} };
   dataRows_(TAB.SKILLS).forEach(function (r, i) {
     var t = clean_(r.topic), s = clean_(r.skill), u = clean_(r.subskill);
     if (!(t in o.topic)) o.tOrder.push(t); if (s && !(s in o.skill)) o.sOrder.push(s);
     o.topic[t] = clean_(r.topic_name); o.skill[s] = clean_(r.skill_name); if (s) o.topicOf[s] = t;
-    if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; }
+    if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; if (clean_(r.rank) !== '' && !isNaN(Number(r.rank))) o.rank[u] = Number(r.rank); }
   });
   return (_skillIdx = o);
 }
@@ -264,7 +264,7 @@ function syncSkills_() {
     var o = old[r.subskill] || {};
     seen[r.subskill] = 1;
     return { topic: txt_(r.topic), topic_name: r.topic_name, skill: txt_(r.skill), skill_name: r.skill_name, subskill: txt_(r.subskill),
-             subskill_name: r.subskill_name, prereq: txt_((r.prereq || []).join(', ')), order: i + 1,
+             subskill_name: r.subskill_name, prereq: txt_((r.prereq || []).join(', ')), order: i + 1, rank: typeof r.rank === 'number' ? r.rank : '',
              active: clean_(o.active) && !/not in map/.test(clean_(o.note)) ? o.active : 'Yes', map_version: txt_(map.version), note: /not in map/.test(clean_(o.note)) ? '' : (o.note || '') };
   });
   Object.keys(old).forEach(function (k) {

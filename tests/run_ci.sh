@@ -29,6 +29,8 @@ run node t45_profile_test.js       # #45 Student profile: one read-only call (he
 run node t45_e2e_test.js          # #45 browser: "Su" is a link on every teacher page → profile; folds, filters, summaries, buttons, Change code; iPad + phone
 run node t46_server_test.js       # #46 practice sets (tick + 5/10/20, mixed, result after n, Continue), Practice tree, My skills / history, ★ labels, sample-question preview, First question variety, code changed
 run node t46_e2e_test.js          # #46 browser: SML look — Home (one highlighted box, tree, Start bar), test shell, Your Results, teacher preview panel, Present (full-screen ink, Example panel), code changed; iPad + phone
+run node t47_server_test.js       # #47 smart picking (rank order, sweep + level jumps + retest one lower, rotation: weak often / strong rare / never 3 in a row; 10-sub-skill simulation), Up next 5 (lock / unlock / a specific question), lazy Overview, compact row, student review (key: practice + sessions only)
+run node t47_e2e_test.js          # #47 browser: Overview folded, Assign simple, compact row, Control Up next 5 (phone), Desmos drag + corner resize remembered + phone sheet, student review + Back
 run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), Control 375 Up next + Skip, Present Show answer → student, Close → Present summary; Go over fold / paper / Resolve + Undo / Gone over
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next

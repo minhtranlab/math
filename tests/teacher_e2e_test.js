@@ -19,14 +19,12 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(!(await tp.$('[data-wpresent="FX-T03"]')) && !(await tp.$('[data-wcontrol="FX-T03"]')), 'nothing assigned yet: no Present / Control buttons');
     await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
     await tp.check('input[data-wsub="TRIG.RT.LABEL"]'); await tp.check('input[data-wsub="TRIG.RT.ANGLE"]');
-    check((await tp.$$eval('#w-begin option', o => o.map(x => x.value))).join() === 'TRIG.RT.LABEL,TRIG.RT.ANGLE', 'Begin at: the ticked sub-skills');
-    await tp.click('[data-wlv="E"]'); await tp.selectOption('#w-begin', 'TRIG.RT.LABEL');
-    await tp.click('#w-cand'); await tp.waitForSelector('[data-wpick="FX-001"]');
+    check(!(await tp.$('#w-begin')) && !(await tp.$('#w-cand')), '#47 Assign: no "Begin at" / "First question" — tick sub-skills + start level → Start');
+    await tp.click('[data-wlv="E"]');
     await shot(tp, 'T9_01_teacher_assign');
-    await tp.click('[data-wpick="FX-001"]'); check(/First: FX-001/.test(await tp.textContent('#w-qid')), 'first question chosen: FX-001');
     await tp.click('#w-start'); await tp.waitForSelector('.okline');
     const ts = E.st.gas.table('Teacher_Sessions');
-    check(ts.length === 1 && ts[0].student_code === 'FX-T03' && ts[0].begin_qid === 'FX-001' && ts[0].status === 'open', 'Sheet: one open Teacher_Sessions row (begin FX-001)');
+    check(ts.length === 1 && ts[0].student_code === 'FX-T03' && !ts[0].begin_qid && ts[0].status === 'open', 'Sheet: one open Teacher_Sessions row (no fixed first question)');
     check(/Right triangle|LABEL|Label/i.test(await tp.textContent('#t-main tbody')), 'table shows the assignment');
     await shot(tp, 'T9_02_teacher_assigned');
 

@@ -16,11 +16,11 @@ function renderWith(d) {
   var h = tbar('Practise with teacher', 'Updated ' + esc(d.read_at));
   h += tTable([
     ['Student', function (s) { return stuLink(s.code, s.name); }],
-    ['Assigned', function (s) {
+    ['Practice now', function (s) {                                       // #47 compact: "12 sub-skills · Trigonometry · since 19:05"; the list on tap
       if (!s.open) return '<span class="muted">—</span>';
       var o = s.open;
-      return esc(o.subs.map(function (u) { return u.name; }).join(', ')) + '<br><span class="muted">Start ' + esc(LVW[o.level] || o.level) + ' · ' + o.done + ' done · since ' + esc(o.since) +
-             (o.next_qid ? ' · next: ' + esc(o.next_qid) : '') + '</span>';
+      return '<details class="wsubs"><summary>' + o.subs.length + ' sub-skill' + (o.subs.length === 1 ? '' : 's') + (o.topics.length ? ' · ' + esc(o.topics.join(', ')) : '') + ' · since ' + esc(o.since_time) +
+             '</summary><p class="wsublist">' + esc(o.subs.map(function (u) { return u.name; }).join(' · ')) + ' <span class="muted">· start ' + esc(o.level) + ' · ' + o.done + ' done</span></p></details>';
     }],
     ['', function (s) {
       return '<span class="wbtns">' + (s.open ? '<button type="button" class="btn small" data-wpresent="' + esc(s.code) + '">Present</button><button type="button" class="btn small" data-wcontrol="' + esc(s.code) + '">Control</button>' : '') +
@@ -47,12 +47,10 @@ function openForm(code, keep) {
     }).join('');
   }).join('') + '</div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
-  '<p class="muted small">If the student is already higher in a sub-skill, the app uses their level.</p>' +
-  '<p class="eyebrow">3 · Begin at</p><select id="w-begin" class="field sel"></select>' +
-  '<p class="eyebrow">4 · First question <span class="muted">(optional)</span></p><div class="tbar"><button type="button" class="btn ghost small" id="w-cand">Choose a first question</button><span class="stamp" id="w-qid">The app picks</span></div><div id="w-cands"></div>' +
+  '<p class="muted small">The app goes from the easiest sub-skill to the hardest: one question each first, one level up after a right first try, one level down after a wrong one; then it keeps rotating (weak ones more often). You can change the next 5 on Control.</p>' +
   '<div class="actions"><button class="btn big" type="button" id="w-start">Start</button><span class="stamp" id="w-msg"></span></div></div>';
   $('#w-form').innerHTML = h;
-  $$('input[data-wskill]').forEach(wSyncSkill); wBeginOpts(s.open ? s.open.begin_sub : '');
+  $$('input[data-wskill]').forEach(wSyncSkill);   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
   if (!keep) $('#w-panel').scrollIntoView({ block: 'start' });
 }
 function wTicked() { return $$('input[data-wsub]').filter(function (x) { return x.checked; }); }
@@ -61,7 +59,7 @@ function wSyncSkill(box) {
   box.checked = subs.length > 0 && n === subs.length; box.indeterminate = n > 0 && n < subs.length; box.disabled = !subs.length;
 }
 function wBeginOpts(want) {
-  var sel = $('#w-begin'), cur = want || sel.value, t = wTicked();
+  var sel = $('#w-begin'); if (!sel) return; var cur = want || sel.value, t = wTicked();
   sel.innerHTML = t.length ? t.map(function (x) { var id = x.getAttribute('data-wsub'); return '<option value="' + esc(id) + '"' + (id === cur ? ' selected' : '') + '>' + esc(x.getAttribute('data-name')) + '</option>'; }).join('') : '<option value="">Tick sub-skills first</option>';
 }
 function wClearQ() { if (W.form) W.form.qid = ''; var q = $('#w-qid'); if (q) q.textContent = 'The app picks'; var c = $('#w-cands'); if (c) c.innerHTML = ''; }
@@ -183,22 +181,30 @@ function renderControl(d) {
   $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q'));
 }
-/** #42 Up next (SML #112): the next 3 questions the app will give — Change (sub-skill + level) or Swap any of them. */
+/** #47 Up next = 5 (BRAIN §5 #76): sub-skill + level code + the start of the question (+ figure). Slot 1 is fixed (it comes
+ *  next whatever the answer); 2–5 are re-planned after every answer unless the teacher set them (locked until used).
+ *  Change (sub-skill + level) · Swap · Pick a question in the preview · Unlock. */
 function upNext(d) {
   var box = $('#tc-upnext'), u = d.upnext || [], se = d.session;
   if (!se) { box.innerHTML = ''; return; }
-  box.innerHTML = '<h2 class="h2">Up next</h2>' + (u.length ? '<ol class="upn">' + u.map(function (x) {
-    return '<li data-upi="' + x.i + '"><div class="upl"><b>' + esc(x.qid) + '</b> <span class="muted">' + esc(x.sub_name) + ' · ' + esc(x.level_name) + '</span>' +
-      (x.assigned ? ' <span class="chip">Assigned</span>' : x.fixed ? ' <span class="chip">Chosen</span>' : '') + '</div>' +
-      '<div class="upb"><button type="button" class="btn ghost small" data-upchg="' + x.i + '">Change</button><button type="button" class="btn ghost small" data-upswap="' + x.i + '">Swap</button></div><div class="upf hidden"></div></li>';
+  box.innerHTML = '<h2 class="h2">Up next <span class="muted small">5 questions · 1 is fixed · 2–5 change after each answer</span></h2>' + (u.length ? '<ol class="upn">' + u.map(function (x) {
+    var tag = x.i === 0 ? '<span class="chip upfix">Next · fixed</span>' : x.locked ? '<span class="chip uplock">Locked by you</span>' : '';
+    return '<li data-upi="' + x.i + '"><div class="upl">' + (x.thumb ? '<span class="cthumb upth">' + x.thumb + '</span>' : '') +
+      '<div class="uptx"><div><b>' + esc(x.sub_name) + '</b> <span class="lvcode">' + esc(x.level) + '</span> ' + tag + '</div>' +
+      '<div class="upstem">' + esc(x.stem) + ' <span class="muted">' + esc(x.qid) + '</span></div></div></div>' +
+      '<div class="upb"><button type="button" class="btn ghost small" data-upchg="' + x.i + '">Change</button><button type="button" class="btn ghost small" data-upswap="' + x.i + '">Swap</button>' +
+      (x.locked && x.i > 0 ? '<button type="button" class="btn ghost small" data-upunlock="' + x.i + '">Unlock</button>' : '') + '</div><div class="upf hidden"></div></li>';
   }).join('') + '</ol>' : '<p class="muted">Nothing left to plan here.</p>') + '<p class="muted small" id="upn-msg">' + esc(d.note || '') + '</p>';
+  typeset(box);
 }
+/** The preview's "Use this question" → this Up next slot (PV.slot). */
+function pvUse(qid) { var i = PV.slot; pvClose(); if (i === null || i === undefined || !W.ctl) return; upNextSend(i, { qid: qid }, null); }
 function upNextForm(li) {
   var f = li.querySelector('.upf'), i = Number(li.getAttribute('data-upi')), x = W.ctl.d.upnext[i], subs = W.ctl.d.session.subs;
   if (!f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
-  f.innerHTML = '<select class="field sel" data-upsub>' + subs.map(function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === x.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>' + pvBtn(' ').replace('data-preview=" "', 'data-preview=""') +
-    '<div class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (L === x.level ? ' on' : '') + '" data-uplv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
-    '<button type="button" class="btn small" data-upgo="' + i + '">Use this</button>';
+  f.innerHTML = '<select class="field sel" data-upsub>' + subs.map(function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === x.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>' + pvBtn(' ').replace('data-preview=" "', 'data-preview="" data-pvslot="' + i + '"') +
+    '<div class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (L === x.level ? ' on' : '') + '" data-uplv="' + L + '">' + L + '</button>'; }).join('') + '</div>' +
+    '<button type="button" class="btn small" data-upgo="' + i + '">Use this</button><p class="muted small">Or tap the eye to pick one question.</p>';
   f.classList.remove('hidden');
 }
 function upNextSend(i, spec, btn) {
@@ -276,7 +282,7 @@ $('#t-main').addEventListener('click', function (ev) {
     if (!ids.length) { $('#w-msg').textContent = 'Tick at least one sub-skill.'; return; }
     t.disabled = true; $('#w-msg').textContent = 'Saving…';
     var code = W.form.code;
-    API.tsStart(S.teacher, code, ids, W.form.level, $('#w-begin').value, W.form.qid).then(function (d) {
+    API.tsStart(S.teacher, code, ids, W.form.level, '', '').then(function (d) {
       W.form = null; renderWith(d);
       $('#w-form').innerHTML = '<p class="okline">Assigned. The card is now at the top of the student\'s home. <button type="button" class="btn small" data-wpresent="' + esc(code) + '">Present</button> <button type="button" class="btn small" data-wcontrol="' + esc(code) + '">Control</button></p>';
     }).catch(function (e) { t.disabled = false; $('#w-msg').textContent = API.msg(e); });
@@ -319,6 +325,7 @@ $('#tc-upnext').addEventListener('click', function (ev) {
   var t, li = ev.target.closest('li[data-upi]'); if (!li) return;
   if ((t = ev.target.closest('[data-upchg]'))) { upNextForm(li); return; }
   if ((t = ev.target.closest('[data-upswap]'))) { upNextSend(Number(t.getAttribute('data-upswap')), { swap: true }, t); return; }
+  if ((t = ev.target.closest('[data-upunlock]'))) { upNextSend(Number(t.getAttribute('data-upunlock')), { unlock: true }, t); return; }
   if ((t = ev.target.closest('[data-uplv]'))) { li.querySelectorAll('[data-uplv]').forEach(function (b) { b.classList.toggle('on', b === t); }); return; }
   if ((t = ev.target.closest('[data-upgo]'))) { var lv = li.querySelector('[data-uplv].on'); upNextSend(Number(t.getAttribute('data-upgo')), { sub: li.querySelector('[data-upsub]').value, level: lv ? lv.getAttribute('data-uplv') : '' }, t); }
 });

@@ -123,7 +123,7 @@ function nextQuestion_(code, opts) {
       var pp = psPick_(code, ps, mine);
       if (pp.done) return { ok: false, empty: true, set_done: true, pset_id: clean_(ps.pset_id), msg: 'This practice is finished.' };
       if (pp.empty) return { ok: false, empty: true, msg: 'No questions here yet.' };
-      sub = pp.sub; level = progressOf_(code, sub).level; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
+      sub = pp.sub; level = pp.level || progressOf_(code, sub).level; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
     } else if (opts.review) {
       var want = {}; openReview_(code).forEach(function (r) { want[clean_(r.qid)] = 1; });
       pool = pool.filter(function (r) { return want[clean_(r.qid)]; }); kind = 'review';

@@ -58,6 +58,8 @@ def main(paths):
                 rows.append({'topic': s['topic'], 'topic_name': TOPIC_NAMES.get(s['topic'], s['topic']), 'skill': s['id'], 'skill_name': s['name'],
                              'subskill': u['id'], 'subskill_name': u['name'], 'prereq': [x for x in u.get('prereq', []) if ID.match(x)],
                              'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)], 'khan': khan_of(u.get('khan'))})
+                if isinstance(u.get('rank'), (int, float)):            # #47/#48: easy → hard order for smart picking
+                    rows[-1]['rank'] = u['rank']
         for k, v in (d.get('mistake_types') or {}).items():
             if re.match(r'^[a-z0-9_]+$', k):
                 tags[k] = str(v)[:120]

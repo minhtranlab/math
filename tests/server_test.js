@@ -92,7 +92,9 @@ check(/^SESSION/.test(e), "another student's attempt is refused");
 
 console.log('teacher');
 const th = call('teacherHome', TEACHER, true);
-check(th.students.length === 3 && th.recent.length === 4 && th.wrong2.length === 0 && th.hints.length === 1, 'overview: 3 students, 4 answers, 0 open wrong-twice, 1 hint row');
+const thr = call('teacherHome', TEACHER, true, 'recent'), thw = call('teacherHome', TEACHER, true, 'wrong2'), thh = call('teacherHome', TEACHER, true, 'hints');
+check(th.students.length === 3 && !th.recent && th.counts.recent === 4 && th.counts.wrong2 === 0 && th.counts.hints === 1 && thr.rows.length === 4 && thw.rows.length === 0 && thh.rows.length === 1,
+      '#47 overview: 3 students only (+ counts 4 / 0 / 1); Recent answers, Wrong twice, Hint use load on their own');
 check(th.students.find(s => s.code === 'FX-T01').done === 4 && th.students.find(s => s.code === 'FX-T03').path_n === 2, 'per-student counts + path ticks');
 check(!/"key"|accepted/.test(JSON.stringify(th)), 'teacher overview has no keys either');
 

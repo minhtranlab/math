@@ -16,7 +16,7 @@ check(T('Teacher_Sessions').length === 0, 'Teacher_Sessions tab created by the u
 let e = ''; try { call('tsStart', 'FX-T01', 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', ''); } catch (x) { e = x.message; } check(/^LOGIN/.test(e), 'a student code cannot assign');
 e = ''; try { call('tsStart', TEACHER, 'FX-T01', [], 'E', '', ''); } catch (x) { e = x.message; } check(/at least one/.test(e), 'no sub-skill ticked → refused');
 e = ''; try { call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', 'FX-003'); } catch (x) { e = x.message; } check(/not live in these/.test(e), 'first question outside the ticked sub-skills → refused');
-let H = call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.ANGLE', 'TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 'E', 'TRIG.RT.SIDE_NUM', '');
+let H = call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.ANGLE', 'TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 'E', 'TRIG.RT.SIDE_NUM', 'FX-002');   // #47: the order is smart now (easy → hard); the first question is given
 const o = H.students.find(s => s.code === 'FX-T01').open;
 check(o && o.subs.map(x => x.id).join() === 'TRIG.RT.SIDE_NUM,TRIG.RT.ANGLE,TRIG.RT.LABEL', 'scope in skill-map order starting at "where to begin" (SIDE_NUM → ANGLE → LABEL)');
 let home = call('homeData', 'FX-T01');
@@ -79,8 +79,8 @@ q = call('nextQuestion', 'FX-T03', { teacher: sid3b });
 check(q.q.qid === 'FX-001', 'first question = the chosen FX-001');
 call('submitTry', 'FX-T03', q.attempt_id, 'B', fast, true);
 q = call('nextQuestion', 'FX-T03', { teacher: sid3b });
-check(q.q.qid === 'FX-007', 'the begin question is used once → the app picks the unseen Easy item FX-007');
-call('submitTry', 'FX-T03', q.attempt_id, 'A', fast, true);
+check(q.q.qid === 'FX-003', '#47 the begin question is used once → the sweep goes on to the next sub-skill (ANGLE: FX-003)');
+g.fresh(); call('submitTry', 'FX-T03', q.attempt_id, String(g.ctx.answerSpec_(g.ctx.libQuestion_(q.q.qid)).k[0]), fast, true);
 let L3 = call('tsAssignNext', TEACHER, 'FX-T03', 'FX-002');
 check(L3.session.next_qid === 'FX-002', 'Assign next can take a question from another sub-skill (SIDE_NUM, not in this practice)');
 q = call('nextQuestion', 'FX-T03', { teacher: sid3b });
@@ -113,7 +113,10 @@ console.log('#13: start at EXACTLY the teacher level, level up inside the assign
   }
   check(seen.every(x => /:E$/.test(x)), 'student at M, teacher chose Easy → Easy items (' + seen.join(' ') + ')');
   const q4 = c2('nextQuestion', 'FX-T01', { teacher: s2 });
-  check(q4.q.qid === 'FX-005' && T2('Attempts').slice(-1)[0].difficulty === 'M', 'after 3 right in time at Easy → Medium inside the assignment (FX-005)');
+  check(T2('Attempts').slice(-1)[0].difficulty === 'E', '#47 the 4th is still Easy: Up next slot 1 was fixed before the 3rd answer (' + q4.q.qid + ')');
+  c2('submitTry', 'FX-T01', q4.attempt_id, KEY[q4.q.qid], fast, true);
+  const q5 = c2('nextQuestion', 'FX-T01', { teacher: s2 });
+  check(q5.q.qid === 'FX-005' && T2('Attempts').slice(-1)[0].difficulty === 'M', 'after 3 right in time at Easy → Medium inside the assignment (FX-005, one question later)');
   check(g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').level === 'M' && g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').steps === 0, 'mastery unchanged by the easier items (still M · 0 steps, like Practice)');
   const h3 = c2('tsStart', TEACHER, 'FX-T03', ['TRIG.RT.LABEL'], 'H', '', ''), s3 = h3.students.find(s => s.code === 'FX-T03').open.session_id;
   check(c2('nextQuestion', 'FX-T03', { teacher: s3 }).q.qid === 'FX-006', 'teacher chose Hard → the Hard item first (FX-006)');

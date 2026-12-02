@@ -68,7 +68,7 @@ const { TEACHER } = require('./server');
     await tp.click('[data-pfq]'); await tp.waitForSelector('#scr-go.on, #go-info');
     check(true, 'question → opens it in Go over');
 
-    await backTo('overview'); await tp.waitForSelector('#t-main .tbl'); await opens('Overview · Recent answers', `#t-main tbody tr td:nth-child(2) ${SU}`);
+    await backTo('overview'); await tp.waitForSelector('#t-main .tbl'); await tp.click('details[data-tpart="recent"] > summary'); await tp.waitForSelector('#tp-recent .tbl'); await opens('Overview · Recent answers', `#tp-recent tbody tr td:nth-child(2) ${SU}`);
     await backTo('grid'); await opens('Status grid', `thead ${SU}`);
     await backTo('path'); await tp.click(`[data-stu="${ST}"]`); await opens('Assign path');
     await backTo('with'); await opens('Practise with teacher');

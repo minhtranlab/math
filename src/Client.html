@@ -416,9 +416,10 @@ function reportHtml(rep, teacher) {
   var right = rep.cells.filter(function (c) { return c.status === 'right'; }).length;
   h += '<h2 class="res-h">Questions</h2><div class="rcard res-part"><h3><span>Right on the first try</span><span>' + right + ' / ' + rep.cells.length + '</span></h3><div class="rgrid">' + rep.cells.map(function (c) {
     var st = c.status === 'right' || c.status === 'later' ? 'right' : c.status === 'blank' ? 'blank' : 'wrong', pace = c.pace === 'S' && !teacher ? '' : c.pace;
-    return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + '" title="' + esc(c.subskill) + '"><span class="qbadges">' + paceBadge(pace) + tryBadge(c.try_n) + '</span>' +
+    var rv = teacher ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
+    return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + '"' + rv + '><span class="qbadges">' + paceBadge(pace) + tryBadge(c.try_n) + '</span>' +
       '<span class="rn">' + c.no + '</span><i class="rs">' + CELL[c.status] + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
-  }).join('') + '</div><p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span>seconds = time to the first answer</span></p></div>';
+  }).join('') + '</div>' + (teacher ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span>seconds = time to the first answer</span></p></div>';
   return h;
 }
 document.addEventListener('click', function (ev) {
@@ -459,6 +460,7 @@ window.addEventListener('hashchange', function () {
   var h = location.hash.replace('#', '');
   if (h === 'home' && S.code && !$('#scr-home').classList.contains('on')) goHome();
   if (h === 'skills' && S.code && !$('#scr-skills').classList.contains('on')) openSkills();
+  if (h === 'result' && S.code && $('#hw-main .rvpage') && H.res) hwShowResult(H.res);           // #47 browser Back from a review
   if (!h && (S.code || S.teacher)) logout();
 });
 (function resume() {

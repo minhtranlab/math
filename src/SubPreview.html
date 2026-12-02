@@ -3,7 +3,7 @@
    The eye next to a sub-skill (Practise with teacher → Assign, Assign path, Assignments builder, Up next / Assign next)
    → a panel: one sample per level E / M / H (key behind "Show answer", "Next sample") + the sub-skill's Examples.
    Close returns to the ticks unchanged (nothing is re-rendered underneath). */
-var PV = { sub: '', seen: { E: [], M: [], H: [] } };
+var PV = { sub: '', seen: { E: [], M: [], H: [] }, slot: null };
 var PV_EYE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';
 function pvBtn(sub) { return sub ? '<button type="button" class="pvbtn" data-preview="' + esc(sub) + '" title="See sample questions" aria-label="See sample questions">' + PV_EYE + '</button>' : ''; }
 function pvQHtml(it) {
@@ -17,10 +17,10 @@ function pvQHtml(it) {
 }
 function pvCol(L, d) {
   return '<div class="pvcol" data-pvl="' + L + '"><div class="pvhd"><b>' + L + '</b><span class="muted">' + d.n + ' live</span></div><div class="pvbody">' + pvQHtml(d.item) + '</div>' +
-    '<div class="pvact">' + (d.item ? '<button type="button" class="btn ghost small" data-pvans>Show answer</button>' : '') + (d.n > 1 ? '<button type="button" class="btn ghost small" data-pvnext="' + L + '">Next sample</button>' : '') + '</div></div>';
+    '<div class="pvact">' + (d.item ? '<button type="button" class="btn ghost small" data-pvans>Show answer</button>' : '') + (d.item && PV.slot !== null ? '<button type="button" class="btn small" data-pvuse="' + esc(d.item.qid) + '">Use for question ' + (PV.slot + 1) + '</button>' : '') + (d.n > 1 ? '<button type="button" class="btn ghost small" data-pvnext="' + L + '">Next sample</button>' : '') + '</div></div>';
 }
-function pvOpen(sub) {
-  PV = { sub: sub, seen: { E: [], M: [], H: [] } };
+function pvOpen(sub, slot) {
+  PV = { sub: sub, seen: { E: [], M: [], H: [] }, slot: slot === undefined || slot === null || slot === '' ? null : Number(slot) };
   var m = $('#pv-modal'); m.classList.remove('hidden'); document.body.classList.add('pvopen');
   $('#pv-title').textContent = 'Sample questions'; $('#pv-body').innerHTML = '<div class="spinner"></div>';
   API.teacherPreview(S.teacher, sub, '', []).then(function (d) {
@@ -34,10 +34,11 @@ function pvOpen(sub) {
 function pvClose() { $('#pv-modal').classList.add('hidden'); document.body.classList.remove('pvopen'); }
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-preview]');
-  if (b && S.teacher) { ev.preventDefault(); ev.stopPropagation(); pvOpen(b.getAttribute('data-preview') || (b.previousElementSibling && b.previousElementSibling.value) || ''); }
+  if (b && S.teacher) { ev.preventDefault(); ev.stopPropagation(); pvOpen(b.getAttribute('data-preview') || (b.previousElementSibling && b.previousElementSibling.value) || '', b.getAttribute('data-pvslot')); }
 }, true);
 $('#pv-modal').addEventListener('click', function (ev) {
   if (ev.target.closest('#pv-x') || ev.target === $('#pv-modal')) { pvClose(); return; }
+  var u = ev.target.closest('[data-pvuse]'); if (u && typeof pvUse === 'function') { pvUse(u.getAttribute('data-pvuse')); return; }
   var a = ev.target.closest('[data-pvans]');
   if (a) { var c = a.closest('.pvcol').querySelector('.pvans'); c.classList.toggle('hidden'); a.textContent = c.classList.contains('hidden') ? 'Show answer' : 'Hide answer'; typeset(c); return; }
   var n = ev.target.closest('[data-pvnext]');

@@ -148,6 +148,47 @@ function hwShowResult(r) {
   h += r.n ? reportHtml(r.report) : '<p class="empty">No questions finished ' + (pr && !ses ? 'here' : 'here') + ' yet.</p>';
   $('#hw-main').innerHTML = h + '</div>';
 }
+/* #47 (BRAIN §5 #76) STUDENT REVIEW: tap a question on the result page → the question + figure, your answer(s) and tries,
+   right / wrong, the teacher's tag; the correct answer for practice / Practise with teacher only (an assignment: never — SML rule).
+   Back → the same result page (no reload). */
+function rvOpen(ref, no) {
+  var res = H.res; if (!res) return;
+  H.rvY = window.scrollY; location.hash = 'review';
+  $('#hw-main').innerHTML = '<div class="rpage rvpage"><div class="spinner"></div></div>'; window.scrollTo(0, 0);
+  API.reviewQuestion(S.code, ref).then(function (d) {
+    var q = d.q, last = q.tries.length ? q.tries[q.tries.length - 1].a : '';
+    var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'] };
+    var st = ST[q.status] || ST.wrong;
+    var h = '<div class="rpage rvpage"><div class="rvtop"><button class="btn ghost" type="button" id="rv-back">← Back to results</button>' +
+      '<span class="rvmeta">Question ' + esc(no) + ' · ' + esc(q.subskill) + (q.level ? ' · ' + (LVN[q.level] || esc(q.level)) : '') + '</span></div>' +
+      '<div class="rcard rvq">' + qHtml(q, q.type === 'mcq' ? '' : '', q.type === 'mcq' ? '' : last, true) + '</div>' +
+      '<div class="rcard rvinfo"><div class="rvres ' + st[0] + '">' + esc(st[1]) + '</div>' +
+      '<div class="rvtries"><b>Your answer' + (q.tries.length > 1 ? 's' : '') + ':</b> ' + (q.tries.length ? q.tries.map(function (t, i) {
+        return '<span class="rvtry ' + (t.ok ? 'ok' : 'no') + '"><small>Try ' + (i + 1) + '</small> ' + esc(t.a) + (q.unit && q.type !== 'mcq' ? ' ' + esc(q.unit) : '') + ' <i>' + (t.ok ? '✓' : '✗') + '</i></span>'; }).join('') : '<span class="muted">no answer</span>') + '</div>' +
+      (q.tag ? '<div class="rvtag"><span class="mtag">Teacher\'s note: ' + esc(q.tag) + '</span></div>' : '') +
+      (q.key ? '<div class="rvkey"><b>Correct answer:</b> ' + (q.key.label ? '<span class="lt">' + esc(q.key.label) + '</span> ' : '') + '<span>' + q.key.html + '</span></div>'
+             : q.kind === 'assignment' && q.status !== 'right' && q.status !== 'later' ? '<p class="rvnokey muted">Correct answers are not shown for assignments — use Fix wrong answers to try again.</p>' : '') +
+      '</div></div>';
+    $('#hw-main').innerHTML = h;
+    if (q.type === 'mcq') $$('#hw-main .rvq .ch').forEach(function (b) {
+      var L = b.getAttribute('data-l'), t = q.tries.filter(function (x) { return String(x.a).toUpperCase() === L; })[0];
+      if (t) b.classList.add(t.ok ? 'right' : 'rvno');
+      if (t) b.insertAdjacentHTML('beforeend', '<span class="rvmark">' + (t.ok ? '✓ your answer' : '✗ your answer') + '</span>');
+      if (q.key && q.key.label === L && !(t && t.ok)) b.classList.add('key');
+    });
+    typeset($('#hw-main'));
+  }).catch(function (e) { $('#hw-main').innerHTML = '<div class="rpage rvpage"><button class="btn ghost" type="button" id="rv-back">← Back to results</button><p class="err">' + esc(API.msg(e)) + '</p></div>'; });
+}
+function rvBack() { if (!H.res) return; var y = H.rvY || 0; hwShowResult(H.res); window.scrollTo(0, y); }
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-rva],[data-rvq]');
+  if (b && $('#scr-hw').classList.contains('on') && H.res) {
+    var no = (b.querySelector('.rn') || {}).textContent || '';
+    rvOpen(b.hasAttribute('data-rva') ? { attempt_id: b.getAttribute('data-rva') } : { set_id: H.res.set_id, qid: b.getAttribute('data-rvq') }, no); return;
+  }
+  if (ev.target.closest && ev.target.closest('#rv-back')) rvBack();
+});
+document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('[data-rva],[data-rvq]')) { ev.preventDefault(); ev.target.click(); } });
 function hwHistory() {                                                 // #46 SML history tables: practice sets · Practise with teacher · assignments
   hwLeave(); location.hash = 'history'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
   API.hwHistory(S.code).then(function (d) {

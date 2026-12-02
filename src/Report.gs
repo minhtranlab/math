@@ -41,7 +41,7 @@ function buildReport_(items) {
     if (it.auto) { var a = auto[it.auto] = auto[it.auto] || []; a.push(Q); }
     var tt = clean_(it.teacher); if (tt && tt !== 'Not A Mistake') { var b = tnotes[tt] = tnotes[tt] || []; b.push(Q); }
     cells.push({ no: it.no, qid: it.qid, subskill: subskillName_(u), status: it.first ? 'right' : it.right ? 'later' : it.blank ? 'blank' : it.open ? 'open' : 'wrong',
-                 try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher) });
+                 try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher), aid: it.aid || '' });
   });
   var skills = skOrder.map(function (k) { var S = sk[k]; return { skill: S.skill, name: S.name, n: S.n, right: S.right, subs: S.order.map(function (u) { return S.subs[u]; }) }; });
   var subs = []; skills.forEach(function (S) { subs = subs.concat(S.subs); });
@@ -86,7 +86,7 @@ function practiceReportItems_(attempts) {
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: Number(a.time_try1_sec) || Number(a.time_answer_sec) || 0, slow_above: Number(a.slow_above_sec) || 0,     // time to the FIRST answer
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
-             teacher: clean_(a.mistake_type_teacher) };
+             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id) };   // #47 aid: tap the cell → review
   });
 }
 function practiceKinds_(a) { var k = clean_(a.kind); return k === 'practice' || k === 'review' || k === 'teacher' || k === ''; }
@@ -120,4 +120,39 @@ function practiceSummaryCore_(c, opts, teacher) {
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
                              .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [] };
+}
+
+/* ---- #47 (BRAIN §5 #76) student review: tap a question on the result page → this question in review mode ---- */
+/** Browser call: one finished question, read-only. ref = {set_id, qid} (an assignment) or {attempt_id} (practice / Practise with teacher).
+ *  The question + figure, the student's answer(s) and tries, right / wrong, the teacher's tag. The CORRECT ANSWER only for
+ *  practice and sessions — an assignment never shows it (SML rule: "Correct answers are never shown"). */
+function reviewQuestion(code, ref) {
+  cachedReads_();
+  ref = ref || {};
+  var c = normCode_(requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '';
+  if (ref.set_id) {
+    var s = requireSet_(code, ref.set_id), qid = String(ref.qid || '');
+    if (!isSubmitted_(s)) throw new Error('SESSION: This set has not been submitted yet.');
+    var r = responsesOf_(ref.set_id).filter(function (x) { return clean_(x.qid) === qid; })[0];
+    q = r && setQids_(s).indexOf(qid) >= 0 ? libQuestion_(qid) : null;
+    if (!q) throw new Error('SESSION: Question not found.');
+    tries = dataFilter_(TAB.TRIES, function (t) { return clean_(t.set_id) === String(ref.set_id) && clean_(t.qid) === qid && normCode_(t.student_code) === c; })
+      .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
+    if (!tries.length && clean_(r.try1_answer)) tries = [{ a: clean_(r.try1_answer), ok: Number(r.try1_correct) === 1 }];
+    status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'later' : clean_(r.try1_answer) === '' ? 'blank' : 'wrong';
+    tag = teacherTagText_(r.mistake_type); kind = 'assignment'; sub = clean_(r.subskill); level = clean_(r.difficulty); o = setQuestion_(q, Number(r.order) - 1);
+  } else {
+    var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
+    if (clean_(a.status) !== 'done') throw new Error('SESSION: This question is not finished yet.');
+    q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
+    kind = clean_(a.kind) === 'assignment' ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';
+    tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
+    status = res === 'right_1' ? 'right' : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';
+    tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);
+    if (kind !== 'assignment') key = answerText_(q);
+    o.shown = isYes_(a.answer_shown);
+  }
+  o.kind = kind; o.tries = tries; o.status = status; o.tag = tag || ''; o.key = key; o.level = level; o.subskill = subskillName_(sub || clean_(q.subskill));
+  o.has_hint = false;
+  return { ok: true, q: o };
 }
