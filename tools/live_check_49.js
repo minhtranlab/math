@@ -217,6 +217,56 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
     for (const a of ids) await t.evaluate(x => API.hwSetStatus(S.teacher, x, 'close').catch(() => null), a);
     check(ids.length > 0, 'test assignment closed (' + ids.length + ')');
   }
+  if (STAGE === '5') {                                                         // #54: Mixed multi-part + Master session (v0.12.0)
+    const [sp, s] = await open('phone', STU); await s.waitForSelector('#scr-home.on .ptree', W8);
+    const mix = await s.evaluate(() => API.homeData(S.code).then(h => h.tree.flatMap(t => t.skills.flatMap(k => k.subs)).filter(u => u.mixed).map(u => u.id + ':' + u.n_live)));
+    check(mix.length >= 2 && mix.some(x => /MIX\.RT:\d+/.test(x) && !/:0$/.test(x)), 'Home tree: Mixed sub-skills with questions (' + mix.join(', ') + ')');
+    await s.evaluate(() => { const r = document.querySelector('[data-psub="TRIG.MIX.RT"]'); let d = r && r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } });
+    check(!!(await s.$('[data-pstick="TRIG.MIX.RT"]')) && /Mixed/.test(await s.textContent('[data-psub="TRIG.MIX.RT"]')), 'MIX.RT row: tick box + "Mixed" tag (no lock)');
+    await s.evaluate(() => document.querySelector('[data-psub="TRIG.MIX.RT"]').scrollIntoView({ block: 'center' })); await sp.screenshot({ path: OUT + 'L54_01_mixed_rows_phone.png' });
+    let got = null;
+    for (let k = 0; k < 6 && !got; k++) {
+      await s.evaluate(() => { S.scope = { subskill: 'TRIG.MIX.RT' }; openQuestion(null); }); await s.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'), null, W8);
+      const part = await s.evaluate(() => S.cur.q.part);
+      if (part && part.k === 1) got = part; else { await ans(s, true, sp); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb', W8); await saved(s); }
+    }
+    check(!!got && /Part 1 of \d/.test(await s.textContent('#q-card .partline')), 'a multi-part problem: "Part 1 of ' + (got && got.n) + '" (from the group)');
+    await sp.screenshot({ path: OUT + 'L54_02_part1_phone.png', fullPage: true });
+    const g1 = await s.evaluate(() => S.cur.q.qid);
+    await ans(s, true, sp); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb', W8); await saved(s);
+    if (!(await s.$('#q-fb .fb.ok'))) { await ans(s, true, sp); await s.click('#q-check').catch(() => {}); await s.waitForSelector('#q-fb .fb', W8); await saved(s).catch(() => {}); }
+    await s.click('#q-next'); await s.waitForFunction(q => S.cur && S.cur.q.qid !== q && document.querySelector('#q-check'), g1, W8);
+    const p2 = await s.evaluate(() => S.cur.q.part);
+    check(p2 && p2.k === 2 && /Part 2 of/.test(await s.textContent('#q-card .partline')), 'Next → Part 2 of ' + (p2 && p2.n) + ' (the same problem)');
+    await sp.screenshot({ path: OUT + 'L54_03_part2_phone.png', fullPage: true });
+    // Master session
+    const [tp, t] = await open('ipad', TEA); await t.waitForSelector('#t-refresh', W8);
+    await t.click('[data-tab="with"]'); await t.waitForSelector(`[data-wform="${STU}"]`, W8);
+    const openTs = await t.evaluate(st => API.tsHome(S.teacher, true).then(h => (h.students.find(x => x.code === st) || {}).open), STU);
+    if (openTs) { await t.evaluate(([sid]) => API.tsClose(S.teacher, sid), [openTs.session_id]); await t.click('[data-tab="overview"]').catch(() => {}); await t.click('[data-tab="with"]'); await t.waitForSelector(`[data-wform="${STU}"]`, W8); }
+    await t.click(`[data-wform="${STU}"]`); await t.waitForSelector('#w-panel', W8);
+    for (const u of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE', 'TRIG.MIX.RT']) await t.check(`input[data-wsub="${u}"]`);
+    await t.click('[data-wlv="E"]'); await t.click('[data-wmode="master"]');
+    await tp.screenshot({ path: OUT + 'L54_04_assign_master_ipad.png' });
+    await t.click('#w-start'); await t.waitForSelector('.okline', W8); await t.waitForSelector('details.wsubs > summary', W8);
+    check(/· Master$/.test((await t.textContent('details.wsubs > summary')).trim()), 'Assign → Mode Master → Start; row ends "· Master"');
+    const [sp2, s2] = await open('phone', STU); await s2.waitForSelector('[data-start="teacher"]', W8);
+    await s2.click('[data-start="teacher"]'); await s2.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'), null, W8);
+    const m1 = await s2.evaluate(() => S.cur.sub_id);
+    const [cp, c] = await open('phone', TEA); await c.waitForSelector('#t-refresh', W8);
+    await c.click('[data-tab="with"]'); await c.click(`[data-wcontrol="${STU}"]`); await c.waitForSelector('#tc-master', W8);
+    const ml = (await c.textContent('#tc-master')).replace(/\s+/g, ' ');
+    check(/Sub-skill \d of 4/.test(ml), 'Control: "' + ml.trim().slice(0, 70) + '" (student Q1 in ' + m1 + ')');
+    await cp.screenshot({ path: OUT + 'L54_05_control_master_phone.png', fullPage: true });
+    const i0 = Number((/Sub-skill (\d)/.exec(ml) || [])[1]);
+    await c.click('#tc-mnext'); await c.waitForFunction(i => new RegExp('Sub-skill ' + (i + 1) + ' of 4|All solid').test(document.querySelector('#tc-master').textContent), i0, W8);
+    check(true, 'Next sub-skill → "Sub-skill ' + (i0 + 1) + ' of 4"');
+    await ans(s2, true, sp2); await s2.click('#q-check'); await s2.waitForSelector('#q-fb .fb', W8); await saved(s2);
+    const q0 = await s2.evaluate(() => S.cur.q.qid); await s2.click('#q-next'); await s2.waitForFunction(q => S.cur && S.cur.q.qid !== q && document.querySelector('#q-check'), q0, W8);
+    const m2 = await s2.evaluate(() => S.cur.sub_id);
+    check(m2 !== m1, 'student: the next question is in the next sub-skill (' + m2 + ')');
+    await c.click('#tc-close'); await c.click('#tc-close'); await c.waitForSelector('#scr-teacher.on', W8); check(true, 'Close practice');
+  }
   console.log('SLOW (> 3 s): ' + (slow.join(' | ') || 'none'));
   console.log('page errors: ' + (errs.join(' | ') || 'none'));
   fs.writeFileSync(OUT + `stage${STAGE}${ONLY ? '_' + ONLY : ''}_notes.txt`, ['P ' + P + ' F ' + F, ...notes, 'SLOW: ' + slow.join(' | '), 'ERR: ' + errs.join(' | ')].join('\n'));
