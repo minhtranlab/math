@@ -98,6 +98,10 @@ sq = [
     stat("FX-902", "STAT.GRA.CUMFREQ", "E", "<p>Made-up curve. Read the lower quartile.</p>", [41, 43], answer={"type": "range"}),
     stat("FX-903", "STAT.SPR.SD", "M", "<p>Made-up list 2, 4, 4, 4, 5, 5, 7, 9. Find the population standard deviation σx.</p>", "2", rnd='2sf'),
     stat("FX-904", "STAT.CEN.LIST", "E", "<p>Made-up list 3, 5, 7. Find the mean.</p>", "5"),
+    # #63: "%" stripped like "°"; lists unordered unless answer.ordered = true
+    stat("FX-905", "STAT.SPR.IQR", "M", "<p>Made-up list. Write Q1 and Q3 in order (Q1 first).</p>", "4, 9", answer={"type": "list", "ordered": True}),
+    stat("FX-906", "STAT.SPR.IQR", "M", "<p>Made-up list. Write the two modes.</p>", "4, 9", answer={"type": "list"}),
+    stat("FX-907", "STAT.SPR.IQR", "E", "<p>Made-up survey. What percentage said yes?</p>", "40", unit='%'),
 ]
 sdir = os.path.join(os.path.dirname(__file__), 'fixtures', 'library_stat', 'questions'); os.makedirs(sdir, exist_ok=True)
 os.makedirs(os.path.join(os.path.dirname(__file__), 'fixtures', 'library_stat', 'examples'), exist_ok=True)

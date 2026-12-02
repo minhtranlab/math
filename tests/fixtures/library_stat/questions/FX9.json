@@ -153,6 +153,114 @@
    "version": "A",
    "version_of": null,
    "code": "FX904"
+  },
+  {
+   "qid": "FX-905",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up list. Write Q1 and Q3 in order (Q1 first).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "4, 9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": "",
+    "type": "list",
+    "ordered": true
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.SPR",
+    "subskill": "STAT.SPR.IQR",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX905"
+  },
+  {
+   "qid": "FX-906",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up list. Write the two modes.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "4, 9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": "",
+    "type": "list"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.SPR",
+    "subskill": "STAT.SPR.IQR",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX906"
+  },
+  {
+   "qid": "FX-907",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up survey. What percentage said yes?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "40",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": "%"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.SPR",
+    "subskill": "STAT.SPR.IQR",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX907"
   }
  ]
 }

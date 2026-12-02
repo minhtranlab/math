@@ -354,7 +354,7 @@ function answerHtml(r) {
   var s = S.spec; if (!s) return '';
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
-  var u = s.u ? (s.u === '°' ? '°' : ' ' + esc(s.u)) : '';
+  var u = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + esc(s.u)) : '';
   if (s.y === 'range' && s.g) { var span = esc(s.g[0]) + u + ' to ' + esc(s.g[1]) + u; return s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : esc(s.k[0]) + u + ' (any answer from ' + span + ')'; }   // #61
   return esc(s.k[0]) + u;
 }

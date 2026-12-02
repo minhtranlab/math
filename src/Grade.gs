@@ -35,7 +35,7 @@ function msbParseNum_(s) {
   // #28 (Minh 30/11, BRAIN §5 #52): ONE trailing unit word is ignored for every item — cm, m, km, mm, miles, mi, ft, m², cm², °,
   // degrees (+ the forms kept from before: º, deg, km², mm², cm^2 / cm2 …, units, square units), with or without a space, any
   // case ("65 miles" = "65", "65Miles" = "65"). Nothing else is stripped: "65 apples" or "65 x" is not a number.
-  if (rest && !/^(°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|cm³|m³|mm³|cm\^3|m\^3|mm\^3|cm3|m3|mm3|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|units?|square units)\.?$/.test(rest)) return null;   // #36: + cm³ m³ mm³, hours h, minutes min, seconds s
+  if (rest && !/^(%|°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|cm³|m³|mm³|cm\^3|m\^3|mm\^3|cm3|m3|mm3|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|units?|square units)\.?$/.test(rest)) return null;   // #36: + cm³ m³ mm³, hours h, minutes min, seconds s; #63: a trailing % ("40%" = 40)
   return { v: v, dec: dec, sf: sf };
 }
 
@@ -113,9 +113,10 @@ function msbSplit_(s) {
   return out;
 }
 /** every key value matched by exactly one answer value (any order); missing or extra = wrong. */
-function msbListMatch_(answer, key, one) {
+function msbListMatch_(answer, key, one, ordered) {
   var a = msbSplit_(answer), k = msbSplit_(key), used = [];
   if (a.length !== k.length || a.some(function (x) { return !x; })) return false;
+  if (ordered) return k.every(function (kk, i) { return one(a[i], kk); });   // #63 answer.ordered = true: same order as the key
   return k.every(function (kk) { for (var j = 0; j < a.length; j++) if (!used[j] && one(a[j], kk)) { used[j] = true; return true; } return false; });
 }
 
@@ -138,9 +139,9 @@ function msbGrade_(spec, answer) {
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
   if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
   if (spec.y === 'range') return msbRangeMatch_(answer, spec.g);   // #61
-  if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r); }); });   // #36
+  if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r); }, !!spec.o); });   // #36
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
-  if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_); });
+  if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_, !!spec.o); });
   return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r); });
 }
 
@@ -157,6 +158,7 @@ function answerSpec_(q) {
   var a = q.answer || {};
   var o = { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '')) o.y = a.type;   // #36 answer types
+  if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
     var g = rangeOf_(q);
     if (g) { o.y = 'range'; o.g = g; if (!o.k.length || (Array.isArray(q.key) && q.key.length === 2 && !a.range && !a.value)) o.k = [g[0] + ' to ' + g[1]]; }
@@ -182,7 +184,7 @@ function answerText_(q) {
     var ch = (q.choices || []).filter(function (c) { return String(c.label).toUpperCase() === String(s.k[0]).toUpperCase(); })[0];
     return { label: s.k[0], html: ch ? ch.html : '' };
   }
-  var unit = s.u ? (s.u === '°' ? '°' : ' ' + s.u) : '';
+  var unit = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + s.u) : '';
   if (s.y === 'range') {                                                       // #61 "24 (any answer from 23 to 25)"
     var span = s.g[0] + unit + ' to ' + s.g[1] + unit;
     return { label: '', html: s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : s.k[0] + unit + ' (any answer from ' + span + ')' };

@@ -20,6 +20,14 @@ check(G('24 min') && G('24min') && G('x = 24') && G('24,5') && G('49/2'), 'the u
 check(C().msbRangeMatch_('5', [6, 4]) && !C().msbRangeMatch_('5', [4]) && !C().msbRangeMatch_('5', null), 'low/high in either order; a broken range = never right');
 check(C().gradeClientJs_().includes('function msbRangeMatch_'), 'the page gets the same range function');
 
+console.log('1b. #63: "%" and ordered lists');
+const PC = C().answerSpec_(C().libQuestion_('FX-907'));
+check(['40', '40%', '40 %', '40.0%'].every(a => C().msbGrade_(PC, a)) && !C().msbGrade_(PC, '40 apples') && !C().msbGrade_(PC, '0.4'), '"40%", "40 %", "40" = 40; "0.4" and "40 apples" ✗');
+check(C().answerText_(C().libQuestion_('FX-907')).html === '40%', 'answer shown "40%" (no space)');
+const OL = C().answerSpec_(C().libQuestion_('FX-905')), UL = C().answerSpec_(C().libQuestion_('FX-906'));
+check(OL.o === 1 && C().msbGrade_(OL, '4, 9') && !C().msbGrade_(OL, '9, 4'), 'answer.ordered = true: "4, 9" ✓, "9, 4" ✗');
+check(!UL.o && C().msbGrade_(UL, '4, 9') && C().msbGrade_(UL, '9, 4') && !C().msbGrade_(UL, '4'), 'a normal list: any order ✓, missing value ✗');
+
 console.log('2. answer spec + the answer in words');
 const q1 = C().libQuestion_('FX-901'), q2 = C().libQuestion_('FX-902');
 const s1 = C().answerSpec_(q1), s2 = C().answerSpec_(q2);
