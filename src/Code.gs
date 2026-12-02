@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.11.0 (2026-12-01, #42 SML features + speed 2; #36 TRIG4/5 answer types list / π, skill map v1.2)';
+var APP_VERSION = 'v0.11.1 (2026-12-02, #42 SML features + speed 2; #36 TRIG4/5 answer types list / π; #45 student profile; #46 SML look + practice sets; #47 + #49 smart picking, Up next 5, Desmos panel, student review; skill map v1.2.1 with rank)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
