@@ -27,6 +27,15 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
   };
   const ans = async (s, right, pg) => {
     const info = await s.evaluate(() => ({ t: S.cur.q.type, at: S.cur.q.atype || '', k: S.spec && S.spec.k[0], u: S.spec && S.spec.u }));
+    if (info.t === 'proof') {                                               // #61: blanks = drop-downs; right → the key, wrong → another option (locked right blanks stay)
+      const ks = String(info.k).split('|');
+      for (let i = 0; i < ks.length; i++) {
+        const sel = await s.$(`#q-card select.pfsel[data-pb="${i}"]`); if (!sel || await sel.isDisabled()) continue;
+        const v = right ? ks[i] : (await sel.$$eval('option', (o, k) => o.map(x => x.value).filter(x => x && x !== k), ks[i]))[0];
+        await sel.selectOption(v);
+      }
+      return { typed: right ? 'key' : 'wrong', ...info };
+    }
     if (info.t === 'mcq') { const l = right ? info.k : (await s.$$eval('.ch:not([disabled])', (xs, k) => xs.map(x => x.getAttribute('data-l')).filter(l => l !== k), info.k))[0]; await s.click(`.ch[data-l="${l}"]`); return { typed: null, ...info }; }
     let v = right ? String(info.k) : '1.11';
     if (/^pi/.test(info.at)) {                                              // MathQuill box: typing "pi" gives π, "/" a fraction, a comma ends it
@@ -216,6 +225,53 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
     const ids = await t.evaluate(ti => API.hwList(S.teacher, true).then(l => { const out = []; (function walk(o) { if (!o || typeof o !== 'object') return; if (o.title === ti && o.assignment_id && out.indexOf(o.assignment_id) < 0) out.push(o.assignment_id); Object.values(o).forEach(walk); })(l); return out; }), TITLE);
     for (const a of ids) await t.evaluate(x => API.hwSetStatus(S.teacher, x, 'close').catch(() => null), a);
     check(ids.length > 0, 'test assignment closed (' + ids.length + ')');
+  }
+  if (STAGE === '6') {                                                         // #61: Geometry live — proof_fill on phone + iPad, Present, assignment
+    const PROOF = 'GEO.ANG.PROOF.CPCTC';
+    const [sp, s] = await open('phone', STU); await s.waitForSelector('#scr-home.on .ptree', W8);
+    const tops = await s.evaluate(() => API.homeData(S.code).then(h => h.tree.map(t => (t.name || t.topic_name || t.id) + ' ' + t.skills.reduce((n, k) => n + k.subs.filter(u => u.n_live).length, 0))));
+    check(tops.some(t => /^Geometry · Angles & polygons 26$/.test(t)), 'Home tree: ' + tops.join(' · '));
+    await sp.screenshot({ path: OUT + 'L61_01_home_tree_phone.png', fullPage: true });
+    for (const [dev, pg, fr] of [['phone', sp, s], ['ipad', ...(await open('ipad', STU)).slice(0, 2)]]) {
+      if (dev === 'ipad') await fr.waitForSelector('#scr-home.on .ptree', W8);
+      await fr.evaluate(x => { S.scope = { subskill: x }; openQuestion(null); }, PROOF);
+      await fr.waitForSelector('#q-card select.pfsel', W8);
+      const qid = await fr.evaluate(() => S.cur.q.qid);
+      await ans(fr, false, pg); await fr.click('#q-check'); await fr.waitForSelector('#q-fb .fb.no', W8);
+      const m = await fr.$$eval('#q-card select.pfsel', x => x.map(e => e.classList.contains('no') ? 'red' : e.classList.contains('ok') ? 'green' : '-'));
+      check(m.every(x => x === 'red') && /1 try left/.test(await fr.textContent('#q-fb')), `${dev} ${qid}: wrong blanks red (${m.join(' ')}), 1 try left`);
+      await fr.evaluate(() => document.querySelector('#q-card .pfwrap').scrollIntoView({ block: 'center' }));
+      await pg.screenshot({ path: OUT + `L61_0${dev === 'phone' ? 2 : 3}_proof_red_${dev}.png` });
+      await saved(fr);
+      await ans(fr, true, pg); await fr.click('#q-check');
+      check(await fr.waitForSelector('#q-fb .fb.ok', { timeout: 20000 }).then(() => true).catch(() => false), `${dev} ${qid}: every blank right on try 2 → ✓`);
+      await saved(fr).catch(() => {});
+    }
+    // Practise with teacher → Present → Show answer
+    const [tp, t] = await open('ipad', TEA); await t.waitForSelector('#t-refresh', W8);
+    const old = await t.evaluate(st => API.tsHome(S.teacher, true).then(h => (h.students.find(x => x.code === st) || {}).open), STU);
+    if (old) await t.evaluate(([sid]) => API.tsClose(S.teacher, sid), [old.session_id]);
+    await t.evaluate(([st, sub]) => API.tsStart(S.teacher, st, [sub], 'E', '', '', 'revise'), [STU, PROOF]);
+    const [sp2, s2] = await open('phone', STU); await s2.waitForSelector('[data-start="teacher"]', W8);
+    await s2.click('[data-start="teacher"]'); await s2.waitForSelector('#q-card select.pfsel', W8);
+    const k0 = await s2.evaluate(() => S.spec.k[0].split('|')[0]); await s2.selectOption('#q-card select.pfsel[data-pb="0"]', k0); await s2.waitForTimeout(1500);
+    await t.click('[data-tab="with"]'); await t.waitForSelector(`[data-wpresent="${STU}"]`, W8); await t.click(`[data-wpresent="${STU}"]`);
+    await t.waitForSelector('#scr-tp.on #tp-card select.pfsel', W8);
+    await t.click('#tp-ans'); await t.waitForSelector('#tp-key:not(.hidden) .pfkey', W8);
+    check(/Row \d+ · (Reason|Statement):/.test(await t.textContent('#tp-key')), 'Present (iPad) → Show answer: the missing cells');
+    await tp.screenshot({ path: OUT + 'L61_04_present_show_answer_ipad.png' });
+    const sess = await t.evaluate(st => API.tsHome(S.teacher, true).then(h => (h.students.find(x => x.code === st) || {}).open), STU);
+    if (sess) await t.evaluate(([sid]) => API.tsClose(S.teacher, sid), [sess.session_id]);
+    // assignment with a proof + a number question
+    const GEOQ = (process.env.GEOQ || '').split(',').filter(String);
+    if (GEOQ.length) {
+      await t.evaluate(([st, qs]) => API.hwPublish(S.teacher, { title: 'Live check #61 geometry', target: 'st:' + st, qids: qs, due: '2099-01-01' }), [STU, GEOQ]);
+      const [sp3, s3] = await open('ipad', STU); await s3.waitForSelector('[data-hwstart]', W8); await s3.click('[data-hwstart]'); await s3.waitForSelector('#set-card', W8);
+      for (let i = 0; i < GEOQ.length && !(await s3.$('#set-card select.pfsel')); i++) { await s3.click('[data-hwnav="' + (i + 1) + '"].btn').catch(() => {}); await s3.waitForTimeout(400); }
+      const nSel = (await s3.$$('#set-card select.pfsel')).length;
+      check(nSel >= 1 && !(await s3.evaluate(() => JSON.stringify(H.set).includes('"key"'))), `assignment (iPad): proof drop-downs (${nSel}), no key in the page`);
+      await sp3.screenshot({ path: OUT + 'L61_05_assignment_proof_ipad.png' });
+    }
   }
   if (STAGE === '5') {                                                         // #54: Mixed multi-part + Master session (v0.12.0)
     const [sp, s] = await open('phone', STU); await s.waitForSelector('#scr-home.on .ptree', W8);

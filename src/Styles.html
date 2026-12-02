@@ -171,6 +171,8 @@ h2.h2:first-child { margin-top: 4px; }
 .tool { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 14px var(--sans); color: var(--ink); }
 .tool:hover:not(:disabled) { border-color: var(--acc); }
 .tool.on { border-color: var(--acc); background: var(--acc-soft); color: var(--acc-dark); }
+.tool.hot { border-color: var(--acc); background: var(--acc); color: #fff; box-shadow: 0 0 0 3px var(--acc-soft); }   /* #61 calculator: stats */
+.tool.hot.on { background: var(--acc-dark); color: #fff; }
 .work { position: relative; background: #fff; }
 .spaces .blank { height: 420px; margin-top: 12px; border: 1.5px dashed var(--line); border-radius: 18px; background: #fff; }
 .card.tcard { border-color: var(--acc); background: var(--acc-soft); }
@@ -477,6 +479,8 @@ th .stulink { font-size: inherit; }
 .tools .tool svg { width: 22px; height: 22px; }
 .tools .tool:hover:not(:disabled) { background: var(--bg-2); border: 0; }
 .tools .tool.on { color: var(--acc); background: var(--acc-soft); border: 0; }
+.tools .tool.hot { color: #fff; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }   /* #61 skill map calculator "stats": the Calculator (Desmos) button stands out */
+.tools .tool.hot:hover:not(:disabled), .tools .tool.hot.on { color: #fff; background: var(--acc-dark); }
 .dash { height: 3px; flex: none; background: repeating-linear-gradient(90deg, #1e1e1e 0 16px, transparent 16px 20px, #5aa89f 20px 30px, transparent 30px 34px); opacity: .85; position: sticky; top: 66px; z-index: 29; }
 .tshell .qwrap { max-width: 836px; padding: 22px 28px 40px; flex: 1; }
 .tshell .qcard { border: 0; border-radius: 0; padding: 0 0 24px; background: #fff; }

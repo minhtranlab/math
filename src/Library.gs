@@ -123,8 +123,15 @@ function clientQuestion_(q) {
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: (q.answer && /^(list|pi_expr|pi_list)$/.test(q.answer.type || '') && q.answer.type) || '',   // #36
-    source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : ''   // "Source: Corbettmaths" (#16); 0580 items: none
+    source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); 0580 items: none
+    calc: calcOf_((q.tags && q.tags.subskill) || q.subskill)                                                  // #61 skill map `calculator`: none / basic / stats
   };
+}
+/** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
+function calcOf_(sub) {
+  var m = typeof SKILLMAP_ !== 'undefined' ? SKILLMAP_ : { rows: [] };
+  for (var i = 0; i < m.rows.length; i++) if (m.rows[i].subskill === String(sub)) return m.rows[i].calc || '';
+  return '';
 }
 /** Khan Academy links of a sub-skill (#16, skill map v1.1 via Skills.gs): students get ONE video + ONE exercise (or the
  *  article when both are missing; null = no button); the teacher also gets the teacher-only links. */

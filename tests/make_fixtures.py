@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Made-up fixture batch FX1 for the tests (public repo: every qid starts with FX, nothing from any book or real bank).
 python3 tests/make_fixtures.py → tests/fixtures/library/questions/FX1.json"""
-import json, os
+import json, os, shutil
 
 def item(qid, typ, sub, diff, stem, key, rnd='', unit='', choices=None, wrong=None, hint='<p>Made-up hint.</p>', hint_status='reviewed'):
     skill = '.'.join(sub.split('.')[:2])
@@ -86,3 +86,26 @@ os.makedirs(os.path.join(os.path.dirname(__file__), 'fixtures', 'library_geo', '
 json.dump({"batch": "FX1", "title": "Made-up fixtures", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": qs}, open(os.path.join(gdir, 'FX1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump({"batch": "FX8", "title": "Made-up geometry + proof_fill fixtures (#57)", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": gq}, open(os.path.join(gdir, 'FX8.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('FX8.json:', len(gq), 'items (library_geo)')
+
+# #61 answer type "range" + skill map `calculator` (made-up): tests/fixtures/library_stat = FX1 + FX9 (STAT, 3-part IDs)
+def stat(qid, sub, diff, stem, key, **kw):
+    it = item(qid, 'num', sub, diff, stem, key, **{k: v for k, v in kw.items() if k in ('rnd', 'unit')})
+    it['batch'] = 'FX9'; it['tags'].update({"topic": "STAT", "skill": '.'.join(sub.split('.')[:2])})
+    if 'answer' in kw: it['answer'].update(kw['answer'])
+    return it
+sq = [
+    stat("FX-901", "STAT.GRA.CUMFREQ", "M", "<p>Made-up cumulative frequency curve. Read the median time.</p>", "24", unit='min', answer={"type": "range", "range": [23, 25]}),
+    stat("FX-902", "STAT.GRA.CUMFREQ", "E", "<p>Made-up curve. Read the lower quartile.</p>", [41, 43], answer={"type": "range"}),
+    stat("FX-903", "STAT.SPR.SD", "M", "<p>Made-up list 2, 4, 4, 4, 5, 5, 7, 9. Find the population standard deviation σx.</p>", "2", rnd='2sf'),
+    stat("FX-904", "STAT.CEN.LIST", "E", "<p>Made-up list 3, 5, 7. Find the mean.</p>", "5"),
+    # #63: "%" stripped like "°"; lists unordered unless answer.ordered = true
+    stat("FX-905", "STAT.SPR.IQR", "M", "<p>Made-up list. Write Q1 and Q3 in order (Q1 first).</p>", "4, 9", answer={"type": "list", "ordered": True}),
+    stat("FX-906", "STAT.SPR.IQR", "M", "<p>Made-up list. Write the two modes.</p>", "4, 9", answer={"type": "list"}),
+    stat("FX-907", "STAT.SPR.IQR", "E", "<p>Made-up survey. What percentage said yes?</p>", "40", unit='%'),
+]
+sdir = os.path.join(os.path.dirname(__file__), 'fixtures', 'library_stat', 'questions'); os.makedirs(sdir, exist_ok=True)
+os.makedirs(os.path.join(os.path.dirname(__file__), 'fixtures', 'library_stat', 'examples'), exist_ok=True)
+json.dump({"batch": "FX9", "title": "Made-up statistics (#61 tests)", "source_type": "made_up", "schema": "msb.q/0.1", "live_default": "Yes", "questions": sq}, open(os.path.join(sdir, 'FX9.json'), 'w'), indent=1, ensure_ascii=False)
+shutil.copy(os.path.join(gdir, 'FX1.json'), os.path.join(sdir, 'FX1.json'))
+shutil.copy(os.path.join(gdir, '..', 'examples', 'FXEX.json'), os.path.join(sdir, '..', 'examples', 'FXEX.json'))
+print('FX9.json:', len(sq), 'items (library_stat)')

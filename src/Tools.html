@@ -110,6 +110,11 @@ function calcResize() { try { if (TL.calc && TL.calc.resize) TL.calc.resize(); i
   $('#calc-exp').addEventListener('click', function () { p._big = !p._big; fpApply(p); fpSave(p); $('#calc-exp').textContent = p._big ? 'Collapse' : 'Expand'; calcResize(); });
   window.addEventListener('resize', function () { if (p.classList.contains('on') && p._box) { fpApply(p); calcResize(); } });
 })();
+/** #61 The skill map says "stats" (statistics calculator) → the Calculator (Desmos) button stands out on this question. */
+function calcHot(q) {
+  var on = !!(q && q.calc === 'stats');
+  $$('[data-tool="calc"]').forEach(function (b) { b.classList.toggle('hot', on); b.title = on ? 'Calculator — use Desmos for this question' : 'Calculator'; });
+}
 function calcClose() { $('#calc-panel').classList.remove('on'); $$('[data-tool="calc"]').forEach(function (b) { b.classList.remove('on'); }); }
 function calcOpen() {
   var p = $('#calc-panel'); if (!p._box) p._box = p._def(); p.classList.add('on'); fpApply(p);
