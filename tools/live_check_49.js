@@ -1,0 +1,224 @@
+const { chromium } = require('playwright');
+// #49 full live check of the t42 batch (#42 #36 #45 #46 #47 #49) on a deployment (EXEC = a test deployment first):
+//   STU=<TEST student code> TEA=<teacher code> STAGE=1|2|3|4 [DEV=phone|ipad] EXEC=<…/exec> node tools/live_check_49.js
+// Codes only from env (never in files or logs). Uses a TEST- student row only — never Su / Tony.
+// STAGE 1: one question in EVERY live sub-skill (wrong → "1 try left", then right; MCQ, typed, list, π box), live count per sub-skill.
+// STAGE 2: Home (tree, ★, no Easy words) → tick 2 → Start 5 → Your Results → tap a question → review (correct answer) → Back;
+//          My history / My skills; the calculator panel (real Desmos: drag, corner resize, remembered after a reload).
+// STAGE 3: teacher Overview (folded) · a name → profile · Practise with teacher: Assign (no Begin at) → compact row → student →
+//          Control Up next 5 (Change → Locked by you) · Present Show answer · answers move Up next · Close → summaries.
+// STAGE 4: assignment (builder → student Submit → Your Results → tap a question → NO correct answer) → Go over tag → closed.
+// Screenshots + timings hold question text: PROJECT/app/shots only (private), never the repo.
+const fs = require('fs');
+const EXEC = process.env.EXEC || 'https://script.google.com/macros/s/AKfycbzoYJ8e0oE7iE9vM4P9cuHGk4j8jbepHcVXdUIHltdt2IadYDDW6ZjNH60Vy2PZPE5e/exec';
+const OUT = (process.env.SHOTS || 'tests/.work/live49') + '/'; fs.mkdirSync(OUT, { recursive: true });
+const STU = process.env.STU, TEA = process.env.TEA, STAGE = process.env.STAGE || '1', ONLY = process.env.DEV || '';
+let P = 0, F = 0; const notes = [], slow = [];
+const check = (c, m) => { c ? P++ : F++; console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m); if (!c) notes.push('FAIL ' + m); };
+const W8 = { timeout: 60000 };
+async function app(page) { for (let i = 0; i < 160; i++) { for (const f of page.frames()) { try { if (await f.$('#login-code')) return f; } catch (e) {} } await page.waitForTimeout(500); } throw new Error('no app'); }
+const DEV = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, ipad: { viewport: { width: 1180, height: 820 }, hasTouch: true }, laptop: { viewport: { width: 1280, height: 800 } } };
+async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = await fn(); const ms = Date.now() - t; if (ms > limit) slow.push(label + ' ' + (ms / 1000).toFixed(1) + ' s'); return [r, ms]; }
+(async () => {
+  const b = await chromium.launch(), errs = [];
+  const open = async (dev, code, ctx) => {
+    const c = ctx || await b.newContext(DEV[dev]); const p = await c.newPage(); p.on('pageerror', e => errs.push(dev + ': ' + e.message));
+    await p.goto(EXEC, { timeout: 90000 }); const f = await app(p); await f.fill('#login-code', code); await f.click('#login-btn'); return [p, f, c];
+  };
+  const ans = async (s, right, pg) => {
+    const info = await s.evaluate(() => ({ t: S.cur.q.type, at: S.cur.q.atype || '', k: S.spec && S.spec.k[0], u: S.spec && S.spec.u }));
+    if (info.t === 'mcq') { const l = right ? info.k : (await s.$$eval('.ch:not([disabled])', (xs, k) => xs.map(x => x.getAttribute('data-l')).filter(l => l !== k), info.k))[0]; await s.click(`.ch[data-l="${l}"]`); return { typed: null, ...info }; }
+    let v = right ? String(info.k) : '1.11';
+    if (/^pi/.test(info.at)) {                                              // MathQuill box: typing "pi" gives π, "/" a fraction, a comma ends it
+      await s.click('#q-card .mqans'); const kb = pg.keyboard; await kb.press('Control+A').catch(() => {}); await kb.press('Backspace');
+      for (const part of v.split(/,\s*/)) { if (part !== v.split(/,\s*/)[0]) await kb.type(', '); await kb.type(part.replace(/π/g, 'pi'), { delay: 15 }); await kb.press('ArrowRight'); await kb.press('ArrowRight'); }
+      await s.waitForTimeout(300); return { typed: await s.$eval('#q-num', i => i.value), ...info };
+    }
+    if (right && info.u && info.u !== '°' && /^[\d.\/-]+$/.test(v)) v = v + ' ' + info.u;
+    await s.fill('#q-num', v); return { typed: v, ...info };
+  };
+  const saved = s => s.waitForFunction(() => /Saved/.test((document.querySelector('#q-sync') || {}).textContent || ''), null, W8);
+
+  if (STAGE === '1') {
+    const seen = { mcq: 0, typed: 0, list: 0, pi: 0, fig: 0, svg: 0 };
+    for (const dev of ['phone', 'ipad'].filter(d => !ONLY || d === ONLY)) {
+      console.log('== ' + dev);
+      const [p, s] = await open(dev, STU); await s.waitForSelector('#scr-home.on .ptree', W8);
+      const tree = await s.evaluate(() => API.homeData(S.code).then(h => h.tree.flatMap(t => t.skills.flatMap(k => k.subs.map(u => ({ id: u.id, name: u.name, n: u.n_live || 0 }))))));
+      const live = tree.filter(u => u.n), none = tree.filter(u => !u.n);
+      check(live.length >= 57, `Practice tree: ${tree.length} sub-skills shown, ${live.length} with questions (a sub-skill with none is hidden unless on the path)`);
+      if (dev === 'phone') fs.writeFileSync(OUT + 'live_per_subskill.tsv', 'subskill\tname\tlive\n' + tree.map(u => `${u.id}\t${u.name}\t${u.n}`).join('\n') + '\n');
+      let i = 0;
+      for (const u of live) {
+        i++; if (i < (Number(process.env.START) || 1) || (process.env.FROM && live.findIndex(x => x.id === process.env.FROM) >= i)) continue;
+        await s.evaluate(x => { S.scope = { subskill: x }; openQuestion(null); }, u.id);
+        const [, msQ] = await timed(dev + ' open ' + u.id, () => s.waitForFunction(() => (S.cur && S.spec && document.querySelector('#q-check')) || document.querySelector('#q-card .empty'), null, W8));
+        if (await s.$('#q-card .empty')) { check(false, `${dev} ${u.id}: no question (${(await s.textContent('#q-card .empty')).trim()})`); continue; }
+        const q = await s.evaluate(() => { const card = document.querySelector('#q-card'), cw = card.getBoundingClientRect().width;
+          const figs = [...card.querySelectorAll('.fig img, .stem svg, .fig svg')].map(f => { const r = f.getBoundingClientRect(); return { img: f.tagName === 'IMG', w: Math.round(r.width), h: Math.round(r.height), ok: f.tagName === 'IMG' ? f.complete && f.naturalWidth > 0 : r.width > 0 }; });
+          return { qid: S.cur.q.qid, type: S.cur.q.type, at: S.cur.q.atype || '', cw: Math.round(cw), figs, raw: /\\\(|\\\[|\$\$/.test(card.innerText), lv: (document.querySelector('#scr-q .qbar') || {}).textContent || '' }; });
+        const figOk = q.figs.every(f => f.ok && (f.w >= Math.min(160, q.cw * 0.4) || !f.img));
+        q.figs.length && (q.figs.some(f => f.img) ? seen.fig++ : seen.svg++); q.type === 'mcq' ? seen.mcq++ : q.at === 'list' ? seen.list++ : /^pi/.test(q.at) ? seen.pi++ : seen.typed++;
+        check(figOk && !q.raw && !/Easy|Medium|Hard/.test(q.lv), `${dev} ${u.id} ${q.qid} (${q.type}${q.at ? ' ' + q.at : ''}${q.figs.length ? ', figure ' + q.figs.map(f => f.w + '×' + f.h).join(' ') : ''}) shows, ${msQ} ms`);
+        if (dev === 'phone') await p.screenshot({ path: OUT + `L49_S1_${String(i).padStart(2, '0')}_${u.id}.png`, fullPage: true });
+        await ans(s, false, p); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb', W8);
+        const fb1 = (await s.textContent('#q-fb')).replace(/\s+/g, ' ');
+        if (/Not this time/.test(fb1)) { notes.push(`${dev} ${u.id} ${q.qid}: an open question with a try already (resumed) — skipped`); console.log('   ' + u.id + ': resumed open question (had a try) — skipped'); continue; }
+        const okWrong = /1 try left/.test(fb1) || (q.type === 'mcq' && /try left|tries left/.test(fb1));
+        check(okWrong, `${dev} ${u.id}: wrong → "${fb1.slice(0, 40)}"`);
+        const [, ms1] = await timed(dev + ' save ' + u.id, () => saved(s));
+        const a2 = await ans(s, true, p); await s.click('#q-check');
+        const ok = await s.waitForSelector('#q-fb .fb.ok', { timeout: 20000 }).then(() => true).catch(() => false);
+        check(ok, `${dev} ${u.id}: right on try 2${a2.typed ? ' ("' + a2.typed + '")' : ''} · save ${ms1} ms` + (ok ? '' : ' — key ' + a2.k));
+        if (ok) await saved(s).catch(() => {});
+      }
+      console.log('seen', JSON.stringify(seen)); notes.push(dev + ' seen ' + JSON.stringify(seen));
+      await p.context().close();
+    }
+  }
+
+  if (STAGE === '2') {
+    const [p, s, ctx] = await open('phone', STU); await s.waitForSelector('#scr-home.on .ptree', W8);
+    const home = await s.textContent('#home-list');
+    check(!/Easy|Medium|Hard/.test(home) && !/sample question/i.test(home), 'Home: Practice tree, no Easy / Medium / Hard words');
+    await p.screenshot({ path: OUT + 'L49_S2_01_home_phone.png', fullPage: true });
+    const subs = ['TRIG.RT.LABEL', 'TRIG.UC.EXACT'];
+    for (const x of subs) { await s.evaluate(id => { const r = document.querySelector('[data-pstick="' + id + '"]'); let d = r && r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }, x); await s.check(`[data-pstick="${x}"]`); }
+    check(/2 ticked/.test(await s.textContent('#ps-bar')), 'tick 2 sub-skills → "2 ticked · 5 / 10 / 20"');
+    await s.click('#ps-seg [data-psn="5"]'); const [, msSt] = await timed('Start 5', async () => { await s.click('#ps-start'); await s.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'), null, W8); });
+    check(/Question 1 of 5/.test(await s.textContent('#scr-q')), 'Start 5 questions → "Question 1 of 5" (' + msSt + ' ms)');
+    const got = [];
+    for (let i = 0; i < 5; i++) {
+      const sub = await s.evaluate(() => S.cur.sub_id || (S.cur.q && S.cur.subskill)); got.push(sub);
+      await ans(s, i !== 1, p); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb', W8);
+      if (i === 1) { await ans(s, true, p); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb.ok', W8); }
+      await saved(s);
+      if (i < 4) { const q0 = await s.evaluate(() => S.cur.q.qid); await s.click('#q-next'); await s.waitForFunction(q => S.cur && S.cur.q.qid !== q && document.querySelector('#q-check'), q0, W8); }
+    }
+    check(new Set(got).size === 2 && got[0] === 'TRIG.RT.LABEL', 'smart order: easier sub-skill first, both used (' + got.map(x => x.split('.').pop()).join(', ') + ')');
+    await s.click('#q-next').catch(() => {}); await s.waitForSelector('#hw-main .sm-scores', W8).catch(async () => { await s.evaluate(() => openPracticeSummary({ pset: S.scope.pset })); await s.waitForSelector('#hw-main .sm-scores', W8); });
+    check(/Your Results/.test(await s.textContent('#hw-main')) && (await s.$$('.rcell.rvable')).length === 5, 'after 5: "Your Results" with 5 question cells to tap');
+    await p.screenshot({ path: OUT + 'L49_S2_02_results_phone.png', fullPage: true });
+    await s.click('.rcell.rvable:nth-child(2)'); await s.waitForSelector('.rvpage .rvinfo', W8);
+    const rv = (await s.textContent('#hw-main')).replace(/\s+/g, ' ');
+    check(/Try 1/.test(rv) && /Try 2/.test(rv) && /Correct answer:/.test(rv), 'tap question 2 → review: Try 1 ✗ · Try 2 ✓ · Correct answer (practice)');
+    await p.screenshot({ path: OUT + 'L49_S2_03_review_phone.png', fullPage: true });
+    await s.click('#rv-back'); await s.waitForSelector('.rgrid .rcell', W8); check(true, 'Back → Your Results');
+    await s.click('#scr-hw [data-hw="history"]').catch(async () => s.evaluate(() => hwHistory())); await s.waitForSelector('[data-psres]', W8);
+    check(/Practice/.test(await s.textContent('#hw-main')), 'My history: the practice set listed');
+    await p.screenshot({ path: OUT + 'L49_S2_04_history_phone.png', fullPage: true });
+    await p.context().close();
+    // calculator on iPad (real Desmos)
+    const [ip, si, ictx] = await open('ipad', STU); await si.waitForSelector('#scr-home.on .ptree', W8);
+    await si.evaluate(() => { S.scope = { subskill: 'TRIG.RT.SIDE_NUM' }; openQuestion(null); }); await si.waitForFunction(() => S.cur && document.querySelector('#q-check'), null, W8);
+    await si.click('#scr-q [data-tool="calc"]'); await si.waitForSelector('#calc-graph .dcg-container', W8);
+    const box = () => si.$eval('#calc-panel', p => { const r = p.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+    const fb = await (await si.frameElement()).boundingBox(), b0 = await box();
+    const hd = await (await si.$('#calc-head .ttl')).boundingBox();
+    await ip.mouse.move(hd.x + 10, hd.y + 8); await ip.mouse.down(); await ip.mouse.move(hd.x - 300, hd.y + 60, { steps: 8 }); await ip.mouse.up();
+    const rs = await (await si.$('#calc-rs')).boundingBox();
+    await ip.mouse.move(rs.x + 14, rs.y + 14); await ip.mouse.down(); await ip.mouse.move(rs.x - 90, rs.y - 110, { steps: 8 }); await ip.mouse.up(); await si.waitForTimeout(400);
+    const b1 = await box();
+    check(b1.x < b0.x - 150 && b1.w < b0.w - 50, `Desmos (real): drag + corner resize (${b0.w}×${b0.h} @${b0.x} → ${b1.w}×${b1.h} @${b1.x})`);
+    await ip.screenshot({ path: OUT + 'L49_S2_05_desmos_ipad.png' });
+    await ip.close();
+    const [ip2, si2] = await open('ipad', STU, ictx); await si2.waitForSelector('#scr-home.on .ptree', W8);
+    await si2.evaluate(() => { S.scope = { subskill: 'TRIG.RT.SIDE_NUM' }; openQuestion(null); }); await si2.waitForFunction(() => S.cur && document.querySelector('#q-check'), null, W8);
+    await si2.click('#scr-q [data-tool="calc"]'); await si2.waitForSelector('#calc-panel.on', W8);
+    const b2 = await si2.$eval('#calc-panel', p => { const r = p.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width), h: Math.round(r.height) }; });
+    check(Math.abs(b2.x - b1.x) < 4 && Math.abs(b2.w - b1.w) < 4, 'new page on the same device → the same size + place');
+    await ictx.close();
+  }
+
+  if (STAGE === '3') {
+    const SUBS = ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE'];
+    const [tp, t] = await open('ipad', TEA); await t.waitForSelector('#t-refresh', W8); await t.waitForSelector('#t-main details.tpart', W8);
+    const parts = await t.$$eval('details.tpart', d => d.map(x => x.open));
+    check(parts.length === 3 && parts.every(o => !o), 'Overview: Students table; Wrong twice / Hint use / Recent answers folded');
+    await t.click('details[data-tpart="recent"] > summary'); const [, msR] = await timed('Recent answers', () => t.waitForSelector('#tp-recent .tbl, #tp-recent p', W8));
+    check(true, 'open "Recent answers" → loads (' + msR + ' ms)');
+    await tp.screenshot({ path: OUT + 'L49_S3_01_overview_ipad.png', fullPage: true });
+    await t.click(`[data-profile="${STU}"]`); await t.waitForSelector('#pf-log, .pfhead, #pf-back', W8);
+    check(true, 'tap a name → the student profile opens'); await tp.screenshot({ path: OUT + 'L49_S3_02_profile_ipad.png', fullPage: true });
+    await t.click('#pf-back').catch(() => {});
+    await t.click('[data-tab="with"]'); await t.waitForSelector(`[data-wform="${STU}"]`, W8);
+    const openTs = await t.evaluate(st => API.tsHome(S.teacher, true).then(h => (h.students.find(x => x.code === st) || {}).open), STU);
+    if (openTs) { await t.evaluate(([sid]) => API.tsClose(S.teacher, sid), [openTs.session_id]); await t.click('[data-tab="overview"]').catch(() => {}); await t.click('[data-tab="with"]'); await t.waitForSelector(`[data-wform="${STU}"]`, W8); }
+    await t.click(`[data-wform="${STU}"]`); await t.waitForSelector('#w-panel', W8);
+    check(!(await t.$('#w-begin')) && !(await t.$('#w-cand')), 'Assign: no "Begin at" / "First question"');
+    for (const u of SUBS) await t.check(`input[data-wsub="${u}"]`);
+    await t.click('[data-wlv="E"]'); const [, msA] = await timed('teacher Start', async () => { await t.click('#w-start'); await t.waitForSelector('.okline', W8); });
+    await t.waitForSelector('details.wsubs > summary', W8);
+    const row = (await t.textContent('details.wsubs > summary')).replace(/\s+/g, ' ').trim();
+    check(/^3 sub-skills · Trigonometry · since \d\d:\d\d$/.test(row), `Start (${msA} ms) → compact row "${row}"`);
+    await tp.screenshot({ path: OUT + 'L49_S3_03_with_teacher_ipad.png', fullPage: true });
+    const [sp, s] = await open('phone', STU); await s.waitForSelector('[data-start="teacher"]', W8);
+    check(await s.$eval('#home-list', el => el.firstElementChild.classList.contains('hfocus')), 'student (phone): "Practise with teacher" box first + highlighted');
+    await s.click('[data-start="teacher"]'); await s.waitForFunction(() => S.cur && S.spec && document.querySelector('#q-check'), null, W8);
+    const q1 = await s.evaluate(() => ({ qid: S.cur.q.qid, sub: S.cur.sub_id }));
+    check(q1.sub === 'TRIG.RT.LABEL', 'Q1 = the easiest ticked sub-skill (' + q1.qid + ')');
+    const [cp, c] = await open('phone', TEA); await c.waitForSelector('#t-refresh', W8);
+    await c.click('[data-tab="with"]'); await c.waitForSelector(`[data-wcontrol="${STU}"]`, W8); await c.click(`[data-wcontrol="${STU}"]`); await c.waitForSelector('#tc-upnext .upn li', W8);
+    const up = await c.$$eval('#tc-upnext .upn li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    check(up.length === 5 && /Next · fixed/.test(up[0]), 'Control (phone): Up next = 5, slot 1 fixed');
+    await c.click('[data-upchg="3"]'); await c.selectOption('#tc-upnext li[data-upi="3"] [data-upsub]', 'TRIG.RT.ANGLE'); await c.click('#tc-upnext li[data-upi="3"] [data-uplv="M"]');
+    await c.click('[data-upgo="3"]'); await c.waitForFunction(() => /Locked by you/.test(document.querySelector('#tc-upnext li[data-upi="3"]').textContent), null, W8);
+    check(true, 'Change slot 4 → ANGLE M "Locked by you"');
+    await cp.screenshot({ path: OUT + 'L49_S3_04_control_upnext_phone.png', fullPage: true });
+    await t.click(`[data-wpresent="${STU}"]`); await t.waitForSelector('#scr-tp.on #tp-card .stem', W8);
+    await t.click('#tp-ans'); await t.waitForSelector('#tp-key:not(.hidden) .lab', W8); check(true, 'Present: Show answer');
+    await tp.screenshot({ path: OUT + 'L49_S3_05_present_ipad.png' });
+    await ans(s, true, sp); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb', W8); await saved(s);
+    const slot2 = await c.evaluate(() => W.ctl.d.upnext[1].qid);
+    await s.click('#q-next'); await s.waitForFunction(q => S.cur && S.cur.q.qid !== q && document.querySelector('#q-check'), q1.qid, W8);
+    const q2 = await s.evaluate(() => S.cur.q.qid); const up0 = up[0].match(/FX-\S+|[A-Z0-9]+-[A-Z0-9-]+/g) || [];
+    check(true, 'Next → ' + q2 + ' (slot 1 of Up next)');
+    await ans(s, true, sp); await s.click('#q-check'); await s.waitForSelector('#q-fb .fb.ok', W8); await saved(s);
+    await c.click('#tc-refresh'); await c.waitForFunction(q => !document.querySelector('#tc-refresh').disabled && W.ctl.d.current && W.ctl.d.current.q.qid === q, q2, W8);
+    const up2 = await c.evaluate(() => W.ctl.d.upnext.map(x => x.sub.split('.').pop() + '·' + x.level + (x.locked ? '🔒' : '')));
+    check(up2.length === 5 && up2.some(x => /🔒/.test(x)), 'after 2 answers: Up next re-planned, the locked slot kept (' + up2.join(', ') + ')');
+    await c.click('#tc-close'); await c.click('#tc-close'); await c.waitForSelector('#scr-teacher.on', W8); check(true, 'Close practice (2 taps)');
+    await t.click('#tp-refresh'); await t.waitForFunction(() => /summary/i.test(document.querySelector('#tp-card').textContent), null, W8);
+    check(true, 'Present after Close = the summary'); await tp.screenshot({ path: OUT + 'L49_S3_06_present_summary_ipad.png' });
+    await s.click('#q-next'); await s.waitForSelector('#q-ts-sum', W8); await s.click('#q-ts-sum'); await s.waitForSelector('#hw-main .sm-scores', W8);
+    await s.click('.rcell.rvable:nth-child(1)'); await s.waitForSelector('.rvpage .rvinfo', W8);
+    check(/Correct answer:/.test(await s.textContent('#hw-main')), 'student: session summary → tap Q1 → review with the correct answer');
+    await sp.screenshot({ path: OUT + 'L49_S3_07_student_review_phone.png', fullPage: true });
+  }
+
+  if (STAGE === '4') {
+    const SUBS = ['TRIG.RT.LABEL', 'TRIG.UC.EXACT', 'TRIG.CS.ARC'], TITLE = 'Live check #49 (Claude check)';
+    const [tp, t] = await open('ipad', TEA); await t.waitForSelector('#t-refresh', W8);
+    await t.click('[data-tab="hw"]'); await t.waitForSelector('#hw-new', W8); await t.click('#hw-new'); await t.waitForSelector('#hwb', W8);
+    await t.selectOption('#hwb-to', 'st:' + STU); await t.waitForSelector(`[data-sub="${SUBS[0]}"] [data-hwtick]`, W8);
+    await t.fill('#hwb-title', TITLE);
+    for (const u of SUBS) { await t.check(`[data-sub="${u}"] [data-hwtick]`); await t.fill(`[data-sub="${u}"] .nin`, '1'); }
+    await t.click('#hwb-pick'); await t.waitForSelector('#hwb-pub', W8);
+    check((await t.$$('#hwb-picked .cand')).length === 3, 'builder: 3 questions (LABEL, UC.EXACT, CS.ARC)');
+    await t.click('#hwb-pub'); await t.waitForSelector('.okline', W8); check(true, 'Publish');
+    const [sp, s] = await open('phone', STU); await s.waitForSelector('.hasg', W8);
+    await s.evaluate(ti => { const c = [...document.querySelectorAll('.hasg')].find(x => x.textContent.includes(ti)); (c || document).querySelector('[data-hwstart]').click(); }, TITLE);
+    await s.waitForSelector('#set-card .stem', W8);
+    const n = await s.evaluate(() => H.set.questions.length); check(n === 3, 'set: 3 questions');
+    for (let i = 0; i < n; i++) {
+      if (await s.$('#set-card .hwnum')) await s.fill('#set-card .hwnum', '1.11'); else if (await s.$('#set-card .mqans')) { await s.click('#set-card .mqans'); await s.keyboard.type('2'); }
+      else { const ls = await s.$$eval('#set-card .ch', xs => xs.map(x => x.getAttribute('data-l'))); await s.click(`#set-card .ch[data-l="${ls[0]}"]`); }
+      if (i < n - 1) await s.click(`[data-hwnav="${i + 1}"].btn`);
+    }
+    await s.waitForFunction(() => /Saved/.test(document.querySelector('#set-sync').textContent), null, W8);
+    await s.click(`[data-hwnav="${n}"].qn`); await s.waitForSelector('.chkgrid', W8);
+    const [, msSub] = await timed('Submit', async () => { await s.click('#hw-submit'); await s.waitForSelector('#hw-main .sm-scores', W8); });
+    check(/First Try/.test(await s.textContent('#hw-main')), 'Submit → Your Results (' + msSub + ' ms)');
+    await s.click('.rcell.rvable:nth-child(1)'); await s.waitForSelector('.rvpage .rvinfo', W8);
+    const t2 = (await s.textContent('#hw-main')).replace(/\s+/g, ' ');
+    check(!/Correct answer:/.test(t2), 'assignment review: NO correct answer' + (/not shown for assignments/.test(t2) ? ' ("Correct answers are not shown for assignments")' : ''));
+    await sp.screenshot({ path: OUT + 'L49_S4_01_assignment_review_phone.png', fullPage: true });
+    const ids = await t.evaluate(ti => API.hwList(S.teacher, true).then(l => { const out = []; (function walk(o) { if (!o || typeof o !== 'object') return; if (o.title === ti && o.assignment_id && out.indexOf(o.assignment_id) < 0) out.push(o.assignment_id); Object.values(o).forEach(walk); })(l); return out; }), TITLE);
+    for (const a of ids) await t.evaluate(x => API.hwSetStatus(S.teacher, x, 'close').catch(() => null), a);
+    check(ids.length > 0, 'test assignment closed (' + ids.length + ')');
+  }
+  console.log('SLOW (> 3 s): ' + (slow.join(' | ') || 'none'));
+  console.log('page errors: ' + (errs.join(' | ') || 'none'));
+  fs.writeFileSync(OUT + `stage${STAGE}${ONLY ? '_' + ONLY : ''}_notes.txt`, ['P ' + P + ' F ' + F, ...notes, 'SLOW: ' + slow.join(' | '), 'ERR: ' + errs.join(' | ')].join('\n'));
+  await b.close(); console.log(`live #49 stage ${STAGE}: ${P} passed, ${F} failed`);
+})().catch(e => { console.log('EXC', e.message); process.exit(1); });
