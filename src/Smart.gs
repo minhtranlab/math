@@ -4,10 +4,12 @@
  *  a. ORDER: the ticked sub-skills easy → hard by `rank` (skill map, #48), else skill-map order; same rank → a random order
  *     that stays the same for the whole session / set (seeded by its id).
  *  b. ROUND 1 (sweep): one question per sub-skill, in that order. The first at the start level. After an answer: right on
- *     the FIRST try and not slow → the next sub-skill starts ONE level higher (E→M→H, max H); wrong (or right only later)
- *     → the SAME sub-skill again one level lower (min E), once, then the sweep goes on.
- *  c. ROUND 2+: keep rotating; weak sub-skills (wrong, slow, right only later) come back more often; a sub-skill right on
- *     the first try at H twice = strong → rare; never the same sub-skill 3 times in a row (unless the teacher sets it).
+ *     the FIRST try and not slow → the next sub-skill starts ONE level higher (E→M→H, max H); right on the first try but
+ *     SLOW → the next sub-skill stays at the SAME level (#49); wrong (or right only later) → the SAME sub-skill again one
+ *     level lower (min E), once, then the sweep goes on.
+ *  c. ROUND 2+: keep rotating; weak sub-skills (wrong, right only later) come back more often; each new wrong drops that
+ *     sub-skill one more level (down to E), a right first try brings a dropped sub-skill back up one level (#49); a
+ *     sub-skill right on the first try at H twice = strong → rare; never the same sub-skill 3 times in a row.
  * Everything is REPLAYED from the history (the answers + what is already planned), so the plan on Control and what the
  * student gets come from the same rule. A served question whose answer is not in yet counts as neutral (no jump, no retest).
  */
@@ -26,7 +28,7 @@ function smOrder_(subs, seed) {
 /** Replay: events = [{sub, level, result?, slow?}] in order (result missing = not answered yet).
  *  opts = {order, start (level of the first question), own (sub → the student's own level, sets only)}. */
 function smState_(events, opts) {
-  var st = { ptr: 0, carry: opts.start || 'E', lvl: {}, steps: {}, last: {}, weak: {}, strongH: {}, retest: null, retested: {}, recent: [], swept: {}, n: 0 };
+  var st = { ptr: 0, carry: opts.start || 'E', lvl: {}, steps: {}, drop: {}, last: {}, weak: {}, strongH: {}, retest: null, retested: {}, recent: [], swept: {}, n: 0 };
   events.forEach(function (e) {
     var s = e.sub, L = SM_LV.indexOf(e.level) >= 0 ? e.level : 'E';
     st.n++; st.recent.push(s); st.last[s] = st.n;
@@ -35,16 +37,25 @@ function smState_(events, opts) {
     else if (!st.swept[s]) st.swept[s] = 1;
     while (st.ptr < opts.order.length && st.swept[opts.order[st.ptr]]) st.ptr++;
     if (!e.result || e.result === 'key_skip') { st.carry = L; st.lvl[s] = st.lvl[s] || L; if (st.ptr >= opts.order.length && !st.retest) st.round2 = true; return; }   // not answered yet / skipped: neutral
-    var good = e.result === 'right_1' && !e.slow, need = opts.need || 3;
+    var first = e.result === 'right_1', good = first && !e.slow, need = opts.need || 3;
     if (!st.lvl[s]) st.lvl[s] = L;
-    if (good) {                                     // within a sub-skill the level moves like Practice: `need` right first tries → one up
+    if (first && st.round2 && st.drop[s]) {         // #49 round 2+: a right first try brings a dropped sub-skill back up one level
+      st.weak[s] = 0; st.carry = good ? smUp_(L) : L; st.lvl[s] = smUp_(st.lvl[s]); st.drop[s]--; st.steps[s] = 0;
+      if (good && L === 'H') st.strongH[s] = (st.strongH[s] || 0) + 1;
+    } else if (good) {                              // within a sub-skill the level moves like Practice: `need` right first tries → one up
       st.weak[s] = 0; st.carry = smUp_(L);
       if (SM_LV.indexOf(L) >= SM_LV.indexOf(st.lvl[s])) { st.steps[s] = (st.steps[s] || 0) + 1; if (st.steps[s] >= need) { st.lvl[s] = smUp_(st.lvl[s]); st.steps[s] = 0; } }
       if (L === 'H') st.strongH[s] = (st.strongH[s] || 0) + 1;
+    } else if (first) {                             // #49 right on the first try but SLOW: the next sub-skill stays at the same level; no retest
+      st.weak[s] = 0; st.carry = L;
     } else {
       st.weak[s] = (st.weak[s] || 0) + 1; st.carry = L;
       if (!st.round2 && !st.retested[s]) {
-        st.retest = { sub: s, level: smDown_(L) }; st.retested[s] = 1; st.lvl[s] = smDown_(L); st.steps[s] = 0;   // round 1: test again one lower
+        st.retest = { sub: s, level: smDown_(L) }; st.retested[s] = 1;                                   // round 1: test again one lower
+        if (st.lvl[s] !== smDown_(L)) st.drop[s] = (st.drop[s] || 0) + 1;
+        st.lvl[s] = smDown_(L); st.steps[s] = 0;
+      } else if (st.round2) {                       // #49 round 2+: each new wrong drops it one more level (min E)
+        var lo = smDown_(st.lvl[s]); if (lo !== st.lvl[s]) { st.lvl[s] = lo; st.drop[s] = (st.drop[s] || 0) + 1; } st.steps[s] = 0;
       }
     }
     if (st.ptr >= opts.order.length && !st.retest) st.round2 = true;
@@ -67,7 +78,7 @@ function smNext_(events, opts) {
     var v = since * w + (order.length - i) * 1e-6;
     if (v > bestV) { bestV = v; best = s; }
   });
-  var lv = st.lvl[best] || first(best); if (own[best] && SM_LV.indexOf(own[best]) > SM_LV.indexOf(lv)) lv = own[best];
+  var lv = st.lvl[best] || first(best);            // #49: a drop in round 2 may go below the student's own level (down to E)
   return { sub: best, level: lv, why: st.weak[best] ? 'weak' : (st.strongH[best] || 0) >= 2 ? 'strong' : 'rotate' };
 }
 /** History of a teacher session / practice set as events (oldest first). */

@@ -127,5 +127,26 @@ const asgAtt = T('Attempts').find(a => a.kind === 'assignment' && a.qid === 'FX-
 if (asgAtt) check(call('reviewQuestion', 'FX-T01', { attempt_id: asgAtt.attempt_id }).q.key === null, 'an assignment question opened by its attempt id: still no key');
 check(/not found/i.test(err('reviewQuestion', 'FX-T01', { set_id: setId, qid: 'FX-999' })), 'a question not in the set → not found');
 
+console.log('7. #49 add-on: slow-right keeps the level; round 2 drops one level per wrong (min E), a right first try brings it back up');
+const O3 = ['A1', 'A2', 'A3'], nx = (e, o) => C.smNext_(e, Object.assign({ order: O3, start: 'M', teacher: true, need: 3 }, o || {}));
+let e3 = [{ sub: 'A1', level: 'M', result: 'right_1', slow: true }];
+let n3 = nx(e3);
+check(n3.sub === 'A2' && n3.level === 'M' && n3.why === 'sweep', 'right first try but SLOW → the next sub-skill at the SAME level (A2 · M), no retest');
+e3 = [{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'right_1' }, { sub: 'A3', level: 'H', result: 'right_1' }];
+const lvOf = (ev, s) => C.smState_(ev, { order: O3, start: 'H', need: 3 }).lvl[s];
+check(lvOf(e3, 'A2') === 'H', 'round 1 done, A2 at H');
+e3.push({ sub: 'A2', level: 'H', result: 'wrong_2' }); check(lvOf(e3, 'A2') === 'M', 'round 2: wrong → A2 one level lower (M)');
+e3.push({ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'M', result: 'wrong_2' }); check(lvOf(e3, 'A2') === 'E', 'another wrong → one more level (E)');
+e3.push({ sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'E', result: 'right_later' }); check(lvOf(e3, 'A2') === 'E', 'and stays at E (min E)');
+e3.push({ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'E', result: 'right_1' }); check(lvOf(e3, 'A2') === 'M', 'right on the first try → back up one level (M)');
+const n4 = nx(e3, { start: 'H' }); check(['A1', 'A2', 'A3'].includes(n4.sub) && (n4.sub !== 'A2' || n4.level === 'M'), 'the next pick uses that level (' + n4.sub + ' · ' + n4.level + ')');
+const own = C.smNext_([{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'right_1' }, { sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'wrong_2' }, { sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A1', level: 'H', result: 'right_1' }],
+  { order: O3, own: { A1: 'H', A2: 'H', A3: 'H' }, need: 3 });
+check(own.sub === 'A2' && own.level === 'M', 'a practice set: the drop goes below the student\'s own level too (A2 · M, own H)');
+console.log('8. #48 rank (skill map v1.2.1)');
+const gas_v = C.SKILLMAP_.version; check(/1\.2\.1/.test(gas_v) && C.SKILLMAP_.rows.length === 58 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 58 sub-skills, every one with a rank');
+g.fresh(); const ord = C.smOrder_(['TRIG.RT.ANGLE', 'PYTH.THM.PROBLEM', 'TRIG.RT.LABEL', 'PYTH.THM.SIDE'], 's');
+check(ord[0] === 'PYTH.THM.SIDE' && ord[ord.length - 1] === 'TRIG.RT.ANGLE', 'smOrder_ follows rank: ' + ord.join(' → '));
+
 console.log(`\nt47 server: ${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);
