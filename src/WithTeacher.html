@@ -193,7 +193,7 @@ function renderControl(d) {
 function modeLine(se) {
   if (se.mode !== 'master') return '<div class="mline"><span class="chip">Revise</span><span class="muted small">rotating through the ticked sub-skills</span></div>';
   var m = se.master || {};
-  if (m.done) return '<div class="mline"><span class="chip pr">Master</span><b>All ' + m.n + ' sub-skills Solid (or moved on)</b></div>';
+  if (m.done) return '<div class="mline" id="tc-master"><span class="chip pr">Master</span><b>All solid — now revising</b><span class="muted small">all ' + m.n + ' sub-skills Solid (or moved on)</span></div>';   // #54
   return '<div class="mline" id="tc-master"><span class="chip pr">Master</span><b>Sub-skill ' + m.i + ' of ' + m.n + ':</b> ' + esc(m.name) + ' <span class="lvcode">' + esc(m.level) + '</span>' +
     '<button type="button" class="btn ghost small" id="tc-mnext">Next sub-skill</button></div>';
 }

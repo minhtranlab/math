@@ -68,9 +68,9 @@ function tsNext_(ts, code, mine, ev, soft, ex, o) {
   if (pr && !ex[clean_(pr.qid)]) return { qid: clean_(pr.qid), sub: clean_(pr.subskill), level: clean_(pr.difficulty).toUpperCase(), why: 'part' };
   if (!o.order.length) return null;
   if (tsMode_(ts) === 'master') {
-    var m = tsMasterCur_(ts, code, o); if (!m) return null;
-    var lv = progressOf_(code, m.sub).level, mq = smQuestion_(m.sub, lv, mine, soft, ex);
-    return mq ? { qid: mq.qid, sub: mq.sub, level: mq.level, why: 'master' } : null;
+    var m = tsMasterCur_(ts, code, o);
+    if (m) { var lv = progressOf_(code, m.sub).level, mq = smQuestion_(m.sub, lv, mine, soft, ex); return mq ? { qid: mq.qid, sub: mq.sub, level: mq.level, why: 'master' } : null; }
+    // #54 (BRAIN §5 #81): every ticked sub-skill Solid (or moved on) → Revise from here on
   }
   var nx = smNext_(ev, o), q = nx && smQuestion_(nx.sub, nx.level, mine, soft, ex);
   return q ? { qid: q.qid, sub: q.sub, level: q.level, why: nx.why } : null;
@@ -97,7 +97,6 @@ function tsPick_(ts, code, mine) {
   var o = tsSmartOpts_(ts); if (!o.order.length) return { msg: 'No questions here yet.' };
   var soft = {}, hard = {}; used.forEach(function (a) { (clean_(a.status) === 'open' ? hard : soft)[clean_(a.qid)] = 1; });
   var q = tsNext_(ts, code, mine, smEvents_(used), soft, hard, o);
-  if (!q && tsMode_(ts) === 'master') return { done_all: true, msg: 'Every sub-skill here is Solid — well done! Your teacher will choose what comes next.' };
   return q ? { sub: q.sub, level: q.level, qid: q.qid, why: q.why } : { msg: 'No questions here yet.' };
 }
 /** A question was served: the plan moves up by one; the NEW slot 1 is fixed now (teacher's slot 2, else the smart pick
