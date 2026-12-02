@@ -12,10 +12,11 @@ const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floo
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
   await p.goto(EXEC, { timeout: 90000 }); const s = await app(p); await s.fill('#login-code', STU); await s.click('#login-btn'); await s.waitForSelector('#scr-home.on', { timeout: 90000 });
   const t = (fn, arg) => s.evaluate(async ([fn, arg]) => { const t0 = performance.now(); const r = await eval(fn)(arg); return { ms: Math.round(performance.now() - t0), srv: r && r._ms, r }; }, [fn, arg]);
+  const w = await t('() => API.warmUp ? API.warmUp() : null', null); add('warmUp (background)', w.ms); if (w.r && w.r.msg) console.log('   ' + w.r.msg);
   const SUBS = [['TRIG.GR.EQ', 'TRIG.CS.RAD'], ['TRIG.UC.EXACT', 'TRIG.CS.SECTOR'], ['TRIG.ID.FIND', 'TRIG.3D.LENGTH']];
   for (let i = 0; i < N; i++) {
     let x = await t('(a) => API.homeData(S.code)', null); add('home', x.ms);
-    x = await t('(subs) => API.psStart(S.code, subs, 5, "speed").then(r => API.nextQuestion(S.code, { pset: r.pset_id, device: "speed" }).then(q => (q._start = r, q)))', SUBS[i % SUBS.length]);
+    x = await t('(subs) => API.psStart(S.code, subs, 5, "speed").then(r => r.first || API.nextQuestion(S.code, { pset: r.pset_id, device: "speed" }))', SUBS[i % SUBS.length]);
     add('start5 (psStart + first question)', x.ms);
     const st = await t('(subs) => { const t0 = performance.now(); return API.psStart(S.code, subs, 5, "speed").then(r => { window._ps = r; return { _ms: Math.round(performance.now() - t0), first: !!r.first }; }); }', SUBS[(i + 1) % SUBS.length]);
     add('psStart alone', st.ms);
@@ -23,7 +24,8 @@ const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floo
     const q = x.r;
     const k = await s.evaluate(q => { const sp = API.decodeKey ? API.decodeKey(q.k, q.attempt_id + '|' + q.q.qid) : null; return sp ? sp.k[0] : '1'; }, q);
     x = await t('(a) => API.submitTry(S.code, a.id, a.k, { sec: 20, answer_sec: 15 }, true, { pset: a.ps })', { id: q.attempt_id, k, ps: q.pset_id || '' });
-    add('save (submitTry)', x.ms);
+    add('save (submitTry)', x.ms); if (x.r && x.r._t) console.log('   save phases ' + JSON.stringify(x.r._t));
+    if (q && q._t) console.log('   question phases ' + JSON.stringify(q._t));
   }
   await ctx.close();
   const c2 = await b.newContext({ viewport: { width: 1180, height: 820 } }); const p2 = await c2.newPage();

@@ -47,7 +47,8 @@ var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PA
  *  per-answer tabs (Attempts, Tries, …) are still read from the Sheet in write calls. */
 var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS,
                  TAB.STUDENTS, TAB.PATHS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
-                 TAB.ATTEMPTS, TAB.TRIES, TAB.REVIEW, TAB.SKILL_STATUS];   // #42 speed round 2: the per-answer tabs too — the writer stores
+                 TAB.ATTEMPTS, TAB.TRIES, TAB.REVIEW, TAB.SKILL_STATUS,
+                 TAB.PRACTICE_SETS, TAB.HINTS, TAB.ASKS, TAB.SETS, TAB.RESPONSES, TAB.ASSIGNMENTS, TAB.CLASSES];   // #51 speed: every tab the app writes itself · #42 speed round 2: the per-answer tabs too — the writer stores
                                                                             // its own (patched) copy as the new snapshot when it releases the lock
 var _preRef = null;   // #35: the REF snapshots' tokens + first chunks in ONE cache round trip per call
 var _pre = null;

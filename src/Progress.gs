@@ -74,6 +74,8 @@ function writeStatus_(code, sub, p) {
   var f = { student_code: c, subskill: txt_(sub), level: p.solid ? 'H' : p.level, steps: p.steps, status: p.status, n_attempts: p.n, n_right1: p.right1,
             n_wrong2: p.wrong2, n_hints: p.hints, last_at: p.last ? fmtDate_(new Date(p.last), 'yyyy-MM-dd HH:mm:ss') : '', updated_at: nowIso_(),
             position: p.position, history: txt_(p.hist.join(' · ')), override: p.override };
+  if (row && clean_(row.level) === String(f.level) && clean_(row.status) === String(f.status) && String(row.position) === String(f.position) && clean_(row.override) === String(f.override || '')
+      && Number(row.n_attempts) + 3 > p.n) return;                          // #51 speed: the Sheet view only (the app replays Attempts) — rewritten when the level / steps / status move, else every 3 answers
   if (row) dataUpdate_(TAB.SKILL_STATUS, row._row, f); else dataAppend_(TAB.SKILL_STATUS, [f]);
 }
 /** Several sub-skills of one student at once (assignment Submit): Skill_Status read once, one write per row. */
