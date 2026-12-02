@@ -178,6 +178,7 @@ function readTableSheet_(name) {
 var _heads = {};                                                               // header row per tab, once per call (#8 speed)
 function headers_(name) {
   if (_heads[name]) return _heads[name];
+  if (_tables[name] && _tables[name].headers.length) return (_heads[name] = _tables[name].headers.map(function (h) { return String(h).trim(); }));   // #51 speed: from this call's copy
   var sh = sheet_(name), lastCol = sh.getLastColumn();
   if (lastCol < 1) return [];
   return (_heads[name] = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); }));
@@ -216,10 +217,11 @@ function dataFilter_(tab, pred) { return dataRows_(tab).filter(pred); }
 function dataAppend_(tab, objs) {
   checkTab_(tab);
   if (!objs || !objs.length) return;
-  var sh = sheet_(tab), headers = headers_(tab), data = rowsFor_(headers, objs), start = sh.getLastRow() + 1;
+  var sh = sheet_(tab), headers = headers_(tab), data = rowsFor_(headers, objs), mt = _tables[tab];
+  var start = (mt && mt.headers.length ? mt.rows.reduce(function (m, r) { return Math.max(m, r._row || 0); }, 1) : sh.getLastRow()) + 1;   // #51 speed: the call's own copy knows the last row
   try {
-    ensureGrid_(sh, start + data.length - 1, headers.length);
-    sh.getRange(start, 1, data.length, headers.length).setValues(data);
+    try { if (_grid[sh.getName()]) ensureGrid_(sh, start + data.length - 1, headers.length); sh.getRange(start, 1, data.length, headers.length).setValues(data); }
+    catch (e1) { ensureGrid_(sh, start + data.length - 1, headers.length); sh.getRange(start, 1, data.length, headers.length).setValues(data); }   // #51: grid size only when needed
     var memo = _tables[tab];
     tabChanged_(tab);
     if (memo) { data.forEach(function (row, i) { var o = { _row: start + i }; headers.forEach(function (h, j) { if (h && !(h in o)) o[h] = memoCell_(row[j]); }); memo.rows.push(o); }); _tables[tab] = memo; }   // #35: no re-read in this call
