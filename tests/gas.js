@@ -218,6 +218,7 @@ function createGas(appDir, tabs, opts = {}) {
   vm.createContext(ctx);
   const files = fs.readdirSync(appDir).filter(f => /\.gs$/.test(f)).sort().map(f => path.join(appDir, f));
   files.forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
+  if (opts && opts.skillsFile) vm.runInContext(fs.readFileSync(opts.skillsFile, 'utf8'), ctx, { filename: opts.skillsFile });   // #57: another Skills.gs (two topics)
   return {
     ctx, sheets, order, cache: store, cstats, dstats, drive: driveState,
     calls() { return CALLS; }, resetCalls() { CALLS = 0; },

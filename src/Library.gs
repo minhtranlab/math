@@ -117,7 +117,8 @@ function sheetKey_(r, q) {
 /** What the browser may see of a question (whitelist). Never: key, accepted, answer.round, mistake_type, tags, source. */
 function clientQuestion_(q) {
   return {
-    qid: q.qid, type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
+    qid: q.qid, type: q.type === 'proof_fill' ? 'proof' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', proof: proofClient_(q),   // #57
+    stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
@@ -208,7 +209,7 @@ function questionRowFromFile_(batch, q) {
   var st = clean_(q.status || 'keep').toLowerCase(), hs = clean_(q.hint_status || (q.hint_html ? 'draft' : 'none')).toLowerCase();
   var status = st === 'excluded' ? 'excluded' : st === 'candidate' ? 'candidate' : (hs === 'draft' ? 'hold' : 'live');
   return {
-    qid: q.qid, batch: batch, version: q.version || 'A', version_of: q.version_of || '', type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num',
+    qid: q.qid, batch: batch, version: q.version || 'A', version_of: q.version_of || '', type: q.type === 'proof_fill' ? 'proof_fill' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num',   // #57
     topic: txt_(t.topic || ''), skill: txt_(t.skill || ''), subskill: txt_(t.subskill || ''), difficulty: t.difficulty || '', level: t.level || '',
     key: txt_(q.key), accepted: txt_((q.accepted || []).join('|')), round: txt_(a.round || ''), unit: txt_(a.unit || ''),
     hint_status: hs, template: q.params ? 'Yes' : '', code: txt_(q.code || ''), status: status, added_at: nowIso_(),

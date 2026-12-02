@@ -1,0 +1,42 @@
+<script>
+/* #57 (BRAIN §5 #78 #83) answer type proof_fill — a two-column proof (Statement | Reason); each blank cell is a drop-down
+   (the item's short list, shuffled on the server, the same order on every device). The answer = option ids in blank order
+   joined with "|". Right only if EVERY blank is right; after a wrong try the wrong blanks turn red, the right ones stay. */
+function proofHtml(q, o) {
+  o = o || {}; var p = q.proof; if (!p) return '';
+  var ans = o.ans || [], marks = o.marks || null, key = o.key || null;
+  var cell = function (txt, bi, col) {
+    if (bi < 0) return '<td class="pf' + col.charAt(0) + '">' + esc(txt) + '</td>';
+    var b = p.blanks[bi], v = ans[bi] || '', m = marks ? marks[bi] : null, cls = m === true ? ' ok' : m === false ? ' no' : '';
+    var sel = '<select class="pfsel' + cls + '" data-pb="' + bi + '" aria-label="Row ' + b.row + ' ' + col + '"' + (o.ro || m === true ? ' disabled' : '') + '>' +
+      '<option value="">Choose…</option>' + b.opts.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === v ? ' selected' : '') + '>' + esc(x.text) + '</option>'; }).join('') + '</select>';
+    var kt = key && m === false ? (b.opts.filter(function (x) { return x.id === key[bi]; })[0] || {}).text : '';
+    return '<td class="pf' + col.charAt(0) + ' pfb">' + sel + (kt ? '<span class="pfk">' + esc(kt) + '</span>' : '') + '</td>';
+  };
+  return '<div class="pf"><div class="pfgp">' + (p.given.length ? '<p><b>Given:</b> ' + p.given.map(esc).join(' · ') + '</p>' : '') + '<p><b>Prove:</b> ' + esc(p.prove) + '</p></div>' +
+    '<div class="pfwrap"><table class="pftab"><thead><tr><th class="pfn">#</th><th>Statement</th><th>Reason</th></tr></thead><tbody>' +
+    p.rows.map(function (r) { return '<tr><td class="pfn">' + r.n + '</td>' + cell(r.s, r.sb, 'statement') + cell(r.r, r.rb, 'reason') + '</tr>'; }).join('') +
+    '</tbody></table></div></div>';
+}
+/** {val: "id|id|id", missing: number of empty blanks} */
+function proofVal(root) {
+  var s = Array.prototype.slice.call(root.querySelectorAll('select.pfsel')).sort(function (a, b) { return a.getAttribute('data-pb') - b.getAttribute('data-pb'); });
+  return { val: s.map(function (x) { return x.value; }).join('|'), missing: s.filter(function (x) { return !x.value; }).length, n: s.length };
+}
+function proofSetVals(root, arr) { (arr || []).forEach(function (v, i) { var s = root.querySelector('select.pfsel[data-pb="' + i + '"]'); if (s) s.value = v || ''; }); }
+/** marks: true = right (stays, locked), false = wrong (red). */
+function proofSetMarks(root, marks, lockAll) {
+  (marks || []).forEach(function (m, i) { var s = root.querySelector('select.pfsel[data-pb="' + i + '"]'); if (!s) return;
+    s.classList.toggle('ok', m === true); s.classList.toggle('no', m === false); if (m === true || lockAll) s.disabled = true; });
+}
+/** The key next to each wrong blank (after the last try, in Practice / sessions; never in an assignment). */
+function proofShowKey(root, q, key) {
+  (key || []).forEach(function (k, i) { var s = root.querySelector('select.pfsel[data-pb="' + i + '"]'); if (!s || s.classList.contains('ok')) return;
+    var t = (q.proof.blanks[i].opts.filter(function (x) { return x.id === k; })[0] || {}).text || k;
+    if (!s.parentNode.querySelector('.pfk')) s.insertAdjacentHTML('afterend', '<span class="pfk">' + esc(t) + '</span>'); });
+}
+function proofKeyText(q, key) {
+  return '<ol class="pfkey">' + (key || []).map(function (k, i) { var b = q.proof.blanks[i]; return '<li><b>Row ' + b.row + ' · ' + (b.col === 'statement' ? 'Statement' : 'Reason') + ':</b> ' +
+    esc((b.opts.filter(function (x) { return x.id === k; })[0] || {}).text || k) + '</li>'; }).join('') + '</ol>';
+}
+</script>

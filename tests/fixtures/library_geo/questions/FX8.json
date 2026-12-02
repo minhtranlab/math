@@ -1,0 +1,224 @@
+{
+ "batch": "FX8",
+ "title": "Made-up geometry + proof_fill fixtures (#57)",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-801",
+   "batch": "FX8",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "proof_fill",
+   "stem_html": "<p>Made-up proof: AB = AC and AD bisects angle BAC, with D on BC. Prove BD = CD.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "R_DEF_BISECTOR|S1|R_CPCTC",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "GEO",
+    "skill": "GEO.ANG.PROOF",
+    "subskill": "GEO.ANG.PROOF.CPCTC",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX801",
+   "proof": {
+    "given": [
+     "AB = AC",
+     "AD bisects angle BAC"
+    ],
+    "prove": "BD = CD",
+    "statements": [
+     "AB = AC",
+     "∠BAD = ∠CAD",
+     "AD = AD",
+     null,
+     "BD = CD"
+    ],
+    "reasons": [
+     "R_GIVEN",
+     null,
+     "R_COMMON_SIDE",
+     "R_SAS",
+     null
+    ],
+    "blanks": [
+     {
+      "row": 2,
+      "col": "reason",
+      "key": "R_DEF_BISECTOR"
+     },
+     {
+      "row": 4,
+      "col": "statement",
+      "key": "S1"
+     },
+     {
+      "row": 5,
+      "col": "reason",
+      "key": "R_CPCTC"
+     }
+    ],
+    "options": {
+     "reason": [
+      "R_DEF_BISECTOR",
+      "R_CPCTC",
+      "R_VERT",
+      "R_ISOS",
+      "R_DEF_MIDPOINT",
+      "R_ALT"
+     ],
+     "statement": [
+      {
+       "id": "S1",
+       "text": "△ABD ≅ △ACD"
+      },
+      {
+       "id": "S2",
+       "text": "△ABD ≅ △DCA"
+      },
+      {
+       "id": "S3",
+       "text": "△ABD ≅ △ACB"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "qid": "FX-802",
+   "batch": "FX8",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "proof_fill",
+   "stem_html": "<p>Made-up proof: M is the midpoint of PQ and MR ⟂ PQ. Prove the triangles congruent.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "R_DEF_MIDPOINT|R_COMMON_SIDE|R_SAS",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "GEO",
+    "skill": "GEO.ANG.PROOF",
+    "subskill": "GEO.ANG.PROOF.CONG",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX802",
+   "proof": {
+    "given": [
+     "M is the midpoint of PQ",
+     "∠PMR = ∠QMR = 90°"
+    ],
+    "prove": "△PMR ≅ △QMR",
+    "statements": [
+     "PM = QM",
+     "∠PMR = ∠QMR",
+     "MR = MR",
+     "△PMR ≅ △QMR"
+    ],
+    "reasons": [
+     null,
+     "R_GIVEN",
+     null,
+     null
+    ],
+    "blanks": [
+     {
+      "row": 1,
+      "col": "reason",
+      "key": "R_DEF_MIDPOINT"
+     },
+     {
+      "row": 3,
+      "col": "reason",
+      "key": "R_COMMON_SIDE"
+     },
+     {
+      "row": 4,
+      "col": "reason",
+      "key": "R_SAS"
+     }
+    ],
+    "options": {
+     "reason": [
+      "R_DEF_MIDPOINT",
+      "R_COMMON_SIDE",
+      "R_SAS",
+      "R_SSS",
+      "R_ASA",
+      "R_GIVEN",
+      "R_VERT"
+     ],
+     "statement": []
+    }
+   }
+  },
+  {
+   "qid": "FX-803",
+   "batch": "FX8",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: two parallel lines, a corresponding angle is 65°. Find x.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "65",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "°"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "GEO",
+    "skill": "GEO.ANG.PAR",
+    "subskill": "GEO.ANG.PAR.ANGLES",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX803"
+  }
+ ]
+}

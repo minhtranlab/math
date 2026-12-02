@@ -256,6 +256,7 @@ function renderQuestion(r) {
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices" id="q-choices">' + q.choices.map(function (c) {
     return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
+  else if (q.type === 'proof') h += proofHtml(q, {});                  // #57 proof_fill
   else h += numBoxHtml(q, '', 'id="q-num"', '', false);              // #36 list / π answer types
   h += srcLine(q) + '<div class="prev" id="q-prev"></div>';
   h += '<div class="actions" id="q-actions"><span class="sync" id="q-sync"></span>' + (q.has_hint ? '<button class="btn ghost" id="q-hint" type="button">Hint</button>' : '') +
@@ -267,6 +268,10 @@ function renderQuestion(r) {
   var ab = $('[data-ask="q"]'); if (ab) ab.classList.toggle('hidden', !!S.scope.teacher);   // #42: no Ask teacher in Practise with teacher
   // resume: tries already made on this question
   (r.tries || []).forEach(function (t) { markTried(t.answer); });
+  if (q.type === 'proof') {                                            // #57 resume: the last try's choices + its marks
+    var lt = (r.tries || []).slice(-1)[0]; if (lt) { proofSetVals($('#q-card'), String(lt.answer).split('|')); if (S.spec) proofSetMarks($('#q-card'), msbProofMarks_(lt.answer, S.spec.k[0])); }
+    $$('#q-card select.pfsel').forEach(function (x) { x.addEventListener('change', function () { x.classList.remove('no'); changed(); typingSoon(); }); });
+  }
   if (r.hint_used && r.hint_html) showHint(r.hint_html);
   if (r.tries && r.tries.length) $('#q-fb').innerHTML = '<div class="fb no">Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(r.max_tries - r.tries.length)) + '</div>';
   typeset($('#q-card'));
@@ -286,6 +291,7 @@ function khanHtml(list, teacher) {
 function srcLine(q) { return q && q.source_display ? '<p class="srcline">' + esc(q.source_display) + '</p>' : ''; }
 function triesLeft(n) { return n + (n === 1 ? ' try' : ' tries') + ' left'; }
 function markTried(ans) {
+  if (S.cur.q.type === 'proof') return;                               // #57: the blanks carry the marks
   if (S.cur.q.type === 'mcq') { var b = $('.ch[data-l="' + String(ans).replace(/"/g, '') + '"]'); if (b) { b.classList.add('tried'); b.disabled = true; } }
   else $('#q-prev').innerHTML = 'Your answer: <s>' + esc(ans) + '</s>';
 }
@@ -308,7 +314,9 @@ function syncText(t) { var el = $('#q-sync'); if (el) el.textContent = t; }   //
 function tryCount() { return (S.cur.tries || []).length; }
 function check() {
   if (S.busy || !S.cur) return;
-  var q = S.cur.q, ans = q.type === 'mcq' ? S.sel : ($('#q-num').value || '').trim();
+  var q = S.cur.q, pv = q.type === 'proof' ? proofVal($('#q-card')) : null;
+  var ans = q.type === 'mcq' ? S.sel : pv ? (pv.missing === pv.n ? '' : pv.val) : ($('#q-num').value || '').trim();
+  if (pv && pv.missing) { $('#q-fb').innerHTML = '<div class="fb no">Fill every blank (' + pv.missing + ' left).</div>'; return; }   // #57
   if (!ans) { $('#q-fb').innerHTML = '<div class="fb no">' + (q.type === 'mcq' ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
   S.busy = true;
   var sec = timing(), ok = S.spec ? msbGrade_(S.spec, ans) : null, tryNo = tryCount() + 1, max = S.cur.max_tries;
@@ -344,6 +352,7 @@ function check() {
 function answerHtml(r) {
   if (r && r.answer) return (r.answer.label ? '<b>' + esc(r.answer.label) + '</b> ' : '') + r.answer.html;
   var s = S.spec; if (!s) return '';
+  if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
   return esc(s.k[0]) + (s.u ? (s.u === '°' ? '°' : ' ' + esc(s.u)) : '');
 }
@@ -351,6 +360,8 @@ function feedback(ok, finished, ans, r) {
   var fb = $('#q-fb');
   if (ok) { fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span></div>'; markRight(); finish(r); return; }
   markTried(ans);
+  var pk = S.cur.q.type === 'proof' && S.spec ? S.spec.k[0].split('|') : null, pm = S.cur.q.type === 'proof' ? (r && r.marks) || (S.spec ? msbProofMarks_(ans, S.spec.k[0]) : null) : null;
+  if (pm) proofSetMarks($('#q-card'), pm, finished);                    // #57 wrong blanks red, right ones stay (locked)
   if (!finished) {
     fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(S.cur.max_tries - tryCount())) + seeExampleLink() + '</div>';   // #42 a session: until right
     S.busy = false; $$('.ch').forEach(function (b) { b.classList.remove('sel'); }); S.sel = '';
@@ -361,6 +372,7 @@ function feedback(ok, finished, ans, r) {
   fb.innerHTML = (r && r.shown ? '<div class="fb no">Your teacher showed the answer.</div>' : '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div>') +
     '<div class="fb ans">Answer: ' + answerHtml(r) + (r && r.review_added === false ? '' : '<br><span class="muted">Added to your review list.</span>') + '</div>';
   if (S.cur.q.type === 'mcq' && S.spec) { var rb = $('.ch[data-l="' + S.spec.k[0] + '"]'); if (rb) rb.classList.add('right'); }
+  if (pk) proofShowKey($('#q-card'), S.cur.q, pk);                     // #57 the right option under each wrong blank
   typeset(fb);
   finish(r);
 }
@@ -369,10 +381,10 @@ function showProgress(p) {
   el.className = 'prog' + (p.moved ? ' up' : '');
   el.innerHTML = (p.moved ? '<b>' + (p.solid ? 'Solid!' : 'Level up: ' + LVN[p.level]) + '</b> ' : '') + (p.solid ? '' : '<span class="muted">' + LVN[p.level] + ' · ' + half(p.steps) + ' of ' + p.need + '</span>');
 }
-function markRight() { if (S.cur.q.type === 'mcq') $$('.ch.sel').forEach(function (b) { b.classList.add('right'); }); }
+function markRight() { if (S.cur.q.type === 'mcq') $$('.ch.sel').forEach(function (b) { b.classList.add('right'); }); if (S.cur.q.type === 'proof') proofSetMarks($('#q-card'), $$('#q-card select.pfsel').map(function () { return true; }), true); }
 function finish() {
   S.busy = true;
-  $$('.ch').forEach(function (b) { b.disabled = true; });
+  $$('.ch').forEach(function (b) { b.disabled = true; }); $$('#q-card select.pfsel').forEach(function (x) { x.disabled = true; });   // #57
   numBoxSet($('#q-num'), undefined, true);
   var a = $('#q-actions'), sync = $('#q-sync') ? $('#q-sync').textContent : '';
   var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n;                // #46 the last question of a practice set → its result
@@ -387,7 +399,7 @@ function hint() {
 }
 
 /* ---------------- Practise with teacher (#9 v2): what is typed / chosen goes to the teacher's Live (read on Refresh) ---------------- */
-function typedNow() { if (!S.cur) return ''; if (S.cur.q.type === 'mcq') return S.sel || ''; var i = $('#q-num'); return i ? i.value : ''; }
+function typedNow() { if (!S.cur) return ''; if (S.cur.q.type === 'mcq') return S.sel || ''; if (S.cur.q.type === 'proof') return proofVal($('#q-card')).val; var i = $('#q-num'); return i ? i.value : ''; }
 function typingSoon() {
   if (!S.scope.teacher || !S.cur) return;
   clearTimeout(S.typT); var aid = S.cur.attempt_id;

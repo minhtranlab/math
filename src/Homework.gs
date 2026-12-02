@@ -55,6 +55,7 @@ function cleanAnswer_(q, v) {
   if (!q) return null;
   if (v === null || v === undefined || v === '') return '';
   if (typeof v !== 'string' && typeof v !== 'number') return null;
+  if (q.type === 'proof_fill') return proofClean_(q, String(v));                // #57 "id|id|id" (each one of the blank's options)
   var s = String(v).trim().slice(0, 80);
   if (!s) return '';
   if ((q.type || 'mcq') !== 'mcq') return s;
@@ -281,11 +282,11 @@ function hwResult(code, setId) {
 
 /* ---- Fix wrong answers ---- */
 function fixState_(q, r, tries) {
-  var mcq = (q.type || 'mcq') === 'mcq', n = Number(r.n_tries) || 0;
+  var mcq = (q.type || 'mcq') === 'mcq' || q.type === 'proof_fill', n = Number(r.n_tries) || 0;   // #57 proof_fill: choices → the MCQ fix rule (mcq_max_tries)
   var status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'fixed' : isYes_(r.locked) ? 'locked' : 'open';
   return { status: status, n_tries: n, tries_left: mcq ? Math.max(0, mcqMax_() - n) : null, mcq: mcq,
-           tried: mcq ? tries.filter(function (t) { return !isYes_(t.correct); }).map(function (t) { return clean_(t.answer).toUpperCase(); }) : [],
-           tried_num: mcq ? [] : tries.filter(function (t) { return !isYes_(t.correct); }).map(function (t) { return clean_(t.answer); }).slice(-5),
+           tried: mcq && q.type !== 'proof_fill' ? tries.filter(function (t) { return !isYes_(t.correct); }).map(function (t) { return clean_(t.answer).toUpperCase(); }) : [],
+           tried_num: mcq && q.type !== 'proof_fill' ? [] : tries.filter(function (t) { return !isYes_(t.correct); }).map(function (t) { return clean_(t.answer); }).slice(-5),
            answer: clean_(r.final_answer) };
 }
 function fixKeyFor_(s, q) { return { qid: q.qid, k: encKey_(answerSpec_(q), clean_(s.set_id) + '|' + q.qid) }; }
@@ -327,7 +328,7 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     if (fx.status !== 'open') return { ok: true, qid: q.qid, correct: fx.status !== 'locked', status: fx.status, tries_left: fx.tries_left, tried: fx.tried, best: best() };
     var a = cleanAnswer_(q, answer);
     if (a === null) return { ok: false, msg: 'Choose one of the answers.' };
-    if (a === '') return { ok: false, msg: (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
+    if (a === '') return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
     if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + a + '.' };
     var n = fx.n_tries + 1, ok = msbGrade_(answerSpec_(q), a), now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
     var t = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
@@ -632,7 +633,7 @@ function goOver(code, target, scope, fresh) {
     o.n++; if (!st.open && !st.right1) o.wrong1++; if (!st.open && !st.best) o.still++; if (st.ask) o.asks++; o.extra += Math.max(0, st.n_tries - 1); if (st.pace === 'slow') o.slow++;
     o.students.push(st);
   };
-  var tl = function (k) { return (tries[k] || []).sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct), tag: clean_(t.mistake_type) }; }); };
+  var tl = function (k) { return (tries[k] || []).sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct), tag: clean_(t.mistake_type) }; }); };   // #57 proof ids → words
   dataRows_(TAB.RESPONSES).forEach(function (r) {
     var s = sets[clean_(r.set_id)]; if (!s) return;
     var k = 's|' + clean_(r.set_id) + '|' + clean_(r.qid), ask = asks[k];

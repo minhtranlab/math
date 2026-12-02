@@ -53,3 +53,29 @@ os.makedirs(os.path.join(os.path.dirname(__file__), 'fixtures', 'library_mix', '
 json.dump({"batch": "FX1", "title": "Made-up fixtures", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": qs}, open(os.path.join(mdir, 'FX1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump({"batch": "FX6", "title": "Made-up mixed fixtures (#51)", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": mq}, open(os.path.join(mdir, 'FX6.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('FX6.json:', len(mq), 'items (library_mix)')
+
+# #57 proof_fill + a second topic (made-up): tests/fixtures/library_geo = FX1 + FX8 (GEO.ANG — 4-part IDs)
+def geo(qid, typ, sub, diff, stem, key, **kw):
+    it = item(qid, typ, sub, diff, stem, key, **{k: v for k, v in kw.items() if k in ('rnd', 'unit', 'choices')})
+    it['batch'] = 'FX8'; it['tags'].update({"topic": "GEO", "skill": '.'.join(sub.split('.')[:3])})
+    if 'proof' in kw: it['proof'] = kw['proof']
+    return it
+P1 = {"given": ["AB = AC", "AD bisects angle BAC"], "prove": "BD = CD",
+      "statements": ["AB = AC", "∠BAD = ∠CAD", "AD = AD", None, "BD = CD"], "reasons": ["R_GIVEN", None, "R_COMMON_SIDE", "R_SAS", None],
+      "blanks": [{"row": 2, "col": "reason", "key": "R_DEF_BISECTOR"}, {"row": 4, "col": "statement", "key": "S1"}, {"row": 5, "col": "reason", "key": "R_CPCTC"}],
+      "options": {"reason": ["R_DEF_BISECTOR", "R_CPCTC", "R_VERT", "R_ISOS", "R_DEF_MIDPOINT", "R_ALT"],
+                  "statement": [{"id": "S1", "text": "△ABD ≅ △ACD"}, {"id": "S2", "text": "△ABD ≅ △DCA"}, {"id": "S3", "text": "△ABD ≅ △ACB"}]}}
+P2 = {"given": ["M is the midpoint of PQ", "∠PMR = ∠QMR = 90°"], "prove": "△PMR ≅ △QMR",
+      "statements": ["PM = QM", "∠PMR = ∠QMR", "MR = MR", "△PMR ≅ △QMR"], "reasons": [None, "R_GIVEN", None, None],
+      "blanks": [{"row": 1, "col": "reason", "key": "R_DEF_MIDPOINT"}, {"row": 3, "col": "reason", "key": "R_COMMON_SIDE"}, {"row": 4, "col": "reason", "key": "R_SAS"}],
+      "options": {"reason": ["R_DEF_MIDPOINT", "R_COMMON_SIDE", "R_SAS", "R_SSS", "R_ASA", "R_GIVEN", "R_VERT"], "statement": []}}
+gq = [
+    geo("FX-801", "proof_fill", "GEO.ANG.PROOF.CPCTC", "M", "<p>Made-up proof: AB = AC and AD bisects angle BAC, with D on BC. Prove BD = CD.</p>", "R_DEF_BISECTOR|S1|R_CPCTC", proof=P1),
+    geo("FX-802", "proof_fill", "GEO.ANG.PROOF.CONG", "E", "<p>Made-up proof: M is the midpoint of PQ and MR ⟂ PQ. Prove the triangles congruent.</p>", "R_DEF_MIDPOINT|R_COMMON_SIDE|R_SAS", proof=P2),
+    geo("FX-803", "num", "GEO.ANG.PAR.ANGLES", "E", "<p>Made-up: two parallel lines, a corresponding angle is 65°. Find x.</p>", "65", rnd="exact", unit="°"),
+]
+gdir = os.path.join(os.path.dirname(__file__), 'fixtures', 'library_geo', 'questions'); os.makedirs(gdir, exist_ok=True)
+os.makedirs(os.path.join(os.path.dirname(__file__), 'fixtures', 'library_geo', 'examples'), exist_ok=True)
+json.dump({"batch": "FX1", "title": "Made-up fixtures", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": qs}, open(os.path.join(gdir, 'FX1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump({"batch": "FX8", "title": "Made-up geometry + proof_fill fixtures (#57)", "source_type": "fixture", "schema": "msb.q/0.1", "live_default": "Yes", "questions": gq}, open(os.path.join(gdir, 'FX8.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('FX8.json:', len(gq), 'items (library_geo)')
