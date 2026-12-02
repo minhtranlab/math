@@ -41,7 +41,8 @@ var API = (function () {
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
-    tsStart: function (code, student, subIds, level, beginSub, beginQid) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '']); },
+    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'revise']); },
+    tsMasterNext: function (code, student) { return run('tsMasterNext', [code, student]); },           // #51
     tsAnswer: function (code, student, aid) { return read('tsAnswer', [code, student, aid]); },
     tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
     ping: function () { return read('ping', []); },
@@ -70,6 +71,7 @@ var API = (function () {
     hwFixTry: function (code, setId, qid, answer, sec, clientSaid) { return run('hwFixTry', [code, setId, qid, answer, sec, clientSaid]); },
     hwHistory: function (code) { return read('hwHistory', [code]); },
     hwReview: function (code, setId) { return read('hwReview', [code, setId]); },
+    warmUp: function () { return run('warmUp', []); },                                    // #51 background cache warm-up
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
     hwBuilder: function (code, target, fresh) { return read('hwBuilder', [code, target || '', !!fresh]); },

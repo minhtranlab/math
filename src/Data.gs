@@ -36,7 +36,8 @@ function sheet_(name) {
 }
 
 /* ---------------- snapshots (SAT #42, prefix msb) ---------------- */
-var _tables = {}, _readMode = 'fresh', TAB_CACHE_SEC = 900, TAB_CHUNK = 90000, EPOCH_KEY_ = 'msbv__epoch';
+var _tables = {}, _readMode = 'fresh', TAB_CACHE_SEC = 21600,   // #51: 6 h (was 15 min) — every snapshot is checked against its version token anyway
+    TAB_CHUNK = 90000, EPOCH_KEY_ = 'msbv__epoch';
 var _forceFresh = false;
 var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PATHS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES,
                      TAB.TIME_NORMS, TAB.ATTEMPTS, TAB.TRIES, TAB.HINTS, TAB.REVIEW, TAB.SKILL_STATUS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
@@ -74,8 +75,9 @@ function scriptLock_(ms, tryOnly) {
   var l = LockService.getScriptLock();
   if (tryOnly) { if (!l.tryLock(ms)) return null; } else l.waitLock(ms);
   return { releaseLock: function () {
+    var r0 = Date.now();
     try { SpreadsheetApp.flush(); } catch (e) { console.error('flush failed: ' + e); }
-    var d = Object.keys(_dirtyTabs || {}); _dirtyTabs = {};
+    var r1 = Date.now(), d = Object.keys(_dirtyTabs || {}); _dirtyTabs = {};
     if (d.length) try {
       var c = CacheService.getScriptCache(), put = {}, ep = c.get(EPOCH_KEY_);
       d.forEach(function (n) {
@@ -84,6 +86,7 @@ function scriptLock_(ms, tryOnly) {
       });
       c.putAll(put, 21600);
     } catch (e) {}
+    try { CacheService.getScriptCache().put('msb_prof_rel', JSON.stringify({ flush: r1 - r0, snap: Date.now() - r1, tabs: d.join(',') }), 600); } catch (e) {}   // #51 speed probe
     l.releaseLock();
   } };
 }
@@ -92,6 +95,11 @@ function flushTabCache_() {
   try { CacheService.getScriptCache().put(EPOCH_KEY_, newToken_(), 21600); } catch (e) {}
   return 'cache: flushed';
 }
+/** #51 speed probe: profMark_('label') → the ms since the last mark; profOut_() → {phases, rel_prev (the last lock release)}. */
+var _prof = null;
+function profStart_() { _prof = { t: Date.now(), p: {} }; }
+function profMark_(k) { if (!_prof) return; var n = Date.now(); _prof.p[k] = (_prof.p[k] || 0) + n - _prof.t; _prof.t = n; }
+function profOut_() { if (!_prof) return null; var o = _prof.p; try { o.rel_prev = JSON.parse(CacheService.getScriptCache().get('msb_prof_rel') || 'null'); } catch (e) {} return o; }
 function newToken_() { return String(Date.now()) + Math.random().toString(36).slice(2, 6); }
 function tabToken_(name, got, c, make) {
   var v = got[tabVerKey_(name)], e = got[EPOCH_KEY_];

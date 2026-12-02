@@ -35,7 +35,8 @@ function renderProfile(d) {
     sk = '<div class="tscroll"><table class="tbl pfsk"><thead><tr><th>Sub-skill</th><th>Level</th><th class="r">1st try</th><th class="r">Done</th><th class="r">Hints</th><th class="r">Wrong twice</th><th class="r">Slow / rushed</th><th>Last</th></tr></thead><tbody>';
     d.skills.forEach(function (u) {
       if (u.skill !== lastSk) { lastSk = u.skill; sk += '<tr class="sk"><td colspan="8">' + esc(u.skill) + '</td></tr>'; }
-      sk += '<tr><td><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + (u.on_path ? '' : ' <span class="muted">(not on path)</span>') + ' <span class="muted pfid">' + esc(u.id) + '</span></td>' +
+      sk += '<tr><td><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + (u.on_path ? '' : ' <span class="muted">(not on path)</span>') + ' <span class="muted pfid">' + esc(u.id) + '</span>' +
+          (u.mix_wrong ? ' <span class="qchip mixq" title="wrong in a mixed problem">✗ ' + u.mix_wrong + ' in a mixed problem</span>' : '') + '</td>' +   // #51
         '<td>' + (u.started || u.n ? ladder(u.position, true) : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
         '<td class="r">' + (u.hints || '') + '</td><td class="r">' + (u.wrong2 || '') + '</td><td class="r">' + (u.slow || u.rushed ? u.slow + ' / ' + u.rushed : '') + '</td><td class="pfwhen">' + esc(u.last) + '</td></tr>';
     });

@@ -88,9 +88,9 @@ function questionPayload_(a, q, scope) {
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
-  var lock = scriptLock_(20000);
-  var t0 = Date.now();
-  try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
+  profStart_(); var t0 = Date.now();
+  var lock = scriptLock_(20000); profMark_('lock');
+  try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; out._t = profOut_(); return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
 }
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save. */
 function nextQuestion_(code, opts) {
@@ -101,7 +101,7 @@ function nextQuestion_(code, opts) {
     var ps = !ts && opts.pset ? psRow_(code, opts.pset) : null;                    // #46 a practice set from Home
     if (opts.pset && !ts && !ps) return { ok: false, empty: true, msg: 'This practice was not found. Go back to Home.' };
     var scope = ts ? 'teacher:' + clean_(ts.session_id) : ps ? 'ps:' + clean_(ps.pset_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
-    var mine = attemptsOf_(code);
+    var mine = attemptsOf_(code); profMark_('attempts');
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
     if (open && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
@@ -113,7 +113,7 @@ function nextQuestion_(code, opts) {
       if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device))) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
-    var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null;
+    var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null; profMark_('pool');
     if (ts) {                                                                  // Practise with teacher (#9 v2)
       var pk = tsPick_(ts, code, mine);
       if (!pk.sub) return { ok: false, empty: true, done_all: pk.done_all, msg: pk.msg };
@@ -135,17 +135,24 @@ function nextQuestion_(code, opts) {
       } else kind = 'sample';
       if (sub) { pool = pool.filter(function (r) { return clean_(r.subskill) === sub; }); level = progressOf_(code, sub).level; }
     }
-    if (!pool.length) return { ok: false, empty: true, msg: opts.review ? 'Your review list is empty.' : 'No questions here yet.' };
+    if (!ts && !opts.review) {                                                 // #51 multi-part: the next part first; a new pick starts on part 1
+      var due = groupDue_(mine.filter(function (x) { return clean_(x.scope) === scope; }));
+      if (due) forced = clean_(due.qid);
+      pool = pool.filter(startable_);
+      if (ps) { var left = (Number(ps.n) || 5) - pp.pos + 1, fit = pool.filter(function (r) { return groupLeft_(r) <= left; }); if (fit.length) pool = fit; }
+    }
+    if (!pool.length && !forced) return { ok: false, empty: true, msg: opts.review ? 'Your review list is empty.' : 'No questions here yet.' };
     var lastDone = mine.filter(function (x) { return clean_(x.status) === 'done'; }).sort(function (x, y) { return toMs_(x.finished_at) - toMs_(y.finished_at) || x._row - y._row; }).slice(-1)[0];
     pool = orderPool_(pool, mine, level, opts.after || (lastDone ? clean_(lastDone.qid) : ''));
     var pick = pool[0];
     if (forced) { var fr = questionRow_(forced); if (fr) { pick = fr; sub = clean_(fr.subskill); level = progressOf_(code, sub).level; } }
-    var q = libQuestion_(clean_(pick.qid));
+    if (!pick) return { ok: false, empty: true, msg: 'No questions here yet.' };
+    profMark_('pick'); var q = libQuestion_(clean_(pick.qid)); profMark_('question');
     if (!q) return { ok: false, empty: true, msg: 'This question could not be loaded. Tell your teacher.' };
     var a = { attempt_id: newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, subskill: txt_(clean_(pick.subskill)),
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
-    dataAppend_(TAB.ATTEMPTS, [a]);
+ dataAppend_(TAB.ATTEMPTS, [a]); profMark_('write');
     if (ts) tsUsed_(ts, q.qid);                                                 // #42: Assign next used up + Up next moves up
     a.attempt_id = String(a.attempt_id); a.subskill = clean_(pick.subskill);
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
@@ -211,7 +218,8 @@ function timing_(t) {
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
-  var lock = scriptLock_(20000);
+  profStart_(); var t0 = Date.now();
+  var lock = scriptLock_(20000); profMark_('lock');
   try {
     requireStudent_(code);
     var a = attemptRow_(code, attemptId);
@@ -222,7 +230,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
     answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);   // #36: lists of answers
     if (!answer) return { ok: false, msg: 'Type an answer first.' };
-    var q = libQuestion_(clean_(a.qid));
+    profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
     if (!q) throw new Error('SESSION: This question could not be loaded.');
     var tm = timing_(timeSec), correct = msbGrade_(answerSpec_(q), answer), tryNo = tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
@@ -248,7 +256,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       step_credit: credit, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
       away_n: awayN, away_sec: awaySec, counted: a.level_at_start ? (credit > 0 && creditCounts_(a.difficulty, a.level_at_start) ? 'Yes' : 'No') : '' });
     out.result = result; out.step_credit = credit; out.slow = slow;
-    var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
+    profMark_('save'); var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
     if (track) {
       var p = refreshStatus_(code, clean_(a.subskill));
       out.progress = { label: progressLabel_(p), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position,
@@ -266,11 +274,13 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       });
       out.review_cleared = true;
     }
+    profMark_('progress');
     // #35 speed: Practice (not Practise with teacher) gets its next question in the same call — Next then needs no server call
     if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done)) {
       try { var no = {}; ['subskill', 'review', 'device', 'pset'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
             out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
     }
+    profMark_('next'); out._ms = Date.now() - t0; out._t = profOut_();
     return out;
   } finally { lock.releaseLock(); }
 }

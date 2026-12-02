@@ -12,7 +12,7 @@ const T = n => g.table(n);
 console.log('update');
 const tabs = ['Level_Overrides', 'README', 'Settings', 'Students', 'Classes', 'Skills', 'Paths', 'Skill_Status', 'Attempts', 'Tries', 'Hints', 'Review', 'Questions', 'Batches', 'Item_Overrides', 'Time_Norms', 'Dictionary'];
 check(tabs.every(t => g.order.map(k => g.sheets[k].name).includes(t)), 'all 17 tabs exist (' + tabs.length + ')');
-check(T('Skills').length === 58, 'Skills seeded from the skill map: ' + T('Skills').length + ' sub-skills');
+check(T('Skills').length === 61, 'Skills seeded from the skill map: ' + T('Skills').length + ' sub-skills');
 check(T('Skills').every(r => /^(PYTH|TRIG)\.[A-Z0-9]+\.[A-Z0-9_]+$/.test(r.subskill)), 'sub-skill IDs look like TRIG.RT.SIDE_NUM');
 check(T('Time_Norms').length === 6, 'Time_Norms: 6 default rows');
 const qs = T('Questions');
@@ -24,7 +24,7 @@ g.ctx.SKILLMAP_.rows = g.ctx.SKILLMAP_.rows.filter(r => r.subskill !== 'TRIG.GR.
 g.fresh(); g.ctx.APP_BUILD = 'b2'; const r2 = g.admin('doUpdate');
 check(/done/.test(r2.status), 'second update runs: ' + r2.status);
 const sk = T('Skills');
-check(sk.length === 58 && sk.find(r => r.subskill === 'TRIG.GR.TRANSF').active === 'No', 'seed re-run: 58 rows (skill map v1.2), removed ID kept with active = No');
+check(sk.length === 61 && sk.find(r => r.subskill === 'TRIG.GR.TRANSF').active === 'No', 'seed re-run: 61 rows (skill map v1.3), removed ID kept with active = No');
 check(T('Questions').length === 7 && T('Time_Norms').length === 6, 'update twice: no duplicate rows');
 check(T('Settings').filter(r => r.key === 'max_tries').length === 1, 'Settings rows not doubled');
 

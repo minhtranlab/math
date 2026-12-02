@@ -28,11 +28,14 @@ $('#login-form').addEventListener('submit', function (ev) {
     btn.disabled = false;
     if (!r.ok) { err.textContent = r.msg || 'Code not found.'; return; }
     $('#login-code').value = '';
+    warmOnce();
     if (r.teacher) { S.teacher = code; location.hash = 'teacher'; if (typeof wDeep === 'function' && wDeep()) return; openTeacher(false); return; }   // teacher code: memory only
     S.code = r.student.code; S.name = r.student.name; store('msb_code', S.code);
     renderHome(r.home);
   }).catch(function (e) { btn.disabled = false; err.textContent = API.msg(e); });
 });
+/** #51 speed: once per page, ask the server to warm its caches in the background (nothing waits for it). */
+function warmOnce() { if (window._msbWarm) return; window._msbWarm = 1; try { API.warmUp().catch(function () {}); } catch (e) {} }
 /** #46 (BRAIN §5 #74): a signed-in student whose code the teacher changed → a box, then the sign-in page. */
 function codeChanged() { if (S.teacher || !S.code) return; logout(); msgBox('Your code has changed', 'Please sign in again with your new code.'); }
 function logout() { S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', scope: {} }; store('msb_code', null); location.hash = ''; show('scr-login'); }
@@ -46,13 +49,15 @@ document.addEventListener('click', function (ev) {
 
 /* ---------------- home ---------------- */
 function goHome() {
+  warmOnce();
   if (typeof hwLeave === 'function') hwLeave();
   if (!S.code) { show('scr-login'); return; }
   location.hash = 'home';
   show('scr-home'); $('#home-list').innerHTML = '<div class="spinner"></div>';
   API.homeData(S.code).then(renderHome).catch(function (e) { $('#home-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
-var LVN = { E: '★', M: '★★', H: '★★★' };            // #46 (BRAIN §5 #74): students never read Easy / Medium / Hard
+var LVN = { E: '★', M: '★★', H: '★★★' };
+function partHtml(q) { return q && q.part ? '<p class="partline">Part ' + q.part.k + ' of ' + q.part.n + '</p>' : ''; }   // #51 multi-part (from the group)            // #46 (BRAIN §5 #74): students never read Easy / Medium / Hard
 function half(n) { var w = Math.floor(n), h = n - w >= 0.5; return (w || !h ? w : '') + (h ? '½' : ''); }
 function chipOf(p) {
   if (p.solid) return '<span class="chip so">Solid ✓</span>';
@@ -118,7 +123,7 @@ function renderHome(h) {
             var can = u.n_live > 0, on = !!PSEL.ticks[u.id];
             return '<div class="psub' + (can ? '' : ' off') + '" data-psub="' + esc(u.id) + '">' +
               (can ? '<input type="checkbox" class="pstick" data-pstick="' + esc(u.id) + '" aria-label="' + esc(u.name) + '"' + (on ? ' checked' : '') + '>' : '<span class="pstick-x"></span>') +
-              '<label class="ps-nm"' + (can ? ' data-pslab="' + esc(u.id) + '"' : '') + '>' + esc(u.name) + (u.from_teacher ? ' <span class="fromt">From your teacher</span>' : '') + '</label>' +
+              '<label class="ps-nm"' + (can ? ' data-pslab="' + esc(u.id) + '"' : '') + '>' + esc(u.name) + (u.mixed ? ' <span class="mixtag">Mixed</span>' : '') + (u.from_teacher ? ' <span class="fromt">From your teacher</span>' : '') + '</label>' +   // #51 Mixed tag (no lock, §5 #80)
               '<span class="ps-lv">' + lvChip(u) + '</span>' +
               '<span class="ps-x">' + (u.n_ex ? '<button class="link" type="button" data-exopen="' + esc(u.id) + '">Example</button>' : '') + khanHtml(u.khan) +
               (can ? '' : '<span class="muted">No questions yet</span>') + '</span></div>';
@@ -148,11 +153,7 @@ $('#ps-bar').addEventListener('click', function (ev) {
   if (ev.target.closest('#ps-clear')) { PSEL.ticks = {}; $$('[data-pstick]').forEach(function (x) { x.checked = false; }); psBar(); return; }
   if (ev.target.closest('#ps-start')) {
     var ids = Object.keys(PSEL.ticks).filter(function (k) { return PSEL.ticks[k]; }), b = $('#ps-start'); if (!ids.length) return;
-    b.disabled = true;
-    API.psStart(S.code, ids, PSEL.n, deviceId()).then(function (r) {
-      b.disabled = false; PSEL.ticks = {}; $('#ps-bar').classList.add('hidden');
-      S.scope = { pset: r.pset_id }; openQuestion(null);
-    }).catch(function (e) { b.disabled = false; $('#ps-n').textContent = API.msg(e); });
+    b.disabled = true; startSet(ids, PSEL.n, function () { b.disabled = false; PSEL.ticks = {}; $('#ps-bar').classList.add('hidden'); });
   }
 });
 $('#home-list').addEventListener('click', function (ev) {
@@ -184,8 +185,7 @@ function openSkills() {
 $('#ms-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-start]'); if (!b) return;
   b.disabled = true;                                                   // #46: Practise = a set of 5 on that sub-skill (like SML)
-  API.psStart(S.code, [b.getAttribute('data-id')], 5, deviceId()).then(function (r) { S.scope = { pset: r.pset_id }; openQuestion(null); })
-    .catch(function (e) { b.disabled = false; msgBox('Could not start', API.msg(e)); });
+  startSet([b.getAttribute('data-id')], 5, function () { b.disabled = false; });   // #51: errors show on the question screen
 });
 $('#home-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-start]'); if (!b) return;
@@ -215,7 +215,15 @@ function msgBox(title, text, onOk) {
   var b = $('#mb-ok'); b.onclick = function () { $('#msgbox').classList.add('hidden'); b.onclick = null; if (onOk) onOk(); }; b.focus();
 }
 var CHANGED_T = 'This question has changed';
-function openQuestion(after, from) {
+/** #51 speed: Start a set → the question screen at once (spinner); psStart brings the set AND its first question. */
+function startSet(ids, n, done) {
+  S.scope = { pset: '' };
+  openQuestion(null, null, API.psStart(S.code, ids, n, deviceId()).then(function (r) {
+    if (done) done(); S.scope = { pset: r.pset_id };
+    return r.first || API.nextQuestion(S.code, { pset: r.pset_id, device: deviceId() });
+  }));
+}
+function openQuestion(after, from, first) {
   location.hash = 'q'; show('scr-q'); S.cur = null;                 // a late reply for the last question is ignored from here on
   $('#q-card').innerHTML = '<div class="spinner"></div>'; $('#q-sub').textContent = ''; $('#q-cnt').textContent = ''; $('#q-fr').innerHTML = '';
   $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
@@ -223,6 +231,7 @@ function openQuestion(after, from) {
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId();
   Promise.resolve(S.saving).then(function () {                       // #37: Next never overtakes the last Check
+    if (first) { S.next = null; return first; }                                               // #51: Start brought its first question
     var pre = from && S.next && S.next.from === from ? S.next : null; S.next = null;          // #35: the next question came with the save
     return pre || API.nextQuestion(S.code, opts);
   }).then(function (r) {
@@ -243,7 +252,7 @@ function renderQuestion(r) {
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = LVN[r.lv] || '';
   $('#q-pos').textContent = r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');
   $('#q-fname').textContent = S.name || '';
-  var q = r.q, h = '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
+  var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices" id="q-choices">' + q.choices.map(function (c) {
     return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
@@ -399,8 +408,9 @@ function reportHtml(rep, teacher) {
   var xy = function (r, n) { return '<span class="xy">' + r + '/' + n + '</span>'; }, pct = function (r, n) { return n ? Math.round(100 * r / n) : 0; };
   var h = '<h2 class="res-h">Results by sub-skill</h2>' + rep.skills.map(function (S) {
     return '<div class="rcard skill-card"><h3><span>' + esc(S.name) + '</span>' + xy(S.right, S.n) + '</h3>' + S.subs.map(function (u) {
-      return '<div class="rsub"><span class="rsn">' + esc(u.name) + '</span><span class="rmiss">' + u.missed.map(qc).join('') + '</span>' + xy(u.right, u.n) +
-             '<span class="bar"><i style="width:' + pct(u.right, u.n) + '%"></i></span></div>';
+      var mx = (u.mix || []).map(function (n) { return '<span class="qchip mixq" title="wrong in a mixed problem">' + esc(n) + ' · mixed</span>'; }).join('');   // #51
+      return '<div class="rsub"><span class="rsn">' + esc(u.name) + (u.mix && u.mix.length ? ' <span class="mixnote">in a mixed problem</span>' : '') + '</span><span class="rmiss">' + u.missed.map(qc).join('') + mx + '</span>' +
+             (u.n ? xy(u.right, u.n) + '<span class="bar"><i style="width:' + pct(u.right, u.n) + '%"></i></span>' : '<span class="xy">—</span><span class="bar"></span>') + '</div>';
     }).join('') + '</div>';
   }).join('');
   var tips = rep.tips.filter(function (t) { return teacher || t.kind !== 'speed'; });
@@ -426,7 +436,7 @@ document.addEventListener('click', function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-tip]');
   if (b) { var l = document.getElementById('tipl-' + b.getAttribute('data-tip')); if (l) l.classList.toggle('hidden'); return; }
   b = ev.target.closest && ev.target.closest('[data-practise]');
-  if (b && S.code) { b.disabled = true; API.psStart(S.code, [b.getAttribute('data-practise')], 5, deviceId()).then(function (r) { S.scope = { pset: r.pset_id }; openQuestion(null); }).catch(function (e) { b.disabled = false; msgBox('Could not start', API.msg(e)); }); }   // #46: a set of 5
+  if (b && S.code) { b.disabled = true; startSet([b.getAttribute('data-practise')], 5, function () { b.disabled = false; }); }   // #46: a set of 5
 });
 /** Practice summary (#20): today's practice, a day from My history, or one Practise-with-teacher session — same view as an assignment result. */
 function openPracticeSummary(opts) {

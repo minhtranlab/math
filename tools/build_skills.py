@@ -60,6 +60,9 @@ def main(paths):
                              'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)], 'khan': khan_of(u.get('khan'))})
                 if isinstance(u.get('rank'), (int, float)):            # #47/#48: easy → hard order for smart picking
                     rows[-1]['rank'] = u['rank']
+                if u.get('components'):                                 # #51 Mixed sub-skills: the sub-skills used (reports)
+                    rows[-1]['components'] = [x for x in u['components'] if ID.match(x)]
+                # `unlock` is ignored: no lock on Mixed sub-skills (Minh 02/12 11:11, BRAIN §5 #80)
         for k, v in (d.get('mistake_types') or {}).items():
             if re.match(r'^[a-z0-9_]+$', k):
                 tags[k] = str(v)[:120]

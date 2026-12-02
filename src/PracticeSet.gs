@@ -29,6 +29,7 @@ function psCard_(r, code) {
 function psStart(code, subIds, n, device) {
   var lock = scriptLock_(20000);
   try {
+    cachedReads_();                                                              // #51 speed: snapshots (token-checked), like a read call
     var st = requireStudent_(code), c = normCode_(st.student_code), live = liveBySub_(), idx = skillIdx_();
     var subs = (Array.isArray(subIds) ? subIds : []).map(String).filter(function (u, i, a) { return idx.sub[u] && live[u] && a.indexOf(u) === i; });
     if (!subs.length) throw new Error('FORM: Tick at least one sub-skill that has questions.');
@@ -39,7 +40,9 @@ function psStart(code, subIds, n, device) {
     subs.sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
     dataAppend_(TAB.PRACTICE_SETS, [{ pset_id: id, student_code: c, subskills: txt_(subs.join(',')), n: n, created_at: nowIso_(), status: 'open',
                                        finished_at: '', n_done: 0, right1: '', device: txt_(String(device || '').slice(0, 40)), note: '' }]);
-    return { ok: true, pset_id: id, n: n, subs: subs };
+    var out = { ok: true, pset_id: id, n: n, subs: subs };
+    try { out.first = nextQuestion_(c, { pset: id, device: String(device || '').slice(0, 40) }); } catch (e) { out.first = null; }   // #51 speed: the first question in the same call
+    return out;
   } finally { lock.releaseLock(); }
 }
 /** nextQuestion_ part for a set: which sub-skill comes next (the ticked one with the fewest questions in this set so far,
@@ -82,7 +85,7 @@ function practiceTree_(code) {
     var T = byT[t]; if (!T) { T = byT[t] = { id: t, name: idx.topic[t] || t, n: 0, solid: 0, skills: [] }; topics.push(T); }
     var S = byS[s]; if (!S) { S = byS[s] = { id: s, name: idx.skill[s] || s, n: 0, solid: 0, subs: [] }; T.skills.push(S); }
     S.subs.push({ id: u, name: subskillName_(u), n_live: live[u] || 0, from_teacher: !!path[u], level: p.level, solid: p.solid, status: p.status, steps: p.steps, need: p.need,
-                  n_done: p.n, khan: khanStudent_(u), n_ex: nExamples_(u) });
+                  n_done: p.n, khan: khanStudent_(u), n_ex: nExamples_(u), mixed: isMixedSub_(u) });   // #51 a "Mixed" tag, no lock
     S.n++; T.n++; if (p.solid) { S.solid++; T.solid++; }
   });
   return topics;

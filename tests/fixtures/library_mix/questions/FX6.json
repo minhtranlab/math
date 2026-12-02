@@ -1,0 +1,328 @@
+{
+ "batch": "FX6",
+ "title": "Made-up mixed fixtures (#51)",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-601",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed: a ramp 5 m long rises 3 m.</p><p><b>Part 1 of 3</b></p><p>Find the run.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "4",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "m"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "PYTH.THM.SIDE"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX601",
+   "group": {
+    "id": "FXG-1",
+    "order": 1,
+    "of": 3,
+    "part": "(a)"
+   }
+  },
+  {
+   "qid": "FX-602",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed: a ramp 5 m long rises 3 m.</p><p><b>Part 2 of 3</b></p><p>Find the angle to 1 d.p.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "36.9",
+   "accepted": [],
+   "answer": {
+    "round": "1dp",
+    "unit": "°"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "TRIG.RT.ANGLE"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX602",
+   "group": {
+    "id": "FXG-1",
+    "order": 2,
+    "of": 3,
+    "part": "(b)"
+   }
+  },
+  {
+   "qid": "FX-603",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up mixed: a ramp 5 m long rises 3 m.</p><p><b>Part 3 of 3</b></p><p>Which side is the hypotenuse?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "the ramp",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "the rise",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "TRIG.RT.LABEL"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX603",
+   "group": {
+    "id": "FXG-1",
+    "order": 3,
+    "of": 3,
+    "part": "(c)"
+   }
+  },
+  {
+   "qid": "FX-604",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed H: a kite string 20 m at 40°.</p><p><b>Part 1 of 2</b></p><p>Find the height to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12.9",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "m"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX604",
+   "group": {
+    "id": "FXG-2",
+    "order": 1,
+    "of": 2,
+    "part": "(a)"
+   }
+  },
+  {
+   "qid": "FX-605",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed H: a kite string 20 m at 40°.</p><p><b>Part 2 of 2</b></p><p>Find the ground distance to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "15.3",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "m"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX605",
+   "group": {
+    "id": "FXG-2",
+    "order": 2,
+    "of": 2,
+    "part": "(b)"
+   }
+  },
+  {
+   "qid": "FX-606",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed single: a 13 m ladder, foot 5 m out. Height?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "m"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "PYTH.THM.SIDE"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX606",
+   "group": {
+    "id": "FXG-3",
+    "order": 1,
+    "of": 1,
+    "part": ""
+   }
+  },
+  {
+   "qid": "FX-607",
+   "batch": "FX6",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up mixed NR: sides 5 and 7, angle 60° between. Area to 3 s.f.?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "15.2",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm²"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.NR",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "TRIG.NR.AREA"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX607",
+   "group": {
+    "id": "FXG-4",
+    "order": 1,
+    "of": 1,
+    "part": ""
+   }
+  }
+ ]
+}

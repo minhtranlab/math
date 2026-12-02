@@ -22,7 +22,7 @@ function normTarget_(difficulty, type) {
  *  teacher (raw teacher tag)}] */
 function buildReport_(items) {
   var lucky = Math.max(0, Number(getSettings_().lucky_guess_sec) || 5), tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
-  var sk = {}, skOrder = [], types = { rushed_wrong: [], slow_wrong: [], slow_right: [], blank: [], lucky: [] }, auto = {}, tnotes = {}, cells = [];
+  var sk = {}, skOrder = [], types = { rushed_wrong: [], slow_wrong: [], slow_right: [], blank: [], lucky: [] }, auto = {}, tnotes = {}, cells = [], mixWrong = [];
   items.forEach(function (it) {
     var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, 2).join('.'), T = normTarget_(it.difficulty, it.type);
     var slowAt = Number(it.slow_above) > 0 ? Number(it.slow_above) : slowAbove_(it.difficulty, it.type), t = Number(it.time) || 0;
@@ -39,15 +39,25 @@ function buildReport_(items) {
     else if (it.first && pace === 'S') { types.slow_right.push(Q); o.slow_right++; }
     if (isLucky) types.lucky.push(Q);
     if (it.auto) { var a = auto[it.auto] = auto[it.auto] || []; a.push(Q); }
+    if (!it.first && it.comps && it.comps.length) mixWrong.push({ Q: Q, comps: it.comps });   // #51: also against its components
     var tt = clean_(it.teacher); if (tt && tt !== 'Not A Mistake') { var b = tnotes[tt] = tnotes[tt] || []; b.push(Q); }
     cells.push({ no: it.no, qid: it.qid, subskill: subskillName_(u), status: it.first ? 'right' : it.right ? 'later' : it.blank ? 'blank' : it.open ? 'open' : 'wrong',
                  try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher), aid: it.aid || '' });
+  });
+  mixWrong.forEach(function (m) {                                               // #51 a wrong Mixed item counts against each component ("in a mixed problem")
+    m.comps.forEach(function (u) {
+      var skill = skillIdx_().subOf[u] || u.split('.').slice(0, 2).join('.');
+      if (!sk[skill]) { sk[skill] = { skill: skill, name: skillName_(skill), n: 0, right: 0, subs: {}, order: [] }; skOrder.push(skill); }
+      var S = sk[skill], o = S.subs[u];
+      if (!o) { o = S.subs[u] = { subskill: u, name: subskillName_(u), n: 0, right: 0, missed: [], rushed_wrong: 0, slow_right: 0, khan: khanStudent_(u) }; S.order.push(u); }
+      o.mix = o.mix || []; if (o.mix.indexOf(m.Q) < 0) o.mix.push(m.Q);
+    });
   });
   var skills = skOrder.map(function (k) { var S = sk[k]; return { skill: S.skill, name: S.name, n: S.n, right: S.right, subs: S.order.map(function (u) { return S.subs[u]; }) }; });
   var subs = []; skills.forEach(function (S) { subs = subs.concat(S.subs); });
   var pick = function (o, kind, label, text) { return { kind: kind, label: label, text: text, subskill: o ? o.subskill : '', name: o ? o.name : '', khan: o ? o.khan || [] : [] }; };
   var tips = [], used = {};
-  var weak = subs.filter(function (o) { return o.missed.length && o.right / o.n < 0.6; }).sort(function (a, b) { return a.right / a.n - b.right / b.n || b.n - a.n; })[0];
+  var weak = subs.filter(function (o) { return o.n && o.missed.length && o.right / o.n < 0.6; }).sort(function (a, b) { return a.right / a.n - b.right / b.n || b.n - a.n; })[0];
   if (weak) { used[weak.subskill] = 1; tips.push(pick(weak, 'work', 'Needs work', weak.right + ' of ' + weak.n + ' right on the first try.')); }
   var quick = subs.filter(function (o) { return !used[o.subskill] && o.missed.length === 1 && o.n >= 2; }).sort(function (a, b) { return b.right / b.n - a.right / a.n; })[0];
   if (quick) { used[quick.subskill] = 1; tips.push(pick(quick, 'quick', 'Quick win', 'only Q' + quick.missed[0] + ' missed — one more look and it is yours.')); }
@@ -75,7 +85,8 @@ function hwReportItems_(rows) {
     var ans = clean_(r.try1_answer), first = Number(r.try1_correct) === 1, right = Number(r.best_correct) === 1;
     return { no: Number(r.order), qid: clean_(r.qid), subskill: clean_(r.subskill), type: clean_(r.type) === 'mcq' ? 'mcq' : 'num', difficulty: clean_(r.difficulty),
              first: first, right: right, try_n: right && !first ? Number(r.n_tries) || 2 : 0, blank: ans === '', open: !right && !isYes_(r.locked) && ans !== '',
-             time: Number(r.time_try1_sec) || 0, slow_above: Number(r.slow_above_sec) || 0, auto: clean_(r.mistake_auto), teacher: clean_(r.mistake_type) };
+             time: Number(r.time_try1_sec) || 0, slow_above: Number(r.slow_above_sec) || 0, auto: clean_(r.mistake_auto), teacher: clean_(r.mistake_type),
+             comps: isMixedSub_(clean_(r.subskill)) ? mixComps_(libQuestion_(clean_(r.qid)), clean_(r.subskill)) : [] };   // #51
   });
 }
 /** Practice → report items (finished Attempts of practice / review / Practise with teacher, oldest first). */
@@ -86,7 +97,7 @@ function practiceReportItems_(attempts) {
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: Number(a.time_try1_sec) || Number(a.time_answer_sec) || 0, slow_above: Number(a.slow_above_sec) || 0,     // time to the FIRST answer
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
-             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id) };   // #47 aid: tap the cell → review
+             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)) };   // #47 aid: tap the cell → review · #51 comps
   });
 }
 function practiceKinds_(a) { var k = clean_(a.kind); return k === 'practice' || k === 'review' || k === 'teacher' || k === ''; }

@@ -88,11 +88,13 @@ function hwPickRender() {
   var p = TB.pick, n = 0;
   var h = '<h2 class="h2">Picked for ' + esc(p.target.title) + '</h2>' + p.topics.map(function (t, ti) {
     n += t.picked.length;
-    return '<div class="pickt"><b>' + esc(t.name) + '</b> <span class="muted">' + t.picked.length + ' of ' + t.n + ' · ' + t.diffs.split(',').map(function (d) { return LVL[d]; }).join(' + ') + '</span>' +
+    var np = t.picked.filter(function (x) { return !x.part || x.part.k === 1; }).length, nparts = t.picked.length;   // #51 multi-part: n = problems
+    return '<div class="pickt"><b>' + esc(t.name) + '</b> <span class="muted">' + np + ' of ' + t.n + (nparts > np ? ' problems (' + nparts + ' parts)' : '') + ' · ' + t.diffs.split(',').map(function (d) { return LVL[d]; }).join(' + ') + '</span>' +
       (t.notes.length ? '<p class="warnline">' + esc(t.notes.join(' · ')) + '</p>' : '') + '<div class="cands">' + t.picked.map(function (x, i) {
         var other = t.diffs.split(',').indexOf(x.difficulty) < 0;
         return '<div class="cand"><span class="cq"><b>' + esc(x.qid) + '</b> <span class="lvtag' + (other ? ' other' : '') + '">' + esc(LVL[x.difficulty] || x.difficulty) + (other ? ' — not a ticked level' : '') + '</span> <span class="muted">' + esc(x.status) + '</span><br><span class="pv">' + esc(x.preview) + '</span></span>' +
-               '<button type="button" class="btn ghost small" data-swap="' + ti + ':' + i + '"' + (t.queue.length ? '' : ' disabled') + '>Swap</button></div>';
+               (x.part ? '<span class="chip">Part ' + x.part.k + ' of ' + x.part.n + '</span></div>' :
+               '<button type="button" class="btn ghost small" data-swap="' + ti + ':' + i + '"' + (t.queue.length ? '' : ' disabled') + '>Swap</button></div>');
       }).join('') + '</div></div>';
   }).join('') + '<div class="actions"><button class="btn big" type="button" id="hwb-pub"' + (n ? '' : ' disabled') + '>Publish (' + n + ' questions)</button><span class="stamp" id="hwb-pmsg"></span></div>';
   $('#hwb-picked').innerHTML = h;
@@ -120,7 +122,7 @@ $('#t-main').addEventListener('click', function (ev) {
   if ((t = ev.target.closest('[data-swap]'))) {
     var ij = t.getAttribute('data-swap').split(':'), tp = TB.pick.topics[+ij[0]], used = {};
     TB.pick.topics.forEach(function (x) { x.picked.forEach(function (y) { used[y.qid] = 1; }); });
-    var k = tp.queue.findIndex(function (y) { return !used[y.qid]; });
+    var k = tp.queue.findIndex(function (y) { return !used[y.qid] && !y.part; });   // #51 a multi-part problem is never swapped in part by part
     if (k < 0) { t.disabled = true; return; }
     var old = tp.picked[+ij[1]]; tp.picked[+ij[1]] = tp.queue.splice(k, 1)[0]; tp.queue.push(old);
     hwPickRender(); return;

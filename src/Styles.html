@@ -732,6 +732,12 @@ details.wsubs > summary { cursor: pointer; list-style: none; min-height: 32px; d
 details.wsubs > summary::-webkit-details-marker { display: none; }
 details.wsubs > summary::after { content: '▾'; color: var(--acc); margin-left: 6px; } details.wsubs[open] > summary::after { content: '▴'; }
 .wsublist { margin: 4px 0 2px; color: #4a4a4a; font-size: 14px; line-height: 1.5; max-width: 560px; }
+/* #51 Mixed sub-skills + multi-part */
+.mixtag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e6f2f1; color: #0f766e; vertical-align: 1px; }
+.partline { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; background: var(--bg-2); font-weight: 700; font-size: 13px; }
+.qchip.mixq { background: #fff4e5; color: var(--warn); } .mixnote { font-size: 11.5px; color: var(--warn); font-weight: 600; }
+.modeseg { display: inline-flex; gap: 6px; } .modehint { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+.mline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; } .mline b { font-size: 15px; }
 /* #47 student review */
 .rcell.rvable { cursor: pointer; } .rcell.rvable:hover { outline: 2px solid #0f766e; outline-offset: 1px; }
 .rvhint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }

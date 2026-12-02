@@ -460,7 +460,7 @@ function hwPick(code, spec) {
     var tc = String(t.code || ''), n = Math.max(1, Math.min(30, Number(t.n) || 1));
     var diffs = String(t.diffs || '').toUpperCase().split(/[^EMH]+/).filter(function (d, i, a) { return d && a.indexOf(d) === i; });
     if (!diffs.length) throw new Error('SESSION: Tick Easy, Medium or Hard for ' + subskillName_(tc) + '.');
-    var inT = pool.filter(function (r) { return clean_(r.subskill) === tc; }), rnd = {};
+    var inT = pool.filter(function (r) { return clean_(r.subskill) === tc && startable_(r); }), rnd = {};   // #51 multi-part: pick whole problems (part 1 = the head)
     shuffle_(inT.slice(), seed).forEach(function (r, i) { rnd[clean_(r.qid)] = i; });
     var queueFor = function (d) {
       return inT.filter(function (r) { return clean_(r.difficulty).toUpperCase() === d && !used[clean_(r.qid)]; }).sort(function (a, b) {
@@ -468,7 +468,7 @@ function hwPick(code, spec) {
         return (la ? 1 : 0) - (lb ? 1 : 0) || (la ? la.ms : 0) - (lb ? lb.ms : 0) || rnd[clean_(a.qid)] - rnd[clean_(b.qid)];
       });
     };
-    var picked = [], take = function (d, k) { var q = queueFor(d).slice(0, k); q.forEach(function (r) { used[clean_(r.qid)] = 1; picked.push(r); }); return q.length; };
+    var picked = [], take = function (d, k) { var q = queueFor(d).slice(0, k); q.forEach(function (r) { groupRows_(r).forEach(function (x) { used[clean_(x.qid)] = 1; picked.push(x); }); }); return q.length; };
     var want = spread_(n, diffs), got = {}, notes = [];
     diffs.forEach(function (d) { got[d] = take(d, want[d]); });
     diffs.forEach(function (d) {
@@ -478,7 +478,9 @@ function hwPick(code, spec) {
     });
     var item = function (r) {
       var l = seen[clean_(r.qid)], who = l ? Object.keys(l.who).map(function (c) { return names[c] || c; }) : [];
-      return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), type: clean_(r.type), status: l ? 'met by ' + who.join(', ') : 'new for all', preview: qPreview_(clean_(r.qid)) };
+      var g = groupOf_(r);
+      return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), type: clean_(r.type), status: l ? 'met by ' + who.join(', ') : 'new for all', preview: qPreview_(clean_(r.qid)),
+               part: g ? { k: g.k, n: g.n, group: g.id } : null };   // #51
     };
     var queue = []; diffs.concat(['E', 'M', 'H'].filter(function (d) { return diffs.indexOf(d) < 0; })).forEach(function (d) { queueFor(d).forEach(function (r) { queue.push(item(r)); }); });
     return { code: tc, name: subskillName_(tc), n: n, diffs: diffs.join(','), notes: notes, picked: picked.map(item), queue: queue.slice(0, 20) };

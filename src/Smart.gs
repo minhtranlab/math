@@ -91,7 +91,7 @@ function smEvents_(rows) {
 /** One question for {sub, level}: a live one not used in this session / set (else the least recent), nearest level. */
 function smQuestion_(sub, level, mine, soft, hard) {
   hard = hard || {};                                                        // hard = the open question + planned slots; soft = done in this session / set
-  var pool = orderPool_(livePool_().filter(function (r) { return clean_(r.subskill) === sub; }), mine, level, '');   // level first, then not done, then least recent
+  var pool = orderPool_(livePool_().filter(function (r) { return clean_(r.subskill) === sub && startable_(r); }), mine, level, '');   // #51 never start on part 2+   // level first, then not done, then least recent
   var at = function (r) { return clean_(r.difficulty).toUpperCase() === level; }, ok = function (r) { return !hard[clean_(r.qid)]; }, fr = function (r) { return !soft[clean_(r.qid)]; };
   var p = pool.filter(function (r) { return at(r) && ok(r) && fr(r); })[0] || pool.filter(function (r) { return at(r) && ok(r); })[0] ||
           pool.filter(function (r) { return ok(r) && fr(r); })[0] || pool.filter(ok)[0] || pool[0];

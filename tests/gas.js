@@ -201,7 +201,8 @@ function createGas(appDir, tabs, opts = {}) {
     getAll(ks) { cstats.gets++; const o = {}; ks.forEach(k => { if (store.has(k)) o[k] = store.get(k); }); return o; },
     put(k, v) { if (String(v).length > 100000) throw new Error('Cache value too large'); cstats.puts++; store.set(k, String(v)); },
     putAll(o) { Object.keys(o).forEach(k => cache.put(k, o[k])); },
-    remove(k) { store.delete(k); }
+    remove(k) { store.delete(k); },
+    removeAll(ks) { (ks || []).forEach(k => store.delete(k)); }
   };
   const iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
   const folder = dir => ({

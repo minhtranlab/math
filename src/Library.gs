@@ -85,6 +85,26 @@ function libQuestion_(qid) {
   if (k) { q.key = k.key; if (k.accepted) q.accepted = k.accepted; }
   return q;
 }
+/** #51 speed: every live batch's questions into the cache (one key per question, 6 h) + the reference snapshots. Called by
+ *  the deploy update and by warmUp() (the page asks for it in the background after sign-in; at most once per 5 h). */
+function warmLibrary_() {
+  var t0 = Date.now(), c = CacheService.getScriptCache(), n = 0, done = [];
+  questionRows_(); skillIdx_(); getSettings_();
+  dataRows_(TAB.BATCHES).forEach(function (b) {
+    var id = clean_(b.batch); if (!isYes_(b.live) || c.get('msb_warmb_' + id)) return;
+    var data = libBatch_(id); if (!data) return;
+    libQuestionsToCache_(id, data.questions || []); n += (data.questions || []).length; done.push(id);
+    c.put('msb_warmb_' + id, '1', 18000);
+  });
+  return 'warm: ' + (done.join(', ') || 'already warm') + ' (' + n + ' questions, ' + (Date.now() - t0) + ' ms)';
+}
+/** Browser call (no answer needed): warm the caches in the background so the next Start / question is fast. */
+function warmUp() {
+  var c = CacheService.getScriptCache();
+  if (c.get('msb_warming')) return { ok: true, msg: 'busy' };
+  c.put('msb_warming', '1', 120);
+  try { cachedReads_(); return { ok: true, msg: warmLibrary_() }; } finally { c.remove('msb_warming'); }
+}
 /** The Questions-tab key when Minh changed it (≠ key_file = what the file said last time); else null (file wins). */
 function sheetKey_(r, q) {
   var v = clean_(r.key), kf = clean_(r.key_file), af = clean_(r.accepted_file), acc = clean_(r.accepted);
@@ -97,7 +117,8 @@ function sheetKey_(r, q) {
 /** What the browser may see of a question (whitelist). Never: key, accepted, answer.round, mistake_type, tags, source. */
 function clientQuestion_(q) {
   return {
-    qid: q.qid, type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', stem_html: q.stem_html || '',
+    qid: q.qid, type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
+    part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: (q.answer && /^(list|pi_expr|pi_list)$/.test(q.answer.type || '') && q.answer.type) || '',   // #36
@@ -167,12 +188,13 @@ function livePool_() {
 var _skillIdx = null;
 function skillIdx_() {
   if (_skillIdx) return _skillIdx;
-  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [], rank: {} };
+  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [], rank: {}, comp: {} };
   dataRows_(TAB.SKILLS).forEach(function (r, i) {
     var t = clean_(r.topic), s = clean_(r.skill), u = clean_(r.subskill);
     if (!(t in o.topic)) o.tOrder.push(t); if (s && !(s in o.skill)) o.sOrder.push(s);
     o.topic[t] = clean_(r.topic_name); o.skill[s] = clean_(r.skill_name); if (s) o.topicOf[s] = t;
-    if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; if (clean_(r.rank) !== '' && !isNaN(Number(r.rank))) o.rank[u] = Number(r.rank); }
+    if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; if (clean_(r.rank) !== '' && !isNaN(Number(r.rank))) o.rank[u] = Number(r.rank);
+      if (clean_(r.components)) o.comp[u] = clean_(r.components).split(',').map(function (x) { return x.trim(); }).filter(String); }   // #51 Mixed
   });
   return (_skillIdx = o);
 }
@@ -190,10 +212,12 @@ function questionRowFromFile_(batch, q) {
     topic: txt_(t.topic || ''), skill: txt_(t.skill || ''), subskill: txt_(t.subskill || ''), difficulty: t.difficulty || '', level: t.level || '',
     key: txt_(q.key), accepted: txt_((q.accepted || []).join('|')), round: txt_(a.round || ''), unit: txt_(a.unit || ''),
     hint_status: hs, template: q.params ? 'Yes' : '', code: txt_(q.code || ''), status: status, added_at: nowIso_(),
-    note: hs === 'draft' ? 'hint not reviewed yet' : ''
+    note: hs === 'draft' ? 'hint not reviewed yet' : '',
+    group_id: txt_((q.group && q.group.of > 1 && q.group.id) || ''), group_order: q.group && q.group.of > 1 ? Number(q.group.order) || 1 : '',   // #51 multi-part
+    group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : ''
   };
 }
-var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code'];
+var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of'];
 
 /** Library → Sheet (SAT rules): new qids get a row; file-owned columns follow the file; a key Minh typed stays; a qid
  *  that left its file → excluded. Status live ↔ hold follows the hint review (unreviewed hints never go live). */
@@ -265,6 +289,7 @@ function syncSkills_() {
     seen[r.subskill] = 1;
     return { topic: txt_(r.topic), topic_name: r.topic_name, skill: txt_(r.skill), skill_name: r.skill_name, subskill: txt_(r.subskill),
              subskill_name: r.subskill_name, prereq: txt_((r.prereq || []).join(', ')), order: i + 1, rank: typeof r.rank === 'number' ? r.rank : '',
+             components: txt_((r.components || []).join(', ')),   // #51 Mixed: the sub-skills used (reports only)
              active: clean_(o.active) && !/not in map/.test(clean_(o.note)) ? o.active : 'Yes', map_version: txt_(map.version), note: /not in map/.test(clean_(o.note)) ? '' : (o.note || '') };
   });
   Object.keys(old).forEach(function (k) {
