@@ -245,7 +245,7 @@ function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; tryStart();
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
-  $('#q-sub').textContent = r.subskill; $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
+  $('#q-sub').textContent = r.subskill; calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
   $('#q-cnt').textContent = S.scope.teacher ? 'Practise with teacher' : S.scope.review ? 'Review' : '';
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
@@ -354,7 +354,9 @@ function answerHtml(r) {
   var s = S.spec; if (!s) return '';
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
-  return esc(s.k[0]) + (s.u ? (s.u === '°' ? '°' : ' ' + esc(s.u)) : '');
+  var u = s.u ? (s.u === '°' ? '°' : ' ' + esc(s.u)) : '';
+  if (s.y === 'range' && s.g) { var span = esc(s.g[0]) + u + ' to ' + esc(s.g[1]) + u; return s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : esc(s.k[0]) + u + ' (any answer from ' + span + ')'; }   // #61
+  return esc(s.k[0]) + u;
 }
 function feedback(ok, finished, ans, r) {
   var fb = $('#q-fb');

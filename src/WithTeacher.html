@@ -130,7 +130,7 @@ function renderPresent(d) {
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
   if (W.pres.aid !== c.attempt_id) {           // a new question: draw it; fresh ink / space / notes; the answer hidden again
     W.pres.aid = c.attempt_id; W.pres.ans = null;
-    $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>';
+    $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>'; calcHot(c.q);
     toolsHost('tp-work', 'T:' + c.attempt_id);
     $('#tp-ans').classList.remove('on'); tpAnsLabel('Show answer'); tpExClose();
     typeset($('#tp-card'));

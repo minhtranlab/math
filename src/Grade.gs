@@ -125,18 +125,26 @@ function msbProofMarks_(answer, key) {
   return k.map(function (x, i) { return !!x && String(a[i] || '').trim() === String(x).trim(); });
 }
 /** true / false for one answer against an answer spec {t, k, r}. */
+/** #61 "range" (BRAIN §5 #86, graph readings): right when the number is from low to high, both included (units ignored as usual). */
+function msbRangeMatch_(answer, g) {
+  var a = msbParseNum_(answer);
+  if (!a || !g || g.length !== 2 || !isFinite(Number(g[0])) || !isFinite(Number(g[1]))) return false;
+  var lo = Math.min(Number(g[0]), Number(g[1])), hi = Math.max(Number(g[0]), Number(g[1])), e = 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi));
+  return a.v >= lo - e && a.v <= hi + e;
+}
 function msbGrade_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
   if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
+  if (spec.y === 'range') return msbRangeMatch_(answer, spec.g);   // #61
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r); }); });   // #36
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_); });
   return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r); });
 }
 
-var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbGrade_];
+var GRADE_SHARED_ = [msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -149,7 +157,22 @@ function answerSpec_(q) {
   var a = q.answer || {};
   var o = { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '')) o.y = a.type;   // #36 answer types
+  if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
+    var g = rangeOf_(q);
+    if (g) { o.y = 'range'; o.g = g; if (!o.k.length || (Array.isArray(q.key) && q.key.length === 2 && !a.range && !a.value)) o.k = [g[0] + ' to ' + g[1]]; }
+  }
   return o;
+}
+/** #61 The interval of a "range" item: answer.range, answer.value or answer.low / high, else a key [low, high]. null = none. */
+function rangeOf_(q) {
+  var a = q.answer || {}, c = [a.range, a.value, a.low !== undefined ? [a.low, a.high] : null, Array.isArray(q.key) ? q.key : null];
+  for (var i = 0; i < c.length; i++) {
+    var x = c[i];
+    if (Array.isArray(x) && x.length === 2 && x.every(function (v) { return v !== '' && v !== null && isFinite(Number(v)); })) {
+      var lo = Math.min(Number(x[0]), Number(x[1])), hi = Math.max(Number(x[0]), Number(x[1])); return [lo, hi];
+    }
+  }
+  return null;
 }
 /** What the student sees after the 2nd wrong try: the correct answer (no solution). */
 function answerText_(q) {
@@ -159,7 +182,12 @@ function answerText_(q) {
     var ch = (q.choices || []).filter(function (c) { return String(c.label).toUpperCase() === String(s.k[0]).toUpperCase(); })[0];
     return { label: s.k[0], html: ch ? ch.html : '' };
   }
-  return { label: '', html: s.k[0] + (s.u ? (s.u === '°' ? '°' : ' ' + s.u) : '') };
+  var unit = s.u ? (s.u === '°' ? '°' : ' ' + s.u) : '';
+  if (s.y === 'range') {                                                       // #61 "24 (any answer from 23 to 25)"
+    var span = s.g[0] + unit + ' to ' + s.g[1] + unit;
+    return { label: '', html: s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : s.k[0] + unit + ' (any answer from ' + span + ')' };
+  }
+  return { label: '', html: s.k[0] + unit };
 }
 
 /** SAT Math Lib #43: a key for the browser, never plain: JSON → UTF-8 → XOR with the salt (attempt|qid) + position → hex.

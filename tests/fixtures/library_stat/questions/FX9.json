@@ -1,0 +1,158 @@
+{
+ "batch": "FX9",
+ "title": "Made-up statistics (#61 tests)",
+ "source_type": "made_up",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-901",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up cumulative frequency curve. Read the median time.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "24",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": "min",
+    "type": "range",
+    "range": [
+     23,
+     25
+    ]
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.CUMFREQ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX901"
+  },
+  {
+   "qid": "FX-902",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up curve. Read the lower quartile.</p>",
+   "figures": [],
+   "choices": [],
+   "key": [
+    41,
+    43
+   ],
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": "",
+    "type": "range"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.CUMFREQ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX902"
+  },
+  {
+   "qid": "FX-903",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up list 2, 4, 4, 4, 5, 5, 7, 9. Find the population standard deviation σx.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "2",
+   "accepted": [],
+   "answer": {
+    "round": "2sf",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.SPR",
+    "subskill": "STAT.SPR.SD",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX903"
+  },
+  {
+   "qid": "FX-904",
+   "batch": "FX9",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up list 3, 5, 7. Find the mean.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.CEN",
+    "subskill": "STAT.CEN.LIST",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX904"
+  }
+ ]
+}

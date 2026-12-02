@@ -11,7 +11,7 @@ sources, question counts or anything from private files. The Sheet's Skills tab 
 """
 import json, sys, os, re
 
-TOPIC_NAMES = {'PYTH': 'Pythagoras', 'TRIG': 'Trigonometry', 'GEO': 'Geometry · Angles & polygons'}   # #58: short display names (Minh 02/12)
+TOPIC_NAMES = {'PYTH': 'Pythagoras', 'TRIG': 'Trigonometry', 'GEO': 'Geometry · Angles & polygons', 'STAT': 'Statistics'}   # #58: short display names (Minh 02/12)
 ID = re.compile(r'^[A-Z0-9]+(\.[A-Z0-9_]+){1,3}$')   # #57: 3-part (TRIG.RT.LABEL) and 4-part (GEO.ANG.PAR.ANGLES) IDs
 
 
@@ -67,6 +67,8 @@ def main(paths):
                              'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)], 'khan': khan_of(u.get('khan'))})
                 if isinstance(u.get('rank'), (int, float)):            # #47/#48: easy → hard order for smart picking
                     rows[-1]['rank'] = u['rank']
+                if u.get('calculator') in ('none', 'basic', 'stats'):    # #61: stats → the Calculator (Desmos) button stands out
+                    rows[-1]['calc'] = u['calculator']
                 if u.get('components'):                                 # #51 Mixed sub-skills: the sub-skills used (reports)
                     rows[-1]['components'] = [x for x in u['components'] if ID.match(x)]
                 # `unlock` is ignored: no lock on Mixed sub-skills (Minh 02/12 11:11, BRAIN §5 #80)
