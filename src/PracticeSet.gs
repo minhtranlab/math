@@ -27,7 +27,8 @@ function psCard_(r, code) {
 }
 /** Browser call: start a practice set. subIds = ticked sub-skills (those with live questions), n = 5 / 10 / 20. */
 function psStart(code, subIds, n, device) {
-  var lock = scriptLock_(20000);
+  profStart_();
+  var lock = scriptLock_(20000); profMark_('ps_lock');
   try {
     cachedReads_();                                                              // #51 speed: snapshots (token-checked), like a read call
     var st = requireStudent_(code), c = normCode_(st.student_code), live = liveBySub_(), idx = skillIdx_();
@@ -41,7 +42,9 @@ function psStart(code, subIds, n, device) {
     dataAppend_(TAB.PRACTICE_SETS, [{ pset_id: id, student_code: c, subskills: txt_(subs.join(',')), n: n, created_at: nowIso_(), status: 'open',
                                        finished_at: '', n_done: 0, right1: '', device: txt_(String(device || '').slice(0, 40)), note: '' }]);
     var out = { ok: true, pset_id: id, n: n, subs: subs };
-    try { out.first = nextQuestion_(c, { pset: id, device: String(device || '').slice(0, 40) }); } catch (e) { out.first = null; }   // #51 speed: the first question in the same call
+    profMark_('ps_write');
+    try { out.first = nextQuestion_(c, { pset: id, device: String(device || '').slice(0, 40) }); } catch (e) { out.first = null; }
+    out._t = profOut_();   // #51 speed: the first question in the same call
     return out;
   } finally { lock.releaseLock(); }
 }

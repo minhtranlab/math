@@ -20,6 +20,7 @@ const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floo
     add('start5 (psStart + first question)', x.ms);
     const st = await t('(subs) => { const t0 = performance.now(); return API.psStart(S.code, subs, 5, "speed").then(r => { window._ps = r; return { _ms: Math.round(performance.now() - t0), first: !!r.first }; }); }', SUBS[(i + 1) % SUBS.length]);
     add('psStart alone', st.ms);
+    const st2 = await s.evaluate(() => window._ps && window._ps._t); if (st2) console.log('   psStart phases ' + JSON.stringify(st2));
     x = await t('() => API.nextQuestion(S.code, { pset: window._ps.pset_id, device: "speed" })', null); add('first question of a set', x.ms); if (x.srv) add('  server part', x.srv);
     const q = x.r;
     const k = await s.evaluate(q => { const sp = API.decodeKey ? API.decodeKey(q.k, q.attempt_id + '|' + q.q.qid) : null; return sp ? sp.k[0] : '1'; }, q);
