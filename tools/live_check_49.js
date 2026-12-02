@@ -59,7 +59,7 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
       if (dev === 'phone') fs.writeFileSync(OUT + 'live_per_subskill.tsv', 'subskill\tname\tlive\n' + tree.map(u => `${u.id}\t${u.name}\t${u.n}`).join('\n') + '\n');
       let i = 0;
       for (const u of live) {
-        i++; if (i < (Number(process.env.START) || 1) || (process.env.FROM && live.findIndex(x => x.id === process.env.FROM) >= i)) continue;
+        i++; if ((process.env.ONLY && !u.id.startsWith(process.env.ONLY)) || i < (Number(process.env.START) || 1) || (process.env.FROM && live.findIndex(x => x.id === process.env.FROM) >= i)) continue;
         await s.evaluate(x => { S.scope = { subskill: x }; openQuestion(null); }, u.id);
         const [, msQ] = await timed(dev + ' open ' + u.id, () => s.waitForFunction(() => (S.cur && S.spec && document.querySelector('#q-check')) || document.querySelector('#q-card .empty'), null, W8));
         if (await s.$('#q-card .empty')) { check(false, `${dev} ${u.id}: no question (${(await s.textContent('#q-card .empty')).trim()})`); continue; }
