@@ -94,6 +94,12 @@ jobs:
             esac
           done
           exit 1
+      - name: Clear the app's question cache (?flush=1)
+        if: steps.dep.outputs.id != ''
+        run: |
+          R="$(curl -sSL --max-time 120 "https://script.google.com/macros/s/${{ steps.dep.outputs.id }}/exec?flush=1" | head -c 200 || true)"
+          echo "→ $R"
+          case "$R" in *"flushed"*) ;; *) echo "::warning::?flush=1 did not answer 'flushed' — open <web app>?flush=1 by hand";; esac
       - name: Remove credentials
         if: always()
         run: rm -f ~/.clasprc.json

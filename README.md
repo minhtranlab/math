@@ -36,8 +36,12 @@ code link (first commit = the copy; second = the cut + MSB structure). Spec: `02
 ## How to ship
 Push to `main` → GitHub Action: tests → `clasp push --force` → new version of the same deployment (`.deployment`) →
 `<web app>?update=1` (Sheet update once per commit: tabs, settings, texts, time norms, skills seed, library sync, check).
-`.deployment` empty or secret `CLASPRC_JSON` missing = tests only, nothing deployed. Deploy by hand / login: see
-`tools/clasp_login.mjs` (two-step Google login, token never printed) — same as SAT Math Lib's README.
+Then `?flush=1` (question cache). **Deploy = push to `main`** (secret `CLASPRC_JSON` set 02/12/2026, ticket #66: the clasp login of
+minhtranipad, scopes script projects / deployments / web-app deploy + drive.file + email). Manual clasp only as a fallback
+(Action down / login expired): `tools/clasp_login.mjs` (two-step Google login, token never printed) → `clasp push --force` →
+`clasp create-deployment --deploymentId $(cat .deployment)` → `?update=1` → `?flush=1`.
+If the Google login expires: new login with `tools/clasp_login.mjs`, then Minh replaces the secret (GitHub → Settings →
+Secrets and variables → Actions → CLASPRC_JSON → Update). `.deployment` empty or secret missing = tests only, nothing deployed.
 
 ## Add or change content (no code change)
 - New skill map / IDs changed: `python3 tools/build_skills.py <json…>` → commit `src/Skills.gs` → the next deploy re-seeds the Skills tab (Minh's `active`/`note` kept; removed IDs stay as `active = No`).
