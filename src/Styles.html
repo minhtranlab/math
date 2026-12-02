@@ -536,7 +536,8 @@ th .stulink { font-size: inherit; }
 @media (max-width: 600px) {
   .tools .tool span { display: none; } .tools .tool { min-width: 40px; }
   .qexit span { display: none; } .qexit { padding: 5px 8px; margin-right: 8px; }
-  .qt-title.eyebrow { font-size: 14px; max-width: 40vw; }
+  .qt-title.eyebrow { font-size: 14px; max-width: 100%; }
+  .qt-l { flex: 1 1 auto; } .qhead.qt-tt { overflow: hidden; } .tools.qt-r { flex-shrink: 0; gap: 2px; }   /* #51: a long title never runs under the tools */
   .qfoot { grid-template-columns: auto 1fr; } .qf-l { display: none; } .qf-c { justify-content: flex-start; }
   .tshell .btn { padding: 10px 18px; }
 }
