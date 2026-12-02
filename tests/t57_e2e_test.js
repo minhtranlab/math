@@ -77,8 +77,9 @@ const { TEACHER } = require('./server');
     console.log('assignment set');
     srv('hwPublish', TEACHER, { title: 'Proofs', target: 'st:FX-T01', qids: ['FX-801', 'FX-803'], due: '2099-01-01' });
     await ip.click('#q-next').catch(() => {}); await ip.evaluate(() => goHome()); await ip.waitForSelector('[data-hwstart]');
-    await ip.click('[data-hwstart]'); await ip.waitForSelector('#set-card');
-    if (!(await ip.$('#set-card select.pfsel'))) await ip.click('[data-hwnav="1"].btn');
+    await ip.click('[data-hwstart]'); await ip.waitForFunction(() => window.H && H.set && H.set.questions && document.querySelector('#set-card .stem, #set-card .pf'));
+    const pi = await ip.evaluate(() => H.set.questions.findIndex(q => q.type === 'proof'));   // the set order may differ (CI): go to the proof by its number
+    if (pi !== await ip.evaluate(() => H.cur)) await ip.click(`button.qn[data-hwnav="${pi}"]`);
     await ip.waitForSelector('#set-card select.pfsel');
     await ip.selectOption('#set-card select.pfsel[data-pb="0"]', 'R_DEF_BISECTOR');
     await ip.waitForFunction(() => /Saved/.test(document.querySelector('#set-sync').textContent));
