@@ -19,7 +19,7 @@ const sk = T('Skills');
 check(sk.length === 87 && sk.some(r => r.subskill === 'GEO.ANG.PAR.ANGLES' && r.skill === 'GEO.ANG.PAR' && r.topic === 'GEO'), 'Skills: 87 rows (61 trig + 26 geometry); GEO.ANG.PAR.ANGLES → skill GEO.ANG.PAR, topic GEO');
 g.fresh(); const ix = g.ctx.skillIdx_();
 check(ix.tOrder.join() === 'PYTH,TRIG,GEO' && ix.subOf['GEO.ANG.PROOF.CPCTC'] === 'GEO.ANG.PROOF' && ix.topicOf['GEO.ANG.PROOF'] === 'GEO', 'skill index: topic → skill → sub-skill works with 4 parts');
-check(/Geometry/.test(ix.topic.GEO), 'topic name from the JSON: "' + ix.topic.GEO + '"');
+check(ix.topic.GEO === 'Geometry · Angles & polygons' && ix.topic.TRIG === 'Trigonometry', 'short topic names (#58): "' + ix.topic.GEO + '", "' + ix.topic.TRIG + '"');
 const h = call('homeData', ST);
 check(h.tree.map(t => t.id || t.topic).filter(Boolean).length >= 2 && h.tree.some(t => (t.skills || []).some(k => k.subs.some(u => u.id === 'GEO.ANG.PROOF.CPCTC' && u.n_live === 1))), 'student home tree: Trigonometry + Geometry; GEO.ANG.PROOF.CPCTC has 1 live question');
 const pd = call('teacherPathData', TEACHER);
@@ -98,6 +98,18 @@ const fi = fx.items.find(x => x.qid === 'FX-802');
 check(fi && fi.type === 'proof' && fi.mcq && fi.tries_left === 2, 'Fix wrong answers: proof uses the multiple-choice rule (3 tries in total incl. the first → 2 left)');
 const fr = call('hwFixTry', 'FX-T01', set.set_id, 'FX-802', 'R_DEF_MIDPOINT|R_COMMON_SIDE|R_SAS', 20, true);
 check(fr.ok && fr.correct && fr.status === 'fixed', 'fix with every blank right → Fixed');
+
+console.log('6. GEO1-style item (#58): reasons / options as {id, text}');
+const g4 = g.ctx; g.fresh(); const q4 = g4.libQuestion_('FX-804'), c4 = g4.proofClient_(q4);
+check(c4.rows.map(r => r.r).join('|') === 'Given|Given||SSS' && c4.rows[2].rb === 0, 'rows: reasons from {id, text}, row 3 reason blank');
+check(c4.blanks[0].opts.length === 4 && c4.blanks[0].opts.every(o => /^R_/.test(o.id) && o.text && o.text !== '[object Object]') && c4.blanks[0].opts.some(o => o.text === 'Shared side (made-up wording)'), 'options: ids + the item\'s own words');
+check(g4.proofClean_(q4, 'R_COMMON_SIDE') === 'R_COMMON_SIDE' && g4.proofClean_(q4, 'R_NOPE') === null, 'answer check: an option id is accepted, another id refused');
+const q4p = call('nextQuestion', 'FX-T03', { subskill: 'GEO.ANG.CONG.HIDDEN' });
+check(q4p.q.qid === 'FX-804' && q4p.q.type === 'proof', 'served as a proof');
+let r4 = call('submitTry', 'FX-T03', q4p.attempt_id, 'R_SAS', fast, false);
+check(r4.ok && !r4.correct && JSON.stringify(r4.marks) === '[false]', 'wrong → marks [✗]');
+r4 = call('submitTry', 'FX-T03', q4p.attempt_id, 'R_COMMON_SIDE', fast, true);
+check(r4.ok && r4.correct, 'right → ✓');
 
 console.log(`\nt57 server: ${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);

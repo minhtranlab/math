@@ -11,7 +11,7 @@ sources, question counts or anything from private files. The Sheet's Skills tab 
 """
 import json, sys, os, re
 
-TOPIC_NAMES = {'PYTH': 'Pythagoras', 'TRIG': 'Trigonometry'}
+TOPIC_NAMES = {'PYTH': 'Pythagoras', 'TRIG': 'Trigonometry', 'GEO': 'Geometry · Angles & polygons'}   # #58: short display names (Minh 02/12)
 ID = re.compile(r'^[A-Z0-9]+(\.[A-Z0-9_]+){1,3}$')   # #57: 3-part (TRIG.RT.LABEL) and 4-part (GEO.ANG.PAR.ANGLES) IDs
 
 

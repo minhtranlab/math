@@ -9,11 +9,19 @@ function reasonText_(id) {
   return m[id] || String(id || '').replace(/^R_/, '').replace(/_/g, ' ').toLowerCase();
 }
 function proofOf_(q) { return q && q.type === 'proof_fill' && q.proof ? q.proof : null; }
+/** A reason may be an id ("R_SAS") or {id, text} (GEO1 #55 files) → its id. */
+function proofRid_(x) { return x && typeof x === 'object' ? String(x.id || '') : String(x || ''); }
+/** A reason's words: the item's own text if it has one, else the skill map's reason bank. */
+function proofReasonText_(q, id) {
+  var p = proofOf_(q) || {}, all = ((p.options || {}).reason || []).concat(p.reasons || []);
+  var o = all.filter(function (x) { return x && typeof x === 'object' && x.id === id && x.text; })[0];
+  return o ? String(o.text) : reasonText_(id);
+}
 /** The text of option `id` in a blank of column `col`. */
 function proofOptText_(q, col, id) {
   var p = proofOf_(q); if (!p || !id) return '';
   if (col === 'statement') { var o = ((p.options || {}).statement || []).filter(function (x) { return x.id === id; })[0]; return o ? String(o.text) : String(id); }
-  return reasonText_(id);
+  return proofReasonText_(q, id);
 }
 /** A stable shuffle per question (the same order on every device and every try). */
 function proofShuffle_(list, seed) {
@@ -25,12 +33,12 @@ function proofClient_(q) {
   var p = proofOf_(q); if (!p) return null;
   var blanks = (p.blanks || []).slice(), at = {};
   blanks.forEach(function (b, i) { at[Number(b.row) + ':' + b.col] = i; });
-  var ropts = proofShuffle_((p.options || {}).reason || [], q.qid + 'r').map(function (id) { return { id: id, text: reasonText_(id) }; });
+  var ropts = proofShuffle_(((p.options || {}).reason || []).map(proofRid_), q.qid + 'r').map(function (id) { return { id: id, text: proofReasonText_(q, id) }; });
   var sopts = proofShuffle_(((p.options || {}).statement || []).map(function (o) { return { id: o.id, text: String(o.text) }; }), q.qid + 's');
   var rows = (p.statements || []).map(function (st, i) {
     var n = i + 1, sb = at[n + ':statement'], rb = at[n + ':reason'], rr = (p.reasons || [])[i];
     return { n: n, s: sb === undefined ? String(st === null || st === undefined ? '' : st) : null, sb: sb === undefined ? -1 : sb,
-             r: rb === undefined ? (rr ? reasonText_(rr) : '') : null, rb: rb === undefined ? -1 : rb };
+             r: rb === undefined ? (rr ? (typeof rr === 'object' && rr.text ? String(rr.text) : proofReasonText_(q, proofRid_(rr))) : '') : null, rb: rb === undefined ? -1 : rb };
   });
   return { given: (p.given || []).map(String), prove: String(p.prove || ''), rows: rows,
            blanks: blanks.map(function (b) { return { row: Number(b.row), col: b.col === 'statement' ? 'statement' : 'reason', opts: b.col === 'statement' ? sopts : ropts }; }) };
@@ -59,7 +67,7 @@ function proofClean_(q, v) {
   var a = String(v).slice(0, 600).split('|'), bl = p.blanks || [];
   if (a.length !== bl.length) return null;
   var ok = a.every(function (x, i) { x = x.trim(); if (!x) return true;
-    var col = bl[i].col === 'statement' ? ((p.options || {}).statement || []).map(function (o) { return o.id; }) : (p.options || {}).reason || [];
+    var col = bl[i].col === 'statement' ? ((p.options || {}).statement || []).map(function (o) { return o.id; }) : ((p.options || {}).reason || []).map(proofRid_);
     return col.indexOf(x) >= 0; });
   if (!ok) return null;
   return a.every(function (x) { return !x.trim(); }) ? '' : a.map(function (x) { return x.trim(); }).join('|');

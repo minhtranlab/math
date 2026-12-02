@@ -6,6 +6,97 @@
  "live_default": "Yes",
  "questions": [
   {
+   "qid": "FX-804",
+   "batch": "FX8",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "proof_fill",
+   "stem_html": "<p>Made-up kite KLMN with KL = KN and ML = MN. Prove △KLM ≅ △KNM. Choose the missing reason.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "R_COMMON_SIDE",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "GEO",
+    "skill": "GEO.ANG.CONG",
+    "subskill": "GEO.ANG.CONG.HIDDEN",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX804",
+   "proof": {
+    "given": [
+     "KL = KN",
+     "ML = MN"
+    ],
+    "prove": "△KLM ≅ △KNM",
+    "statements": [
+     "KL = KN",
+     "ML = MN",
+     "KM = KM",
+     "△KLM ≅ △KNM"
+    ],
+    "reasons": [
+     {
+      "id": "R_GIVEN",
+      "text": "Given"
+     },
+     {
+      "id": "R_GIVEN",
+      "text": "Given"
+     },
+     null,
+     {
+      "id": "R_SSS",
+      "text": "SSS"
+     }
+    ],
+    "blanks": [
+     {
+      "row": 3,
+      "col": "reason",
+      "key": "R_COMMON_SIDE"
+     }
+    ],
+    "options": {
+     "reason": [
+      {
+       "id": "R_COMMON_SIDE",
+       "text": "Shared side (made-up wording)"
+      },
+      {
+       "id": "R_SAS",
+       "text": "SAS"
+      },
+      {
+       "id": "R_VERT",
+       "text": "Vertical angles are equal"
+      },
+      {
+       "id": "R_ISOS",
+       "text": "Base angles of an isosceles triangle are equal"
+      }
+     ],
+     "statement": []
+    }
+   }
+  },
+  {
    "qid": "FX-801",
    "batch": "FX8",
    "source": {

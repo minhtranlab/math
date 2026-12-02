@@ -69,7 +69,14 @@ P2 = {"given": ["M is the midpoint of PQ", "∠PMR = ∠QMR = 90°"], "prove": "
       "statements": ["PM = QM", "∠PMR = ∠QMR", "MR = MR", "△PMR ≅ △QMR"], "reasons": [None, "R_GIVEN", None, None],
       "blanks": [{"row": 1, "col": "reason", "key": "R_DEF_MIDPOINT"}, {"row": 3, "col": "reason", "key": "R_COMMON_SIDE"}, {"row": 4, "col": "reason", "key": "R_SAS"}],
       "options": {"reason": ["R_DEF_MIDPOINT", "R_COMMON_SIDE", "R_SAS", "R_SSS", "R_ASA", "R_GIVEN", "R_VERT"], "statement": []}}
+# GEO1 style (#55 files): reasons and options as {id, text}; the item's own words win over the reason bank
+P4 = {"given": ["KL = KN", "ML = MN"], "prove": "△KLM ≅ △KNM",
+      "statements": ["KL = KN", "ML = MN", "KM = KM", "△KLM ≅ △KNM"],
+      "reasons": [{"id": "R_GIVEN", "text": "Given"}, {"id": "R_GIVEN", "text": "Given"}, None, {"id": "R_SSS", "text": "SSS"}],
+      "blanks": [{"row": 3, "col": "reason", "key": "R_COMMON_SIDE"}],
+      "options": {"reason": [{"id": "R_COMMON_SIDE", "text": "Shared side (made-up wording)"}, {"id": "R_SAS", "text": "SAS"}, {"id": "R_VERT", "text": "Vertical angles are equal"}, {"id": "R_ISOS", "text": "Base angles of an isosceles triangle are equal"}], "statement": []}}
 gq = [
+    geo("FX-804", "proof_fill", "GEO.ANG.CONG.HIDDEN", "M", "<p>Made-up kite KLMN with KL = KN and ML = MN. Prove △KLM ≅ △KNM. Choose the missing reason.</p>", "R_COMMON_SIDE", proof=P4),
     geo("FX-801", "proof_fill", "GEO.ANG.PROOF.CPCTC", "M", "<p>Made-up proof: AB = AC and AD bisects angle BAC, with D on BC. Prove BD = CD.</p>", "R_DEF_BISECTOR|S1|R_CPCTC", proof=P1),
     geo("FX-802", "proof_fill", "GEO.ANG.PROOF.CONG", "E", "<p>Made-up proof: M is the midpoint of PQ and MR ⟂ PQ. Prove the triangles congruent.</p>", "R_DEF_MIDPOINT|R_COMMON_SIDE|R_SAS", proof=P2),
     geo("FX-803", "num", "GEO.ANG.PAR.ANGLES", "E", "<p>Made-up: two parallel lines, a corresponding angle is 65°. Find x.</p>", "65", rnd="exact", unit="°"),
