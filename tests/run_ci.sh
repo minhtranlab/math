@@ -37,6 +37,8 @@ run node t57_server_test.js       # #57 proof_fill (Given / Prove, drop-downs, e
 run node t57_e2e_test.js          # #57 browser: Geometry in the Home tree, proof on phone (table scrolls) + iPad, red wrong blanks, answer, review, Present, assignment
 run node t61_server_test.js       # #61 answer type "range" ([low, high] inclusive), skill map calculator (stats → Calculator button stands out)
 run node t61_e2e_test.js          # #61 browser: Calculator stands out on a stats question (phone + iPad), range question graded in the page
+run node t71_server_test.js       # #71 seamless Next (peekNext: content, no key, nothing written), teacher review of a question, grid / profile = worked sub-skills
+run node t71_e2e_test.js          # #71 browser: icon pen bar + Redo, ink on the side margins + Snapshot, seamless Next, profile folded + tip → row, teacher review, centred R / S, builder folded + aligned
 run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), Control 375 Up next + Skip, Present Show answer → student, Close → Present summary; Go over fold / paper / Resolve + Undo / Gone over
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next

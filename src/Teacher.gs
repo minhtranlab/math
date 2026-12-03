@@ -117,13 +117,22 @@ function cellOf_(c, u, onPath) {
 function teacherGrid(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
-  var idx = skillIdx_(), studs = studentList_().filter(function (s) { return s.active; }), union = {}, paths = {};
-  studs.forEach(function (s) { paths[s.code] = {}; pathSubskills_(s.code).forEach(function (u) { paths[s.code][u] = 1; union[u] = 1; }); });
+  // #71 C (Minh 02/12: Assign path removed): every sub-skill each student has WORKED ON (a finished question), topic → skill → sub-skill
+  var idx = skillIdx_(), studs = studentList_().filter(function (s) { return s.active; }), union = {}, worked = {};
+  studs.forEach(function (s) { worked[s.code] = {}; });
+  dataFilter_(TAB.ATTEMPTS, function (a) { return clean_(a.status) === 'done'; }).forEach(function (a) {
+    var c = normCode_(a.student_code), u = clean_(a.subskill); if (!worked[c] || !u) return; worked[c][u] = 1; union[u] = 1; });
   var subs = Object.keys(union).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); })
-    .map(function (u) { return { id: u, name: subskillName_(u), skill: skillName_(idx.subOf[u]) }; });
+    .map(function (u) { return { id: u, name: subskillName_(u), skill: skillName_(idx.subOf[u]), topic: topicNameOf_(u) }; });
   var cells = {};
-  studs.forEach(function (s) { subs.forEach(function (u) { var on = !!paths[s.code][u.id], cl = cellOf_(s.code, u.id, on); if (on || cl.n) cells[s.code + '|' + u.id] = cl; }); });
-  return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: studs.filter(function (s) { return Object.keys(paths[s.code]).length; }), subs: subs, cells: cells };
+  studs.forEach(function (s) { subs.forEach(function (u) { if (worked[s.code][u.id]) cells[s.code + '|' + u.id] = cellOf_(s.code, u.id, false); }); });
+  return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: studs.filter(function (s) { return Object.keys(worked[s.code]).length; }), subs: subs, cells: cells };
+}
+/** #71 a sub-skill's topic name ("Trigonometry", "Geometry · Angles & polygons") from the skill map. */
+function topicNameOf_(u) {
+  var rows = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.rows) || [];
+  for (var i = 0; i < rows.length; i++) if (rows[i].subskill === String(u)) return rows[i].topic_name || rows[i].topic || '';
+  return '';
 }
 /** Browser call: one student's answers for one sub-skill (newest first) + the cell. */
 /** A teacher tag as words (a skill-map tag id → its text; Settings types are words already). */

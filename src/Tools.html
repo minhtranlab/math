@@ -234,7 +234,9 @@ function snapshot(host, btn) {
   var done = function () { if (btn) { btn.disabled = false; btn.textContent = 'Snapshot'; } };
   return loadH2C().then(function () {
     penSize();
+    var hb = host.getBoundingClientRect(), ox = PEN.host === host ? PEN.ox : 0, fw = PEN.host === host && PEN.cv ? PEN.cv._w : host.clientWidth;   // #71 D: the full width (side margins with ink too)
     return html2canvas(host, { backgroundColor: '#ffffff', scale: Math.min(2, window.devicePixelRatio || 1) + 0.5, useCORS: true, logging: false,
+      x: hb.left + window.scrollX - ox, width: fw,
       onclone: function (doc) { doc.documentElement.classList.add('snapping'); } });   // inset shadows → borders; teacher-only state line hidden
   }).then(function (cv) {
     var url = cv.toDataURL('image/png');
@@ -253,7 +255,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-tool]');
   if (t) {
     var host = document.getElementById(t.closest('.tools').getAttribute('data-host')), k = t.getAttribute('data-tool');
-    if (k === 'pen') { if (PEN.host !== host) penAttach(host); penSet(!PEN.on); }
+    if (k === 'pen') { if (PEN.host !== host) penAttach(host); penSet(!PEN.bar); }
     else if (k === 'calc') { if (!$('#calc-panel').classList.contains('on')) calcOpen(); else calcClose(); }
     else if (k === 'notes') { if ($('#notes-panel').classList.contains('hidden')) notesOpen(); else { notesSave(); floatClose('notes-panel'); $$('[data-tool="notes"]').forEach(function (b) { b.classList.remove('on'); }); } }
     else if (k === 'space') moreSpace(host);

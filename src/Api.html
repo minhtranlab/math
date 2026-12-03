@@ -31,6 +31,7 @@ var API = (function () {
     mySkills: function (code) { return read('mySkills', [code]); },
     reviewList: function (code) { return read('reviewList', [code]); },
     nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]); },
+    peekNext: function (code, opts) { return run('peekNext', [code, opts || {}]); },              // #71 read-only: the next question's content (no key)
     submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
     psStart: function (code, subs, n, device) { return run('psStart', [code, subs, n, device || '']); },
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
@@ -73,6 +74,7 @@ var API = (function () {
     hwReview: function (code, setId) { return read('hwReview', [code, setId]); },
     warmUp: function () { return run('warmUp', []); },                                    // #51 background cache warm-up
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
+    teacherReviewQuestion: function (tcode, stu, ref) { return read('teacherReviewQuestion', [tcode, stu, ref]); },   // #71 A4
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
     hwBuilder: function (code, target, fresh) { return read('hwBuilder', [code, target || '', !!fresh]); },
     hwPick: function (code, spec) { return read('hwPick', [code, spec]); },

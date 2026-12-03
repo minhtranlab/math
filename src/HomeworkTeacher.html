@@ -52,7 +52,7 @@ function hwBuilderRender() {
   var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (TB.target === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
   var cnt = function (c) {
     if (!c) return '<span class="muted">no questions</span>';
-    return ['E', 'M', 'H'].map(function (d) { return '<span class="dcount">' + d + ' ' + c[d] + (b.members && c[d] ? ' <small>(' + c['f' + d] + ' new)</small>' : '') + '</span>'; }).join(' ');
+    return ['E', 'M', 'H'].map(function (d) { return '<span class="dcount">' + d + ' ' + c[d] + (b.members && c[d] ? ' <small>(' + c['f' + d] + ' new)</small>' : '') + '</span>'; }).join('');   // #71 B7 fixed columns
   };
   var h = '<div class="panel" id="hwb"><h3>New assignment</h3><div class="hwform">' +
     '<label>Title <input class="field sel" id="hwb-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(keep.title || '') + '"></label>' +
@@ -60,19 +60,24 @@ function hwBuilderRender() {
     (b.targets.classes.length ? '<optgroup label="Classes">' + b.targets.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '') + '</select></label>' +
     '<label>Available from <input class="field sel" type="date" id="hwb-from" value="' + esc(keep.from || b.today) + '"></label>' +
     '<label>Due <input class="field sel" type="date" id="hwb-due" value="' + esc(keep.due || '') + '"></label></div>' +
-    '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><div class="tree hwtree">' + b.tree.map(function (t) {
-      return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
-        return '<div class="tk">' + esc(k.name) + '</div>' + k.subs.map(function (u) {
+    '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><div class="tree hwtree">' + b.tree.map(function (t) {      // #71 B6: topics → skills → sub-skills, folded (as the student home)
+      var tOn = t.skills.some(function (k) { return k.subs.some(function (u) { return (keep.sel || {})[u.id]; }); });
+      return '<details class="bt bt-t"' + (tOn ? ' open' : '') + '><summary><span class="bt-n">' + esc(t.name) + '</span><span class="bt-c" data-btc></span></summary>' + t.skills.map(function (k) {
+        var kOn = k.subs.some(function (u) { return (keep.sel || {})[u.id]; });
+        return '<details class="bt bt-k"' + (kOn ? ' open' : '') + '><summary><span class="bt-n">' + esc(k.name) + '</span><span class="bt-c" data-btc></span></summary>' + k.subs.map(function (u) {
           var s = (keep.sel || {})[u.id];
-          return '<div class="hwsub' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label><input type="checkbox" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' + (u.count ? pvBtn(u.id) : '') +
-            '<span class="cnts">' + cnt(u.count) + '</span><span class="hwopts' + (s ? '' : ' hidden') + '"><input type="number" min="1" max="30" class="nin" value="' + (s ? s.n : 2) + '" aria-label="Questions">' +
-            ['E', 'M', 'H'].map(function (d) { return '<label class="dk"><input type="checkbox" data-d="' + d + '"' + ((s ? s.diffs : 'E,M').indexOf(d) >= 0 ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</span></div>';
-        }).join('');
-      }).join('');
+          return '<div class="hwsub srow' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label class="sr-n"><input type="checkbox" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' +
+            '<span class="sr-eye">' + (u.count ? pvBtn(u.id) : '') + '</span><span class="cnts sr-c">' + cnt(u.count) + '</span><span class="sr-o"><span class="hwopts' + (s ? '' : ' hidden') + '"><input type="number" min="1" max="30" class="nin" value="' + (s ? s.n : 2) + '" aria-label="Questions">' +
+            ['E', 'M', 'H'].map(function (d) { return '<label class="dk"><input type="checkbox" data-d="' + d + '"' + ((s ? s.diffs : 'E,M').indexOf(d) >= 0 ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</span></span></div>';
+        }).join('') + '</details>';
+      }).join('') + '</details>';
     }).join('') + '</div><div class="actions"><button class="btn" type="button" id="hwb-pick">Pick questions</button><span class="stamp" id="hwb-msg"></span></div><div id="hwb-picked"></div></div>';
-  $('#hw-builder').innerHTML = h;
+  $('#hw-builder').innerHTML = h; btCounts();
   $('#hwb').scrollIntoView({ block: 'start' });
 }
+/** #71 B6: how many sub-skills are ticked under each folded topic / skill ("2 ticked"). */
+function btCounts() { $$('#hwb details.bt').forEach(function (d) { var n = d.querySelectorAll('input[data-hwtick]:checked').length, c = d.querySelector(':scope > summary [data-btc]'); if (c) c.textContent = n ? n + ' ticked' : ''; }); }
+document.addEventListener('change', function (ev) { if (ev.target.matches && ev.target.matches('#hwb input[data-hwtick]')) btCounts(); });
 function hwForm() {
   var sel = {}, topics = [];
   $$('#hwb .hwsub').forEach(function (r) {

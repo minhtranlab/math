@@ -64,10 +64,10 @@ function chipOf(p) {
   if (p.status === 'not started') return '<span class="chip ns">Not started</span>';
   return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.steps) + '/' + p.need + '</span>';
 }
-function ladder(pos, teacher) {
-  var h = '<span class="lad" aria-label="' + pos + ' of 9">';
+function ladder(pos, teacher, bare) {                                 // #71 bare: no E / M / H letters (the 9 bars are enough — student profile)
+  var h = '<span class="lad' + (bare ? ' bare' : '') + '" aria-label="' + pos + ' of 9">';
   ['E', 'M', 'H'].forEach(function (L, g) {
-    h += '<span class="lg"><i class="ll">' + (teacher ? L : LVN[L]) + '</i>';
+    h += '<span class="lg">' + (bare ? '' : '<i class="ll">' + (teacher ? L : LVN[L]) + '</i>');
     for (var i = 0; i < 3; i++) { var k = 3 * g + i, c = pos >= k + 1 ? 'f' : pos >= k + 0.5 ? 'h' : ''; h += '<b class="' + c + '"></b>'; }
     h += '</span>';
   });
@@ -118,12 +118,12 @@ function renderHome(h) {
       T.skills.map(function (K) {
         var kk = 's:' + K.id, kOpen = psOpenKey(kk), nt = K.subs.filter(function (u) { return u.from_teacher; }).length;
         return '<details class="pskill" data-pk="' + esc(kk) + '"' + (kOpen ? ' open' : '') + '><summary><span class="pt-n">' + esc(K.name) + '</span>' +
-          (nt ? '<span class="fromt">From your teacher</span>' : '') + '<span class="pt-c">' + K.solid + ' of ' + K.n + ' solid</span></summary>' +
+          '<span class="pt-c">' + K.solid + ' of ' + K.n + ' solid</span></summary>' +
           K.subs.map(function (u) {
             var can = u.n_live > 0, on = !!PSEL.ticks[u.id];
             return '<div class="psub' + (can ? '' : ' off') + '" data-psub="' + esc(u.id) + '">' +
               (can ? '<input type="checkbox" class="pstick" data-pstick="' + esc(u.id) + '" aria-label="' + esc(u.name) + '"' + (on ? ' checked' : '') + '>' : '<span class="pstick-x"></span>') +
-              '<label class="ps-nm"' + (can ? ' data-pslab="' + esc(u.id) + '"' : '') + '>' + esc(u.name) + (u.mixed ? ' <span class="mixtag">Mixed</span>' : '') + (u.from_teacher ? ' <span class="fromt">From your teacher</span>' : '') + '</label>' +   // #51 Mixed tag (no lock, §5 #80)
+              '<label class="ps-nm"' + (can ? ' data-pslab="' + esc(u.id) + '"' : '') + '>' + esc(u.name) + (u.mixed ? ' <span class="mixtag">Mixed</span>' : '') + '</label>' +   // #51 Mixed tag (no lock, §5 #80)
               '<span class="ps-lv">' + lvChip(u) + '</span>' +
               '<span class="ps-x">' + (u.n_ex ? '<button class="link" type="button" data-exopen="' + esc(u.id) + '">Example</button>' : '') + khanHtml(u.khan) +
               (can ? '' : '<span class="muted">No questions yet</span>') + '</span></div>';
@@ -171,7 +171,7 @@ function openSkills() {
     else h += '<div class="rcard smap"><h3><span>Skill map</span><span class="muted">' + LVN.E + ' · ' + LVN.M + ' · ' + LVN.H + ' · Solid</span></h3>';
     d.skills.forEach(function (k) {
       h += '<p class="smap-h">' + esc(k.name) + ' <span>' + k.solid + ' of ' + k.n + ' solid</span></p>' + k.subs.map(function (x) {
-        return '<div class="row ms"><span class="nm">' + esc(x.name) + (x.from_teacher ? ' <span class="fromt">From your teacher</span>' : '') + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' + ladder(x.position) +
+        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' + ladder(x.position) +
                '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : '<span class="muted">—</span>') +
                (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
                (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
@@ -230,19 +230,50 @@ function openQuestion(after, from, first) {
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId();
+  var shown = null;                                                  // #71 seamless Next: the prefetched content at once, Check waits for the key
+  if (from && !first && S.pre && S.pre.from === from && S.pre.scope === JSON.stringify(S.scope) && !(S.next && S.next.from === from)) {
+    shown = S.pre.r.q.qid; renderQuestion(Object.assign({}, S.pre.r, { attempt_id: '', k: null, tries: [], pending: true }));
+  }
+  S.pre = null;
   Promise.resolve(S.saving).then(function () {                       // #37: Next never overtakes the last Check
     if (first) { S.next = null; return first; }                                               // #51: Start brought its first question
     var pre = from && S.next && S.next.from === from ? S.next : null; S.next = null;          // #35: the next question came with the save
     return pre || API.nextQuestion(S.code, opts);
   }).then(function (r) {
+    if (shown && S.cur && !S.cur.pending) return;                      // left / moved on meanwhile
+    if (shown && r.ok && r.q && r.q.qid === shown && S.cur && S.cur.pending) { preConfirm(r); return; }   // #71 the server agrees: only the key + attempt
+    if (shown && r.ok && S.scope.teacher && S.typed) setTimeout(function () { msgBox('New question', 'Your teacher chose a different question.'); }, 50);
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
     if (r.changed) msgBox(CHANGED_T, 'Here is your current question.');
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
 }
+/** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
+ *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practise with teacher). */
+function prePeek(after) {
+  if (!S.cur || S.cur.pending || !(S.scope.pset || S.scope.teacher)) return;
+  var aid = S.cur.attempt_id, sc = JSON.stringify(S.scope), opts = {};
+  Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
+  API.peekNext(S.code, opts).then(function (p) {
+    if (!S.cur || S.cur.attempt_id !== aid || JSON.stringify(S.scope) !== sc) return;
+    S.pre = p && p.ok && p.q && !p.k ? { from: aid, scope: sc, r: p } : null;
+    if (S.pre) (p.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; });
+  }).catch(function () {});
+}
+/** #71 the server opened the question that is already on screen: take its attempt + key, keep what the student did. */
+function preConfirm(r) {
+  var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
+  if (r.pos) $('#q-no').textContent = r.pos;
+  $('#q-pos').textContent = r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');
+  if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
+  var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = 'Check'; }
+  var h = $('#q-hint'); if (h) h.disabled = false;
+  askSync('q'); if (S.sel && cur && cur.q.type === 'mcq') { /* the choice stays */ }
+  setTimeout(function () { prePeek(); }, 700);
+}
 function renderQuestion(r) {
-  S.cur = r; S.sel = ''; S.busy = false; tryStart();
+  S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.subskill; calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
@@ -270,13 +301,17 @@ function renderQuestion(r) {
   (r.tries || []).forEach(function (t) { markTried(t.answer); });
   if (q.type === 'proof') {                                            // #57 resume: the last try's choices + its marks
     var lt = (r.tries || []).slice(-1)[0]; if (lt) { proofSetVals($('#q-card'), String(lt.answer).split('|')); if (S.spec) proofSetMarks($('#q-card'), msbProofMarks_(lt.answer, S.spec.k[0])); }
-    $$('#q-card select.pfsel').forEach(function (x) { x.addEventListener('change', function () { x.classList.remove('no'); changed(); typingSoon(); }); });
+    $$('#q-card select.pfsel').forEach(function (x) { x.addEventListener('change', function () { x.classList.remove('no'); S.typed = true; changed(); typingSoon(); }); });
   }
   if (r.hint_used && r.hint_html) showHint(r.hint_html);
   if (r.tries && r.tries.length) $('#q-fb').innerHTML = '<div class="fb no">Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(r.max_tries - r.tries.length)) + '</div>';
   typeset($('#q-card'));
   numBoxUp($('#q-card'));
-  var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { changed(); typingSoon(); }); }
+  var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { S.typed = true; changed(); typingSoon(); }); }
+  if (r.pending) {                                                   // #71 shown from the prefetch: Check waits for the key (it comes in the background)
+    var cb = $('#q-check'); if (cb) { cb.disabled = true; cb.setAttribute('aria-busy', 'true'); cb.textContent = 'Check …'; }
+    var hb = $('#q-hint'); if (hb) hb.disabled = true;
+  } else setTimeout(function () { if (S.cur === r) prePeek(); }, 700);
 }
 /** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
 var KHAN_ICON = { video: '▶', exercise: '✎', article: '📄' };
@@ -304,7 +339,7 @@ $('#q-fr').addEventListener('click', function (ev) {
 });
 $('#q-card').addEventListener('click', function (ev) {
   var ch = ev.target.closest('.ch');
-  if (ch && !ch.disabled && !S.busy) { $$('.ch').forEach(function (b) { b.classList.toggle('sel', b === ch); }); S.sel = ch.getAttribute('data-l'); changed(); typingSoon(); return; }
+  if (ch && !ch.disabled && !S.busy) { $$('.ch').forEach(function (b) { b.classList.toggle('sel', b === ch); }); S.sel = ch.getAttribute('data-l'); S.typed = true; changed(); typingSoon(); return; }
   if (ev.target.closest('#q-check')) { check(); return; }
   if (ev.target.closest('#q-hint')) { hint(); return; }
   if (ev.target.closest('#q-next')) { openQuestion(S.cur && S.cur.q.qid, S.cur && S.cur.attempt_id); return; }
@@ -313,7 +348,7 @@ $('#q-card').addEventListener('click', function (ev) {
 function syncText(t) { var el = $('#q-sync'); if (el) el.textContent = t; }   // the student may already be on the next question
 function tryCount() { return (S.cur.tries || []).length; }
 function check() {
-  if (S.busy || !S.cur) return;
+  if (S.busy || !S.cur || S.cur.pending) return;                    // #71 pending = shown from the prefetch, the key is on its way
   var q = S.cur.q, pv = q.type === 'proof' ? proofVal($('#q-card')) : null;
   var ans = q.type === 'mcq' ? S.sel : pv ? (pv.missing === pv.n ? '' : pv.val) : ($('#q-num').value || '').trim();
   if (pv && pv.missing) { $('#q-fb').innerHTML = '<div class="fb no">Fill every blank (' + pv.missing + ' left).</div>'; return; }   // #57
@@ -328,6 +363,7 @@ function check() {
   var sp = API.submitTry(S.code, aid, ans, sec, ok, nx); S.saving = sp.catch(function () {});   // #20: Summary waits for this save
   sp.then(function (r) {
     if (r && r.next && r.next.from === aid) S.next = r.next;           // #35: Next shows it without another server call (even if Next was already pressed)
+    if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher) prePeek();   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
       msgBox(CHANGED_T, 'Your answer was not saved. ' + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);
@@ -411,13 +447,19 @@ function typingSoon() {
    and a practice summary. Try badge (BRAIN §5 #42): right on the 2nd / 3rd try = small orange circle "2" / "3"
    at the top-right of the cell, next to S (slow) / R (rushed). ---------------- */
 function tryBadge(n) { return n >= 2 ? '<span class="trybadge" title="Right on try ' + n + '">' + n + '</span>' : ''; }
+/* #71 (SML): Rushed / Slow sit in the CENTRE of a question cell (SML's red R / yellow S badges); the try badge stays top-right */
+var BDG_SVG = {
+  R: '<svg class="b" viewBox="0 0 14 18" aria-label="rushed" role="img"><rect width="14" height="18" rx="2" fill="#e30613"/><path d="M2.82 14H5.53V10.7H6.47L8.23 14H11.18L9.14 10.27C10.21 9.76 10.85 8.79 10.85 7.4C10.85 5.28 9.36 4 7.13 4H2.82ZM5.53 8.59V6.17H6.48C7.44 6.17 8.01 6.54 8.01 7.4C8.01 8.26 7.44 8.59 6.48 8.59Z" fill="#fff"/></svg>',
+  S: '<svg class="b" viewBox="0 0 14 18" aria-label="slow" role="img"><rect x=".6" y=".6" width="12.8" height="16.8" rx="1.6" fill="#ffcc00" stroke="#111" stroke-width="1.2"/><path d="M7.13 14C9.6 14 11.08 12.93 11.08 11C11.08 9.52 10.19 8.48 8.03 8.02L7.24 7.85C6.31 7.65 5.93 7.38 5.93 6.92C5.93 6.49 6.29 6.17 7.1 6.17C7.96 6.17 8.37 6.55 8.41 7.18H10.95C10.94 5.27 9.47 4 7.1 4C4.79 4 3.16 5.25 3.16 7.1C3.16 8.63 4.22 9.48 5.94 9.85L6.92 10.06C8 10.29 8.39 10.56 8.39 11C8.39 11.49 7.94 11.83 7.09 11.83C6.07 11.83 5.48 11.35 5.43 10.45H2.92C2.93 12.9 4.59 14 7.13 14Z" fill="#111"/></svg>'
+  };
+function bdg(b) { return BDG_SVG[b] ? '<span class="bdg ' + b + '" title="' + (b === 'S' ? 'Slow' : 'Rushed') + '">' + BDG_SVG[b] + '</span>' : ''; }
 function paceBadge(p) { return p === 'S' ? '<span class="pbadge s" title="Slow">S</span>' : p === 'R' ? '<span class="pbadge r" title="Rushed">R</span>' : ''; }
 var REPORT_LEGEND = '<span class="ok-t">✓</span> right on the 1st try · <span class="no-t">✗</span> not right · <span class="trybadge">2</span><span class="trybadge">3</span> right on the 2nd / 3rd try · <span class="pbadge s">S</span> slow · <span class="pbadge r">R</span> rushed · seconds = time to the first answer';
 function secTxt(n) { n = Math.round(n || 0); return n >= 60 ? Math.floor(n / 60) + 'm ' + ('0' + n % 60).slice(-2) + 's' : n + ' s'; }
 /** #46 (BRAIN §5 #75) the report in SML's result layout: Results by sub-skill (cards, Q chips, bars) · What to practise
  *  first · Types of mistakes (table) · Questions (grid: ✓ / ✗, round try badge 2 / 3, R = rushed). "Slow" only for the
  *  teacher (teacher = true); the student never sees S. */
-function reportHtml(rep, teacher) {
+function reportHtml(rep, teacher, ctx) {                            // #71 ctx {stu, set_id}: a teacher view → tap a cell = the teacher's review
   var CELL = { right: '✓', later: '✓', wrong: '✗', blank: '—', open: '✗' }, qc = function (n) { return '<span class="qchip">Q' + n + '</span>'; };
   var xy = function (r, n) { return '<span class="xy">' + r + '/' + n + '</span>'; }, pct = function (r, n) { return n ? Math.round(100 * r / n) : 0; };
   var h = '<h2 class="res-h">Results by sub-skill</h2>' + rep.skills.map(function (S) {
@@ -438,12 +480,12 @@ function reportHtml(rep, teacher) {
     ty.map(function (m) { return '<tr' + (m.kind === 'lucky' ? ' class="lucky"' : '') + '><td class="tl">' + esc(m.text) + '</td><td class="tn">' + m.n + '</td><td><span class="chips">' + m.nos.map(function (q) { return '<span class="qchip">' + esc(q) + '</span>'; }).join('') + '</span></td></tr>'; }).join('') +
     tn.map(function (m) { return '<tr class="tnote"><td class="tl">Teacher\'s note: ' + esc(m.text) + '</td><td class="tn">' + m.n + '</td><td><span class="chips">' + m.nos.map(function (q) { return '<span class="qchip">' + esc(q) + '</span>'; }).join('') + '</span></td></tr>'; }).join('') + '</table>';
   var right = rep.cells.filter(function (c) { return c.status === 'right'; }).length;
-  h += '<h2 class="res-h">Questions</h2><div class="rcard res-part"><h3><span>Right on the first try</span><span>' + right + ' / ' + rep.cells.length + '</span></h3><div class="rgrid">' + rep.cells.map(function (c) {
+  h += '<h2 class="res-h">Questions</h2><div class="rcard res-part"><h3><span>Right on the first try</span><span>' + right + ' / ' + rep.cells.length + '</span></h3><div class="rgrid"' + (ctx && ctx.stu ? ' data-rvstu="' + esc(ctx.stu) + '" data-rvset="' + esc(ctx.set_id || '') + '"' : '') + '>' + rep.cells.map(function (c) {
     var st = c.status === 'right' || c.status === 'later' ? 'right' : c.status === 'blank' ? 'blank' : 'wrong', pace = c.pace === 'S' && !teacher ? '' : c.pace;
-    var rv = teacher ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
-    return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + '"' + rv + '><span class="qbadges">' + paceBadge(pace) + tryBadge(c.try_n) + '</span>' +
-      '<span class="rn">' + c.no + '</span><i class="rs">' + CELL[c.status] + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
-  }).join('') + '</div>' + (teacher ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span>seconds = time to the first answer</span></p></div>';
+    var rv = teacher && !(ctx && ctx.stu) ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
+    return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + (pace ? ' · ' + (pace === 'S' ? 'Slow' : 'Rushed') : '') + '"' + rv + ' data-pace="' + (pace || '') + '"><span class="qbadges">' + tryBadge(c.try_n) + '</span>' +
+      '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
+  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span>seconds = time to the first answer</span></p></div>';
   return h;
 }
 document.addEventListener('click', function (ev) {

@@ -149,6 +149,7 @@ h2.h2:first-child { margin-top: 4px; }
 .tree label { display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 26px; font-size: 15px; }
 .tree label .muted { font-size: 13px; }
 .tree input { width: 17px; height: 17px; accent-color: var(--acc); }
+.tree input.nin { width: 62px; height: 34px; }                          /* #71: the number box is not a tick box */
 .grid td.c { text-align: center; }
 .cellbtn { background: none; border: 0; padding: 0; line-height: 1.3; }
 .cellb { display: inline-block; border: 0; border-radius: 8px; padding: 4px 8px; font: 700 12px var(--sans); white-space: nowrap; background: var(--bg-2); color: var(--muted); }
@@ -219,6 +220,20 @@ h2.h2:first-child { margin-top: 4px; }
 .penbar [hidden] { display: none; }
 .pen-on.pen-select .pen-cv { cursor: default; }
 .penbar .pc.on { background: var(--c); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--acc); }
+/* #71 pen bar = icons, the shared design from SML v0.22.4 (Math App Engine features/2026-12-02_SML_pen-bar-icons.md): 44 px buttons,
+   26 px icons, line 1.7; active = accent soft + accent icon (SML: light blue + blue — Math Gym's accent is teal, §5 #75).
+   One Pen button: on (pen icon, lit) ⇄ off (pen with a slash); the bar stays open while the pen is off. */
+#pen-bar .pb-i { width: 44px; height: 44px; min-height: 0; flex: none; display: inline-grid; place-items: center; padding: 0; background: #fff; border: 1.5px solid #cfd4df; border-radius: 10px; color: var(--ink, #1b2230); cursor: pointer; }
+#pen-bar .pb-i svg { width: 26px; height: 26px; overflow: visible; pointer-events: none; }
+#pen-bar .pb-i.on, #pen-bar .pb-i.pb-finger.on { background: var(--acc-soft); border-color: var(--acc); color: var(--acc); }
+#pen-bar .pb-i[aria-disabled="true"] { opacity: .38; }
+#pen-bar .pb-i[hidden] { display: none; }
+#pen-bar .pb-pen .i-on, #pen-bar .pb-pen.on .i-off { display: none; }
+#pen-bar .pb-pen.on .i-on { display: block; }
+#pen-bar .pb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; font-style: normal; }
+@media (max-width: 600px) { #pen-bar { padding: 6px 12px; } #pen-bar .pb-i { width: 40px; height: 40px; } #pen-bar .pb-i svg { width: 24px; height: 24px; } }
+/* #71 D: the drawing layer reaches both white side margins → nothing may scroll sideways because of it */
+.tshell { overflow-x: clip; }
 .pen-host { position: relative; }
 .pen-cv { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
 .pen-on .pen-cv { pointer-events: auto; cursor: crosshair; touch-action: none; }
@@ -786,4 +801,32 @@ details.wsubs > summary::after { content: '▾'; color: var(--acc); margin-left:
 .float-panel.big .fp-head, .float-panel.sheet .fp-head { cursor: default; }
 .float-panel.sheet { border-radius: 14px 14px 0 0; min-width: 0; box-shadow: 0 -10px 30px rgba(0,0,0,.25); z-index: 60; }
 .float-panel.sheet #calc-x { font-size: 28px !important; padding: 2px 12px; line-height: 1; }
+/* #71 (SML) Rushed / Slow badge in the centre of a question cell */
+.bdg { display: inline-block; line-height: 0; vertical-align: middle; }
+.bdg svg { width: 12.6px; height: 16.2px; display: block; }
+.rcell .rs .bdg svg { width: 14px; height: 18px; }
+/* #71 A4 the teacher's review sheet (over the teacher page) */
+.trv { position: fixed; inset: 0; z-index: 60; background: rgba(25,28,38,.45); overflow-y: auto; padding: 24px 12px; }
+.trv.hidden { display: none; }
+.trvbox { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 4px 4px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+/* #71 A1–A3 student profile: bare ladder, tip → row highlight */
+.lad.bare .lg { gap: 2px; }
+.pfsk tr.pfhl td { background: var(--acc-soft); box-shadow: inset 0 0 0 2px var(--acc); transition: background .3s; }
+.pftip { font: inherit; }
+.tbl tr.tp td { font: 700 14px var(--sans); color: var(--acc-dark); background: #fff; padding-top: 14px; border-bottom: 2px solid var(--acc); }   /* #71 topic rows (grid, profile) */
+/* #71 B7: teacher pages use the full width (iPad / desktop); sub-skill rows: name left, eye + counts + ticks in fixed right columns */
+#scr-teacher .main { max-width: none; padding-left: 32px; padding-right: 32px; }
+.srow { display: grid; grid-template-columns: minmax(0, 1fr) 48px 240px 250px; align-items: center; gap: 0 10px; padding: 4px 0 4px 18px; border-bottom: 1px solid var(--line2); }
+.srow.wrow { grid-template-columns: minmax(0, 1fr) 48px 90px; }
+.srow .sr-n { min-width: 0; overflow-wrap: anywhere; }
+.srow .sr-eye { justify-self: center; } .srow .sr-c { justify-self: end; text-align: right; } .srow .sr-o { justify-self: end; }
+.srow .sr-c .dcount { display: inline-block; width: 74px; text-align: right; margin: 0; }
+.srow .sr-id { font-size: 12px; }
+details.bt > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+details.bt > summary::-webkit-details-marker { display: none; }
+details.bt > summary::before { content: '▸'; color: var(--acc); width: 14px; } details.bt[open] > summary::before { content: '▾'; }
+details.bt-t > summary { font: 700 20px var(--sans); border-bottom: 1px solid var(--line); margin-top: 6px; }
+details.bt-k { margin-left: 18px; } details.bt-k > summary { font: 700 16px var(--sans); }
+details.bt .bt-c { font: 500 13px var(--sans); color: var(--acc-dark); }
+@media (max-width: 760px) { .srow { grid-template-columns: minmax(0, 1fr) 44px; } .srow .sr-c, .srow .sr-o { grid-column: 1 / -1; justify-self: start; } #scr-teacher .main { padding-left: 14px; padding-right: 14px; } }
 </style>

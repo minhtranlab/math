@@ -6,7 +6,7 @@
    #19 (from SML v0.18.1 c22c98c, #109): colours at the RIGHT end of the bar — 4 pens Black / Blue / Red / Green + 3 see-through
    highlighters Yellow / Pink / Light green, drawn UNDER the ink. iPad (SML #107): Apple Pencil draws at once, a finger scrolls. #37 (from SML #111 ddf7384): "✋ Finger draws" is OFF
    when nothing is saved on this device (every device); the user's own choice is kept on the device. Cleared on the next question. */
-var PEN = { on: false, color: 'blue', w: 1, tool: 'pen', strokes: [], hist: [], cv: null, host: null, penSeen: false, sel: [], lasso: null };
+var PEN = { on: false, bar: false, color: 'blue', w: 1, tool: 'pen', strokes: [], hist: [], redo: [], cv: null, host: null, ox: 0, penSeen: false, sel: [], lasso: null };
 var PEN_C = { black: '#1b1b1b', blue: '#1f5fd6', red: '#d0263c', green: '#1f8a4c', yellow: 'rgba(245,196,0,0.38)', pink: 'rgba(255,111,181,0.34)', lgreen: 'rgba(110,214,110,0.36)' };
 var PEN_HL = { yellow: 1, pink: 1, lgreen: 1 };                           // highlighters: see-through, wide, under the ink
 function penFingerPref() { try { return localStorage.getItem('msb_finger_draws') || ''; } catch (e) { return ''; } }
@@ -21,17 +21,26 @@ function penAttach(host) {
   penDetach(); PEN.host = host; host.classList.add('pen-host');
   var c = document.createElement('canvas'); c.className = 'pen-cv'; host.appendChild(c); PEN.cv = c; penBind(c); penSize(); penSync();
 }
-function penDetach() { if (PEN.cv && PEN.cv.parentNode) PEN.cv.parentNode.removeChild(PEN.cv); PEN.cv = null; PEN.strokes = []; PEN.hist = []; PEN.sel = []; PEN.lasso = null; }
+function penDetach() { if (PEN.cv && PEN.cv.parentNode) PEN.cv.parentNode.removeChild(PEN.cv); PEN.cv = null; PEN.strokes = []; PEN.hist = []; PEN.redo = []; PEN.sel = []; PEN.lasso = null; }
+/** #71 D: the drawing layer covers the WHOLE visible width (both white side margins), not only the question column.
+ *  Strokes keep the column's coordinates (x = 0 at the column's left edge), so they stay on the question when the window changes. */
+function penGeom(h) {
+  var sc = h.closest('.screen') || document.documentElement, hb = h.getBoundingClientRect(), sb = sc.getBoundingClientRect();
+  var vw = Math.min(sc.clientWidth || sb.width, document.documentElement.clientWidth || window.innerWidth);
+  var ox = Math.max(0, Math.round(hb.left - sb.left));
+  return { ox: ox, w: Math.max(h.clientWidth, Math.round(vw)) };
+}
 function penSize() {
   var c = PEN.cv, h = PEN.host; if (!c || !h) return;
-  var r = window.devicePixelRatio || 1; c.style.display = 'none'; var w = h.clientWidth, ht = Math.max(h.scrollHeight, h.clientHeight); c.style.display = '';
+  var r = window.devicePixelRatio || 1; c.style.display = 'none'; var gm = penGeom(h), w = gm.w, ht = Math.max(h.scrollHeight, h.clientHeight); c.style.display = '';
+  if (c._ox !== gm.ox) { c._ox = gm.ox; PEN.ox = gm.ox; c.style.left = (-gm.ox) + 'px'; }
   if (c._w !== w || c._h !== ht) { c._w = w; c._h = ht; c.style.width = w + 'px'; c.style.height = ht + 'px'; c.width = Math.round(w * r); c.height = Math.round(ht * r); }
   penDraw();
 }
 function penDraw() {
   var c = PEN.cv; if (!c || !c._w) return;
   var r = window.devicePixelRatio || 1, g = c.getContext('2d');
-  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c._w, c._h);
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c._w, c._h); g.setTransform(r, 0, 0, r, PEN.ox * r, 0);   // column coordinates
   PEN.strokes.filter(function (s) { return PEN_HL[s.c]; }).concat(PEN.strokes.filter(function (s) { return !PEN_HL[s.c]; })).forEach(function (s) {
     var hl = !!PEN_HL[s.c]; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = PEN_C[s.c];
     g.lineWidth = hl ? (s.w === 2 ? 28 : 16) : (s.w === 2 ? 5 : 2.5);
@@ -46,6 +55,12 @@ function penDraw() {
     PEN.lasso.forEach(function (q) { g.lineTo(q[0], q[1]); }); g.stroke(); g.restore();
   }
   var d = document.querySelector('#pen-bar [data-pt="del"]'); if (d) d.hidden = !PEN.sel.length;
+  penUndoSync();
+}
+function penUndoSync() {                                                  // #71 (SML #124) Undo / Redo look off when there is nothing to do
+  var u = document.getElementById('pen-undo'), d = document.getElementById('pen-redo');
+  if (u) u.setAttribute('aria-disabled', PEN.hist.length ? 'false' : 'true');
+  if (d) d.setAttribute('aria-disabled', PEN.redo.length ? 'false' : 'true');
 }
 function penBox(list) {
   var b = null;
@@ -62,9 +77,9 @@ function inPoly(pt, poly) {
   return ins;
 }
 function penDelSel() { if (!PEN.sel.length) return; penSnap(); var gone = PEN.sel; PEN.strokes = PEN.strokes.filter(function (s) { return gone.indexOf(s) < 0; }); PEN.sel = []; penDraw(); }
-function penSnap() { PEN.hist.push(JSON.parse(JSON.stringify(PEN.strokes))); if (PEN.hist.length > 60) PEN.hist.shift(); }
+function penSnap() { PEN.hist.push(JSON.parse(JSON.stringify(PEN.strokes))); if (PEN.hist.length > 60) PEN.hist.shift(); PEN.redo = []; }   // a new action clears Redo
 function penBind(c) {
-  var cur = null, at = function (e) { var b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  var cur = null, at = function (e) { var b = c.getBoundingClientRect(); return [e.clientX - b.left - PEN.ox, e.clientY - b.top]; };   // column coordinates
   var erase = function (p) {
     var hit = PEN.strokes.filter(function (s) { return s.pts.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; }); });
     if (!hit.length) return; if (!cur.saved) { penSnap(); cur.saved = true; }
@@ -93,7 +108,7 @@ function penBind(c) {
     if (cur.erase) { erase(p); return; }
     if (cur.move) {                                                       // the box never leaves the work area
       var bx = penBox(PEN.sel), dx = p[0] - cur.x, dy = p[1] - cur.y;
-      if (bx) { dx = Math.max(-bx.l, Math.min(c._w - bx.r, dx)); dy = Math.max(-bx.t, Math.min(c._h - bx.b, dy)); }
+      if (bx) { dx = Math.max(-PEN.ox - bx.l, Math.min(c._w - PEN.ox - bx.r, dx)); dy = Math.max(-bx.t, Math.min(c._h - bx.b, dy)); }
       cur.x += dx; cur.y += dy; PEN.sel.forEach(function (s) { s.pts.forEach(function (q) { q[0] += dx; q[1] += dy; }); });
       penDraw(); return;
     }
@@ -111,34 +126,44 @@ function penBind(c) {
   };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { c.addEventListener(t, end); });
 }
-function penSet(on) {
+/** Open (true) or close the pen: the bar + drawing. Closing = pen off + bar hidden (top Pen tool, next question, leaving). */
+function penSet(on) { PEN.bar = !!on; penOn(!!on); }
+/** #71 (SML #124) ONE Pen button in the bar: pen on ⇄ off, the bar stays open. A colour / width / Eraser / Select turns it on. */
+function penOn(on) {
   PEN.on = !!on;
   if (PEN.host) PEN.host.classList.toggle('pen-on', PEN.on);
   if (!PEN.on) { PEN.sel = []; PEN.lasso = null; penDraw(); }               // the drawing stays visible (pen put away)
   else if (typeof hlHide === 'function') hlHide();
-  var bar = document.getElementById('pen-bar'); if (bar) bar.hidden = !PEN.on;
-  document.querySelectorAll('[data-tool="pen"]').forEach(function (t) { t.classList.toggle('on', PEN.on); });
+  var bar = document.getElementById('pen-bar'); if (bar) bar.hidden = !PEN.bar;
+  document.querySelectorAll('[data-tool="pen"]').forEach(function (t) { t.classList.toggle('on', PEN.bar); });
+  var tg = document.getElementById('pen-tog');
+  if (tg) { tg.classList.toggle('on', PEN.on); tg.setAttribute('aria-pressed', PEN.on ? 'true' : 'false'); tg.title = PEN.on ? 'Pen on · tap to turn it off' : 'Pen off · tap to turn it on'; }
   if (PEN.on) { penSize(); penFingerSync(); }
+  penSync();
 }
 function penSync() {
   document.querySelectorAll('#pen-bar [data-pc]').forEach(function (b) { b.classList.toggle('on', PEN.tool === 'pen' && b.getAttribute('data-pc') === PEN.color); });
   document.querySelectorAll('#pen-bar [data-pw]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-pw') === PEN.w); });
-  ['eraser', 'select'].forEach(function (t) { var b = document.querySelector('#pen-bar [data-pt="' + t + '"]'); if (b) b.classList.toggle('on', PEN.tool === t); });
+  ['eraser', 'select'].forEach(function (t) { var b = document.querySelector('#pen-bar [data-pt="' + t + '"]'); if (b) b.classList.toggle('on', PEN.on && PEN.tool === t); });   // a tool is lit only while the pen is on
+  penUndoSync();
   if (PEN.host) PEN.host.classList.toggle('pen-select', PEN.tool === 'select');
   penFingerSync();
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest('#pen-bar button'); if (!b) return;
-  if (b.hasAttribute('data-pc')) { PEN.color = b.getAttribute('data-pc'); PEN.tool = 'pen'; PEN.sel = []; penDraw(); }
-  else if (b.hasAttribute('data-pw')) { PEN.w = +b.getAttribute('data-pw'); PEN.tool = 'pen'; PEN.sel = []; penDraw(); }
+  var auto = function () { if (!PEN.on) penOn(true); };                   // Minh (SML #124): choosing a colour turns the pen on (so do width / Eraser / Select)
+  if (b.hasAttribute('data-pc')) { PEN.color = b.getAttribute('data-pc'); PEN.tool = 'pen'; PEN.sel = []; auto(); penDraw(); }
+  else if (b.hasAttribute('data-pw')) { PEN.w = +b.getAttribute('data-pw'); PEN.tool = 'pen'; PEN.sel = []; auto(); penDraw(); }
   else {
     var t = b.getAttribute('data-pt');
-    if (t === 'eraser' || t === 'select') { PEN.tool = PEN.tool === t ? 'pen' : t; PEN.sel = []; penDraw(); }
+    if (t === 'pen') { penOn(!PEN.on); return; }
+    if (t === 'eraser' || t === 'select') { PEN.tool = PEN.on && PEN.tool === t ? 'pen' : t; PEN.sel = []; auto(); penDraw(); }
     else if (t === 'del') penDelSel();
-    else if (t === 'undo') { if (PEN.hist.length) { PEN.strokes = PEN.hist.pop(); PEN.sel = []; penDraw(); } }
+    else if (t === 'undo') { if (PEN.hist.length) { PEN.redo.push(JSON.parse(JSON.stringify(PEN.strokes))); PEN.strokes = PEN.hist.pop(); PEN.sel = []; penDraw(); } }
+    else if (t === 'redo') { if (PEN.redo.length) { PEN.hist.push(JSON.parse(JSON.stringify(PEN.strokes))); PEN.strokes = PEN.redo.pop(); PEN.sel = []; penDraw(); } }
     else if (t === 'clear') { if (PEN.strokes.length) { penSnap(); PEN.strokes = []; PEN.sel = []; penDraw(); } }
     else if (t === 'finger') { var nv = penFingerDraws() ? 'off' : 'on'; try { localStorage.setItem('msb_finger_draws', nv); } catch (x) {} }
-    else if (t === 'off') penSet(false);
+    else if (t === 'off') penOn(false);
   }
   penSync();
 });
