@@ -51,7 +51,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(await tp.$eval('#tp-card .ch[data-tl="A"]', e => e.classList.contains('tried')) && await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')), 'Present: the same question, A crossed out (tried), C marked (current choice)');
     const pHtml = await tp.evaluate(() => document.querySelector('#scr-tp').innerHTML + JSON.stringify(W.pres.d));
     check(!/Answer<\/span>|"answer"|hint_html|class="hint"|You could try|Tries 1 of|Now chosen/.test(pHtml) && !(await tp.$('#tp-key .lab')), 'Present: NO key, NO hint, NO status in the page before Show answer');
-    check((await tp.$$eval('#scr-tp .tools [data-tool], #scr-tp .tools .tool', b => [...new Set(b.map(x => x.textContent.trim()))])).join() === 'Calculator,Notes,Pen,More space,Snapshot,Example,Show answer,Refresh', 'Present tools: Calculator · Notes · Pen · More space · Snapshot · Example · Show answer · Example · Refresh');
+    check((await tp.$$eval('#scr-tp .tools [data-tool], #scr-tp .tools .tool', b => [...new Set(b.map(x => x.textContent.trim()))])).join() === 'Calculator,Notes,Pen,More space,Snapshot,Example,Show answer' && !!(await tp.$('#scr-tp .qfoot #tp-refresh')), 'Present tools: Calculator · Notes · Pen · More space · Snapshot · Example · Show answer; Refresh in the bottom bar (#86)');
     check(!(await tp.$('#scr-tp #tc-next, #scr-tp [data-nxpick], #scr-tp .clines')), 'Present: no Assign next, no status line, no student list');
     await shot(tp, 'T29_01_present');
     const ct = await cp.textContent('#scr-tc');

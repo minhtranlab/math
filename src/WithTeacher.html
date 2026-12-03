@@ -79,17 +79,61 @@ function candHtml(items, act) {
 
 /* ---------------- Present: the clean screen to share ---------------- */
 function openPresent(code) {
-  W.pres = { code: code, aid: '', ans: null };
+  W.pres = { code: code, aid: '', key: null, keyP: null, revealed: '' };
   show('scr-tp'); location.hash = 'present';
   $('#tp-who').textContent = ''; $('#tp-sub').textContent = ''; $('#tp-card').innerHTML = '<div class="spinner"></div>';
-  toolsHost('tp-work', '');
+  toolsHost('tp-work', ''); W.pz = 1; pzApply(pzGet());
   presentLoad();
 }
 function presentLoad() {
   var b = $('#tp-refresh'), me = W.pres; b.disabled = true; $('#tp-stamp').textContent = 'Refreshing…';
-  return API.tsLive(S.teacher, me.code, 'present').then(function (d) { if (W.pres === me) renderPresent(d); })
+  return liveGet(me, 'present').then(function (d) { if (W.pres === me) { renderPresent(d); livePre(me, d); } })
     .catch(function (e) { $('#tp-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; })
-    .then(function () { b.disabled = false; $('#tp-stamp').textContent = 'Updated ' + new Date().toTimeString().slice(0, 8); });
+    .then(function () { b.disabled = false; var c = me.d && me.d.current; $('#tp-stamp').textContent = (c && c.no ? 'Q' + c.no + ' · ' : '') + 'updated ' + new Date().toTimeString().slice(0, 8); });
+}
+/* ---------- #86 (SML #126) the teacher screens keep questions in memory (qid → question + key + hint, teacher only) ----------
+   Refresh sends the qids the screen holds; when the student is on one of them the server answers with the live info only
+   (same: true) and the screen draws from memory, else the full question comes (the server wins). After each Refresh the
+   student's NEXT question (Assign next, else Up next #1 — the same pick as the student's own Next) loads quietly, with its
+   key kept hidden and its pictures fetched. Everything starts from the teacher's own Refresh: no polling, read only. */
+W.mem = {};
+function memPut(qid, o) {
+  if (!qid || !o) return; var m = W.mem[qid] || (W.mem[qid] = {});
+  ['q', 'answer', 'hint_html'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null) m[k] = o[k]; }); m.at = Date.now();
+  var ks = Object.keys(W.mem); if (ks.length > 40) ks.sort(function (a, b) { return W.mem[a].at - W.mem[b].at; }).slice(0, ks.length - 40).forEach(function (k) { delete W.mem[k]; });
+}
+function memFill(c, mode) {                       // a slim answer → the question (+ key / hint on Control) from memory
+  if (!c || !c.same) return true; var m = W.mem[c.qid]; if (!m || !m.q) return false;
+  c.q = m.q; if (mode === 'present') return true;
+  if (!m.answer) return false; c.answer = m.answer; c.hint_html = m.hint_html || ''; return true;
+}
+function liveGet(me, mode) {
+  var have = [me.qid, me.preQid].filter(function (x, i, a) { return x && W.mem[x] && a.indexOf(x) === i; });
+  return API.tsLive(S.teacher, me.code, mode, have).then(function (d) {
+    if (d.current && d.current.same && !memFill(d.current, mode)) return API.tsLive(S.teacher, me.code, mode, []);
+    return d;
+  }).then(function (d) { if (d.current && d.current.q) { memPut(d.current.qid, mode === 'present' ? { q: d.current.q } : d.current); me.qid = d.current.qid; } return d; });
+}
+function livePre(me, d) {                         // the student's next question, read only, after the Refresh
+  if (!d || !d.session || !d.current || !d.current.qid) return;
+  API.tsLiveNext(S.teacher, me.code, d.current.qid).then(function (p) {
+    if (!p || !p.ok || !p.qid) return; memPut(p.qid, p); me.preQid = p.qid;
+    (p.q.figures || []).forEach(function (f) { if (f.src) { var im = new Image(); im.src = f.src; } });
+  }).catch(function () {});
+}
+/* #86 Present zoom A− / A+ (80–200 %, this device): the question block grows; the ink is scaled around the question's
+   top-left so it stays on the same spot. No pinch (it clashes with the iPad's own pinch while drawing). */
+var PZ_KEY = 'msb_present_zoom';
+function pzGet() { try { var z = Number(localStorage.getItem(PZ_KEY)); return z >= 0.8 && z <= 2 ? z : 1; } catch (e) { return 1; } }
+function pzApply(z) {
+  var q = document.querySelector('#tp-work .tpq'), h = $('#tp-work'); if (!q || !h) return;
+  z = Math.round(Math.max(0.8, Math.min(2, z)) * 10) / 10; var old = W.pz || 1;
+  var hr = h.getBoundingClientRect(), qr = q.getBoundingClientRect();
+  W.pz = z; q.style.zoom = z === 1 ? '' : String(z);
+  if (old !== z) { var nh = h.getBoundingClientRect(), nq = q.getBoundingClientRect(); penScale(z / old, qr.left - hr.left, qr.top - hr.top, nq.left - nh.left, nq.top - nh.top); }
+  try { localStorage.setItem(PZ_KEY, String(z)); } catch (e) {}
+  $('#tp-zout').disabled = z <= 0.8; $('#tp-zin').disabled = z >= 2; $('#tp-zval').textContent = Math.round(z * 100) + '%';
+  penSize();
 }
 function qBody(q, idp) {                       // stem + figures + choices / typed box (no key)
   var h = partHtml(q) + '<div class="stem">' + q.stem_html + '</div>';
@@ -123,14 +167,17 @@ function renderPresent(d) {
     var sm = d.summary;
     $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practise with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
       '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
-      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: d.student.code }) : '') : '<p class="empty">This practice is closed.</p>';
+      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
-  $('#tp-sub').textContent = c.subskill; $('#tp-lv').textContent = '';   // #85: no ★ on the shared screen (the level shows on Control only)
+  $('#tp-sub').textContent = c.subskill;   // #85: no ★ on the shared screen (the level shows on Control only)
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
   if (W.pres.aid !== c.attempt_id) {           // a new question: draw it; fresh ink / space / notes; the answer hidden again
-    W.pres.aid = c.attempt_id; W.pres.ans = null;
+    var P = W.pres; P.aid = c.attempt_id; P.revealed = ''; P.key = null; P.keyP = null;
+    var m = W.mem[c.qid];                        // #86 the key loads now, hidden; Show answer only reveals it
+    if (m && m.answer) P.key = m.answer;
+    else P.keyP = API.tsAnswer(S.teacher, P.code, c.attempt_id).then(function (r) { if (r.attempt_id === P.aid) { P.key = r.answer; memPut(c.qid, { answer: r.answer }); } return r.answer; }).catch(function () { return null; });
     $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>'; calcHot(c.q);
     toolsHost('tp-work', 'T:' + c.attempt_id);
     $('#tp-ans').classList.remove('on'); tpAnsLabel('Show answer'); tpExClose();
@@ -141,12 +188,19 @@ function renderPresent(d) {
 function presentAnswer() {
   var k = $('#tp-key'), btn = $('#tp-ans'), P = W.pres; if (!k || !P || !P.aid) return;
   if (!k.classList.contains('hidden')) { k.classList.add('hidden'); btn.classList.remove('on'); tpAnsLabel('Show answer'); return; }
-  var put = function (a) { k.innerHTML = '<span class="lab">Answer</span> ' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + a.html; k.classList.remove('hidden'); btn.classList.add('on'); tpAnsLabel('Hide answer'); typeset(k); penSize(); };
-  if (P.ans) { put(P.ans); return; }
+  var aid = P.aid;
+  var put = function (a) { if (W.pres !== P || P.aid !== aid || !a) return; btn.disabled = false; k.innerHTML = '<span class="lab">Answer</span> ' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + a.html; k.classList.remove('hidden'); btn.classList.add('on'); tpAnsLabel('Hide answer'); typeset(k); penSize(); };
+  /* #42: Show answer on Present = shown to the student too (their next Check closes it) — that write runs behind the screen (#86) */
+  if (P.revealed !== aid) {
+    P.revealed = aid;
+    API.tsReveal(S.teacher, P.code, aid).then(function (r) { if (!P.key && r.attempt_id === aid) { P.key = r.answer; put(r.answer); } })
+      .catch(function (e) { if (P.revealed === aid) P.revealed = ''; if (W.pres !== P || P.aid !== aid) return; btn.disabled = false;
+        if (k.classList.contains('hidden')) tpAnsLabel('Show answer');
+        k.insertAdjacentHTML('beforeend', '<p class="err small">Not saved for the student: ' + esc(API.msg(e)) + ' — press Hide answer, then Show answer again.</p>'); k.classList.remove('hidden'); });
+  }
+  if (P.key) { put(P.key); return; }               // #86 already loaded in the background → at once
   btn.disabled = true; tpAnsLabel('Loading…');
-  /* #42: Show answer on Present = shown to the student (their next Check closes it) */
-  API.tsReveal(S.teacher, P.code, P.aid).then(function (r) { btn.disabled = false; if (W.pres !== P || r.attempt_id !== P.aid) return; P.ans = r.answer; put(r.answer); })
-    .catch(function (e) { btn.disabled = false; tpAnsLabel('Show answer'); k.innerHTML = '<span class="err">' + esc(API.msg(e)) + '</span>'; k.classList.remove('hidden'); });
+  if (P.keyP) P.keyP.then(put);
 }
 
 /* ---------------- Control: status, key + hint, Assign next (phone first) ---------------- */
@@ -163,7 +217,7 @@ function ctlPick() {                            // switch student when several h
 }
 function controlLoad() {
   var b = $('#tc-refresh'), me = W.ctl; b.disabled = true; b.textContent = 'Refreshing…';
-  return API.tsLive(S.teacher, me.code, 'control').then(function (d) { if (W.ctl === me) renderControl(d); })
+  return liveGet(me, 'control').then(function (d) { if (W.ctl === me) renderControl(d); })
     .catch(function (e) { $('#tc-state').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; })
     .then(function () { b.disabled = false; b.textContent = 'Refresh'; });
 }
@@ -194,6 +248,8 @@ function renderControl(d) {
   $('#tc-q').innerHTML = qBody(c.q, 'tc'); markChoices($('#tc-q'), c, 'tc');
   $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q')); typeset($('#tc-state'));   // #73 typed answers in maths
+  if (c.q) { memPut(c.qid, c); W.ctl.qid = c.qid; }
+  livePre(W.ctl, d);                               // #86 after every Refresh / Assign next / Up next change: the student's next question
 }
 /** #85 Topics ▸ (closed until tapped): topic → skill → sub-skill, one per line, ticks + "x of y ticked"; Use these = the
  *  practice's sub-skills change (tsSetSubs). The tree comes from the "With teacher" tab (tsHome). */
@@ -349,6 +405,8 @@ $('#t-main').addEventListener('change', function (ev) {
   else if (t.matches('#w-begin')) wClearQ();
 });
 $('#tp-refresh').addEventListener('click', function () { if (W.pres) presentLoad(); });
+$('#tp-zout').addEventListener('click', function () { pzApply((W.pz || 1) - 0.1); });   // #86
+$('#tp-zin').addEventListener('click', function () { pzApply((W.pz || 1) + 0.1); });
 $('#tp-back').addEventListener('click', function () { W.pres = null; T.tab = 'with'; openTeacher(true); });
 $('#tp-ans').addEventListener('click', presentAnswer);
 /* #46 D14: the Example opens as a panel at the TOP of Present (Basic / Harder tabs, ×) — the question stays below, ink kept */
