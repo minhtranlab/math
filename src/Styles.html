@@ -829,4 +829,19 @@ details.bt-t > summary { font: 700 20px var(--sans); border-bottom: 1px solid va
 details.bt-k { margin-left: 18px; } details.bt-k > summary { font: 700 16px var(--sans); }
 details.bt .bt-c { font: 500 13px var(--sans); color: var(--acc-dark); }
 @media (max-width: 760px) { .srow { grid-template-columns: minmax(0, 1fr) 44px; } .srow .sr-c, .srow .sr-o { grid-column: 1 / -1; justify-self: start; } #scr-teacher .main { padding-left: 14px; padding-right: 14px; } }
+/* #68 tick the whole topic / skill: a tick + "x of y ticked" on the topic / skill line */
+.tt-all { width: 20px; height: 20px; accent-color: var(--acc); margin: 0 6px 0 0; flex: none; cursor: pointer; }
+.tt-cnt { font: 500 13px var(--sans); color: var(--acc-dark); margin-left: 8px; white-space: nowrap; }
+.tt-cnt:empty { display: none; }
+/* #68 tap-to-zoom figures */
+.fig img { cursor: zoom-in; }
+.figz { position: fixed; inset: 0; z-index: 80; background: rgba(255,255,255,.98); display: none; }
+.figz.on { display: block; }
+.figz-st { position: absolute; inset: 56px 0 30px; overflow: hidden; display: grid; place-items: center; touch-action: none; }
+.figz-st img { max-width: 96vw; max-height: calc(100vh - 100px); transform-origin: center center; will-change: transform; user-select: none; -webkit-user-drag: none; }
+.figz-x { position: absolute; top: 8px; right: 10px; width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #cfd4df; background: #fff; font: 400 28px/1 var(--sans); color: var(--ink, #1b2230); cursor: pointer; z-index: 1; }
+.figz-tip { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font: 13px var(--sans); color: var(--muted, #667); }
+body.figz-open { overflow: hidden; }
+.pvlinks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 12px; }   /* #68 */
+.pvlinks details.khan { margin: 0; }
 </style>

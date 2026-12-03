@@ -41,17 +41,17 @@ function openForm(code, keep) {
   var h = '<div class="panel" id="w-panel"><h3>Practise with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
           '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
-    return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
+    return '<div class="tt-grp"><h2 class="h2 tt-head" style="margin-top:12px">' + tickAllHtml(t.name) + ' ' + esc(t.name) + TT_CNT + '</h2>' + t.skills.map(function (k) {
       return '<div class="tk"><input type="checkbox" data-wskill="' + esc(k.id) + '"> ' + esc(k.name) + '</div>' +
-        k.subs.map(function (u) { return '<div class="srow wrow"><label class="sr-n"><input type="checkbox" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted sr-id">' + esc(u.id) + '</span></label><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span><span class="sr-c muted">' + u.n_live + ' live</span></div>'; }).join('');   // #71 B7 fixed right columns
-    }).join('');
+        k.subs.map(function (u) { return '<div class="srow wrow"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted sr-id">' + esc(u.id) + '</span></label><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span><span class="sr-c muted">' + u.n_live + ' live</span></div>'; }).join('');   // #71 B7 fixed right columns
+    }).join('') + '</div>';
   }).join('') + '</div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
   '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['revise', 'Revise'], ['master', 'Master']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
   '<p class="muted small" id="w-modehint">' + wModeHint(W.form.mode) + ' You can change the next 5 on Control.</p>' +
   '<div class="actions"><button class="btn big" type="button" id="w-start">Start</button><span class="stamp" id="w-msg"></span></div></div>';
   $('#w-form').innerHTML = h;
-  $$('input[data-wskill]').forEach(wSyncSkill);   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
+  $$('input[data-wskill]').forEach(wSyncSkill); tickSync($('#w-panel'));   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
   if (!keep) $('#w-panel').scrollIntoView({ block: 'start' });
 }
 function wModeHint(m) {                    // #51 (BRAIN §5 #78): Revise = the rotation; Master = one sub-skill at a time

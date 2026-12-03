@@ -30,6 +30,7 @@ function teacherPreview(code, sub, level, seen) {
   var pick = function (l) { var all = order(l), fresh = all.filter(function (r) { return !skip[clean_(r.qid)]; }); var r = (fresh.length ? fresh : all)[0]; return r ? previewItem_(r) : null; };
   var count = function (l) { return order(l).length; };
   if (/^[EMH]$/.test(String(level || ''))) { var L = String(level); return { ok: true, sub: sub, level: L, item: pick(L), n: count(L) }; }
-  return { ok: true, sub: sub, name: subskillName_(sub), levels: ['E', 'M', 'H'].map(function (L) { return { level: L, n: count(L), item: pick(L) }; }),
+  return { ok: true, sub: sub, name: subskillName_(sub), khan: khanTeacher_(sub), n_ex: nExamples_(sub),   // #68: Example (n) + Learn on Khan in the panel
+           levels: ['E', 'M', 'H'].map(function (L) { return { level: L, n: count(L), item: pick(L) }; }),
            examples: examplesOf_(sub).map(exTeacher_) };
 }

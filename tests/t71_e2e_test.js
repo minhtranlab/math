@@ -123,7 +123,7 @@ const path = require('path');
     console.log('    columns:', JSON.stringify(cols.slice(0, 3)));
     check(cols.length >= 2 && cols.every(c => c.join() === cols[0].join()), 'rows line up: eye · E · M · H counts · ticks in fixed columns (' + cols.length + ' rows at x ' + cols[0].join(', ') + ')');
     await tp.check('#hwb details.bt-k[open] .srow [data-hwtick]:not([disabled])');
-    check(/1 ticked/.test(await tp.evaluate(() => document.querySelector('#hwb [data-sub="TRIG.RT.LABEL"]').closest('details.bt-t').querySelector('summary').textContent)), 'its topic line shows "1 ticked"');
+    check(/1 of \d+ ticked/.test(await tp.evaluate(() => document.querySelector('#hwb [data-sub="TRIG.RT.LABEL"]').closest('details.bt-t').querySelector('summary').textContent)), 'its topic line shows "1 ticked"');
     await shot(tp, 'T71_06_builder_folded_aligned_ipad');
     check(E.errors.length === 0, 'no page errors (' + E.errors.slice(0, 2).join(' | ') + ')');
   } catch (e) { console.error(e); check(false, 'exception ' + e.message); }

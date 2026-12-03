@@ -62,22 +62,20 @@ function hwBuilderRender() {
     '<label>Due <input class="field sel" type="date" id="hwb-due" value="' + esc(keep.due || '') + '"></label></div>' +
     '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><div class="tree hwtree">' + b.tree.map(function (t) {      // #71 B6: topics → skills → sub-skills, folded (as the student home)
       var tOn = t.skills.some(function (k) { return k.subs.some(function (u) { return (keep.sel || {})[u.id]; }); });
-      return '<details class="bt bt-t"' + (tOn ? ' open' : '') + '><summary><span class="bt-n">' + esc(t.name) + '</span><span class="bt-c" data-btc></span></summary>' + t.skills.map(function (k) {
+      return '<details class="bt bt-t tt-grp"' + (tOn ? ' open' : '') + '><summary>' + tickAllHtml(t.name) + '<span class="bt-n">' + esc(t.name) + '</span>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
         var kOn = k.subs.some(function (u) { return (keep.sel || {})[u.id]; });
-        return '<details class="bt bt-k"' + (kOn ? ' open' : '') + '><summary><span class="bt-n">' + esc(k.name) + '</span><span class="bt-c" data-btc></span></summary>' + k.subs.map(function (u) {
+        return '<details class="bt bt-k ts-grp"' + (kOn ? ' open' : '') + '><summary>' + tickAllHtml(k.name) + '<span class="bt-n">' + esc(k.name) + '</span>' + TT_CNT + '</summary>' + k.subs.map(function (u) {
           var s = (keep.sel || {})[u.id];
-          return '<div class="hwsub srow' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label class="sr-n"><input type="checkbox" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' +
+          return '<div class="hwsub srow' + (u.count ? '' : ' off') + '" data-sub="' + esc(u.id) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-hwtick' + (s ? ' checked' : '') + (u.count ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' +
             '<span class="sr-eye">' + (u.count ? pvBtn(u.id) : '') + '</span><span class="cnts sr-c">' + cnt(u.count) + '</span><span class="sr-o"><span class="hwopts' + (s ? '' : ' hidden') + '"><input type="number" min="1" max="30" class="nin" value="' + (s ? s.n : 2) + '" aria-label="Questions">' +
             ['E', 'M', 'H'].map(function (d) { return '<label class="dk"><input type="checkbox" data-d="' + d + '"' + ((s ? s.diffs : 'E,M').indexOf(d) >= 0 ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</span></span></div>';
         }).join('') + '</details>';
       }).join('') + '</details>';
     }).join('') + '</div><div class="actions"><button class="btn" type="button" id="hwb-pick">Pick questions</button><span class="stamp" id="hwb-msg"></span></div><div id="hwb-picked"></div></div>';
-  $('#hw-builder').innerHTML = h; btCounts();
+  $('#hw-builder').innerHTML = h; tickSync($('#hwb'));
   $('#hwb').scrollIntoView({ block: 'start' });
 }
-/** #71 B6: how many sub-skills are ticked under each folded topic / skill ("2 ticked"). */
-function btCounts() { $$('#hwb details.bt').forEach(function (d) { var n = d.querySelectorAll('input[data-hwtick]:checked').length, c = d.querySelector(':scope > summary [data-btc]'); if (c) c.textContent = n ? n + ' ticked' : ''; }); }
-document.addEventListener('change', function (ev) { if (ev.target.matches && ev.target.matches('#hwb input[data-hwtick]')) btCounts(); });
+
 function hwForm() {
   var sel = {}, topics = [];
   $$('#hwb .hwsub').forEach(function (r) {
