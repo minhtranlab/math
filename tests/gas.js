@@ -30,6 +30,12 @@ const shown = v => (v && v.formula) ? v.formula : v;
 
 let CALLS = 0;
 let EV = null;   // #37: write / flush / lock events (EV = [] to record)
+let FAIL = null; // #77: { sheet, op: 'write'|'read'|'flush', n } → the next n such calls throw Google's storage error (then work)
+function maybeFail(op, sheet) {
+  if (!FAIL || FAIL.op !== op || (FAIL.sheet && FAIL.sheet !== sheet) || !(FAIL.n > 0)) return;
+  FAIL.n--; FAIL.thrown = (FAIL.thrown || 0) + 1;
+  throw new Error('Exception: Service Spreadsheets failed while accessing document: Error reading from storage (DEADLINE_EXCEEDED)');
+}
 function strict(obj, label) {
   return new Proxy(obj, { get(t, k) {
     if (k in t || typeof k === 'symbol' || k === 'then' || k === 'toJSON' || k === 'inspect') { if (typeof t[k] === 'function') CALLS++; return t[k]; }
@@ -42,6 +48,7 @@ class Range {
   cells(fn) { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) fn(this.r + i, this.c + j); return this; }
   getRow() { return this.r; } getColumn() { return this.c; } getNumRows() { return this.nr; } getNumColumns() { return this.nc; } getSheet() { return this.sh._proxy; }
   getValues() {
+    maybeFail('read', this.sh.name);
     const out = [];
     for (let i = 0; i < this.nr; i++) {
       const row = this.sh.rows[this.r - 1 + i] || [];
@@ -53,6 +60,7 @@ class Range {
   }
   getValue() { return this.getValues()[0][0]; }
   setValues(vals) {
+    maybeFail('write', this.sh.name);
     if (EV) EV.push({ t: 'write', sheet: this.sh.name, r: this.r, c: this.c, nr: this.nr, nc: this.nc });
     if (vals.length !== this.nr || vals.some(r => r.length !== this.nc)) throw new Error(`setValues dims ${vals.length}x${vals[0] && vals[0].length} vs ${this.nr}x${this.nc} on ${this.sh.name}`);
     for (let i = 0; i < this.nr; i++) {
@@ -168,7 +176,7 @@ function createGas(appDir, tabs, opts = {}) {
   const ctx = {
     console, JSON, Math, Object, Array, String, Number, Boolean, RegExp, Error, isNaN, parseInt, parseFloat, Promise,
     Date: SDate,
-    SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss, newDataValidation: rule, flush: () => { if (EV) EV.push({ t: 'flush' }); },
+    SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss, newDataValidation: rule, flush: () => { maybeFail('flush'); if (EV) EV.push({ t: 'flush' }); },
       BorderStyle: { SOLID: 'SOLID' }, GroupControlTogglePosition: { BEFORE: 'BEFORE', AFTER: 'AFTER' },
       getUi: () => { throw new Error('no UI in this context'); } },
     Charts: { ChartHiddenDimensionStrategy: { SHOW_BOTH: 'SHOW_BOTH' } },
@@ -189,7 +197,7 @@ function createGas(appDir, tabs, opts = {}) {
       }
     },
     ContentService: { MimeType: { TEXT: 'TEXT' }, createTextOutput: t => ({ setMimeType() { return this; }, getContent: () => t }) },
-    Utilities: { formatDate: fmtDate, base64Encode: b => Buffer.from(b).toString('base64') },
+    Utilities: { formatDate: fmtDate, sleep: ms => { (globalThis.__slept = globalThis.__slept || []).push(ms); }, base64Encode: b => Buffer.from(b).toString('base64') },
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh', getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }) },
     HtmlService: { XFrameOptionsMode: { DEFAULT: 0, ALLOWALL: 1 } }
@@ -199,8 +207,8 @@ function createGas(appDir, tabs, opts = {}) {
   const cache = {
     get(k) { cstats.gets++; return store.has(k) ? store.get(k) : null; },
     getAll(ks) { cstats.gets++; const o = {}; ks.forEach(k => { if (store.has(k)) o[k] = store.get(k); }); return o; },
-    put(k, v) { if (String(v).length > 100000) throw new Error('Cache value too large'); cstats.puts++; store.set(k, String(v)); },
-    putAll(o) { Object.keys(o).forEach(k => cache.put(k, o[k])); },
+    put(k, v, viaAll) { if (String(v).length > 100000) throw new Error('Cache value too large'); cstats.puts++; if (!viaAll) cstats.calls = (cstats.calls || 0) + 1; store.set(k, String(v)); },
+    putAll(o) { cstats.calls = (cstats.calls || 0) + 1; Object.keys(o).forEach(k => cache.put(k, o[k], true)); },   // #77: calls = cache round trips that write
     remove(k) { store.delete(k); },
     removeAll(ks) { (ks || []).forEach(k => store.delete(k)); }
   };
@@ -222,10 +230,11 @@ function createGas(appDir, tabs, opts = {}) {
   return {
     ctx, sheets, order, cache: store, cstats, dstats, drive: driveState,
     calls() { return CALLS; }, resetCalls() { CALLS = 0; },
-    record() { EV = []; return EV; }, stopRecord() { const e = EV; EV = null; return e || []; },
+    record() { EV = []; return EV; },
+    failNext(f) { FAIL = f; return f; }, slept() { return globalThis.__slept || []; }, stopRecord() { const e = EV; EV = null; return e || []; },
     admin(fn) { return ctx[fn + '_'](); },
-    call(fn, args) { if (typeof ctx[fn] !== 'function' || fn.endsWith('_')) throw new Error('No such server function: ' + fn); ctx._tables = {}; ctx._readMode = 'fresh'; ctx._pre = null; ctx._preRef = null; ctx._dirtyTabs = {}; return ctx[fn](...args); },   // one call = one fresh execution
-    fresh() { ['_settings', '_qrows', '_batchLive', '_skillIdx', '_libIdx', '_ss', '_progEv'].forEach(k => { if (k in ctx) ctx[k] = null; }); ctx._batch = {}; ctx._tables = {}; ctx._heads = {}; ctx._grid = {}; ctx._readMode = 'fresh'; ctx._pre = null; ctx._preRef = null; ctx._forceFresh = false; for (const k of [...store.keys()]) if (/^msb[vth]_/.test(k)) store.delete(k); }, // = a new Apps Script execution
+    call(fn, args) { if (typeof ctx[fn] !== 'function' || fn.endsWith('_')) throw new Error('No such server function: ' + fn); ctx._tables = {}; ctx._readMode = 'fresh'; ctx._pre = null; ctx._preRef = null; ctx._dirtyTabs = {}; ctx._inLock = false; ctx._epoch = null; ctx._snapBytes = {}; return ctx[fn](...args); },   // one call = one fresh execution
+    fresh() { ['_settings', '_qrows', '_batchLive', '_skillIdx', '_libIdx', '_ss', '_progEv'].forEach(k => { if (k in ctx) ctx[k] = null; }); ctx._batch = {}; ctx._tables = {}; ctx._heads = {}; ctx._grid = {}; ctx._readMode = 'fresh'; ctx._pre = null; ctx._preRef = null; ctx._forceFresh = false; for (const k of [...store.keys()]) if (/^msb[vthc]_/.test(k)) store.delete(k); }, // = a new Apps Script execution
     shift(ms) { SHIFT += ms; }, resetShift() { SHIFT = 0; },
     table(name) { const k = Object.keys(sheets).find(x => sheets[x].name === name); const rows = sheets[k].rows; const h = rows[0]; return rows.slice(1).filter(r => r.some(v => v !== '')).map(r => Object.fromEntries(h.map((k, i) => [k, r[i] === undefined ? '' : shown(r[i])]))); }
   };

@@ -2,8 +2,9 @@
 /* ===================== api.js — the ONE place the browser talks to the server =====================
    Every call goes through API.* (Promise based). Nothing else in the page uses google.script.run
    (tests/structure_test.js checks it), so a later move to another backend changes only this file.
-   Reads are retried once on a network error; writes (submitTry, useHint, nextQuestion) are never retried
-   automatically (a lost answer is shown on screen and the student presses again). */
+   Reads are retried once on a network error. #77: a question's save (saveTry) is retried with back-off until it is saved —
+   the server knows each try by its number (sec.n), so a try that reached the Sheet before its reply was lost is never saved
+   twice. Other writes (useHint, nextQuestion) are not retried automatically. */
 var API = (function () {
   function run(fn, args) {
     return new Promise(function (resolve, reject) {
@@ -15,6 +16,21 @@ var API = (function () {
   }
   function isNet(e) { var m = String((e && e.message) || e || ''); return !/^(LOGIN|SESSION|FORM)/.test(m); }
   function read(fn, args) { return run(fn, args).catch(function (e) { if (!isNet(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return run(fn, args); }); }); }
+  var SAVE_WAIT = [1500, 4000, 8000, 15000, 30000];
+  /** #77: submitTry that keeps trying (a quiet "Saving…" on the page, never an error box): network / Google errors → wait
+   *  1.5 s, 4 s, 8 s, 15 s, then every 30 s while the page is open. An app answer (LOGIN / SESSION / FORM) ends it at once. */
+  function saveTry(code, attemptId, answer, sec, clientSaid, nextOpts, onWait) {
+    var k = 0;
+    var go = function () {
+      return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]).catch(function (e) {
+        if (!isNet(e) || !(sec && sec.n)) throw e;
+        var w = SAVE_WAIT[Math.min(k, SAVE_WAIT.length - 1)]; k++;
+        if (onWait) try { onWait(k, e); } catch (x) {}
+        return new Promise(function (ok) { setTimeout(ok, w); }).then(go);
+      });
+    };
+    return go();
+  }
   /** SAT Math Lib #43: the encoded answer spec of the ONE open question (salt = attempt|qid). Obfuscation only. */
   function decodeKey(hex, salt) {
     try {
@@ -33,6 +49,7 @@ var API = (function () {
     nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]); },
     peekNext: function (code, opts) { return run('peekNext', [code, opts || {}]); },              // #71 read-only: the next question's content (no key)
     submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
+    saveTry: saveTry,                                                                                  // #77 the page's Check uses this one
     psStart: function (code, subs, n, device) { return run('psStart', [code, subs, n, device || '']); },
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },

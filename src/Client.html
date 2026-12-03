@@ -289,9 +289,10 @@ function preConfirm(r) {
   if (r.pos) $('#q-no').textContent = r.pos;
   $('#q-pos').textContent = r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');
   if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
-  var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = 'Check'; }
+  var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.removeAttribute('title'); b.textContent = 'Check'; }
   var h = $('#q-hint'); if (h) h.disabled = false;
   askSync('q'); if (S.sel && cur && cur.q.type === 'mcq') { /* the choice stays */ }
+  if (cur && cur.wantCheck) check();                                 // #77: Check was pressed while the key was on its way
   setTimeout(function () { prePeek(); }, 700);
 }
 function renderQuestion(r) {
@@ -331,7 +332,7 @@ function renderQuestion(r) {
   numBoxUp($('#q-card'));
   var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { S.typed = true; changed(); typingSoon(); }); }
   if (r.pending) {                                                   // #71 shown from the prefetch: Check waits for the key (it comes in the background)
-    var cb = $('#q-check'); if (cb) { cb.disabled = true; cb.setAttribute('aria-busy', 'true'); cb.textContent = 'Check …'; }
+    var cb = $('#q-check'); if (cb) cb.title = 'Your answer is checked as soon as the question is ready';   // #77: Check can be pressed at once (it waits for the key)
     var hb = $('#q-hint'); if (hb) hb.disabled = true;
   } else setTimeout(function () { if (S.cur === r) prePeek(); }, 700);
 }
@@ -370,19 +371,26 @@ $('#q-card').addEventListener('click', function (ev) {
 function syncText(t) { var el = $('#q-sync'); if (el) el.textContent = t; }   // the student may already be on the next question
 function tryCount() { return (S.cur.tries || []).length; }
 function check() {
-  if (S.busy || !S.cur || S.cur.pending) return;                    // #71 pending = shown from the prefetch, the key is on its way
+  if (S.cur && S.cur.pending) {                                     // #77: shown from the prefetch, the key is on its way → this press waits for it
+    var pb = $('#q-check'); if (pb && !S.cur.wantCheck) { S.cur.wantCheck = true; pb.setAttribute('aria-busy', 'true'); pb.textContent = 'Checking …'; }
+    return;
+  }
+  if (S.busy || !S.cur) return;
   var q = S.cur.q, pv = q.type === 'proof' ? proofVal($('#q-card')) : null;
   var ans = q.type === 'mcq' ? S.sel : pv ? (pv.missing === pv.n ? '' : pv.val) : ($('#q-num').value || '').trim();
   if (pv && pv.missing) { $('#q-fb').innerHTML = '<div class="fb no">Fill every blank (' + pv.missing + ' left).</div>'; return; }   // #57
   if (!ans) { $('#q-fb').innerHTML = '<div class="fb no">' + (q.type === 'mcq' ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
   S.busy = true;
   var sec = timing(), ok = S.spec ? msbGrade_(S.spec, ans) : null, tryNo = tryCount() + 1, max = S.cur.max_tries;
+  sec.n = tryNo;                                                     // #77: the server saves each try once (a resend after a lost reply is recognised)
   S.cur.tries = (S.cur.tries || []).concat([{ try_no: tryNo, answer: ans, correct: !!ok }]);
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
   syncText('Saving…');
   var aid = S.cur.attempt_id;
   var nx = null; if (!S.scope.teacher) { nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); }   // #35: the next question comes back with the save
-  var sp = API.submitTry(S.code, aid, ans, sec, ok, nx); S.saving = sp.catch(function () {});   // #20: Summary waits for this save
+  var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
+  var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
+  S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
   sp.then(function (r) {
     if (r && r.next && r.next.from === aid) S.next = r.next;           // #35: Next shows it without another server call (even if Next was already pressed)
     if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher) prePeek();   // #71: the result may move the plan → peek again
@@ -400,7 +408,7 @@ function check() {
     else if (r.finished && !r.correct) feedback(false, true, ans, r);   // (#42: also the teacher's Show answer)
     if (r.progress) showProgress(r.progress);
     tryStart();
-  }).catch(function (e) {
+  }).catch(function (e) {                                           // #77: only an app answer gets here (connection / Google errors are retried quietly)
     if (!S.cur || S.cur.attempt_id !== aid) return;
     S.cur.tries.pop(); S.busy = false;
     syncText('');

@@ -834,7 +834,7 @@ details.bt .bt-c { font: 500 13px var(--sans); color: var(--acc-dark); }
 .tt-cnt { font: 500 13px var(--sans); color: var(--acc-dark); margin-left: 8px; white-space: nowrap; }
 .tt-cnt:empty { display: none; }
 /* #68 tap-to-zoom figures */
-.fig img { cursor: zoom-in; }
+.fig img, .stem svg[viewBox], .fig svg[viewBox], .exstep svg[viewBox] { cursor: zoom-in; }
 .figz { position: fixed; inset: 0; z-index: 80; background: rgba(255,255,255,.98); display: none; }
 .figz.on { display: block; }
 .figz-st { position: absolute; inset: 56px 0 30px; overflow: hidden; display: grid; place-items: center; touch-action: none; }

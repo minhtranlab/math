@@ -230,6 +230,39 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
     for (const a of ids) await t.evaluate(x => API.hwSetStatus(S.teacher, x, 'close').catch(() => null), a);
     check(ids.length > 0, 'test assignment closed (' + ids.length + ')');
   }
+  if (STAGE === '8') {                                                         // #68 / #77: Statistics live — range answers, Calculator stands out, tap-to-zoom, topic ticks, no stray box
+    const [pp, f] = await open('phone', STU); await f.waitForSelector('#scr-home.on .ptree', W8);
+    let got = null;
+    for (let k = 0; k < 12 && !got; k++) {
+      await f.evaluate(() => { S.scope = { subskill: 'STAT.GRA.CUMFREQ' }; openQuestion(null); }); await f.waitForSelector('#q-check:not([disabled])', W8);
+      const sp = await f.evaluate(() => S.spec && S.spec.y === 'range' && S.spec.g ? { g: S.spec.g, k: S.spec.k[0], hot: !!document.querySelector('[data-tool="calc"].hot'), fig: !!document.querySelector('#q-card .fig img') } : null);
+      if (sp) got = sp; else { await ans(f, true, pp); await f.click('#q-check'); await f.waitForSelector('#q-fb .fb', W8); await saved(f); }   // not a range one: answer it → the next
+    }
+    check(!!got, 'a cumulative-frequency question with a range answer (' + (got ? got.g.join(' to ') : 'none in 12') + ')');
+    if (got) {
+      const lo = Number(got.g[0]), hi = Number(got.g[1]), v = String(Math.round(((lo + hi) / 2) * 100) / 100);
+      await f.fill('#q-num', v); await f.click('#q-check'); await f.waitForSelector('#q-fb .fb', W8);
+      const fb = await f.evaluate(() => document.querySelector('#q-fb').innerText.replace(/\s+/g, ' '));
+      check(/Right|✓/.test(fb), 'range answer ' + v + ' (inside ' + lo + '–' + hi + ', key ' + got.k + ') → ' + fb.slice(0, 60));
+      await f.waitForFunction(() => /Saved/.test((document.getElementById('q-sync') || {}).textContent || ''), null, W8).catch(() => {});
+    }
+    const FIGSEL = '#q-card .fig img, #q-card .stem svg[viewBox]';
+    for (const [sub, hot] of [['STAT.GRA.HIST', false], ['STAT.SPR.SD', true]]) {          // the skill map: SD + Mixed all = stats calculator; histograms = none
+      await f.evaluate(x => { S.scope = { subskill: x }; openQuestion(null); }, sub); await f.waitForSelector('#q-check:not([disabled])', W8);
+      check(await f.evaluate(() => !!document.querySelector('[data-tool="calc"].hot')) === hot, sub + ': Calculator button ' + (hot ? 'stands out' : 'plain'));
+      for (let k = 0; k < 6 && !hot && !(await f.$(FIGSEL)); k++) { await ans(f, true, pp); await f.click('#q-check'); await f.waitForSelector('#q-fb .fb', W8); await saved(f);
+        await f.evaluate(x => { S.scope = { subskill: x }; openQuestion(null); }, sub); await f.waitForSelector('#q-check:not([disabled])', W8); }   // a histogram WITH its figure
+      if (await f.$(FIGSEL)) { await f.click(FIGSEL); await f.waitForSelector('#figz.on', W8); await pp.screenshot({ path: OUT + 'L77_zoom_phone.png' });
+        await f.dblclick('#figz-img'); await f.click('#figz-x'); check(await f.evaluate(() => !document.querySelector('#figz.on')), sub + ': tap the figure → full screen, double-tap zoom, × closes'); }
+    }
+    await f.evaluate(() => goHome()); await f.waitForSelector('#scr-home.on .ptree', W8);
+    const tk = await f.evaluate(() => { const g = [...document.querySelectorAll('.ptree .tt-grp')].find(x => /Statistics/.test(x.textContent)); if (!g) return null;
+      const d = g.closest('details'); if (d) d.open = true; const all = g.querySelector('.tt-all'); all.click();
+      const subs = [...g.querySelectorAll('input.tt-sub:not(:disabled)')], r = { n: subs.length, on: subs.filter(x => x.checked).length, cnt: (g.querySelector('.tt-cnt') || {}).textContent || '' };
+      all.click(); r.off = subs.filter(x => x.checked).length; r.cnt2 = (g.querySelector('.tt-cnt') || {}).textContent || ''; return r; });
+    check(tk && tk.n >= 20 && tk.on === tk.n && tk.off === 0, 'tick "Statistics" → all ' + (tk && tk.n) + ' sub-skills ticked ("' + (tk && tk.cnt) + '"), untick → none ("' + (tk && tk.cnt2) + '")');
+    await pp.screenshot({ path: OUT + 'L77_home_ticks_phone.png' });
+  }
   if (STAGE === '7') {                                                         // #71 / #72: Minh's review 02/12 + SML pen bar + seamless Next (test students only)
     const [ip, f, ic] = await open('ipad', STU); await f.waitForSelector('#scr-home.on', W8);
     await f.evaluate(() => { S.scope = { subskill: 'TRIG.RT.LABEL' }; openQuestion(null); }); await f.waitForSelector('#q-check', W8);
