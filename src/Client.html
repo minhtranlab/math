@@ -430,7 +430,7 @@ function check() {
 /** #73 "Right value — now write it in simplest form.": the try is not used up; the server only logs it (Attempts n_form_retry). */
 var FORM_MSG = 'Right value — now write it in simplest form.';
 function formRetry(ans, tryNo) {
-  $('#q-fb').innerHTML = '<div class="fb form"><span class="big">≈</span> ' + FORM_MSG + '</div>';
+  $('#q-fb').innerHTML = '<div class="fb form">' + FORM_MSG + '</div>';
   S.busy = false;
   var aid = S.cur.attempt_id, sec = timing(); sec.n = tryNo;
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, null, null); });
