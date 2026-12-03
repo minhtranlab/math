@@ -15,7 +15,7 @@ var TABS_ = [
   [TAB.ATTEMPTS, ['attempt_id', 'student_code', 'kind', 'scope', 'qid', 'subskill', 'skill', 'difficulty', 'started_at', 'finished_at', 'status',
                   'n_tries', 'try1_correct', 'correct', 'result', 'answer_shown', 'hint_used', 'n_hints', 'time_try1_sec', 'time_total_sec',
                   'slow_above_sec', 'pace', 'step_credit', 'device', 'note', 'level_at_start', 'counted', 'time_answer_sec', 'away_n', 'away_sec', 'session_id', 'helped',
-                  'mistake_type_teacher', 'mistake_note', 'tagged_at']],
+                  'mistake_type_teacher', 'mistake_note', 'tagged_at', 'n_form_retry', 'last_form_answer']],
   [TAB.TRIES, ['attempt_id', 'student_code', 'qid', 'try_no', 'answer', 'correct', 'mistake_type', 'time_sec', 'client_said', 'at', 'time_answer_sec', 'set_id']],
   [TAB.HINTS, ['attempt_id', 'student_code', 'qid', 'subskill', 'after_tries', 'at']],
   [TAB.REVIEW, ['student_code', 'qid', 'subskill', 'attempt_id', 'reason', 'added_at', 'status', 'cleared_at', 'cleared_by', 'note']],

@@ -844,4 +844,17 @@ details.bt .bt-c { font: 500 13px var(--sans); color: var(--acc-dark); }
 body.figz-open { overflow: hidden; }
 .pvlinks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 12px; }   /* #68 */
 .pvlinks details.khan { margin: 0; }
+
+/* #73 maths answer box: key row, "simplest form" note, SVG answer choices */
+.mqkeys { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.mqk { min-width: 46px; min-height: 44px; padding: 4px 10px; border: 1.5px solid #c9ced6; border-radius: 10px; background: #fff; font-size: 18px; line-height: 1; color: var(--ink); cursor: pointer; }
+.mqk:hover { border-color: #0f766e; } .mqk:active { background: #e6f4f1; } .mqk[disabled] { opacity: .5; cursor: default; }
+.mqk sup { font-size: 11px; } .mqk .kfr { display: inline-flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.05; } .mqk .kfr i { font-style: italic; } .mqk .kfr i:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; }
+.numrow[data-atype="exact"] .mqans, .numrow[data-atype="interval"] .mqans, .numrow[data-atype="xlist"] .mqans { min-width: 240px; max-width: 100%; }
+.fb.form { background: #fff7e0; color: #8a5a00; }
+.choices.svgch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choices.svgch .ch { flex-direction: column; align-items: flex-start; position: relative; padding: 10px; }
+.choices.svgch .ch svg { width: 100%; height: auto; max-width: 260px; display: block; margin: 0 auto; }
+.ch .chz { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #c9ced6; background: #fff; display: grid; place-items: center; font-size: 16px; color: var(--ink); }
+@media (max-width: 420px) { .choices.svgch { gap: 8px; } .choices.svgch .ch { padding: 8px; } }
 </style>

@@ -161,8 +161,9 @@ function svgUrl(sv) {
 }
 /** #61 The skill map says "stats" (statistics calculator) → the Calculator (Desmos) button stands out on this question. */
 function calcHot(q) {
-  var on = !!(q && q.calc === 'stats');
-  $$('[data-tool="calc"]').forEach(function (b) { b.classList.toggle('hot', on); b.title = on ? 'Calculator — use Desmos for this question' : 'Calculator'; });
+  var on = !!(q && q.calc === 'stats'), off = !!(q && q.calc === 'off');   // #73 the item says "without a calculator" → no Calculator button
+  $$('[data-tool="calc"]').forEach(function (b) { b.classList.toggle('hot', on); b.hidden = off; b.title = on ? 'Calculator — use Desmos for this question' : 'Calculator'; });
+  if (off && $('#calc-panel') && $('#calc-panel').classList.contains('on')) calcClose();
 }
 function calcClose() { $('#calc-panel').classList.remove('on'); $$('[data-tool="calc"]').forEach(function (b) { b.classList.remove('on'); }); }
 function calcOpen() {
@@ -199,12 +200,24 @@ function loadMQ() {
 /* ---------- #36 answer box for the new answer types: "list" (commas) · "pi_expr" / "pi_list" (π button; MathQuill like Notes) ----------
    The plain <input class="num"> stays the ONE value everybody reads (Check, autosave, typing for the teacher); the MathQuill
    field only writes its text into it ((4)/(3)π, π/6, …). If MathQuill cannot load, the plain box + the π button still work. */
-var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).', pi_expr: 'Use the π button (or type pi).', pi_list: 'Use the π button (or type pi); separate answers with commas.' };
+var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).', pi_expr: 'Use the π button (or type pi).', pi_list: 'Use the π button (or type pi); separate answers with commas.',
+  exact: 'Exact answer: use the keys √  a/b  ×10ⁿ  xⁿ (→ moves out of a fraction or power).',                       // #73
+  interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use ∞ ∪ ( [ or type <=, >=.',
+  xlist: 'Give every answer, separated by commas — 2 ± √3 is fine.' };
+/** #73 answer boxes typed in maths (MathQuill): the key row under the box. → = move out of a fraction / power (#44). */
+var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1 };
+var MQ_KEYS = [['sqrt', '√', 'Square root'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sf', '×10<sup>n</sup>', '× 10 to a power'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'], ['right', '→', 'Move out of a fraction or power']];
+var MQ_IV_KEYS = [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['lpar', '(', 'Open bracket: not included'], ['lbrk', '[', 'Square bracket: included']];
+function mqKeysHtml(at, ro) {
+  if (ro || !{ exact: 1, interval: 1, xlist: 1 }[at]) return '';
+  var ks = MQ_KEYS.concat(at === 'interval' ? MQ_IV_KEYS : at === 'xlist' ? [['pm', '±', 'Plus or minus']] : []);
+  return '<div class="mqkeys" role="group" aria-label="Maths keys">' + ks.map(function (k) { return '<button type="button" class="mqk" data-mk="' + k[0] + '" title="' + k[2] + '" aria-label="' + k[2] + '"' + (ro ? ' disabled' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>';
+}
 function numBoxHtml(q, cls, idAttr, val, ro) {
   var at = q.atype || '', pi = /^pi/.test(at);
   return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="' + (at ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
     (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button>' : '') +
-    (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at]) + '</p>' : '');
+    (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + mqKeysHtml(at, ro) + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at] || '') + '</p>' : '');
 }
 /** MathQuill LaTeX → the text the grader reads: \frac{4\pi}{3} → 4π/3 · \frac{5}{6}\pi → 5/6π · \pi → π. */
 function mqText(l) {
@@ -218,17 +231,19 @@ function mqText(l) {
 }
 function mqLatex(t) { return String(t || '').replace(/([0-9.]*π|[0-9.]+)\/([0-9.]+)/g, function (m, a, b) { return '\\frac{' + a + '}{' + b + '}'; }).replace(/π/g, '\\pi '); }
 function numBoxUp(root) {
-  (root || document).querySelectorAll('.numrow[data-atype^="pi"]').forEach(function (row) {
+  (root || document).querySelectorAll('.numrow[data-atype]').forEach(function (row) {
+    var at = row.getAttribute('data-atype'); if (!MQ_TYPES[at]) return;
+    var tex = !/^pi/.test(at);                                         // #73: exact / interval / xlist send the LaTeX itself (the server reads it)
     var inp = row.querySelector('input.num'); if (!inp || inp._mfTried) return; inp._mfTried = true;
     loadMQ().then(function (MQ) {
       if (!row.isConnected) return;
       var span = document.createElement('span'); span.className = 'mqans'; row.insertBefore(span, inp);
-      var mf = MQ.MathField(span, { spaceBehavesLikeTab: true, autoCommands: 'pi', handlers: {
-        edit: function () { var v = mqText(mf.latex()); if (inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
+      var mf = MQ.MathField(span, { spaceBehavesLikeTab: !tex, autoCommands: tex ? 'pi sqrt pm' : 'pi', handlers: {
+        edit: function () { var v = tex ? mf.latex() : mqText(mf.latex()); if (inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
         enter: function () { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } } });
-      inp._mf = mf; if (inp.value) mf.latex(mqLatex(inp.value));
+      inp._mf = mf; inp._tex = tex; if (inp.value) mf.latex(tex ? inp.value : mqLatex(inp.value));
       span.addEventListener('keydown', function (e) {                    // a comma always ends the fraction first (π/3, π/2 …)
-        if (e.key !== ',') return; e.preventDefault(); e.stopPropagation();
+        if (e.key !== ',' || tex) return; e.preventDefault(); e.stopPropagation();
         mf.latex(mqLatex(mqText(mf.latex())) + ','); mf.moveToRightEnd(); mf.focus();
       }, true);
       inp.classList.add('mqhide'); if (inp.disabled) span.classList.add('off'); else mf.focus();
@@ -237,9 +252,25 @@ function numBoxUp(root) {
 }
 function numBoxSet(inp, v, off) {                     // reset / lock the box (and its MathQuill field)
   if (!inp) return; if (v !== undefined) inp.value = v; if (off !== undefined) inp.disabled = off;
-  if (inp._mf) { if (v !== undefined) inp._mf.latex(mqLatex(v)); var sp = inp.parentNode.querySelector('.mqans'); if (sp) sp.classList.toggle('off', !!inp.disabled); if (!inp.disabled) inp._mf.focus(); }
+  if (inp._mf) { if (v !== undefined) inp._mf.latex(inp._tex ? v : mqLatex(v)); var sp = inp.parentNode.querySelector('.mqans'); if (sp) sp.classList.toggle('off', !!inp.disabled); if (!inp.disabled) inp._mf.focus(); }
   else if (!inp.disabled) inp.focus();
 }
+document.addEventListener('click', function (ev) {                    // #73 the maths keys under an answer box
+  var k = ev.target.closest('.mqk'); if (!k) return;
+  var box = k.closest('.mqkeys'), row = box && box.previousElementSibling, inp = row && row.querySelector('input.num'); if (!inp || inp.disabled) return;
+  var w = k.getAttribute('data-mk'), mf = inp._mf;
+  if (mf) {
+    ({ sqrt: function () { mf.cmd('\\sqrt'); }, frac: function () { mf.cmd('\\frac'); }, sf: function () { mf.cmd('\\times'); mf.write('10'); mf.cmd('^'); }, pow: function () { mf.cmd('^'); },
+       pi: function () { mf.cmd('\\pi'); }, right: function () { mf.keystroke('Right'); }, inf: function () { mf.cmd('\\infty'); }, cup: function () { mf.cmd('\\cup'); },
+       lpar: function () { mf.typedText('('); }, lbrk: function () { mf.typedText('['); }, pm: function () { mf.cmd('\\pm'); } })[w]();
+    mf.focus(); return;
+  }
+  var t = { sqrt: '√', frac: '/', sf: '×10^', pow: '^', pi: 'π', right: '', inf: '∞', cup: ' ∪ ', lpar: '(', lbrk: '[', pm: '±' }[w];   // no MathQuill: plain text
+  var a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, z = inp.selectionEnd === null ? a : inp.selectionEnd;
+  if (w === 'right') { try { inp.setSelectionRange(a + 1, a + 1); } catch (e) {} inp.focus(); return; }
+  inp.value = inp.value.slice(0, a) + t + inp.value.slice(z); inp.focus(); try { inp.setSelectionRange(a + t.length, a + t.length); } catch (e) {}
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+});
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('.pibtn'); if (!b) return;
   var inp = b.parentNode.querySelector('input.num'); if (!inp || inp.disabled) return;

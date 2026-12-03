@@ -46,5 +46,7 @@ run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Ass
 run node t37_e2e_test.js         # #37 browser: Finger draws OFF by default (kept per device), race with slow saves (Next waits for the save), "This question has changed" box
 run node t77_server_test.js       # #77 saves: Google storage errors retried in the call, a resent try saved once (try number), first-try rule, one cache write per save
 run node t77_e2e_test.js          # #77 browser: one save at a time in order, lost reply / storage error → quiet "Saving …" → saved once, Check usable during the key wait, chart zoom
+run node t73_grade_test.js        # #73 exact (surd / fraction / standard form / expression + factorised / expanded / completed square / single term / prime factors) + interval + exact roots (±): right · "simplest form" · wrong, server = page copy
+run node t73_e2e_test.js          # #73 browser (phone): maths answer box + key row, "simplest form" (no try used, logged), right_1 after it, ∞ ∪ ( [ and ± keys, answers in maths, picture choices + zoom, no-calculator item
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"
