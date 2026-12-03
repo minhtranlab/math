@@ -85,10 +85,18 @@ function questionPayload_(a, q, scope) {
            sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), lv: clean_(a.difficulty).toUpperCase() };   // #46 lv → ★ on the question bar            // #23 Example box + "See example"
 }
 
+/** #77: what a save / Next always needs and never writes — the open spreadsheet + the reference snapshots (Questions,
+ *  Skills, Settings, Students: versioned, safe without the lock) — BEFORE the lock, so the lock is held for less time when
+ *  several students press Check together. The per-answer tabs (Attempts, Tries, …) are still read under the lock (#37). */
+function preLock_() {
+  try { ss_(); getSettings_(); skillIdx_(); questionRows_(); batchLive_(); dataRows_(TAB.STUDENTS); } catch (e) {}
+}
+
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
   profStart_(); var t0 = Date.now();
+  preLock_(); profMark_('prelock');
   var lock = scriptLock_(20000); profMark_('lock');
   try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; out._t = profOut_(); return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
 }
@@ -240,6 +248,7 @@ function timing_(t) {
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
   profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now();
+  preLock_(); profMark_('prelock');
   var lock = scriptLock_(20000); profMark_('lock');
   try {
     requireStudent_(code);

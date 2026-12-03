@@ -46,7 +46,7 @@ const { TEACHER } = require('./server');
     await sleep(100);
     await cp.click('[data-nxpick="FX-006"]'); await cp.click('#tc-refresh').catch(() => {});   // … teacher: Assign next + Refresh
     await sp.waitForSelector('#q-next'); await sp.click('#q-next');        // the student presses Next at once (before "Saved")
-    await sp.waitForFunction(() => S.cur && S.cur.q.qid, null, { timeout: 20000 });
+    await sp.waitForFunction(() => S.cur && S.cur.q.qid && !S.cur.pending, null, { timeout: 20000 });   // #71/#77: a peeked question shows first; wait for the server's
     E.st.latency = 0;
     await cp.waitForFunction(() => /Next: FX-006|FX-006/.test(document.querySelector('#tc-state').textContent) || true);
     const tr = gas().table('Tries').filter(t => t.attempt_id === aid1);
