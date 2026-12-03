@@ -17,7 +17,7 @@ const triesOf = aid => T('Tries').filter(r => String(r.attempt_id) === String(ai
 const att = aid => T('Attempts').find(r => String(r.attempt_id) === String(aid));
 
 console.log('1. the reply was lost → the page sends the same try again → saved once');
-const ps = call('psStart', ST, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 10, 'dev77');
+const ps = call('psStart', ST, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 20, 'dev77');
 let q = ps.first;
 const a1 = call('submitTry', ST, q.attempt_id, key(q.q.qid), t(1), true, { pset: ps.pset_id, device: 'dev77' });
 const a1b = call('submitTry', ST, q.attempt_id, key(q.q.qid), t(1), true, { pset: ps.pset_id, device: 'dev77' });
@@ -86,7 +86,14 @@ const snap = (() => { g.ctx._tables = {}; g.ctx._pre = null; g.ctx._preRef = nul
 check(snap === T('Tries').length, 'Tries snapshot after the save = the Sheet (' + snap + ' rows)');
 const snapA = (() => { g.ctx._tables = {}; g.ctx._pre = null; g.ctx._preRef = null; const s = g.ctx.tabFromCache_('Attempts'); return s ? s.rows.filter(r => r.status === 'done').length : -1; })();
 check(snapA === T('Attempts').filter(r => r.status === 'done').length, 'Attempts snapshot after the save = the Sheet (' + snapA + ' done)');
-const q2 = d1.next || call('nextQuestion', ST, { pset: ps.pset_id, device: 'dev77' });
+const nKeys = () => [...g.cache.keys()].filter(k => /^msb[ct]_/.test(k)).length;
+g.ctx.TAB_CHUNK = 400;   // small chunks → several per tab (like the real 1 MB Attempts)
+let qq = d1.next; { const r = g.call('submitTry', [ST, qq.attempt_id, kx(qq.q.qid), t(1), true, { pset: ps.pset_id }]); qq = r.next; g.ctx._tables = {}; g.ctx._pre = null; g.ctx._preRef = null; }
+const kBefore = nKeys();
+for (let i = 0; i < 3 && qq && qq.attempt_id; i++) { const r = g.call('submitTry', [ST, qq.attempt_id, kx(qq.q.qid), t(1), true, { pset: ps.pset_id }]); qq = r.next; g.ctx._tables = {}; g.ctx._pre = null; g.ctx._preRef = null; }
+g.ctx.TAB_CHUNK = 90000;
+check(kBefore > 5 && nKeys() < kBefore * 1.5 && ![...g.cache.keys()].some(k => /^msbt_/.test(k)), 'snapshot chunks are overwritten, not piled up: ' + kBefore + ' → ' + nKeys() + ' cache keys after 3 more saves (was a new set per save, kept 6 h)');
+const q2 = qq || call('nextQuestion', ST, { pset: ps.pset_id, device: 'dev77' });
 const pr = call('submitTry', ST, q2.attempt_id, key(q2.q.qid), t(1), true, { pset: ps.pset_id, device: 'speed77' });
 check(pr._t && pr._t.sub && Object.keys(pr._t.sub).some(k => /^w_append Tries/.test(k)) && 'rel_prev' in pr._t, 'speed probe (device "speed…"): server steps + sub-timers per tab + the last release');
 

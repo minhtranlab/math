@@ -64,6 +64,7 @@ function preloadTabs_() {
 function onEdit(e) { try { tabChanged_(e.range.getSheet().getName()); } catch (x) {} }
 function tabVerKey_(name) { return 'msbv_' + name; }
 function tabHeadKey_(name) { return 'msbh_' + name; }
+function tabChunkKey_(name, i) { return 'msbc_' + name + '_' + i; }   // #77: was msbt_<tab>_<version>_<i> (a new set of keys at every save)
 function tabChanged_(name) {
   delete _tables[name]; _dirtyTabs[name] = 1;
   if (_inLock) return;                       // #77 speed: under the lock the release gives every written tab its new token (one putAll after the flush);
@@ -132,9 +133,9 @@ function tabFromCache_(name) {
     if (meta.v !== v || !(meta.n >= 1)) return null;
     var parts = [head.slice(nl + 1)];
     if (meta.n > 1) {
-      var keys = []; for (var i = 1; i < meta.n; i++) keys.push('msbt_' + name + '_' + v + '_' + i);
-      var got = c.getAll(keys) || {};
-      for (var j = 0; j < keys.length; j++) { if (got[keys[j]] === undefined || got[keys[j]] === null) return null; parts.push(got[keys[j]]); }
+      var keys = []; for (var i = 1; i < meta.n; i++) keys.push(tabChunkKey_(name, i));
+      var got = c.getAll(keys) || {}, pre = v + '|';
+      for (var j = 0; j < keys.length; j++) { var x = got[keys[j]]; if (!x || x.lastIndexOf(pre, 0) !== 0) return null; parts.push(x.slice(pre.length)); }   // each chunk carries its version
     }
     var js = parts.join(''); _snapBytes[name] = js.length;
     var o = JSON.parse(js, function (k, val) { return val && typeof val === 'object' && '$d' in val ? new Date(val.$d) : val; });
@@ -153,7 +154,7 @@ function tabSnapPut_(name, t, ver, put) {
     var s = JSON.stringify({ headers: t.headers, rows: rows }), n = Math.ceil(s.length / TAB_CHUNK) || 1;
     _snapBytes[name] = s.length;
     if (n > 60) return false;
-    for (var i = 1; i < n; i++) put['msbt_' + name + '_' + v + '_' + i] = s.slice(i * TAB_CHUNK, (i + 1) * TAB_CHUNK);
+    for (var i = 1; i < n; i++) put[tabChunkKey_(name, i)] = v + '|' + s.slice(i * TAB_CHUNK, (i + 1) * TAB_CHUNK);   // #77: the same keys every time (overwritten, no 6 h of old copies filling the cache)
     put[tabHeadKey_(name)] = JSON.stringify({ v: v, n: n }) + '\n' + s.slice(0, TAB_CHUNK);
     return true;
   } catch (e) { return false; }
