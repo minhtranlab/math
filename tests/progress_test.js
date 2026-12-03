@@ -83,8 +83,8 @@ check(w.result === 'wrong_2' && w.progress.steps === 1.5 && w.progress.level ===
 console.log('teacher: grid, cell, override, assign path');
 let grid = call('teacherGrid', TEACHER, true);
 let cell = grid.cells['FX-T03|TRIG.RT.LABEL'];
-check(grid.students.length === 1 && grid.subs.length === 13 && cell.level === 'M' && cell.steps === 1.5 && cell.wrong2 === 1 && cell.n === 6, 'grid: 1 student with a path × 13 sub-skills; LABEL = M 1.5/3, ✗1, 6 done');
-check(grid.cells['FX-T03|TRIG.BR.READ'].status === 'not started', 'path sub-skill without answers = Not started');
+check(grid.students.some(x => x.code === 'FX-T03') && grid.subs.every(u => grid.students.some(x => grid.cells[x.code + '|' + u.id])) && cell.level === 'M' && cell.steps === 1.5 && cell.wrong2 === 1 && cell.n === 6 && grid.subs[0].topic === 'Trigonometry', '#71 grid: only the sub-skills the student WORKED on (topic → skill); LABEL = M 1.5/3, ✗1, 6 done');
+check(!grid.cells['FX-T03|TRIG.BR.READ'], '#71: a path sub-skill without answers is not in the grid any more');
 let c = call('teacherCell', TEACHER, 'FX-T03', 'TRIG.RT.LABEL', true);
 check(c.attempts.length === 6 && c.attempts[0].result === 'wrong_2' && c.attempts[0].answers.length === 2, "cell: that student's 6 answers, newest first, with each try");
 check(c.attempts.find(x => x.qid === 'FX-005' && x.pace === 'slow').away === 25, 'cell shows a leave ≥ 20 s (25 s)');

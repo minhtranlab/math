@@ -22,7 +22,7 @@ const { TEACHER } = require('./server');
     await sp.click('details.ptopic > summary'); await sp.click('details.pskill > summary');
     check(await sp.evaluate(() => localStorage.getItem('msb_open_t:TRIG') === '1'), 'opening is remembered on this device');
     const rowTxt = await sp.textContent('[data-psub="TRIG.RT.LABEL"]');
-    check(/From your teacher/.test(rowTxt) && /Example/.test(rowTxt) && /Learn on Khan/.test(rowTxt) && !!(await sp.$('[data-pstick="TRIG.RT.LABEL"]')), 'sub-skill row: tick · name · From your teacher · level · Example · Learn on Khan');
+    check(!/From your teacher/.test(rowTxt) && /Example/.test(rowTxt) && /Learn on Khan/.test(rowTxt) && !!(await sp.$('[data-pstick="TRIG.RT.LABEL"]')), 'sub-skill row: tick · name · level · Example · Learn on Khan (#71: no "From your teacher")');
     check(/No questions yet/.test(await sp.textContent('[data-psub="TRIG.RT.RATIO"]')) && !(await sp.$('[data-pstick="TRIG.RT.RATIO"]')), 'no live question → "No questions yet", no tick');
     check(!/Easy|Medium|Hard/.test(await sp.textContent('#home-list')), 'no Easy / Medium / Hard words for the student');
     await sp.check('[data-pstick="TRIG.RT.LABEL"]'); await sp.check('[data-pstick="TRIG.RT.SIDE_NUM"]');
@@ -85,10 +85,9 @@ const { TEACHER } = require('./server');
     await tp.click('#pv-x');
     check(await tp.$eval('input[data-wsub="TRIG.RT.ANGLE"]', x => x.checked) && await tp.$eval('#pv-modal', m => m.classList.contains('hidden')), 'Close → back to the ticks, unchanged');
     check((await tp.$$('[data-preview]')).length >= 3, 'the eye next to every sub-skill with questions');
-    await tp.click('[data-tab="path"]'); await tp.waitForSelector('#t-tree [data-preview]');
     await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
-    await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb [data-preview]');
-    check(true, 'the eye also in Assign path + the Assignments builder');
+    await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb [data-preview]', { state: 'attached' });
+    check(true, 'the eye also in the Assignments builder');
 
     console.log('Present');
     srv('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', 'TRIG.RT.LABEL', '');
@@ -102,7 +101,7 @@ const { TEACHER } = require('./server');
     await tp.mouse.move(bx.x + 12, bx.y + 180); await tp.mouse.down(); await tp.mouse.move(bx.x + 80, bx.y + 280, { steps: 6 }); await tp.mouse.up();                 // left margin
     await tp.mouse.move(bx.x + bx.width - 80, bx.y + 200); await tp.mouse.down(); await tp.mouse.move(bx.x + bx.width - 20, bx.y + 330, { steps: 6 }); await tp.mouse.up();   // right margin
     check(await tp.evaluate(() => PEN.strokes.length) === 2, 'ink in BOTH white margins (2 strokes)');
-    await tp.click('#pen-bar [data-pt="off"]');
+    await tp.click('.screen.on [data-tool="pen"]');
     await tp.click('#tp-ex'); await tp.waitForSelector('#tp-expanel:not(.hidden) .stem');
     check((await tp.$$('#tp-extabs [data-tpx]')).length === 2 && await tp.evaluate(() => document.querySelector('#tp-expanel').getBoundingClientRect().top < document.querySelector('#tp-card').getBoundingClientRect().top) && await tp.evaluate(() => PEN.strokes.length === 2),
           'Example = a panel on TOP (Basic / Harder), the question below, the ink kept');

@@ -29,21 +29,17 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await page.click('#q-check'); await page.waitForSelector('.fb.ok');
     await page.waitForFunction(() => /Saved/.test(document.querySelector('#q-sync').textContent));
 
-    console.log('teacher: Assign path');
+    console.log('teacher: no Assign path tab (#71 C) — a path set the old way still works for Continue');
     const tp = (await E.newPage()).page;
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="path"]'); await tp.waitForSelector('#t-tree');
-    await tp.click('.pill:has-text("Tess Test")');
-    await tp.check('input[data-skill="TRIG.RT"]');
-    check(await tp.$$eval('input[data-of="TRIG.RT"]', xs => xs.every(x => x.checked)) && /12\/12/.test(await tp.textContent('[data-cnt="TRIG.RT"]')), 'tick the skill → all 12 sub-skills ticked');
-    await tp.click('#t-save'); await tp.waitForFunction(() => /Saved/.test(document.querySelector('#t-saved').textContent));
-    check(/Saved · 12 sub-skills/.test(await tp.textContent('#t-saved')), 'Save path → "Saved · 12 sub-skills"');
-    await shot(tp, '03_teacher_assign_path');
-    check(E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').length === 1, 'Paths: one skill row');
+    check(!(await tp.$('[data-tab="path"]')) && (await tp.$$('#t-main .tabs [data-tab]')).length === 6, '#71 C: the Assign path tab is gone (6 tabs)');
+    E.st.gas.fresh(); const rtSubs = E.st.gas.ctx.SKILLMAP_.rows.filter(r => r.skill === 'TRIG.RT').map(r => r.subskill);
+    E.st.gas.call('teacherSetPath', ['TEACH-FX-9', 'FX-T01', rtSubs]);
+    check(E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').length === 1, 'Paths data kept (hidden): one skill row');
 
     console.log('student: path practice');
     await page.click('#scr-q .qexit'); await page.waitForSelector('#scr-home.on .ptree');
-    check(/Continue your practice/.test(await page.textContent('#home-list')) && (await page.$$('#home-list .fromt')).length >= 12, '#46 home: "Continue your practice" + the path sub-skills marked "From your teacher"');
+    check(/Continue your practice/.test(await page.textContent('#home-list')) && (await page.$$('#home-list .fromt')).length === 0, '#71 home: "Continue your practice", no "From your teacher"');
     await shot(page, '04_home_path');
     await practise(page, 'TRIG.RT.LABEL', 20);
     for (let i = 0; i < 3; i++) {
@@ -78,7 +74,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 
     console.log('teacher: Status grid');
     await tp.click('[data-tab="grid"]'); await tp.waitForSelector('table.grid');
-    check(/M 0\/3/.test(await tp.textContent('table.grid')) && /Not started/.test(await tp.textContent('table.grid')), 'grid: LABEL "M 0/3", others Not started');
+    check(/M 0\/3/.test(await tp.textContent('table.grid')) && !/Not started/.test(await tp.textContent('table.grid')) && /Trigonometry/.test(await tp.textContent('table.grid tr.tp')), '#71 grid: only worked sub-skills (topic → skill), LABEL "M 0/3"');
     await tp.click('[data-cell="FX-T01|TRIG.RT.LABEL"]'); await tp.waitForSelector('.panel table');
     check((await tp.$$('.panel tbody tr')).length === 3 && /E→M/.test(await tp.textContent('.panel')), 'cell → 3 answers + history "E→M" (#46: the first practice was another sub-skill)');
     await shot(tp, '08_teacher_grid_cell');

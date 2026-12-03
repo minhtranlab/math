@@ -43,7 +43,7 @@ function openForm(code, keep) {
           '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
     return '<h2 class="h2" style="margin-top:12px">' + esc(t.name) + '</h2>' + t.skills.map(function (k) {
       return '<div class="tk"><input type="checkbox" data-wskill="' + esc(k.id) + '"> ' + esc(k.name) + '</div>' +
-        k.subs.map(function (u) { return '<label><input type="checkbox" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted">' + esc(u.id) + ' · ' + u.n_live + ' live</span></label>' + (u.n_live ? pvBtn(u.id) : ''); }).join('');
+        k.subs.map(function (u) { return '<div class="srow wrow"><label class="sr-n"><input type="checkbox" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted sr-id">' + esc(u.id) + '</span></label><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span><span class="sr-c muted">' + u.n_live + ' live</span></div>'; }).join('');   // #71 B7 fixed right columns
     }).join('');
   }).join('') + '</div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
@@ -122,7 +122,7 @@ function renderPresent(d) {
     var sm = d.summary;
     $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practise with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
       '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
-      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report) : '') : '<p class="empty">This practice is closed.</p>';
+      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: d.student.code }) : '') : '<p class="empty">This practice is closed.</p>';
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }

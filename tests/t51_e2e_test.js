@@ -63,7 +63,7 @@ const { TEACHER } = require('./server');
     await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T03' && /new/.test((document.querySelector('#hwb') || {}).textContent || ''));
     await tp.fill('#hwb-title', 'Mixed problems');
-    await tp.check('[data-sub="TRIG.MIX.RT"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.MIX.RT"] .nin', '2');
+    await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.MIX.RT'); await tp.check('[data-sub="TRIG.MIX.RT"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.MIX.RT"] .nin', '2');
     for (const d of ['E', 'M', 'H']) { const b = await tp.$(`[data-sub="TRIG.MIX.RT"] [data-d="${d}"]`); if (b) { if (d === 'H') await b.check(); else await b.uncheck(); } }
     await tp.click('#hwb-pick'); await tp.waitForSelector('#hwb-pub');
     const pk = (await tp.textContent('#hwb-picked')).replace(/\s+/g, ' ');

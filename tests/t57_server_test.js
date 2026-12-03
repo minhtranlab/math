@@ -27,10 +27,6 @@ check(JSON.stringify(pd).includes('GEO.ANG.PROOF.CONG') && JSON.stringify(pd).in
 check(call('tsStart', TEACHER, 'FX-T03', ['GEO.ANG.PROOF.CONG', 'TRIG.RT.LABEL'], 'E', '', '').ok, 'Practise with teacher: a geometry + a trig sub-skill together');
 call('tsClose', TEACHER, T('Teacher_Sessions').slice(-1)[0].session_id);
 call('teacherSetPath', TEACHER, 'FX-T03', ['TRIG.RT.LABEL', 'GEO.ANG.PAR.ANGLES', 'GEO.ANG.PROOF.CPCTC']);
-const grid = call('teacherGrid', TEACHER);
-check(grid.subs.some(u => u.id === 'GEO.ANG.PAR.ANGLES' && /parallel/i.test(u.skill)) && grid.subs.some(u => u.id === 'TRIG.RT.LABEL'), 'Status grid: trig + geometry path sub-skills, with their skill names');
-const prof0 = call('studentProfile', TEACHER, 'FX-T03');
-check(prof0.skills.some(x => x.id === 'GEO.ANG.PROOF.CPCTC') && prof0.skills.some(x => x.id === 'TRIG.RT.LABEL'), 'student profile: both topics');
 g.fresh(); check(g.ctx.buildReport_([{ no: 1, qid: 'x', subskill: 'GEO.ANG.PAR.ANGLES', type: 'num', difficulty: 'E', first: true, right: true, try_n: 1, time: 10 }]).skills[0].skill === 'GEO.ANG.PAR', 'result by skill: GEO.ANG.PAR (not GEO.ANG)');
 
 console.log('2. proof_fill: what the browser gets');
@@ -111,5 +107,14 @@ check(r4.ok && !r4.correct && JSON.stringify(r4.marks) === '[false]', 'wrong →
 r4 = call('submitTry', 'FX-T03', q4p.attempt_id, 'R_COMMON_SIDE', fast, true);
 check(r4.ok && r4.correct, 'right → ✓');
 
+console.log('7. two topics in the Status grid + profile (#71: worked sub-skills, topic → skill)');
+const rightTrig = c => { const n = call('nextQuestion', c, { subskill: 'TRIG.RT.LABEL' }); g.fresh(); const k = g.ctx.answerSpec_(g.ctx.libQuestion_(n.q.qid)).k[0]; return call('submitTry', c, n.attempt_id, k, fast, true); };
+rightTrig('FX-T01'); rightTrig('FX-T03');
+const grid = call('teacherGrid', TEACHER, true);
+check(grid.subs.some(u => /^GEO\./.test(u.id) && u.topic === 'Geometry · Angles & polygons') && grid.subs.some(u => /^TRIG\./.test(u.id) && u.topic === 'Trigonometry'), 'Status grid: trig + geometry sub-skills worked on, with their topic names');
+const geoStu = (Object.keys(grid.cells).find(k => /\|GEO\./.test(k)) || '|').split('|')[0];
+console.log('  (geometry worked by ' + geoStu + '; grid subs: ' + grid.subs.map(u => u.id).join(' ') + ')');
+const prof0 = call('studentProfile', TEACHER, geoStu);
+check(prof0.skills.some(x => /^GEO\./.test(x.id)) && prof0.skills.some(x => /^TRIG\./.test(x.id)), 'student profile: both topics');
 console.log(`\nt57 server: ${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);

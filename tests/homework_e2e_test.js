@@ -16,8 +16,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     await tp.fill('#hwb-title', 'Labels homework');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T01' && /new/.test(document.querySelector('#hwb').textContent));
     await tp.fill('#hwb-title', 'Labels homework');
-    await tp.check('[data-sub="TRIG.RT.LABEL"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.RT.LABEL"] .nin', '3');
-    await tp.check('[data-sub="TRIG.RT.SIDE_NUM"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.RT.SIDE_NUM"] .nin', '1');
+    await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.RT.LABEL'); await tp.check('[data-sub="TRIG.RT.LABEL"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.RT.LABEL"] .nin', '3');
+    await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.RT.SIDE_NUM'); await tp.check('[data-sub="TRIG.RT.SIDE_NUM"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.RT.SIDE_NUM"] .nin', '1');
     check(/E 2 \(2 new\)/.test(await tp.textContent('[data-sub="TRIG.RT.LABEL"]')), 'builder: LABEL "E 2 (2 new) · M 1 · H 1"');
     await shot(tp, 'T8_01_builder');
     await tp.click('#hwb-pick'); await tp.waitForSelector('#hwb-pub');
@@ -107,7 +107,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     await tp.selectOption('.gostud .msel', 'Misread A Detail'); await tp.waitForFunction(() => /Saved/.test(document.querySelector('.msaved').textContent));
     check(/Ask resolved/.test(await tp.textContent('.msaved')) && E.st.gas.table('Asks').find(a => a.qid === askedQ).status === 'resolved', 'tag → saved + the Ask resolved');
     await tp.click('#scr-go [data-tool="pen"]'); const cv = await (await tp.$('#go-work .pen-cv')).boundingBox();
-    await tp.mouse.move(cv.x + 50, cv.y + 40); await tp.mouse.down(); await tp.mouse.move(cv.x + 220, cv.y + 90, { steps: 8 }); await tp.mouse.up(); await tp.click('[data-pt="off"]');
+    await tp.mouse.move(cv.x + 50, cv.y + 40); await tp.mouse.down(); await tp.mouse.move(cv.x + 220, cv.y + 90, { steps: 8 }); await tp.mouse.up(); await tp.click('.screen.on [data-tool="pen"]');
     await shot(tp, 'T8_10_goover_question');
     await tp.click('#go-back'); await tp.waitForSelector('#go-scope');
     await tp.click('[data-tab="asked"]'); await tp.waitForSelector('[data-askopen]');

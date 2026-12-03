@@ -39,7 +39,7 @@ const ev = g.record(); let p = call('studentProfile', TEACHER, ST); g.stopRecord
 check(!ev.some(e => e.t === 'write' || e.t === 'clear'), 'the profile writes nothing (read-only; only a pending assignment post, like the other teacher pages)');
 check(p.student.name === 'Pat Path' && p.student.code === ST && p.student.classes.join() === 'Trig group' && p.student.path_n > 0 && p.student.last, 'header: name · code · classes · path · last active (' + p.student.last + ')');
 const lab = p.skills.find(u => u.id === 'TRIG.RT.LABEL');
-check(p.skills.length >= p.student.path_n && lab && lab.n >= 1 && lab.first_pc !== null && lab.position >= 0 && lab.last, 'skills: every path sub-skill with ladder position, first-try %, n, last practised');
+check(p.skills.every(u => u.n || u.mix_wrong) && p.skills.every(u => u.topic) && lab && lab.n >= 1 && lab.first_pc !== null && lab.position >= 0 && lab.last, '#71 skills: every sub-skill WORKED on (with its topic) — ladder position, first-try %, n, last practised');
 const tot = p.skills.reduce((s, u) => ({ hints: s.hints + u.hints, w2: s.w2 + u.wrong2, n: s.n + u.n }), { hints: 0, w2: 0, n: 0 });
 check(tot.hints >= 1 && tot.w2 >= 1, 'skills: hints + wrong twice counted');
 check(p.skills.some(u => u.rushed >= 1), 'skills: a 3-s first answer counts as rushed');

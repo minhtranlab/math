@@ -92,6 +92,13 @@ function nextQuestion(code, opts) {
   var lock = scriptLock_(20000); profMark_('lock');
   try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; out._t = profOut_(); return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
 }
+/** Browser call (#71, the SML #123 pattern): the CONTENT of the question Next would open — no key, no attempt, nothing
+ *  written, no lock — so the page can show it at once on Next. The real Next (nextQuestion) still decides under the lock;
+ *  the page swaps if it picks something else. opts = the scope + after (the open question's qid). */
+function peekNext(code, opts) {
+  var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from;
+  try { return nextQuestion_(code, o); } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
+}
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save. */
 function nextQuestion_(code, opts) {
   {
@@ -103,13 +110,17 @@ function nextQuestion_(code, opts) {
     var scope = ts ? 'teacher:' + clean_(ts.session_id) : ps ? 'ps:' + clean_(ps.pset_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
     var mine = attemptsOf_(code); profMark_('attempts');
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
-    if (open && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
+    if (opts.dry && open && clean_(open.qid) === String(opts.after || '')) {     // #71 peek: the open question counts as done (nothing is written)
+      var was = open; mine = mine.map(function (a) { if (a !== was) return a; var c = {}; Object.keys(a).forEach(function (k) { c[k] = a[k]; }); c.status = 'done'; c.finished_at = nowIso_(); return c; }); open = null;
+    }
+    if (open && !opts.dry && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
     if (ps && !open && clean_(ps.status) !== 'open') return { ok: false, empty: true, set_done: true, pset_id: clean_(ps.pset_id), msg: 'This practice is finished.' };
     if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
       if (ps) { op.n = Number(ps.n) || 5; op.pos = psDone_(code, clean_(ps.pset_id)).length + 1; op.pset_id = clean_(ps.pset_id); }
+      if (opts.dry) return peekOut_(op);                                       // #71 peek: already handed out (with the save) → its content
       if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device))) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
@@ -149,6 +160,12 @@ function nextQuestion_(code, opts) {
     if (!pick) return { ok: false, empty: true, msg: 'No questions here yet.' };
     profMark_('pick'); var q = libQuestion_(clean_(pick.qid)); profMark_('question');
     if (!q) return { ok: false, empty: true, msg: 'This question could not be loaded. Tell your teacher.' };
+    if (opts.dry) {                                                            // #71 peek: the content only (no key, no attempt)
+      var pv = { ok: true, scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(pick.subskill)), max_tries: maxTries_({ kind: kind }), tries: [],
+                 hint_used: false, hint_html: '', khan: khanStudent_(clean_(pick.subskill)), sub_id: clean_(pick.subskill), n_ex: nExamples_(clean_(pick.subskill)), lv: clean_(pick.difficulty).toUpperCase() };
+      if (ps) { pv.n = Number(ps.n) || 5; pv.pos = pp.pos; pv.pset_id = clean_(ps.pset_id); }
+      return peekOut_(pv);
+    }
     var a = { attempt_id: newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, subskill: txt_(clean_(pick.subskill)),
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
@@ -161,6 +178,9 @@ function nextQuestion_(code, opts) {
     return out;
   }
 }
+
+/** #71 a peek never carries a key or an attempt id. */
+function peekOut_(p) { delete p.k; p.attempt_id = ''; p.peek = true; p.tries = []; return p; }
 
 /** Order a pool for picking (spec §5): items at the student's level first, then one level up (its right answers still
  *  count), then lower levels (no credit, see Progress.gs); no level (samples / review) = all together. Inside: never seen

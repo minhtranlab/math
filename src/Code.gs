@@ -9,7 +9,7 @@
  *         question library, Questions/Batches/Skills sync) · Practice.gs (student calls) · Teacher.gs (teacher calls)
  *         Setup.gs (tabs + columns) · Update.gs (per-deploy Sheet update) · SheetText.gs (README / Dictionary / meanings)
  *         Skills.gs (GENERATED skill map) · Index/Styles/Api/Client/TeacherPage.html (browser; Api.html = the api.js wrapper)
- * Browser → server calls (only these): login · homeData · mySkills · nextQuestion · submitTry · useHint · reviewList ·
+ * Browser → server calls (only these): login · homeData · mySkills · nextQuestion · peekNext (#71) · submitTry · useHint · reviewList ·
  *   teacherHome · teacherPathData · teacherSetPath · teacherGrid · teacherCell · teacherSetLevel ·
  *   Practise with teacher (#9 v2): liveTyping (student) · tsHome · tsStart · tsClose · tsLive · tsCandidates · tsAssignNext (teacher)
  * The answer key never leaves the server except the ONE open question, encoded (Grade.gs encKey_); the server re-grades
@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.14.0 (2026-12-02, #61 Geometry live: skill map trig v1.3 + geometry v1.0 (87 sub-skills), answer type range, skill map calculator field)';
+var APP_VERSION = 'v0.15.0 (2026-12-03, #71 Minh review 02/12: student profile folded + teacher review, builder folded + full width, no Assign path, pen full width; SML v0.22.3–4 icon pen bar + Redo + seamless Next)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

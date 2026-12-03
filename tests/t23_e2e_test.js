@@ -31,7 +31,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check((await sp.$$('#ex-card .exstep')).length === 2 && !!(await sp.$('#ex-card .exans')), '"Show all" → every step + the answer');
     await sp.click('[data-host="ex-work"] [data-tool="pen"]'); await sp.waitForSelector('#pen-bar:not([hidden])');
     check(await sp.evaluate(() => PEN.on && PEN.host && PEN.host.id === 'ex-work'), 'Pen works on the example');
-    await sp.click('#pen-bar [data-pt="off"]');
+    await sp.click('.screen.on [data-tool="pen"]');
     await sp.click('[data-host="ex-work"] [data-tool="notes"]'); await sp.waitForSelector('#notes-panel:not(.hidden)');
     check(true, 'Notes open on the example'); await sp.click('[data-close="notes"]');
     await sp.click('#ex-back'); await sp.waitForSelector('#scr-home.on');
@@ -60,9 +60,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 
     console.log('teacher: same example, no working');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="path"]'); await tp.waitForSelector('[data-texopen="TRIG.RT.LABEL"]');
-    check(/Example \(2\)/.test(await tp.textContent('[data-texopen="TRIG.RT.LABEL"]')), 'Assign path: "Example (2)" on the sub-skill');
-    await tp.click('[data-texopen="TRIG.RT.LABEL"]'); await tp.waitForSelector('#scr-tex.on #tex-card .stem');
+    check(!(await tp.$('[data-tab="path"]')), '#71 C: no Assign path tab (it held the teacher\'s "Example (2)" link — the page itself still works)');
+    await tp.evaluate(() => texOpen('TRIG.RT.LABEL', 'teacher')); await tp.waitForSelector('#scr-tex.on #tex-card .stem');
     const tt = await tp.textContent('#scr-tex');
     check(/Basic made-up example/.test(tt) && !!(await tp.$('#tex-card .fig img')) && !(await tp.$('#scr-tex .exstep')) && !(await tp.$('#scr-tex [data-exnext]')) && !/OPP = BC|Look from the angle|Common mistake/.test(tt), 'teacher view: question + figure only — NO steps, NO answer');
     const vis = () => tp.$eval('#tex-card .exsrc', e => !e.hidden && e.offsetParent !== null);
@@ -80,14 +79,14 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await tp.click('[data-host="tex-work"] [data-tool="pen"]'); await tp.waitForSelector('#pen-bar:not([hidden]) [data-pt="select"]');
     check(true, 'pen with Select (lasso)');
     await shot(tp, 'T23_04_teacher_example');
-    await tp.click('#pen-bar [data-pt="off"]'); await tp.click('#tex-back'); await tp.waitForSelector('#scr-teacher.on');
+    await tp.click('.screen.on [data-tool="pen"]'); await tp.click('#tex-back'); await tp.waitForSelector('#scr-teacher.on');
     gas.call('tsStart', [TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', '']);
     gas.call('nextQuestion', ['FX-T01', { teacher: gas.table('Teacher_Sessions').slice(-1)[0].session_id }]);
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     check(!(await tp.$eval('#tp-ex', b => b.classList.contains('hidden'))), 'Present (was Live): an "Example" button for the student\'s sub-skill');
     await tp.click('#scr-tp [data-tool="pen"]'); await tp.click('#scr-tp [data-tool="space"]');
-    { const bx = await (await tp.$('#tp-work .pen-cv')).boundingBox(); await tp.mouse.move(bx.x + 60, bx.y + 60); await tp.mouse.down(); await tp.mouse.move(bx.x + 240, bx.y + 120, { steps: 6 }); await tp.mouse.up(); }
-    await tp.click('#pen-bar [data-pt="off"]');
+    { const bx = await (await tp.$('#tp-work .pen-cv')).boundingBox(); await tp.mouse.move(bx.x + 60, bx.y + 120); await tp.mouse.down(); await tp.mouse.move(bx.x + 240, bx.y + 180, { steps: 6 }); await tp.mouse.up(); }
+    await tp.click('.screen.on [data-tool="pen"]');
     await tp.click('#tp-ex'); await tp.waitForSelector('#scr-tp.on #tp-expanel:not(.hidden) .stem');
     check(!(await tp.$('#tp-expanel .exstep')) && (await tp.$$('#tp-extabs [data-tpx]')).length === 2, '#46 D14: Example opens as a panel at the top of Present (teacher view, no working; Basic / Harder tabs)');
     check(await tp.evaluate(() => document.querySelector('#tp-expanel').compareDocumentPosition(document.querySelector('#tp-work')) & 4) && !!(await tp.$('#scr-tp.on #tp-card .stem')), 'the student\'s question stays below the panel (same screen)');

@@ -34,15 +34,15 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     await practise(sp, 'TRIG.RT.LABEL');
     await sp.click('[data-host="q-work"] [data-tool="pen"]'); await sp.waitForSelector('#pen-bar:not([hidden])');
     const bar = await sp.evaluate(() => {
-      const b = document.getElementById('pen-bar'), kids = [...b.children], cols = b.querySelector('.pb-colors'), off = b.querySelector('[data-pt="off"]');
+      const b = document.getElementById('pen-bar'), kids = [...b.children], cols = b.querySelector('.pb-colors'), off = b.querySelector('[data-pw="2"]');
       const pcs = [...cols.querySelectorAll('[data-pc]')];
       return { last: kids[kids.length - 1] === cols, right: cols.getBoundingClientRect().left > off.getBoundingClientRect().right, order: pcs.map(x => x.getAttribute('data-pc')).join(),
                gap: !!cols.querySelector('.pb-gap'), min: Math.min(...[...b.querySelectorAll('button:not([hidden])')].map(x => Math.min(x.getBoundingClientRect().width, x.getBoundingClientRect().height))),
                on: (b.querySelector('[data-pc].on') || {}).getAttribute && b.querySelector('[data-pc].on').getAttribute('data-pc'), hl: pcs.filter(x => x.classList.contains('pb-hl')).length,
-               tools: kids.slice(0, 3).map(x => x.getAttribute('data-pt')).join() };
+               tools: kids.filter(x => x.tagName === 'BUTTON').slice(0, 4).map(x => x.getAttribute('data-pt')).join() };
     });
     check(bar.last && bar.right && bar.order === 'black,blue,red,green,yellow,pink,lgreen' && bar.gap && bar.hl === 3, 'colours at the RIGHT end: Black · Blue · Red · Green · gap · Yellow · Pink · Light green (tools on the left)');
-    check(bar.min >= 32 && bar.on === 'blue' && bar.tools === 'eraser,select,del', 'every button ≥ 32 px (' + bar.min + '), default Blue; Eraser · Select · Delete first');
+    check(bar.min >= 32 && bar.on === 'blue' && bar.tools === 'pen,eraser,select,del', 'every button ≥ 32 px (' + bar.min + '), default Blue; Pen · Eraser · Select · Delete first (#71 icons)');
     check(await sp.evaluate(() => PEN_C.black === '#1b1b1b' && PEN_C.pink === 'rgba(255,111,181,0.34)' && PEN_C.lgreen === 'rgba(110,214,110,0.36)' && PEN_C.yellow === 'rgba(245,196,0,0.38)'), 'exact colours from the SML entry (#1b1b1b, see-through pink / light green / yellow)');
     const cv = await sp.$eval('#q-work .pen-cv', c => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     const X = cv.x + 60, Y = cv.y + 120;
@@ -74,10 +74,10 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     await sp.keyboard.press('Delete');
     check(await sp.evaluate(() => PEN.strokes.length) === 2, 'keyboard Delete works too');
     const before = await sp.evaluate(() => ({ h: PEN.cv._h, p: JSON.stringify(PEN.strokes[0].pts) }));
-    await sp.click('#pen-bar [data-pt="off"]'); await sp.click('[data-host="q-work"] [data-tool="space"]'); await sp.click('[data-host="q-work"] [data-tool="pen"]');
+    await sp.click('.screen.on [data-tool="pen"]'); await sp.click('[data-host="q-work"] [data-tool="space"]'); await sp.click('[data-host="q-work"] [data-tool="pen"]');
     const after = await sp.evaluate(() => ({ h: PEN.cv._h, p: JSON.stringify(PEN.strokes[0].pts), n: PEN.strokes.length }));
     check(after.h > before.h && after.p === before.p && after.n === 2, 'More space: the area grows (' + before.h + ' → ' + after.h + ' px), the drawing stays where it was');
-    await sp.click('#pen-bar [data-pt="off"]');
+    await sp.click('.screen.on [data-tool="pen"]');
     check(await sp.evaluate(() => PEN.strokes.length === 2 && !PEN.on), 'Pen off: the drawing stays visible');
     await sp.click('[data-host="q-work"] [data-tool="notes"]'); await sp.waitForSelector('#notes-lines .nl');
     check(await sp.$eval('#notes-lines .nl', n => n.classList.contains('nm')), 'Notes pad opens with a math line (MSB is all math)');
@@ -95,7 +95,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     check(await sp.$eval('#q-stem', s => s.querySelectorAll('span.hl-u').length > 0 && !s.querySelector('span.hl-y')), 'changed to underline');
     await sp.click('[data-host="q-work"] [data-tool="pen"]'); await selectText(sp, '#q-stem', 0, 3).catch(() => {});
     check(await sp.$eval('#hl-toolbar', t => t.classList.contains('hidden')), 'never while the pen is on');
-    await sp.click('#pen-bar [data-pt="off"]');
+    await sp.click('.screen.on [data-tool="pen"]');
 
     console.log('homework: leave log (silent) + teacher tags for the student');
     const aid = gas.call('hwPublish', [TEACHER, { title: 'Trig HW', target: 'st:FX-T03', qids: ['FX-007', 'FX-001'] }]).assignment_id;

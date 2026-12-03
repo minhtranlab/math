@@ -137,12 +137,19 @@ function practiceSummaryCore_(c, opts, teacher) {
 /** Browser call: one finished question, read-only. ref = {set_id, qid} (an assignment) or {attempt_id} (practice / Practise with teacher).
  *  The question + figure, the student's answer(s) and tries, right / wrong, the teacher's tag. The CORRECT ANSWER only for
  *  practice and sessions — an assignment never shows it (SML rule: "Correct answers are never shown"). */
-function reviewQuestion(code, ref) {
-  cachedReads_();
+function reviewQuestion(code, ref) { cachedReads_(); return reviewQuestion_(code, ref, false); }
+/** #71 A4 browser call (teacher): the same review for one of the teacher's students — with the key (assignments too). */
+function teacherReviewQuestion(tcode, studentCode, ref) {
+  cachedReads_(); requireTeacher_(tcode);
+  var st = findStudent_(studentCode); if (!st) throw new Error('FORM: Student not found.');
+  var out = reviewQuestion_(clean_(st.student_code), ref, true); out.name = String(clean_(st.name)).split(' ')[0]; return out;
+}
+function reviewQuestion_(code, ref, teacher) {
   ref = ref || {};
-  var c = normCode_(requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '';
+  var c = normCode_(teacher ? code : requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '';
   if (ref.set_id) {
-    var s = requireSet_(code, ref.set_id), qid = String(ref.qid || '');
+    var s = teacher ? setRow_(ref.set_id) : requireSet_(code, ref.set_id), qid = String(ref.qid || '');
+    if (!s || normCode_(s.student_code) !== c) throw new Error('SESSION: This set was not found.');
     if (!isSubmitted_(s)) throw new Error('SESSION: This set has not been submitted yet.');
     var r = responsesOf_(ref.set_id).filter(function (x) { return clean_(x.qid) === qid; })[0];
     q = r && setQids_(s).indexOf(qid) >= 0 ? libQuestion_(qid) : null;
@@ -151,6 +158,7 @@ function reviewQuestion(code, ref) {
       .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
     if (!tries.length && clean_(r.try1_answer)) tries = [{ a: clean_(r.try1_answer), ok: Number(r.try1_correct) === 1 }];
     status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'later' : clean_(r.try1_answer) === '' ? 'blank' : 'wrong';
+    if (teacher) key = answerText_(q);                                            // #71 the teacher always sees the key
     tag = teacherTagText_(r.mistake_type); kind = 'assignment'; sub = clean_(r.subskill); level = clean_(r.difficulty); o = setQuestion_(q, Number(r.order) - 1);
   } else {
     var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
@@ -160,7 +168,7 @@ function reviewQuestion(code, ref) {
     tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
     status = res === 'right_1' ? 'right' : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';
     tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);
-    if (kind !== 'assignment') key = answerText_(q);
+    if (kind !== 'assignment' || teacher) key = answerText_(q);
     o.shown = isYes_(a.answer_shown);
   }
   tries.forEach(function (t) { t.txt = proofAnsText_(q, t.a); });                 // #57 proof ids → words (other types unchanged)

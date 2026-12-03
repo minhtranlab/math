@@ -7,6 +7,7 @@ const { setup, sleep, shot, login, check, summary } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 async function draw(pg, sel, x0, y0, x1, y1) {
   const bx = await (await pg.$(sel)).boundingBox();
+  y0 += 60; y1 += 60;                                                     // #71: the icon pen bar (44 px buttons) covers the top ~62 px
   await pg.mouse.move(bx.x + x0, bx.y + y0); await pg.mouse.down(); await pg.mouse.move(bx.x + x1, bx.y + y1, { steps: 10 }); await pg.mouse.up();
 }
 (async () => {
@@ -85,7 +86,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await tp.evaluate(() => window.scrollTo(0, 0));
     check(await tp.evaluate(() => PEN.strokes.length) === 2, 'pen: 2 strokes (on the question + in the space)');
     await tp.click('[data-pc="red"]'); await draw(tp, '#tp-work .pen-cv', 300, 70, 420, 70);
-    await tp.click('[data-pt="off"]');
+    await tp.click('.screen.on [data-tool="pen"]');
     await tp.click('#tp-refresh'); await sleep(800);
     check(await tp.evaluate(() => PEN.strokes.length) === 3 && !!(await tp.$('#tp-work .blank')), 'Refresh on the same question keeps the ink and the space');
     // calculator + notes
@@ -123,7 +124,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await sp.click('#scr-q [data-tool="space"]'); await sp.click('#scr-q [data-tool="pen"]');
     await draw(sp, '#q-work .pen-cv', 60, 50, 220, 90);
     check(!!(await sp.$('#q-work .blank')) && await sp.evaluate(() => PEN.strokes.length) === 1, 'student: More space + pen work on the question screen');
-    await sp.click('[data-pt="off"]');
+    await sp.click('.screen.on [data-tool="pen"]');
     await sp.click('#scr-q [data-tool="snap"]'); await sp.waitForSelector('#snap:not(.hidden)', { timeout: 15000 });
     const ssn = await sp.evaluate(() => new Promise(r => { const i = $('#snap-img'); const f = () => r([i.naturalWidth, i.naturalHeight]); if (i.complete && i.naturalWidth) f(); else i.onload = f; }));
     check(ssn[0] > 600 && ssn[1] > 900, 'student Snapshot too: one PNG of question + ink + space (' + ssn.join('×') + ')');
