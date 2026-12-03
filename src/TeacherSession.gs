@@ -195,8 +195,26 @@ function liveTyping(code, attemptId, typed) {
   cachedReads_();
   var st = requireStudent_(code), a = attemptRow_(st.student_code, attemptId);
   if (clean_(a.status) !== 'open') return { ok: false };
-  try { CacheService.getScriptCache().put(tsTypKey_(st.student_code), JSON.stringify({ a: String(attemptId), t: String(typed || '').slice(0, 400), at: Date.now() }), 21600); } catch (e) {}
+  tsTypPut_(st.student_code, { a: String(attemptId), t: String(typed || '').slice(0, 400), at: Date.now() });
   return { ok: true };
+}
+/** #85 the student's typing / pick for the teacher: the cache alone lost it (big tab snapshots push small keys out), so it is
+ *  also kept in the script properties (tiny, one key per student); the reader takes the newer of the two. Never the Sheet. */
+function tsTypPut_(code, v) {
+  var k = tsTypKey_(code), s = JSON.stringify(v);
+  try { CacheService.getScriptCache().put(k, s, 21600); } catch (e) {}
+  try { PropertiesService.getScriptProperties().setProperty(k, s); } catch (e) {}
+}
+function tsTypGet_(code) {
+  var k = tsTypKey_(code), a = {}, b = {};
+  try { a = JSON.parse(CacheService.getScriptCache().get(k) || '{}'); } catch (e) {}
+  try { b = JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || '{}'); } catch (e) {}
+  return (Number(b.at) || 0) > (Number(a.at) || 0) ? b : a;
+}
+function tsTypDel_(code) {
+  var k = tsTypKey_(code);
+  try { CacheService.getScriptCache().removeAll([k]); } catch (e) {}
+  try { PropertiesService.getScriptProperties().deleteProperty(k); } catch (e) {}
 }
 
 /* =========================== teacher =========================== */
@@ -321,7 +339,7 @@ function tsLive(code, student, mode) {
   }
   if (!cur) return out;
   var q = libQuestion_(clean_(cur.qid)); if (!q) return out;
-  var t = {}; try { t = JSON.parse(CacheService.getScriptCache().get(tsTypKey_(c)) || '{}'); } catch (e) {}
+  var t = tsTypGet_(c);
   var p = progressOf_(c, clean_(cur.subskill)), open = clean_(cur.status) === 'open';
   out.current = { attempt_id: clean_(cur.attempt_id), in_session: !!sid && clean_(cur.session_id) === sid, kind: clean_(cur.kind), q: clientQuestion_(q), answer: answerText_(q),
                   hint_html: q.hint_html || '', subskill: subskillName_(clean_(cur.subskill)), sub_id: clean_(cur.subskill), n_ex: nExamples_(clean_(cur.subskill)), difficulty: clean_(cur.difficulty), status: clean_(cur.status), result: clean_(cur.result),

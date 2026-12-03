@@ -37,6 +37,17 @@ check(nq.ok && ['TRIG.RT.SIDE_NUM', 'NUM.SURD.SIMP'].includes(T('Questions').fin
 call('tsClose', TEACHER, sid);
 check(/closed/.test(err('tsSetSubs', TEACHER, 'FX-T03', [side])), 'after Close → "This practice is closed."');
 
+console.log('1b. the student\'s pick survives the cache dropping it (big snapshots push small keys out)');
+check(call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', '').ok, 'session for FX-T01');
+const tq = call('nextQuestion', 'FX-T01', { teacher: T('Teacher_Sessions').slice(-1)[0].session_id });
+call('liveTyping', 'FX-T01', tq.attempt_id, 'C');
+check(call('tsLive', TEACHER, 'FX-T01', 'present').current.typed === 'C', 'Present shows the pick C');
+for (const k of [...g.cache.keys()]) if (/^msb_ts_typ_/.test(k)) g.cache.delete(k);
+check(call('tsLive', TEACHER, 'FX-T01').current.typed === 'C' && call('tsLive', TEACHER, 'FX-T01', 'present').current.typed === 'C', 'cache emptied → Control and Present still show C (kept in the script properties)');
+call('liveTyping', 'FX-T01', tq.attempt_id, 'D');
+check(call('tsLive', TEACHER, 'FX-T01', 'present').current.typed === 'D', 'a new pick D replaces it');
+call('tsClose', TEACHER, T('Teacher_Sessions').slice(-1)[0].session_id);
+
 console.log('2. assignment: right value, not simplest form');
 const a = call('hwPublish', TEACHER, { title: 'Surds', target: 'st:FX-T01', qids: ['FX85-01', 'FX85-02'], due: '2099-01-01' }).assignment_id;
 const set = call('hwStart', 'FX-T01', a, 'dev1');
