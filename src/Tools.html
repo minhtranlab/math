@@ -216,7 +216,7 @@ function mqKeysHtml(at, ro) {
 function numBoxHtml(q, cls, idAttr, val, ro) {
   var at = q.atype || '', pi = /^pi/.test(at);
   return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="' + (at ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
-    (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button>' : '') +
+    (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button><button type="button" class="btn ghost small pibtn" data-rt title="Move out of a fraction or power" aria-label="Move out of a fraction or power"' + (ro ? ' disabled' : '') + '>→</button>' : '') +   // #44
     (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + mqKeysHtml(at, ro) + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at] || '') + '</p>' : '');
 }
 /** MathQuill LaTeX → the text the grader reads: \frac{4\pi}{3} → 4π/3 · \frac{5}{6}\pi → 5/6π · \pi → π. */
@@ -255,6 +255,7 @@ function numBoxSet(inp, v, off) {                     // reset / lock the box (a
   if (inp._mf) { if (v !== undefined) inp._mf.latex(inp._tex ? v : mqLatex(v)); var sp = inp.parentNode.querySelector('.mqans'); if (sp) sp.classList.toggle('off', !!inp.disabled); if (!inp.disabled) inp._mf.focus(); }
   else if (!inp.disabled) inp.focus();
 }
+document.addEventListener('mousedown', function (ev) { if (ev.target.closest && ev.target.closest('.pibtn, .mqk')) ev.preventDefault(); });   // #44: the box keeps focus (the soft keyboard stays up)
 document.addEventListener('click', function (ev) {                    // #73 the maths keys under an answer box
   var k = ev.target.closest('.mqk'); if (!k) return;
   var box = k.closest('.mqkeys'), row = box && box.previousElementSibling, inp = row && row.querySelector('input.num'); if (!inp || inp.disabled) return;
@@ -274,6 +275,7 @@ document.addEventListener('click', function (ev) {                    // #73 the
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('.pibtn'); if (!b) return;
   var inp = b.parentNode.querySelector('input.num'); if (!inp || inp.disabled) return;
+  if (b.hasAttribute('data-rt')) { if (inp._mf) { inp._mf.keystroke('Right'); inp._mf.focus(); } else { var c = inp.selectionStart || 0; inp.focus(); try { inp.setSelectionRange(c + 1, c + 1); } catch (e) {} } return; }   // #44 →
   if (inp._mf) { inp._mf.cmd('\\pi'); inp._mf.focus(); return; }
   var a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, z = inp.selectionEnd === null ? a : inp.selectionEnd;
   inp.value = inp.value.slice(0, a) + 'π' + inp.value.slice(z); inp.focus(); try { inp.setSelectionRange(a + 1, a + 1); } catch (e) {}
