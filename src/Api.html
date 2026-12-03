@@ -61,6 +61,7 @@ var API = (function () {
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
     tsStart: function (code, student, subIds, level, beginSub, beginQid, mode) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'revise']); },
     tsMasterNext: function (code, student) { return run('tsMasterNext', [code, student]); },           // #51
+    tsSetSubs: function (code, student, subIds) { return run('tsSetSubs', [code, student, subIds]); },   // #85 Control → Topics ▸ Use these
     tsAnswer: function (code, student, aid) { return read('tsAnswer', [code, student, aid]); },
     tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
     ping: function () { return read('ping', []); },

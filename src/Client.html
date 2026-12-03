@@ -499,8 +499,12 @@ function hint() {
 function typedNow() { if (!S.cur) return ''; if (S.cur.q.type === 'mcq') return S.sel || ''; if (S.cur.q.type === 'proof') return proofVal($('#q-card')).val; var i = $('#q-num'); return i ? i.value : ''; }
 function typingSoon() {
   if (!S.scope.teacher || !S.cur) return;
-  clearTimeout(S.typT); var aid = S.cur.attempt_id;
-  S.typT = setTimeout(function () { if (S.cur && S.cur.attempt_id === aid) API.liveTyping(S.code, aid, typedNow()).catch(function () {}); }, 700);
+  clearTimeout(S.typT);
+  S.typT = setTimeout(function () {                                   // #85: the question's id when it is SENT — a choice made while the
+    var c = S.cur; if (!c) return;                                    // question was still arriving (seamless Next) is sent once it is confirmed
+    if (c.pending || !c.attempt_id) { S.typT = setTimeout(typingSoon, 500); return; }
+    API.liveTyping(S.code, c.attempt_id, typedNow()).catch(function () {});
+  }, 700);
 }
 /* ---------------- #20 the result report (copied from Test Zone v1.17.1, adapted) — ONE view for an assignment result
    and a practice summary. Try badge (BRAIN §5 #42): right on the 2nd / 3rd try = small orange circle "2" / "3"

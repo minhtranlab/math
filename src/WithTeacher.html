@@ -127,7 +127,7 @@ function renderPresent(d) {
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
-  $('#tp-sub').textContent = c.subskill; $('#tp-lv').textContent = LVN[c.difficulty] || '';   // #46: ★ on the shared screen
+  $('#tp-sub').textContent = c.subskill; $('#tp-lv').textContent = '';   // #85: no ★ on the shared screen (the level shows on Control only)
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
   if (W.pres.aid !== c.attempt_id) {           // a new question: draw it; fresh ink / space / notes; the answer hidden again
     W.pres.aid = c.attempt_id; W.pres.ans = null;
@@ -173,10 +173,11 @@ function renderControl(d) {
   pr.href = se ? PAGES_URL + '#present=' + encodeURIComponent(se.session_id) : '#'; pr.classList.toggle('disabled', !se);
   cl.disabled = !se; cl.textContent = 'Close practice'; cl.classList.remove('arm'); $('#tc-next').disabled = !se;
   var h = '<div class="cname"><b>' + stuLink(d.student.code, d.student.name) + '</b> <span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
-  h += se ? '<div class="cline">' + esc(se.subs.map(function (u) { return u.name; }).join(', ')) + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +
+  h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +   // #85: the list = Topics ▸
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>' + modeLine(se)
           : '<div class="cline"><b>No open "Practise with teacher"</b> · the last question</div>';
-  upNext(d);
+  upNext(d); ctlTopics(d);
+  $('#tc-show').disabled = !(se && c && c.in_session && c.status === 'open'); $('#tc-show').textContent = c && c.shown ? 'Answer shown' : 'Show answer';
   if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">No question yet — the student has not started.</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
   var st = '<b>' + (c.status === 'key_skip' ? 'Skipped — key problem (counts nowhere)' : c.status === 'open' ? 'Working' + (c.shown ? ' · answer shown on Present' : '') : c.result === 'right_1' ? '✓ Right 1st try' :
             c.result === 'right_2' || c.result === 'right_later' ? '✓ Right on try ' + c.tries.length + ' ' + tryBadge(c.tries.length) + (c.result === 'right_later' ? ' <span class="muted">(no credit)</span>' : '') :
@@ -187,12 +188,43 @@ function renderControl(d) {
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practise with teacher)</span>');
-  $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+  $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + (LVN[c.difficulty] ? ' <span class="clv" title="Question level">' + LVN[c.difficulty] + '</span>' : '') + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');
   $('#tc-q').innerHTML = qBody(c.q, 'tc'); markChoices($('#tc-q'), c, 'tc');
   $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q')); typeset($('#tc-state'));   // #73 typed answers in maths
+}
+/** #85 Topics ▸ (closed until tapped): topic → skill → sub-skill, one per line, ticks + "x of y ticked"; Use these = the
+ *  practice's sub-skills change (tsSetSubs). The tree comes from the "With teacher" tab (tsHome). */
+function ctlTopics(d) {
+  var box = $('#tc-topics'), se = d.session; if (!se) { box.innerHTML = ''; return; }
+  var tree = (W.d && W.d.tree) || null, on = {}; se.subs.forEach(function (u) { on[u.id] = 1; });
+  if (!tree) { box.innerHTML = ''; API.tsHome(S.teacher, false).then(function (h) { W.d = h; if (W.ctl && W.ctl.d === d) ctlTopics(d); }).catch(function () {}); return; }
+  var open = W.ctl.topOpen;
+  box.innerHTML = '<details class="ctopd"' + (open ? ' open' : '') + '><summary><b>Topics</b> <span class="muted small">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' in this practice</span></summary>' +
+    '<div class="tree ctree">' + tree.map(function (t) {                 // only sub-skills that have questions (the others cannot be served)
+      t = { name: t.name, skills: t.skills.map(function (k) { return { name: k.name, subs: k.subs.filter(function (u) { return u.n_live; }) }; }).filter(function (k) { return k.subs.length; }) };
+      if (!t.skills.length) return '';
+      var nOn = 0; t.skills.forEach(function (k) { k.subs.forEach(function (u) { if (on[u.id]) nOn++; }); });
+      return '<details class="tt-grp"' + (nOn ? ' open' : '') + '><summary>' + tickAllHtml(t.name) + ' <b>' + esc(t.name) + '</b>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
+        return '<details class="ts-grp"' + (k.subs.some(function (u) { return on[u.id]; }) ? ' open' : '') + '><summary>' + tickAllHtml(k.name) + ' ' + esc(k.name) + TT_CNT + '</summary>' +
+          k.subs.map(function (u) { return '<label class="crowsub"><input type="checkbox" class="tt-sub" data-csub="' + esc(u.id) + '"' + (on[u.id] ? ' checked' : '') + '> ' + esc(u.name) + '</label>'; }).join('') + '</details>';
+      }).join('') + '</details>';
+    }).join('') + '</div><div class="ctopact"><button type="button" class="btn" id="tc-subsave">Use these</button><span class="stamp" id="tc-submsg"></span></div></details>';
+  tickSync(box);
+  box.querySelector('.ctopd').addEventListener('toggle', function (e) { W.ctl.topOpen = e.target.open; });
+}
+function ctlSubsSave(btn) {
+  var ids = $$('#tc-topics input[data-csub]').filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-csub'); });
+  if (!ids.length) { $('#tc-submsg').textContent = 'Tick at least one sub-skill.'; return; }
+  btn.disabled = true; $('#tc-submsg').textContent = 'Saving…';
+  API.tsSetSubs(S.teacher, W.ctl.code, ids).then(function (d) { W.ctl.topOpen = false; renderControl(d); }).catch(function (e) { btn.disabled = false; $('#tc-submsg').textContent = API.msg(e); });
+}
+function ctlShow(btn) {                                   // #85 Show answer from Control = the same as Present's (the student's next Check closes it)
+  var c = W.ctl && W.ctl.d && W.ctl.d.current; if (!c) return;
+  btn.disabled = true; btn.textContent = 'Showing…';
+  API.tsReveal(S.teacher, W.ctl.code, c.attempt_id).then(function () { return controlLoad(); }).catch(function (e) { btn.disabled = false; btn.textContent = 'Show answer'; $('#upn-msg') && ($('#upn-msg').textContent = API.msg(e)); });
 }
 /** #47 Up next = 5 (BRAIN §5 #76): sub-skill + level code + the start of the question (+ figure). Slot 1 is fixed (it comes
  *  next whatever the answer); 2–5 are re-planned after every answer unless the teacher set them (locked until used).
@@ -347,6 +379,8 @@ $('#tc-state').addEventListener('click', function (ev) {                    // #
 });
 $('#tc-back').addEventListener('click', function () { W.ctl = null; T.tab = 'with'; openTeacher(true); });
 $('#tc-next').addEventListener('click', nextPanel);
+$('#tc-show').addEventListener('click', function () { ctlShow(this); });                                   // #85
+$('#tc-topics').addEventListener('click', function (ev) { var t = ev.target.closest('#tc-subsave'); if (t) ctlSubsSave(t); });
 $('#tc-upnext').addEventListener('click', function (ev) {
   var t, li = ev.target.closest('li[data-upi]'); if (!li) return;
   if ((t = ev.target.closest('[data-upchg]'))) { upNextForm(li); return; }

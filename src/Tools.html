@@ -202,12 +202,12 @@ function loadMQ() {
    field only writes its text into it ((4)/(3)π, π/6, …). If MathQuill cannot load, the plain box + the π button still work. */
 var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).', pi_expr: 'Use the π button (or type pi).', pi_list: 'Use the π button (or type pi); separate answers with commas.',
   exact: 'Exact answer: use the keys √  a/b  ×10ⁿ  xⁿ (→ moves out of a fraction or power).',                       // #73
-  interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use ∞ ∪ ( [ or type <=, >=.',
+  interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use the keys ∞ ∪ ( [ ≤ ≥ (or type <=, >=).',
   xlist: 'Give every answer, separated by commas — 2 ± √3 is fine.' };
 /** #73 answer boxes typed in maths (MathQuill): the key row under the box. → = move out of a fraction / power (#44). */
 var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1 };
 var MQ_KEYS = [['sqrt', '√', 'Square root'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sf', '×10<sup>n</sup>', '× 10 to a power'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'], ['right', '→', 'Move out of a fraction or power']];
-var MQ_IV_KEYS = [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['lpar', '(', 'Open bracket: not included'], ['lbrk', '[', 'Square bracket: included']];
+var MQ_IV_KEYS = [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['lpar', '(', 'Open bracket: not included'], ['lbrk', '[', 'Square bracket: included'], ['le', '≤', 'Less than or equal to'], ['ge', '≥', 'Greater than or equal to']];   // #85 ≤ ≥ (typing <= >= still works)
 function mqKeysHtml(at, ro) {
   if (ro || !{ exact: 1, interval: 1, xlist: 1 }[at]) return '';
   var ks = MQ_KEYS.concat(at === 'interval' ? MQ_IV_KEYS : at === 'xlist' ? [['pm', '±', 'Plus or minus']] : []);
@@ -263,10 +263,10 @@ document.addEventListener('click', function (ev) {                    // #73 the
   if (mf) {
     ({ sqrt: function () { mf.cmd('\\sqrt'); }, frac: function () { mf.cmd('\\frac'); }, sf: function () { mf.cmd('\\times'); mf.write('10'); mf.cmd('^'); }, pow: function () { mf.cmd('^'); },
        pi: function () { mf.cmd('\\pi'); }, right: function () { mf.keystroke('Right'); }, inf: function () { mf.cmd('\\infty'); }, cup: function () { mf.cmd('\\cup'); },
-       lpar: function () { mf.typedText('('); }, lbrk: function () { mf.typedText('['); }, pm: function () { mf.cmd('\\pm'); } })[w]();
+       lpar: function () { mf.typedText('('); }, lbrk: function () { mf.typedText('['); }, le: function () { mf.cmd('\\le'); }, ge: function () { mf.cmd('\\ge'); }, pm: function () { mf.cmd('\\pm'); } })[w]();
     mf.focus(); return;
   }
-  var t = { sqrt: '√', frac: '/', sf: '×10^', pow: '^', pi: 'π', right: '', inf: '∞', cup: ' ∪ ', lpar: '(', lbrk: '[', pm: '±' }[w];   // no MathQuill: plain text
+  var t = { sqrt: '√', frac: '/', sf: '×10^', pow: '^', pi: 'π', right: '', inf: '∞', cup: ' ∪ ', lpar: '(', lbrk: '[', le: '≤', ge: '≥', pm: '±' }[w];   // no MathQuill: plain text
   var a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, z = inp.selectionEnd === null ? a : inp.selectionEnd;
   if (w === 'right') { try { inp.setSelectionRange(a + 1, a + 1); } catch (e) {} inp.focus(); return; }
   inp.value = inp.value.slice(0, a) + t + inp.value.slice(z); inp.focus(); try { inp.setSelectionRange(a + t.length, a + t.length); } catch (e) {}

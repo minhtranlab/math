@@ -48,5 +48,7 @@ run node t77_server_test.js       # #77 saves: Google storage errors retried in 
 run node t77_e2e_test.js          # #77 browser: one save at a time in order, lost reply / storage error → quiet "Saving …" → saved once, Check usable during the key wait, chart zoom
 run node t73_grade_test.js        # #73 exact (surd / fraction / standard form / expression + factorised / expanded / completed square / single term / prime factors) + interval + exact roots (±): right · "simplest form" · wrong, server = page copy
 run node t73_e2e_test.js          # #73 browser (phone): maths answer box + key row, "simplest form" (no try used, logged), right_1 after it, ∞ ∪ ( [ and ± keys, answers in maths, picture choices + zoom, no-calculator item
+run node t85_server_test.js       # #85 Control Topics → Use these (tsSetSubs: teacher only, unknown dropped, Assign next outside the list dropped), assignment review "right value — not simplest form"
+run node t85_e2e_test.js          # #85 browser: Present no ★ + the student's pick, Control two columns (iPad / laptop, full width), Topics ▸ vertical ticks, Show answer, phone order, highlighter one even stroke, ≤ ≥ review tag
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

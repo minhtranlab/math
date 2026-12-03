@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.17.0 (2026-12-03, #73 answer types exact (surd / fraction / standard form / expression: factorised, expanded, completed square, single term, prime factors) + interval + exact roots with ±; "Right value — now write it in simplest form." (no try used); maths answer box with keys √ a/b ×10ⁿ xⁿ π → ∞ ∪ ( [ ±; answers shown in maths; picture choices + zoom; item calculator none)';
+var APP_VERSION = 'v0.18.0 (2026-12-03, #85 Present without ★ + the student\'s pick on Present and Control; Control in two columns (question left, Up next right, full width), Topics ▸ closed → vertical tick list → Use these; Show answer from Control; highlighter: one stroke = one even colour; ≤ ≥ keys; assignment review "right value — not simplest form"; calculator none only when the stem says so)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

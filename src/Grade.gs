@@ -594,6 +594,8 @@ function msbValEq_(x, y) {
 }
 var ANS_MAX_ = 200;                                                             // #73: an answer in LaTeX ((-∞,-2)∪(3,∞) …) is longer than 80
 var FORM_MSG_ = 'Right value — now write it in simplest form.';                 // #73 (BRAIN §5 #95)
+/** #85 an answer with the right value but not the asked form (assignments: counted wrong at Submit; the review says why). */
+function formOnly_(q, ans) { try { return !!(q && ans && msbGradeX_(answerSpec_(q), ans).form); } catch (e) { return false; } }
 /** #73 graded with the "simplest form" state: {ok, form} (form = right value, not the asked form → the try is not used up). */
 function msbGradeX_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };

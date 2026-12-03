@@ -388,6 +388,7 @@ function hwReview(code, setId) {
     o.answer = clean_(r.final_answer); o.first = clean_(r.try1_answer);
     o.status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'fixed' : o.answer === '' ? 'blank' : 'wrong';
     o.tag = teacherTagText_(r.mistake_type);
+    o.form = o.status !== 'right' && o.status !== 'blank' && formOnly_(qs[clean_(r.qid)], o.first);   // #85 (BRAIN #73 q3) right value, not simplest form
     return o;
   }) };
 }

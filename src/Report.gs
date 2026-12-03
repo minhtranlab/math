@@ -171,7 +171,7 @@ function reviewQuestion_(code, ref, teacher) {
     if (kind !== 'assignment' || teacher) key = answerText_(q);
     o.shown = isYes_(a.answer_shown);
   }
-  tries.forEach(function (t) { t.txt = proofAnsText_(q, t.a); });                 // #57 proof ids → words (other types unchanged)
+  tries.forEach(function (t) { t.txt = proofAnsText_(q, t.a); if (!t.ok && formOnly_(q, t.a)) t.form = true; });   // #85 "right value — not simplest form"                 // #57 proof ids → words (other types unchanged)
   if (key && q.type === 'proof_fill') o.key_ids = answerSpec_(q).k[0].split('|');  // practice / sessions only (never an assignment)
   o.kind = kind; o.tries = tries; o.status = status; o.tag = tag || ''; o.key = key; o.level = level; o.subskill = subskillName_(sub || clean_(q.subskill));
   o.has_hint = false;

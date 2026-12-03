@@ -260,6 +260,24 @@ function tsMasterNext(code, student) {
     return tsLive(code, c);
   } finally { lock.releaseLock(); }
 }
+/** #85 Browser call (Control → Topics ▸ Use these): the open practice's sub-skills change. Teacher-set Up next slots that are
+ *  still in the new scope stay; the app's slots are planned again; Master moves on past sub-skills that left. */
+function tsSetSubs(code, student, subIds) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
+    var idx = skillIdx_(), live = liveBySub_(), subs = (subIds || []).map(String).filter(function (u, i, a) { return idx.sub[u] && live[u] && a.indexOf(u) === i; });
+    if (!subs.length) throw new Error('FORM: Tick at least one sub-skill that has questions.');
+    var keep = function (x) { if (!x || x.by !== 'teacher') return null; var r = questionRow_(x.qid); return r && subs.indexOf(clean_(r.subskill)) >= 0 ? x : null; };
+    var pl = tsPlanOf_(ts).map(keep);
+    var f = { subskills: txt_(subs.join(',')), plan: txt_(JSON.stringify(pl)), begin_sub: subs.indexOf(clean_(ts.begin_sub)) >= 0 ? clean_(ts.begin_sub) : '',
+              master_skip: txt_(tsMasterSkip_(ts).filter(function (u) { return subs.indexOf(u) >= 0; }).join(',')) };
+    if (clean_(ts.next_qid)) { var nr = questionRow_(clean_(ts.next_qid)); if (!nr || subs.indexOf(clean_(nr.subskill)) < 0) f.next_qid = ''; }
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
+    return tsLive(code, c);
+  } finally { lock.releaseLock(); }
+}
 /** Browser call: close an assignment (the card leaves the student's home; an unanswered open question stays as it is). */
 function tsClose(code, sid) {
   var lock = scriptLock_(20000);
