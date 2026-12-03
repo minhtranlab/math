@@ -58,7 +58,11 @@ const MOCK_RUN = `<script>
 </script>`;
 
 function start(port) {
-  const st = { gas: makeGas(), offline: false, rpcLog: [], latency: 0 };
+  const st = { gas: makeGas(), offline: false, rpcLog: [], latency: 0,
+                fnLatency: {},    // #77: { submitTry: 3000 } — a slow Google for one call type
+                lose: null,       // #77: { fn, n } — the call runs (saved) but its reply is lost n times (503)
+                fail: null,       // #77: { fn, n, msg } — the call fails n times with Google's error (nothing runs)
+                inflight: {}, maxInflight: {} };
   st.reset = () => { st.gas = makeGas(); st.rpcLog = []; };
   const server = http.createServer((req, res) => {
     if (req.url === '/' || req.url.startsWith('/?')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(st.gas)); return; }
@@ -68,11 +72,16 @@ function start(port) {
       req.on('end', () => {
         if (st.offline) { res.writeHead(503); res.end('offline'); return; }
         const { fn, args } = JSON.parse(body);
+        st.inflight[fn] = (st.inflight[fn] || 0) + 1; st.maxInflight[fn] = Math.max(st.maxInflight[fn] || 0, st.inflight[fn]);
+        const done = () => { st.inflight[fn]--; };
+        if (st.fail && st.fail.fn === fn && st.fail.n > 0) { st.fail.n--; st.rpcLog.push({ fn, req: body, res: 'FAIL' });
+          setTimeout(() => { done(); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: st.fail.msg || 'Exception: Service Spreadsheets failed while accessing document: Error reading from storage (DEADLINE_EXCEEDED)' })); }, st.latency); return; }
         let out;
         try { st.gas.fresh(); out = { result: st.gas.call(fn, args) }; } catch (e) { out = { error: e.message }; if (!/^(LOGIN|SESSION)/.test(e.message)) console.error('RPC error', fn, e.stack); }
         const txt = JSON.stringify(out);
         st.rpcLog.push({ fn, req: body, res: txt });
-        setTimeout(() => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(txt); }, st.latency);
+        const lost = st.lose && st.lose.fn === fn && st.lose.n > 0; if (lost) st.lose.n--;
+        setTimeout(() => { done(); if (lost) { res.writeHead(503); res.end('lost'); return; } res.writeHead(200, { 'content-type': 'application/json' }); res.end(txt); }, st.latency + (st.fnLatency[fn] || 0));
       });
       return;
     }

@@ -63,7 +63,7 @@ const path = require('path');
     const t0 = Date.now(); await sp.click('#q-next');
     await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q, q1);
     const dt = Date.now() - t0, shown = await sp.evaluate(() => ({ qid: S.cur.q.qid, pending: !!S.cur.pending, btn: document.getElementById('q-check').disabled, txt: document.getElementById('q-check').textContent }));
-    check(dt < 400 && shown.qid === want && shown.pending && shown.btn && /Check …/.test(shown.txt), 'Next → the question on screen in ' + dt + ' ms (server 1.5 s), Check waits ("' + shown.txt + '")');
+    check(dt < 400 && shown.qid === want && shown.pending && !shown.btn && /^Check$/.test(shown.txt.trim()), 'Next → the question on screen in ' + dt + ' ms (server 1.5 s), Check usable at once (#77: a press waits for the key)');
     await sp.waitForFunction(() => S.cur && !S.cur.pending && !document.getElementById('q-check').disabled, null, { timeout: 15000 });
     check(await sp.evaluate(w => S.cur.q.qid === w && !!S.spec && !!S.cur.attempt_id, want), 'the server agreed: same question, key + attempt arrived, Check on (' + (Date.now() - t0) + ' ms)');
     await answer(sp, true); await sp.waitForSelector('#q-fb .fb.ok');

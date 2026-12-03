@@ -239,7 +239,7 @@ function timing_(t) {
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
-  profStart_(); var t0 = Date.now();
+  profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now();
   var lock = scriptLock_(20000); profMark_('lock');
   try {
     requireStudent_(code);
@@ -247,6 +247,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (clean_(a.status) === 'skipped' && clean_(a.result) === 'key_skip')            // #42 the teacher skipped it (key problem): nothing counted
       return { ok: true, skipped: true, finished: true, msg: 'Your teacher skipped this question. It does not count.' };
     var tries = triesOf_(attemptId), max = maxTries_(a);
+    var dup = tryAgain_(a, tries, max, answer, timeSec); if (dup) return dup;          // #77: the page sent this try again (its answer was lost on the way) → saved once
     if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
     profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
@@ -306,6 +307,22 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     profMark_('next'); out._ms = Date.now() - t0; out._t = profOut_();
     return out;
   } finally { lock.releaseLock(); }
+}
+
+/** #77 never twice: the page numbers its tries (timeSec.n). When the Sheet already holds try n of this question with the same
+ *  answer, this is the page sending it again after a lost reply (bad connection / Google error) → the saved result, nothing
+ *  written. A different answer for an existing try n = the page is behind → the usual "question has changed". */
+function tryAgain_(a, tries, max, answer, timeSec) {
+  var n = timeSec && typeof timeSec === 'object' ? Math.round(Number(timeSec.n) || 0) : 0;
+  if (!n || tries.length < n) return null;
+  var t = tries[n - 1], q = libQuestion_(clean_(a.qid)); if (!t || !q) return null;
+  var ans = q.type === 'proof_fill' ? proofClean_(q, String(answer === undefined || answer === null ? '' : answer)) : String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);
+  if (ans === null || clean_(t.answer) !== String(ans)) return null;
+  var correct = isYes_(t.correct), finished = clean_(a.status) !== 'open';
+  var out = { ok: true, dup: true, correct: correct, try_no: n, tries_left: Math.max(0, max - n), finished: finished };
+  if (finished) { out.result = clean_(a.result); if (!correct) out.answer = answerText_(q); }
+  if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(ans, answerSpec_(q).k[0]);
+  return out;
 }
 
 /** Browser call: the student pressed Hint. Logged every time (Hints tab); the step is not changed. */

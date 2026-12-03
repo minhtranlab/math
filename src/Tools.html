@@ -148,9 +148,17 @@ function figZoomBind(box) {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) figZoomClose(); });
 }
 document.addEventListener('click', function (e) {
-  var im = e.target.closest && e.target.closest('.fig img'); if (!im || im.closest('#figz')) return;
-  figZoom(im.currentSrc || im.src, im.alt);
+  if (!e.target.closest || e.target.closest('#figz')) return;
+  var im = e.target.closest('.fig img'); if (im) { figZoom(im.currentSrc || im.src, im.alt); return; }
+  var sv = e.target.closest('.stem svg[viewBox], .fig svg[viewBox], .exstep svg[viewBox]');   // #77: Statistics charts are drawn inside the question (inline SVG)
+  if (sv && !sv.closest('.MathJax, mjx-container, button')) figZoom(svgUrl(sv), sv.getAttribute('aria-label') || 'Figure');
 });
+function svgUrl(sv) {
+  var c = sv.cloneNode(true); if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  var vb = (c.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  if (vb.length === 4) { c.setAttribute('width', vb[2] * 2); c.setAttribute('height', vb[3] * 2); }   // a sharp picture to zoom into
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+}
 /** #61 The skill map says "stats" (statistics calculator) → the Calculator (Desmos) button stands out on this question. */
 function calcHot(q) {
   var on = !!(q && q.calc === 'stats');

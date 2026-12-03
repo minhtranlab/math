@@ -69,6 +69,12 @@ const { TEACHER } = require('./server');
     await sp.click('[data-host="q-work"] [data-tool="pen"]'); await sp.waitForSelector('#pen-bar:not([hidden])');
     const fb = await (await sp.$('#q-card .fig img')).boundingBox(); await sp.mouse.click(fb.x + 20, fb.y + 20);
     check(!(await sp.$('#figz.on')), 'with the pen on, a tap on the figure draws (no zoom)');
+    await sp.evaluate(() => penSet(false));
+    await sp.evaluate(() => { const st = document.querySelector('#q-card .stem'); st.insertAdjacentHTML('beforeend', '<svg id="t77svg" viewBox="0 0 420 310" width="420" height="310" role="img" aria-label="cumulative frequency curve" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="400" height="290" fill="#fff" stroke="#000"/><path d="M20 290 L400 20" stroke="#0f766e"/></svg>'); });
+    await sp.click('#t77svg'); await sp.waitForSelector('#figz.on #figz-img');
+    const zs = await sp.evaluate(() => new Promise(ok => { const im = document.getElementById('figz-img'); const go = () => ok([im.src.slice(0, 18), im.naturalWidth, im.alt]); im.complete && im.naturalWidth ? go() : im.onload = go; }));
+    check(zs[0] === 'data:image/svg+xml' && zs[1] === 840 && /cumulative/.test(zs[2]), '#77: a chart drawn in the question (inline SVG, Statistics) zooms too (' + zs.join(' · ') + ')');
+    await sp.click('#figz-x');
     check(E.errors.length === 0, 'no page errors (' + E.errors.slice(0, 2).join(' | ') + ')');
   } catch (e) { console.error(e); check(false, 'exception ' + e.message); }
   finally { await E.close(); }

@@ -44,5 +44,7 @@ run node t42_e2e_test.js           # #42 browser: student (no Ask, try again), C
 run node t35_e2e_test.js          # #35 browser: Next after a Practice save makes no server call (also before "Saved" on a slow link), no box; an unanswered handed-out question is replaced from Home
 run node t37_race_test.js        # #37 teacher Refresh read only (0 writes), Assign next + Check race, cell-level writes, lock → flush → release, stale Check / Next
 run node t37_e2e_test.js         # #37 browser: Finger draws OFF by default (kept per device), race with slow saves (Next waits for the save), "This question has changed" box
+run node t77_server_test.js       # #77 saves: Google storage errors retried in the call, a resent try saved once (try number), first-try rule, one cache write per save
+run node t77_e2e_test.js          # #77 browser: one save at a time in order, lost reply / storage error → quiet "Saving …" → saved once, Check usable during the key wait, chart zoom
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"
