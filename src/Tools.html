@@ -242,7 +242,7 @@ document.addEventListener('click', function (ev) {
 });
 function notesSave() {
   if (!TL.notesKey) return;
-  TL.notes[TL.notesKey] = $$('#notes-lines .nl').map(function (el) { return el._mf ? { m: el._mf.latex() } : { t: el.querySelector('textarea').value }; });
+  TL.notes[TL.notesKey] = $$('#notes-lines .nl').map(function (el) { var ta = el.querySelector('textarea'); return el._mf ? { m: el._mf.latex() } : ta ? { t: ta.value } : el.classList.contains('nm') ? { m: '' } : null; }).filter(Boolean);   // a math line still loading: kept, not a crash
 }
 function notesRender() {
   var box = $('#notes-lines'); if (!box) return;
