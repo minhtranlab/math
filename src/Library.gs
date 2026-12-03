@@ -124,8 +124,14 @@ function clientQuestion_(q) {
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
     source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); 0580 items: none
-    calc: q.calculator === 'none' ? 'off' : calcOf_((q.tags && q.tags.subskill) || q.subskill)                // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden)
+    calc: noCalc_(q) ? 'off' : calcOf_((q.tags && q.tags.subskill) || q.subskill)                // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden)
   };
+}
+/** #73 / #85 "without a calculator": the item's own calculator = none (q.calculator, or tags.calculator as content writes it
+ *  — that copies the skill map's none, so it hides the button only when the stem says so) → the Calculator button is hidden. */
+function noCalc_(q) {
+  if (q.calculator === 'none') return true;
+  return !!(q.tags && q.tags.calculator === 'none' && /without (a|the use of a|using a) calculator|non-calculator|no calculator/i.test(String(q.stem_html || '')));
 }
 /** #73 the answer box kind: '' (number) · list · pi_expr · pi_list · exact · interval · xlist (exact roots, ± allowed). */
 function atypeOf_(q) {

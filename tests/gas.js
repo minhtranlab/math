@@ -182,6 +182,7 @@ function createGas(appDir, tabs, opts = {}) {
     Charts: { ChartHiddenDimensionStrategy: { SHOW_BOTH: 'SHOW_BOTH' } },
     LockService: { getScriptLock: () => ({ waitLock() { if (EV) EV.push({ t: 'lock' }); }, tryLock() { if (EV) EV.push({ t: 'lock' }); return true; }, releaseLock() { if (EV) EV.push({ t: 'release' }); } }) },
     CacheService: { getScriptCache: () => cache },
+    PropertiesService: { getScriptProperties: () => props },
     DriveApp: {
       // the library folder = opts.libDir on disk (subfolders questions/, figures/<BATCH>/); file id = 'DRV:' + path
       getFolderById(id) {
@@ -212,6 +213,9 @@ function createGas(appDir, tabs, opts = {}) {
     remove(k) { store.delete(k); },
     removeAll(ks) { (ks || []).forEach(k => store.delete(k)); }
   };
+  const pstore = new Map(), props = {   // #85 script properties (typing for the teacher)
+    getProperty(k) { return pstore.has(k) ? pstore.get(k) : null; }, setProperty(k, v) { pstore.set(k, String(v)); return props; },
+    deleteProperty(k) { pstore.delete(k); return props; }, getKeys() { return [...pstore.keys()]; } };
   const iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
   const folder = dir => ({
     getFoldersByName: n => iter(fs.existsSync(path.join(dir, n)) && fs.statSync(path.join(dir, n)).isDirectory() ? [folder(path.join(dir, n))] : []),

@@ -108,7 +108,7 @@ const { TEACHER } = require('./server');
     await shot(tp, 'T46_09_present_example_panel_ipad');
     await tp.click('#tp-exx'); await tp.evaluate(() => window.scrollTo(0, 0));
     await shot(tp, 'T46_10_present_ink_full_width_ipad');
-    check(/★/.test(await tp.textContent('#tp-lv')) && !/Easy/.test(await tp.textContent('#scr-tp')), 'Present shows ★, not Easy');
+    check(!/★/.test(await tp.textContent('#scr-tp .tpq')) && !/Easy/.test(await tp.textContent('#scr-tp')), 'Present shows no level (no ★, no Easy — #85: Control only)');
 
     console.log('code changed');
     srv('studentRenameCode', TEACHER, 'FX-T03', 'PAT-NEW');

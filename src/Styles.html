@@ -411,7 +411,6 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .control .ckey .tkey { margin-top: 0; }
 .control .chint { margin-top: 10px; border-radius: 12px; padding: 12px 16px; background: #fff6e8; line-height: 1.6; }
 .control .chint .lab { color: #9a5b00; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; margin-right: 6px; display: block; }
-.control .cqbox { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; } .control .cqbox summary { font-weight: 700; min-height: 32px; cursor: pointer; }
 .control svg, .control img { max-width: 100%; height: auto; }
 .control mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .control .nxpanel { padding: 12px; } .control .nxhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .control .nxhead select { max-width: 100%; min-height: 44px; }
@@ -737,7 +736,6 @@ body.pvopen { overflow: hidden; }
 .control .cbtns .btn.big { font-size: 15px; }
 .control .cstate, .control .ckey, .control .cupnext { background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
 .control .cstate:empty, .control .ckey:empty, .control .cupnext:empty { display: none; }
-.control .cqbox { background: #fff; }
 .control .upn .upl { display: flex; gap: 10px; align-items: flex-start; }
 .control .upn .upth { width: 64px; height: 48px; flex: none; }
 .control .upn .uptx { min-width: 0; } .control .upn .upstem { color: #4a4a4a; font-size: 14px; line-height: 1.45; margin-top: 2px; }
@@ -857,4 +855,32 @@ body.figz-open { overflow: hidden; }
 .choices.svgch .ch svg { width: 100%; height: auto; max-width: 260px; display: block; margin: 0 auto; }
 .ch .chz { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #c9ced6; background: #fff; display: grid; place-items: center; font-size: 16px; color: var(--ink); }
 @media (max-width: 420px) { .choices.svgch { gap: 8px; } .choices.svgch .ch { padding: 8px; } }
+
+/* #85 Control: wide screens use the full width — LEFT the current question (status, question + the student's pick, key, hint,
+   Show answer, Skip), RIGHT Topics ▸ + Up next 5 + Assign next; phone portrait = one column, the question first */
+.control .ccols { display: block; }
+.control .cq { background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+.control .cq:empty { display: none; }
+.control .cq .stem { font-size: 16px; line-height: 1.55; }
+.control .cq .choices { margin-top: 10px; } .control .cq .ch { cursor: default; }
+.control .cq .tnum { display: inline-block; min-width: 140px; min-height: 40px; padding: 8px 12px; border: 1.5px solid #c9ced6; border-radius: 10px; background: #fafbfc; }
+.control .cqid .clv { color: #1e1e1e; letter-spacing: 1px; margin-left: 6px; }
+.control .ctopics { background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 4px 14px; margin: 0 0 12px; }
+.control .ctopics:empty { display: none; }
+.control .ctopd > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: 16px; }
+.control .ctopd > summary::-webkit-details-marker { display: none; }
+.control .ctopd > summary::after { content: '▸'; margin-left: auto; color: var(--muted); transition: transform .15s; } .control .ctopd[open] > summary::after { transform: rotate(90deg); }
+.control .ctree { max-height: 60vh; overflow-y: auto; padding: 4px 0 8px; }
+.control .ctree details > summary { min-height: 40px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.control .ctree .ts-grp { margin-left: 22px; } .control .ctree .crowsub { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-left: 44px; border-bottom: 1px solid #f0f1f3; }
+.control .ctree input[type=checkbox] { width: 20px; height: 20px; flex: none; } .control .ctree .tt-cnt { color: var(--muted); font-size: 13px; margin-left: 6px; }
+.control .ctopact { display: flex; gap: 10px; align-items: center; padding: 8px 0 10px; } .control .ctopact .btn { min-height: 44px; }
+.control .cnext { grid-template-columns: 1fr; }
+@media (min-width: 760px) {
+  .control .cwrap { max-width: none; padding: 12px 24px 40px; }
+  .control .ccols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 20px; align-items: start; }
+  .control .ctop { max-width: 520px; }
+  .control .cright { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+}
+.mtag.ftag { background: #fff7e0; color: #8a5a00; border-color: #f0d48a; }
 </style>

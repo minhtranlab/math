@@ -46,6 +46,11 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
       for (const part of v.split(/,\s*/)) { if (part !== v.split(/,\s*/)[0]) await kb.type(', '); await kb.type(part.replace(/π/g, 'pi'), { delay: 15 }); await kb.press('ArrowRight'); await kb.press('ArrowRight'); }
       await s.waitForTimeout(300); return { typed: await s.$eval('#q-num', i => i.value), ...info };
     }
+    if (/^(exact|interval|xlist)$/.test(info.at)) {                          // #73 maths box: the key's LaTeX into MathQuill (as the keys would build it)
+      await s.waitForSelector('#q-card .mqans', W8);
+      const typed = await s.evaluate(v => { const i = document.getElementById('q-num'); i._mf.latex(v); return i.value; }, right ? v : '1.11');
+      return { typed, ...info };
+    }
     if (right && info.u && info.u !== '°' && /^[\d.\/-]+$/.test(v)) v = v + ' ' + info.u;
     await s.fill('#q-num', v); return { typed: v, ...info };
   };
