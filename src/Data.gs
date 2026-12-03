@@ -29,6 +29,8 @@ function ss_() {
   }
   return _ss;
 }
+/** #77: open the spreadsheet now (before a lock), so the first write under the lock does not pay for it. */
+function dataOpen_() { ss_(); }
 function sheet_(name) {
   var sh = ss_().getSheetByName(name);
   if (!sh) throw new Error('Missing tab: ' + name);

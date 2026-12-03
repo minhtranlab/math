@@ -89,7 +89,7 @@ function questionPayload_(a, q, scope) {
  *  Skills, Settings, Students: versioned, safe without the lock) — BEFORE the lock, so the lock is held for less time when
  *  several students press Check together. The per-answer tabs (Attempts, Tries, …) are still read under the lock (#37). */
 function preLock_() {
-  try { ss_(); getSettings_(); skillIdx_(); questionRows_(); batchLive_(); dataRows_(TAB.STUDENTS); } catch (e) {}
+  try { dataOpen_(); getSettings_(); skillIdx_(); questionRows_(); batchLive_(); dataRows_(TAB.STUDENTS); } catch (e) {}
 }
 
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
