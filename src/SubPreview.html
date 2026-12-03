@@ -10,7 +10,7 @@ function pvQHtml(it) {
   if (!it) return '<p class="empty">No live question at this level yet.</p>';
   var q = it.q, h = '<div class="pvq"><p class="pvcode">' + esc(it.qid) + ' · ' + esc(it.level) + '</p><div class="stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
-  if (q.type === 'mcq') h += '<div class="choices">' + q.choices.map(function (c) { return '<div class="ch"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></div>'; }).join('') + '</div>';
+  if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (c) { return '<div class="ch"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</div>'; }).join('') + '</div>';
   else h += '<p class="muted">Typed answer' + (q.unit ? ' (' + esc(q.unit) + ')' : '') + '</p>';
   h += '<div class="pvans hidden">Answer: ' + (it.answer.label ? '<b>' + esc(it.answer.label) + '</b> ' : '') + it.answer.html + '</div>';
   return h + '</div>';

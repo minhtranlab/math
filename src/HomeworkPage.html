@@ -43,8 +43,8 @@ function qHtml(q, sel, typed, ro, marks) {
   if (q.type === 'proof') { q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
     return h + proofHtml(q, { ans: String(typed || '').split('|'), ro: ro, marks: marks || null }) + srcLine(q); }   // #57
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
-  if (q.type === 'mcq') h += '<div class="choices">' + q.choices.map(function (c) {
-    return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
+  if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (c) {
+    return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
   else h += numBoxHtml(q, 'hwnum', '', typed, ro);                 // #36 list / π answer types
   return h + srcLine(q);
 }
@@ -164,7 +164,7 @@ function rvHtml(q, no, back, who) {
     '<div class="rcard rvq">' + qHtml(q, q.type === 'mcq' ? '' : '', q.type === 'mcq' ? '' : last, true, q.type === 'proof' && q.key_ids ? msbProofMarks_(last, q.key_ids.join('|')) : null) + '</div>' +
     '<div class="rcard rvinfo"><div class="rvres ' + st[0] + '">' + esc(st[1]) + '</div>' +
     '<div class="rvtries"><b>' + (who || 'Your') + ' answer' + (q.tries.length > 1 ? 's' : '') + ':</b> ' + (q.tries.length ? q.tries.map(function (t, i) {
-      return '<span class="rvtry ' + (t.ok ? 'ok' : 'no') + '"><small>Try ' + (i + 1) + '</small> ' + esc(t.txt || t.a) + (q.unit && q.type !== 'mcq' ? ' ' + esc(q.unit) : '') + ' <i>' + (t.ok ? '✓' : '✗') + '</i></span>'; }).join('') : '<span class="muted">no answer</span>') + '</div>' +
+      return '<span class="rvtry ' + (t.ok ? 'ok' : 'no') + '"><small>Try ' + (i + 1) + '</small> ' + ansM(t.txt || t.a) + (q.unit && q.type !== 'mcq' ? ' ' + esc(q.unit) : '') + ' <i>' + (t.ok ? '✓' : '✗') + '</i></span>'; }).join('') : '<span class="muted">no answer</span>') + '</div>' +
     (q.tag ? '<div class="rvtag"><span class="mtag">Teacher\'s note: ' + esc(q.tag) + '</span></div>' : '') +
     (q.key ? '<div class="rvkey"><b>Correct answer:</b> ' + (q.key.label ? '<span class="lt">' + esc(q.key.label) + '</span> ' : '') + '<span>' + q.key.html + '</span></div>'
            : q.kind === 'assignment' && q.status !== 'right' && q.status !== 'later' ? '<p class="rvnokey muted">Correct answers are not shown for assignments — use Fix wrong answers to try again.</p>' : '') +
@@ -267,7 +267,7 @@ function hwFixGo(i) {
   var sel = '', typed = '';
   var h = (o.tag ? '<p class="mtagline"><span class="mtag">Teacher: ' + esc(o.tag) + '</span></p>' : '') + qHtml(o, '', o.status === 'open' ? (o.type === 'proof' ? o.lastTry || '' : '') : o.answer, ro, o.type === 'proof' && o.status === 'open' ? o._marks : null);
   if (H.review && o.type === 'proof') h += '<div class="fb ' + (o.status === 'right' || o.status === 'fixed' ? 'ok' : 'no') + '">' + ({ right: 'Right on the first try', fixed: 'Fixed', wrong: 'Not right', blank: 'Not answered', locked: 'Not right' }[o.status] || '') + '</div>';   // #57 no key in an assignment
-  else if (H.review) h += '<div class="fb ' + (o.status === 'right' || o.status === 'fixed' ? 'ok' : 'no') + '">Your answer: <b>' + esc(o.answer || '—') + '</b>' + (o.first && o.first !== o.answer ? ' <span class="muted">(first: ' + esc(o.first) + ')</span>' : '') +
+  else if (H.review) h += '<div class="fb ' + (o.status === 'right' || o.status === 'fixed' ? 'ok' : 'no') + '">Your answer: <b>' + ansM(o.answer || '—') + '</b>' + (o.first && o.first !== o.answer ? ' <span class="muted">(first: ' + ansM(o.first) + ')</span>' : '') +
                        ' · ' + ({ right: 'Right on the first try', fixed: 'Fixed', wrong: 'Not right', blank: 'Not answered' }[o.status]) + '</div>';
   else {
     h += '<div class="prev" id="fix-prev"></div><div class="actions" id="fix-actions">' + (o.status === 'open' ? '<button class="btn big" id="fix-check" type="button">Check</button>' : '') + '<span class="sync" id="fix-sync"></span></div><div id="fix-fb"></div>';
@@ -293,12 +293,14 @@ function hwFixAnswer() { var o = hwFixItem(); if (o.type === 'proof') { var v = 
 function hwFixCheck() {
   var o = hwFixItem(), a = hwFixAnswer(), fb = $('#fix-fb');
   if (!a) { fb.innerHTML = '<div class="fb no">' + (o.type === 'proof' ? 'Fill every blank.' : o.mcq ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
-  var k = H.keys[o.qid], spec = k ? API.decodeKey(k.k, H.fix.set_id + '|' + o.qid) : null, ok = spec ? msbGrade_(spec, a) : null, sec = Math.round((Date.now() - H.fixAt) / 1000);
+  var k = H.keys[o.qid], spec = k ? API.decodeKey(k.k, H.fix.set_id + '|' + o.qid) : null, gx = spec ? msbGradeX_(spec, a) : null, ok = gx ? gx.ok : null, sec = Math.round((Date.now() - H.fixAt) / 1000);
+  if (gx && gx.form) { fb.innerHTML = '<div class="fb form">' + FORM_MSG + '</div>'; return; }   // #73 not a try
   $('#fix-check').disabled = true; $('#fix-sync').textContent = 'Saving…';
   if (o.type === 'proof') { o.lastTry = a; o._marks = spec && !ok ? msbProofMarks_(a, spec.k[0]) : null; if (o._marks) proofSetMarks($('#fix-card'), o._marks); }   // #57 wrong blanks red
   if (ok !== null) hwFixShow(o, ok, o.mcq ? Math.max(0, (o.tries_left || 1) - 1) : null);
   API.hwFixTry(S.code, H.fix.set_id, o.qid, a, sec, ok).then(function (r) {
     if (!r.ok) { $('#fix-sync').textContent = ''; fb.innerHTML = '<div class="fb no">' + esc(r.msg) + '</div>'; if ($('#fix-check')) $('#fix-check').disabled = false; return; }
+    if (r.form_retry) { $('#fix-sync').textContent = ''; fb.innerHTML = '<div class="fb form">' + esc(r.msg) + '</div>'; if ($('#fix-check')) $('#fix-check').disabled = false; return; }   // #73
     o.status = r.status; o.tries_left = r.tries_left; o.tried = r.tried || o.tried; o.n_tries = r.n_tries; if (r.correct) o.answer = a; else if (!o.mcq) (o.tried_num = o.tried_num || []).push(a);
     H.fix.best = r.best; $('#fix-sync').textContent = 'Saved ✓ · Best Score ' + r.best + '/' + H.fix.n;
     hwFixGo(H.fcur);                                                     // the server's answer is the truth: redraw, keep the ✓ / ✗ line

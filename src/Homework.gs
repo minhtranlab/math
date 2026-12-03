@@ -56,7 +56,7 @@ function cleanAnswer_(q, v) {
   if (v === null || v === undefined || v === '') return '';
   if (typeof v !== 'string' && typeof v !== 'number') return null;
   if (q.type === 'proof_fill') return proofClean_(q, String(v));                // #57 "id|id|id" (each one of the blank's options)
-  var s = String(v).trim().slice(0, 80);
+  var s = String(v).trim().slice(0, ANS_MAX_);
   if (!s) return '';
   if ((q.type || 'mcq') !== 'mcq') return s;
   s = s.toUpperCase();
@@ -330,7 +330,9 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     if (a === null) return { ok: false, msg: 'Choose one of the answers.' };
     if (a === '') return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
     if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + a + '.' };
-    var n = fx.n_tries + 1, ok = msbGrade_(answerSpec_(q), a), now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
+    var gx = msbGradeX_(answerSpec_(q), a);
+    if (gx.form) return { ok: true, qid: q.qid, correct: false, form_retry: true, msg: FORM_MSG_, status: 'open', tries_left: fx.tries_left, tried: fx.tried, best: best() };   // #73 not a try
+    var n = fx.n_tries + 1, ok = gx.ok, now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
     var t = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
     dataAppend_(TAB.TRIES, [{ attempt_id: '', student_code: c, qid: q.qid, try_no: n, answer: txt_(a), correct: ok ? 'Yes' : 'No', mistake_type: ok ? '' : txt_(mistakeOf_(q, a)),
                               time_sec: t, client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: now, time_answer_sec: t, set_id: txt_(setId) }]);

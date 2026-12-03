@@ -37,7 +37,7 @@ const { TEACHER } = require('./server');
     console.log('teacher sees the typed text');
     srv('tsStart', TEACHER, 'FX-T01', ['TRIG.RAD.CONVERT'], 'E', '', '');
     const s2 = (await E.newPage()).page; await login(s2, E.url, 'FX-T01'); await s2.waitForSelector('[data-start="teacher"]'); await s2.click('[data-start="teacher"]');
-    await s2.waitForSelector('#q-card .mqans'); await s2.click('#q-card .mqans'); await s2.keyboard.type('4/3'); await s2.keyboard.press('ArrowRight'); await s2.click('.pibtn'); await s2.waitForTimeout(1200);
+    await s2.waitForSelector('#q-card .mqans'); await s2.click('#q-card .mqans'); await s2.keyboard.type('4/3'); await s2.click('.pibtn[data-rt]'); await s2.click('.pibtn:not([data-rt])'); await s2.waitForTimeout(1200);   // #44: the → button (no arrow keys on a soft keyboard)
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 375, height: 812 }); await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
     await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T01"]'); await cp.click('[data-wcontrol="FX-T01"]'); await cp.waitForSelector('#scr-tc.on .clines');
     check(/Now typed: \(4\/3\)π|Now typed: 4\/3π/.test(await cp.textContent('#tc-state')), 'Control: "Now typed: ' + ((await cp.textContent('#tc-state')).match(/Now typed: (\S+)/) || [])[1] + '"');

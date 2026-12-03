@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.16.1 (2026-12-03, #77 faster saves: one cache write per save, fixed snapshot keys, spreadsheet opened before the lock; Google storage errors retried + quiet "Saving …"; a resent try saved once; saves in order; Check usable while the key comes; Statistics charts zoom)';
+var APP_VERSION = 'v0.17.0 (2026-12-03, #73 answer types exact (surd / fraction / standard form / expression: factorised, expanded, completed square, single term, prime factors) + interval + exact roots with ±; "Right value — now write it in simplest form." (no try used); maths answer box with keys √ a/b ×10ⁿ xⁿ π → ∞ ∪ ( [ ±; answers shown in maths; picture choices + zoom; item calculator none)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

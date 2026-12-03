@@ -10,6 +10,16 @@ function show(id) {
   $$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); }); window.scrollTo(0, 0);
   if (['scr-q', 'scr-tp', 'scr-set', 'scr-fix', 'scr-go', 'scr-ex', 'scr-tex'].indexOf(id) < 0 && typeof toolsOff === 'function') toolsOff();
 }
+/** #73 answer choices that are pictures (4 graphs): two columns, a zoom button in the corner (a tap elsewhere chooses). */
+function svgCh(q) { return (q.choices || []).some(function (c) { return /<svg/.test(c.html || ''); }) ? ' svgch' : ''; }
+function chZoom(c) { return /<svg/.test(c.html || '') ? '<span class="chz" role="button" tabindex="0" data-chz title="Zoom" aria-label="Zoom choice ' + esc(c.label) + '">⤢</span>' : ''; }
+document.addEventListener('click', function (e) {
+  var z = e.target.closest && e.target.closest('[data-chz]'); if (!z) return;
+  e.stopPropagation(); e.preventDefault();
+  var sv = z.closest('.ch').querySelector('svg'); if (sv && typeof figZoom === 'function') figZoom(svgUrl(sv), sv.getAttribute('aria-label') || 'Choice');
+}, true);
+/** #73 a typed answer: in maths when it is maths (LaTeX from the answer box, √ ∞ ∪ ≤ …), else plain text. Typeset its box after. */
+function ansM(s) { s = String(s === undefined || s === null ? '' : s); return /\\[a-zA-Z]|\^|√|∞|∪|≤|≥|±|[<>]/.test(s) ? '\\(' + esc(s) + '\\)' : esc(s); }
 function typeset(el) { try { if (window.MathJax && MathJax.typesetPromise) MathJax.startup.promise.then(function () { return MathJax.typesetPromise([el]); }); } catch (e) {} }
 function store(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
 function stored(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -308,8 +318,8 @@ function renderQuestion(r) {
   $('#q-fname').textContent = S.name || '';
   var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
-  if (q.type === 'mcq') h += '<div class="choices" id="q-choices">' + q.choices.map(function (c) {
-    return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span></button>'; }).join('') + '</div>';
+  if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '" id="q-choices">' + q.choices.map(function (c) {
+    return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
   else if (q.type === 'proof') h += proofHtml(q, {});                  // #57 proof_fill
   else h += numBoxHtml(q, '', 'id="q-num"', '', false);              // #36 list / π answer types
   h += srcLine(q) + '<div class="prev" id="q-prev"></div>';
@@ -351,7 +361,7 @@ function triesLeft(n) { return n + (n === 1 ? ' try' : ' tries') + ' left'; }
 function markTried(ans) {
   if (S.cur.q.type === 'proof') return;                               // #57: the blanks carry the marks
   if (S.cur.q.type === 'mcq') { var b = $('.ch[data-l="' + String(ans).replace(/"/g, '') + '"]'); if (b) { b.classList.add('tried'); b.disabled = true; } }
-  else $('#q-prev').innerHTML = 'Your answer: <s>' + esc(ans) + '</s>';
+  else { $('#q-prev').innerHTML = 'Your answer: <s>' + ansM(ans) + '</s>'; typeset($('#q-prev')); }
 }
 function showHint(html) { $('#q-hintbox').innerHTML = '<div class="hint"><span class="lab">Hint</span>' + html + '</div>'; var hb = $('#q-hint'); if (hb) hb.disabled = true; typeset($('#q-hintbox')); }
 $('#q-fr').addEventListener('click', function (ev) {
@@ -381,7 +391,9 @@ function check() {
   if (pv && pv.missing) { $('#q-fb').innerHTML = '<div class="fb no">Fill every blank (' + pv.missing + ' left).</div>'; return; }   // #57
   if (!ans) { $('#q-fb').innerHTML = '<div class="fb no">' + (q.type === 'mcq' ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
   S.busy = true;
-  var sec = timing(), ok = S.spec ? msbGrade_(S.spec, ans) : null, tryNo = tryCount() + 1, max = S.cur.max_tries;
+  var gx = S.spec ? msbGradeX_(S.spec, ans) : null, tryNo = tryCount() + 1, max = S.cur.max_tries;
+  if (gx && gx.form) { formRetry(ans, tryNo); return; }              // #73 right value, not the asked form: no try used, a note to the server
+  var sec = timing(), ok = gx ? gx.ok : null;
   sec.n = tryNo;                                                     // #77: the server saves each try once (a resend after a lost reply is recognised)
   S.cur.tries = (S.cur.tries || []).concat([{ try_no: tryNo, answer: ans, correct: !!ok }]);
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
@@ -415,9 +427,26 @@ function check() {
     $('#q-fb').innerHTML = '<div class="fb no">Not saved — ' + esc(API.msg(e)) + ' Press Check again.</div>';
   });
 }
+/** #73 "Right value — now write it in simplest form.": the try is not used up; the server only logs it (Attempts n_form_retry). */
+var FORM_MSG = 'Right value — now write it in simplest form.';
+function formRetry(ans, tryNo) {
+  $('#q-fb').innerHTML = '<div class="fb form">' + FORM_MSG + '</div>';
+  S.busy = false;
+  var aid = S.cur.attempt_id, sec = timing(); sec.n = tryNo;
+  var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, null, null); });
+  S.saving = sp.catch(function () {});
+  sp.then(function (r) {
+    if (!r || r.form_retry || !S.cur || S.cur.attempt_id !== aid) return;
+    if (r.ok && !r.stale) {                                          // the server read it as a real try (an older page): follow the server
+      S.cur.tries = (S.cur.tries || []).concat([{ try_no: tryNo, answer: ans, correct: !!r.correct }]); S.busy = true;
+      feedback(r.correct, r.finished, ans, r); if (r.next && r.next.from === aid) S.next = r.next;
+    }
+  }).catch(function () {});
+}
 function answerHtml(r) {
   if (r && r.answer) return (r.answer.label ? '<b>' + esc(r.answer.label) + '</b> ' : '') + r.answer.html;
   var s = S.spec; if (!s) return '';
+  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist') return '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
   var u = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + esc(s.u)) : '';

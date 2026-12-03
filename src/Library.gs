@@ -122,10 +122,16 @@ function clientQuestion_(q) {
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
     figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
-    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: (q.answer && /^(list|pi_expr|pi_list)$/.test(q.answer.type || '') && q.answer.type) || '',   // #36
+    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
     source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); 0580 items: none
-    calc: calcOf_((q.tags && q.tags.subskill) || q.subskill)                                                  // #61 skill map `calculator`: none / basic / stats
+    calc: q.calculator === 'none' ? 'off' : calcOf_((q.tags && q.tags.subskill) || q.subskill)                // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden)
   };
+}
+/** #73 the answer box kind: '' (number) · list · pi_expr · pi_list · exact · interval · xlist (exact roots, ± allowed). */
+function atypeOf_(q) {
+  var a = q.answer || {};
+  if (a.type === 'list' && a.item_type === 'exact') return 'xlist';
+  return /^(list|pi_expr|pi_list|exact|interval)$/.test(a.type || '') ? a.type : '';
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
 function calcOf_(sub) {

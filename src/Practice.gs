@@ -262,9 +262,14 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
     if (!q) throw new Error('SESSION: This question could not be loaded.');
     if (q.type === 'proof_fill') { answer = proofClean_(q, String(answer === undefined || answer === null ? '' : answer)); if (answer === null) return { ok: false, msg: 'Choose from the lists.' }; }   // #57
-    else answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);   // #36: lists of answers
+    else answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, ANS_MAX_);   // #36 lists · #73 maths (LaTeX)
     if (!answer) return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : 'Type an answer first.' };
-    var tm = timing_(timeSec), correct = msbGrade_(answerSpec_(q), answer), tryNo = tries.length + 1, sec = tm.sec;
+    var gx = msbGradeX_(answerSpec_(q), answer);
+    if (gx.form) {                                                             // #73 right value, not the asked form: the try is not used up
+      dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
+      return { ok: true, form_retry: true, finished: false, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: FORM_MSG_ };
+    }
+    var tm = timing_(timeSec), correct = gx.ok, tryNo = tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
                               correct: correct ? 'Yes' : 'No', mistake_type: correct ? '' : mistakeOf_(q, answer), time_sec: sec,
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
@@ -325,7 +330,7 @@ function tryAgain_(a, tries, max, answer, timeSec) {
   var n = timeSec && typeof timeSec === 'object' ? Math.round(Number(timeSec.n) || 0) : 0;
   if (!n || tries.length < n) return null;
   var t = tries[n - 1], q = libQuestion_(clean_(a.qid)); if (!t || !q) return null;
-  var ans = q.type === 'proof_fill' ? proofClean_(q, String(answer === undefined || answer === null ? '' : answer)) : String(answer === undefined || answer === null ? '' : answer).trim().slice(0, 80);
+  var ans = q.type === 'proof_fill' ? proofClean_(q, String(answer === undefined || answer === null ? '' : answer)) : String(answer === undefined || answer === null ? '' : answer).trim().slice(0, ANS_MAX_);
   if (ans === null || clean_(t.answer) !== String(ans)) return null;
   var correct = isYes_(t.correct), finished = clean_(a.status) !== 'open';
   var out = { ok: true, dup: true, correct: correct, try_no: n, tries_left: Math.max(0, max - n), finished: finished };
