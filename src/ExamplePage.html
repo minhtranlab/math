@@ -104,6 +104,6 @@ $('#tex-back').addEventListener('click', function () {
 });
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-texopen]'); if (!b || !S.teacher) return;
-  ev.preventDefault(); texOpen(b.getAttribute('data-texopen'), b.getAttribute('data-texback') || 'teacher');
+  ev.preventDefault(); if (typeof pvClose === 'function' && b.closest('#pv-modal')) pvClose(); texOpen(b.getAttribute('data-texopen'), b.getAttribute('data-texback') || 'teacher');
 });
 </script>

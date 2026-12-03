@@ -64,6 +64,28 @@ function chipOf(p) {
   if (p.status === 'not started') return '<span class="chip ns">Not started</span>';
   return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.steps) + '/' + p.need + '</span>';
 }
+/** #68 "tick the whole topic": a topic (.tt-grp) or skill (.ts-grp) line has a tick (.tt-all / .ts-all) that ticks every
+ *  sub-skill tick (.tt-sub, not disabled) inside it, and shows "x of y ticked" (.tt-cnt). Each changed sub-skill tick fires its
+ *  own 'change', so the page's own handlers run as if the teacher / student had ticked it. */
+function tickAllHtml(label) { return '<input type="checkbox" class="tt-all" aria-label="Tick every sub-skill in ' + esc(label) + '">'; }
+var TT_CNT = '<span class="tt-cnt"></span>';
+function tickSync(root) {
+  (root || document).querySelectorAll('.tt-grp, .ts-grp').forEach(function (g) {
+    var subs = Array.prototype.filter.call(g.querySelectorAll('input.tt-sub'), function (x) { return !x.disabled; }), n = subs.filter(function (x) { return x.checked; }).length;
+    var all = g.querySelector(':scope > summary .tt-all, :scope > .tt-head .tt-all'), cnt = g.querySelector(':scope > summary .tt-cnt, :scope > .tt-head .tt-cnt');
+    if (all) { all.checked = subs.length > 0 && n === subs.length; all.indeterminate = n > 0 && n < subs.length; all.disabled = !subs.length; }
+    if (cnt) cnt.textContent = n ? n + ' of ' + subs.length + ' ticked' : '';             // shown once something is ticked
+  });
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t.matches) return;
+  if (t.matches('input.tt-all')) {
+    var g = t.closest('.tt-grp, .ts-grp'), on = t.checked; if (!g) return;   // 'on' first: each sub-skill's change re-syncs this tick
+    Array.prototype.forEach.call(g.querySelectorAll('input.tt-sub'), function (x) { if (!x.disabled && x.checked !== on) { x.checked = on; x.dispatchEvent(new Event('change', { bubbles: true })); } });
+    tickSync(g.closest('.tree, #home-list') || document);
+  } else if (t.matches('input.tt-sub')) tickSync(t.closest('.tree, #home-list') || document);
+});
+document.addEventListener('click', function (ev) { if (ev.target.matches && ev.target.matches('summary input.tt-all')) ev.stopPropagation(); }, true);
 function ladder(pos, teacher, bare) {                                 // #71 bare: no E / M / H letters (the 9 bars are enough — student profile)
   var h = '<span class="lad' + (bare ? ' bare' : '') + '" aria-label="' + pos + ' of 9">';
   ['E', 'M', 'H'].forEach(function (L, g) {
@@ -114,15 +136,15 @@ function renderHome(h) {
   if (!h.tree.length) out += '<p class="empty">No questions yet — ask your teacher.</p>';
   out += '<div class="ptree">' + h.tree.map(function (T) {
     var tk = 't:' + T.id, tOpen = psOpenKey(tk);
-    return '<details class="ptopic" data-pk="' + esc(tk) + '"' + (tOpen ? ' open' : '') + '><summary><span class="pt-n">' + esc(T.name) + '</span><span class="pt-c">' + T.solid + ' of ' + T.n + ' solid</span></summary>' +
+    return '<details class="ptopic tt-grp" data-pk="' + esc(tk) + '"' + (tOpen ? ' open' : '') + '><summary>' + tickAllHtml(T.name) + '<span class="pt-n">' + esc(T.name) + '</span>' + TT_CNT + '<span class="pt-c">' + T.solid + ' of ' + T.n + ' solid</span></summary>' +
       T.skills.map(function (K) {
         var kk = 's:' + K.id, kOpen = psOpenKey(kk), nt = K.subs.filter(function (u) { return u.from_teacher; }).length;
-        return '<details class="pskill" data-pk="' + esc(kk) + '"' + (kOpen ? ' open' : '') + '><summary><span class="pt-n">' + esc(K.name) + '</span>' +
+        return '<details class="pskill ts-grp" data-pk="' + esc(kk) + '"' + (kOpen ? ' open' : '') + '><summary>' + tickAllHtml(K.name) + '<span class="pt-n">' + esc(K.name) + '</span>' + TT_CNT +
           '<span class="pt-c">' + K.solid + ' of ' + K.n + ' solid</span></summary>' +
           K.subs.map(function (u) {
             var can = u.n_live > 0, on = !!PSEL.ticks[u.id];
             return '<div class="psub' + (can ? '' : ' off') + '" data-psub="' + esc(u.id) + '">' +
-              (can ? '<input type="checkbox" class="pstick" data-pstick="' + esc(u.id) + '" aria-label="' + esc(u.name) + '"' + (on ? ' checked' : '') + '>' : '<span class="pstick-x"></span>') +
+              (can ? '<input type="checkbox" class="pstick tt-sub" data-pstick="' + esc(u.id) + '" aria-label="' + esc(u.name) + '"' + (on ? ' checked' : '') + '>' : '<span class="pstick-x"></span>') +
               '<label class="ps-nm"' + (can ? ' data-pslab="' + esc(u.id) + '"' : '') + '>' + esc(u.name) + (u.mixed ? ' <span class="mixtag">Mixed</span>' : '') + '</label>' +   // #51 Mixed tag (no lock, §5 #80)
               '<span class="ps-lv">' + lvChip(u) + '</span>' +
               '<span class="ps-x">' + (u.n_ex ? '<button class="link" type="button" data-exopen="' + esc(u.id) + '">Example</button>' : '') + khanHtml(u.khan) +
@@ -134,7 +156,7 @@ function renderHome(h) {
                               '<button class="btn ghost" type="button" data-start="review">Review</button></div>';
   out += '<div class="hlinks"><button class="btn ghost" type="button" data-go="skills">My skills</button><button class="btn ghost" type="button" data-hw="history">My history</button></div>';
   $('#home-list').innerHTML = out;
-  psBar();
+  psBar(); tickSync($('#home-list'));
 }
 function psBar() {
   var ids = Object.keys(PSEL.ticks).filter(function (k) { return PSEL.ticks[k]; }), b = $('#ps-bar');
@@ -150,7 +172,7 @@ $('#home-list').addEventListener('change', function (ev) {
 $('#home-list').addEventListener('toggle', function (ev) { var d = ev.target; if (d.matches && d.matches('details[data-pk]')) psOpenSet(d.getAttribute('data-pk'), d.open); }, true);
 $('#ps-bar').addEventListener('click', function (ev) {
   var n = ev.target.closest('[data-psn]'); if (n) { PSEL.n = Number(n.getAttribute('data-psn')); psBar(); return; }
-  if (ev.target.closest('#ps-clear')) { PSEL.ticks = {}; $$('[data-pstick]').forEach(function (x) { x.checked = false; }); psBar(); return; }
+  if (ev.target.closest('#ps-clear')) { PSEL.ticks = {}; $$('[data-pstick]').forEach(function (x) { x.checked = false; }); psBar(); tickSync($('#home-list')); return; }
   if (ev.target.closest('#ps-start')) {
     var ids = Object.keys(PSEL.ticks).filter(function (k) { return PSEL.ticks[k]; }), b = $('#ps-start'); if (!ids.length) return;
     b.disabled = true; startSet(ids, PSEL.n, function () { b.disabled = false; PSEL.ticks = {}; $('#ps-bar').classList.add('hidden'); });

@@ -26,7 +26,9 @@ function pvOpen(sub, slot) {
   API.teacherPreview(S.teacher, sub, '', []).then(function (d) {
     $('#pv-title').textContent = d.name;
     d.levels.forEach(function (x) { if (x.item) PV.seen[x.level].push(x.item.qid); });
-    $('#pv-body').innerHTML = '<div class="pvgrid">' + d.levels.map(function (x) { return pvCol(x.level, x); }).join('') + '</div>' +
+    var links = '<div class="pvlinks">' + (d.n_ex ? '<button type="button" class="btn ghost small" data-texopen="' + esc(sub) + '">Example (' + d.n_ex + ')</button>' : '<span class="muted">No examples yet</span>') +   // #68 (Brain, #71 q1): the teacher's way to Examples + Khan
+      (d.khan ? khanHtml(d.khan, true) : '') + '</div>';
+    $('#pv-body').innerHTML = links + '<div class="pvgrid">' + d.levels.map(function (x) { return pvCol(x.level, x); }).join('') + '</div>' +
       (d.examples.length ? '<h3 class="pvexh">Examples</h3><div class="pvexs">' + d.examples.map(function (e) { return '<div class="pvex">' + exCardHtml(e, true) + '</div>'; }).join('') + '</div>' : '<p class="muted pvexh">No example for this sub-skill yet.</p>');
     typeset($('#pv-body'));
   }).catch(function (e) { $('#pv-body').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });

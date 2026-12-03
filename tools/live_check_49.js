@@ -21,8 +21,10 @@ const DEV = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, ha
 async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = await fn(); const ms = Date.now() - t; if (ms > limit) slow.push(label + ' ' + (ms / 1000).toFixed(1) + ' s'); return [r, ms]; }
 (async () => {
   const b = await chromium.launch(), errs = [];
+  const PAGES = global.PAGES = [], DIALOGS = global.DIALOGS = [];
   const open = async (dev, code, ctx) => {
     const c = ctx || await b.newContext(DEV[dev]); const p = await c.newPage(); p.on('pageerror', e => errs.push(dev + ': ' + e.message));
+    PAGES.push(p); p.on('dialog', d => { DIALOGS.push(dev + ' ' + d.type() + ': ' + d.message()); d.dismiss().catch(() => {}); });   // #68: catch the unknown dialog (#58 / #63)
     for (let k = 0; ; k++) { try { await p.goto(EXEC, { timeout: 90000, waitUntil: 'domcontentloaded' }); break; } catch (e) { if (k >= 2) throw e; console.log('    (page load retry ' + (k + 1) + ')'); } }   // #72: a slow Google load now and then
     const f = await app(p); await f.fill('#login-code', code); await f.click('#login-btn'); return [p, f, c];
   };
@@ -397,4 +399,10 @@ async function timed(label, fn, limit = 3000) { const t = Date.now(); const r = 
   console.log('page errors: ' + (errs.join(' | ') || 'none'));
   fs.writeFileSync(OUT + `stage${STAGE}${ONLY ? '_' + ONLY : ''}_notes.txt`, ['P ' + P + ' F ' + F, ...notes, 'SLOW: ' + slow.join(' | '), 'ERR: ' + errs.join(' | ')].join('\n'));
   await b.close(); console.log(`live #49 stage ${STAGE}: ${P} passed, ${F} failed`);
-})().catch(e => { console.log('EXC', e.message); process.exit(1); });
+})().catch(async e => {
+  console.log('EXC', e.message);
+  // #68: what was on screen — any open box in the app (msgbox / review / zoom) and any browser dialog
+  for (const p of (global.PAGES || [])) { for (const f of p.frames()) { try { const t = await f.evaluate(() => [...document.querySelectorAll('#msgbox:not(.hidden), .msgbox:not(.hidden), #trv:not(.hidden), .figz.on')].map(x => x.id + ': ' + x.innerText.replace(/\s+/g, ' ').slice(0, 200)).join(' | ')); if (t) console.log('  BOX on screen →', t); } catch (x) {} } }
+  if ((global.DIALOGS || []).length) console.log('  browser dialogs:', global.DIALOGS.join(' | '));
+  process.exit(1);
+});

@@ -110,6 +110,47 @@ function calcResize() { try { if (TL.calc && TL.calc.resize) TL.calc.resize(); i
   $('#calc-exp').addEventListener('click', function () { p._big = !p._big; fpApply(p); fpSave(p); $('#calc-exp').textContent = p._big ? 'Collapse' : 'Expand'; calcResize(); });
   window.addEventListener('resize', function () { if (p.classList.contains('on') && p._box) { fpApply(p); calcResize(); } });
 })();
+/** #68 tap a figure (question, example, Present, review…) → full screen; pinch / wheel / double-tap to zoom, drag to move; × closes.
+ *  Needed to read cumulative-frequency grids on a phone. Not while the pen is on (the drawing layer takes the taps). */
+var FZ = { s: 1, x: 0, y: 0, pts: {}, d0: 0, s0: 1, last: 0 };
+function figZoom(src, alt) {
+  var box = document.getElementById('figz');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'figz'; box.className = 'figz'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Figure');
+    box.innerHTML = '<button type="button" class="figz-x" id="figz-x" aria-label="Close" title="Close">×</button><div class="figz-st"><img id="figz-img" alt=""></div><p class="figz-tip">Pinch or double-tap to zoom · drag to move</p>';
+    document.body.appendChild(box); figZoomBind(box);
+  }
+  var im = document.getElementById('figz-img'); im.src = src; im.alt = alt || 'Figure';
+  FZ.s = 1; FZ.x = 0; FZ.y = 0; FZ.pts = {}; figZoomApply(); box.classList.add('on'); document.body.classList.add('figz-open');
+}
+function figZoomApply() { var im = document.getElementById('figz-img'); if (im) im.style.transform = 'translate(' + FZ.x + 'px,' + FZ.y + 'px) scale(' + FZ.s + ')'; }
+function figZoomClose() { var b = document.getElementById('figz'); if (b) b.classList.remove('on'); document.body.classList.remove('figz-open'); }
+function figZoomBind(box) {
+  var st = box.querySelector('.figz-st'), clamp = function (v) { return Math.max(1, Math.min(8, v)); };
+  box.addEventListener('click', function (e) { if (e.target.id === 'figz-x' || e.target === box) figZoomClose(); });
+  st.addEventListener('pointerdown', function (e) {
+    st.setPointerCapture(e.pointerId); FZ.pts[e.pointerId] = [e.clientX, e.clientY];
+    var ks = Object.keys(FZ.pts);
+    if (ks.length === 2) { var a = FZ.pts[ks[0]], b = FZ.pts[ks[1]]; FZ.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); FZ.s0 = FZ.s; }
+    var now = Date.now(); if (ks.length === 1 && now - FZ.last < 300) { FZ.s = FZ.s > 1.2 ? 1 : 2.5; if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; } figZoomApply(); } FZ.last = now;
+  });
+  st.addEventListener('pointermove', function (e) {
+    var p = FZ.pts[e.pointerId]; if (!p) return;
+    var ks = Object.keys(FZ.pts);
+    if (ks.length === 1) { FZ.x += e.clientX - p[0]; FZ.y += e.clientY - p[1]; }
+    FZ.pts[e.pointerId] = [e.clientX, e.clientY];
+    if (ks.length === 2) { var a = FZ.pts[ks[0]], b = FZ.pts[ks[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (FZ.d0) FZ.s = clamp(FZ.s0 * d / FZ.d0); }
+    figZoomApply();
+  });
+  var up = function (e) { delete FZ.pts[e.pointerId]; if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; figZoomApply(); } };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('wheel', function (e) { e.preventDefault(); FZ.s = clamp(FZ.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; } figZoomApply(); }, { passive: false });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) figZoomClose(); });
+}
+document.addEventListener('click', function (e) {
+  var im = e.target.closest && e.target.closest('.fig img'); if (!im || im.closest('#figz')) return;
+  figZoom(im.currentSrc || im.src, im.alt);
+});
 /** #61 The skill map says "stats" (statistics calculator) → the Calculator (Desmos) button stands out on this question. */
 function calcHot(q) {
   var on = !!(q && q.calc === 'stats');
