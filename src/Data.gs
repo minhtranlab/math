@@ -107,7 +107,7 @@ function profStart_(rel) { _prof = { t: Date.now(), p: {}, rel: !!rel }; }
 function profMark_(k) { if (!_prof) return; var n = Date.now(); _prof.p[k] = (_prof.p[k] || 0) + n - _prof.t; _prof.t = n; }
 /** #77: sub-timers inside the phases (Sheet reads / writes / cache) — {n, ms} per label, added to profOut_ as o.sub. */
 function profAdd_(k, ms) { if (!_prof) return; var s = _prof.s || (_prof.s = {}), x = s[k] || (s[k] = { n: 0, ms: 0 }); x.n++; x.ms += ms; }
-function profOut_() { if (!_prof) return null; var o = _prof.p; if (_prof.s) o.sub = _prof.s; if (_prof.rel) try { o.rel_prev = JSON.parse(CacheService.getScriptCache().get('msb_prof_rel') || 'null'); } catch (e) {} return o; }
+function profOut_() { if (!_prof) return null; var o = _prof.p; if (_prof.s) o.sub = _prof.s; if (_prof.rel) { o.bytes = _snapBytes; o.rows = {}; Object.keys(_tables).forEach(function (n) { o.rows[n] = _tables[n].rows.length; }); } if (_prof.rel) try { o.rel_prev = JSON.parse(CacheService.getScriptCache().get('msb_prof_rel') || 'null'); } catch (e) {} return o; }
 function newToken_() { return String(Date.now()) + Math.random().toString(36).slice(2, 6); }
 var _epoch = null;
 function tabToken_(name, got, c, make) {
@@ -136,7 +136,8 @@ function tabFromCache_(name) {
       var got = c.getAll(keys) || {};
       for (var j = 0; j < keys.length; j++) { if (got[keys[j]] === undefined || got[keys[j]] === null) return null; parts.push(got[keys[j]]); }
     }
-    var o = JSON.parse(parts.join(''), function (k, val) { return val && typeof val === 'object' && '$d' in val ? new Date(val.$d) : val; });
+    var js = parts.join(''); _snapBytes[name] = js.length;
+    var o = JSON.parse(js, function (k, val) { return val && typeof val === 'object' && '$d' in val ? new Date(val.$d) : val; });
     return tableObj_(name, o.headers, o.rows);
   } catch (e) { return null; }
 }
