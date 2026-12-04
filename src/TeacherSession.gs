@@ -312,7 +312,7 @@ function tsClose(code, sid) {
 /** #29 (BRAIN §5 #54): the teacher follows the student on TWO screens. mode 'control' (default): everything — status, the
  *  key and the hint. mode 'present' (the screen the teacher shares): the question, the tries and the current choice ONLY —
  *  no key, no hint, no status (Show answer asks tsAnswer). Both are read only when that screen opens or presses Refresh. */
-function tsLive(code, student, mode) {
+function tsLive(code, student, mode, have) {
   freshReads_(); requireTeacher_(code);
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
@@ -334,7 +334,7 @@ function tsLive(code, student, mode) {
       .sort(function (x, y) { return toMs_(x.closed_at) - toMs_(y.closed_at) || x._row - y._row; }).pop();
     if (last && Date.now() - toMs_(last.closed_at) < 12 * 3600e3) {
       var sm = practiceSummaryCore_(c, { session: clean_(last.session_id) }, true);
-      return { ok: true, mode: 'present', ended: true, student: out.student, read_at: out.read_at, session: { session_id: clean_(last.session_id) }, summary: sm.n || sm.skipped.length ? sm : null };
+      return { ok: true, mode: 'present', ended: true, student: { name: out.student.name }, read_at: out.read_at, session: { session_id: clean_(last.session_id) }, summary: sm.n || sm.skipped.length ? sm : null };
     }
   }
   if (!cur) return out;
@@ -349,14 +349,31 @@ function tsLive(code, student, mode) {
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p) };
   if (clean_(cur.result) === 'key_skip') out.current.status = 'key_skip';
   out.current.shown = isYes_(cur.answer_shown) && open;
+  out.current.qid = clean_(cur.qid);
+  out.current.no = out.current.in_session ? inTs.indexOf(cur) + 1 : 0;                       // #86 "Q<n>" on Present's bottom bar
+  if ((have || []).map(String).indexOf(out.current.qid) >= 0) {                              // #86 (SML #126): the screen holds this question
+    out.current.same = true; delete out.current.q; delete out.current.answer; delete out.current.hint_html;   // → live info only, drawn from memory
+  }
   if (mode === 'present') {
     var k = out.current;
-    out.current = { attempt_id: k.attempt_id, q: k.q, subskill: k.subskill, sub_id: k.sub_id, n_ex: k.n_ex, difficulty: k.difficulty, status: k.status,
-                    tries: k.tries, typed: k.typed };
+    out.current = { attempt_id: k.attempt_id, qid: k.qid, no: k.no, same: k.same, q: k.q, subskill: k.subskill, sub_id: k.sub_id, n_ex: k.n_ex, status: k.status,
+                    tries: k.tries, typed: k.typed };                                       // #86 (SML #118): no key, no level, no code
+    out.student = { name: out.student.name };
     out.mode = 'present'; if (out.session) out.session = { session_id: out.session.session_id };
   } else out.mode = 'control';
   out.done = sid ? inTs.filter(function (a) { return clean_(a.status) === 'done'; }).length : 0;
   return out;
+}
+/** Browser call (#86, SML #126 pwtLiveNext): the question the student's next Next will open (Assign next first, else Up next
+ *  #1 — the same pick as the student's own peek), with its key + hint for the TEACHER's screen (kept hidden there until Show
+ *  answer). Read only: nothing is written, no lock. */
+function tsLiveNext(code, student, afterQid) {
+  cachedReads_(); requireTeacher_(code);
+  var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) return { ok: false };
+  var p = nextQuestion_(c, { teacher: clean_(ts.session_id), after: String(afterQid || ''), dry: true });
+  if (!p || !p.ok || !p.q) return { ok: false };
+  var q = libQuestion_(p.q.qid); if (!q) return { ok: false };
+  return { ok: true, qid: q.qid, q: p.q, answer: answerText_(q), hint_html: q.hint_html || '', subskill: p.subskill, sub_id: p.sub_id, n_ex: p.n_ex, difficulty: p.lv };
 }
 /** Browser call (#29): Show answer on the Present screen — the key of THIS student's attempt only. */
 function tsAnswer(code, student, attemptId) {

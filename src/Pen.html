@@ -47,7 +47,7 @@ function penDraw() {
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c._w, c._h); g.setTransform(r, 0, 0, r, PEN.ox * r, 0);   // column coordinates
   var path = function (x, s, col) {
     var hl = !!PEN_HL[s.c]; x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = col;
-    x.lineWidth = hl ? (s.w === 2 ? 28 : 16) : (s.w === 2 ? 5 : 2.5);
+    x.lineWidth = (hl ? (s.w === 2 ? 28 : 16) : (s.w === 2 ? 5 : 2.5)) * (s.ws || 1);   // #86 ws = scaled with the Present zoom
     x.beginPath(); x.moveTo(s.pts[0][0], s.pts[0][1]); if (s.pts.length === 1) x.lineTo(s.pts[0][0] + 0.1, s.pts[0][1]);
     for (var j = 1; j < s.pts.length; j++) x.lineTo(s.pts[j][0], s.pts[j][1]);
     x.stroke(); x.restore();
@@ -73,6 +73,14 @@ function penDraw() {
   }
   var d = document.querySelector('#pen-bar [data-pt="del"]'); if (d) d.hidden = !PEN.sel.length;
   penUndoSync();
+}
+/** #86 Present zoom: every stroke (and Undo / Redo copies) scaled by k from the question's old top-left (ax, ay) to its new
+ *  top-left (bx, by) — column coordinates — so the ink stays on the same spot of the question at the new size. */
+function penScale(k, ax, ay, bx, by) {
+  if (!k || k === 1) return;
+  var one = function (s) { s.pts = s.pts.map(function (q) { return [bx + (q[0] - ax) * k, by + (q[1] - ay) * k]; }); s.ws = (s.ws || 1) * k; };
+  PEN.strokes.forEach(one); PEN.hist.forEach(function (l) { l.forEach(one); }); PEN.redo.forEach(function (l) { l.forEach(one); });
+  penDraw();
 }
 function penUndoSync() {                                                  // #71 (SML #124) Undo / Redo look off when there is nothing to do
   var u = document.getElementById('pen-undo'), d = document.getElementById('pen-redo');
