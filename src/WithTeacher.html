@@ -306,7 +306,7 @@ function renderControl(d) {
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practice with teacher)</span>');
-  if (c.ref) lines.push('<span class="muted">' + esc(c.ref) + '</span>');                    // #92 the 0580 paper reference (teacher only)
+  if (c.ref || c.notes) lines.push('<span class="muted">' + esc(c.ref) + '</span>' + notesBadge(c.notes));   // #92 the 0580 paper reference · #96 "notes" (teacher only)
   $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + (LVN[c.difficulty] ? ' <span class="clv" title="Question level">' + LVN[c.difficulty] + '</span>' : '') + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');

@@ -40,9 +40,12 @@ function teacherSrc_(q) {
   if (examOf_(q)) return [examOf_(q), tierOf_(q), String(q.paper_ref || (q.tags || {}).paper_ref || '')].filter(String).join(' · ');
   return typeof q.source_display === 'string' ? q.source_display : '';
 }
+/** #96 "in_notes": "<pack>" — the item is in one of Minh's notes packs (#94): a "notes" badge for the teacher only. */
+function notesOf_(q) { return String(q.in_notes || (q.tags || {}).in_notes || '').trim().slice(0, 60); }
 function previewItem_(r) {
   var q = libQuestion_(clean_(r.qid)); if (!q) return null;
-  return { qid: clean_(r.qid), level: clean_(r.difficulty).toUpperCase(), q: clientQuestion_(q), answer: answerText_(q), src: teacherSrc_(q) };
+  return { qid: clean_(r.qid), level: clean_(r.difficulty).toUpperCase(), q: clientQuestion_(q), answer: answerText_(q), src: teacherSrc_(q),
+           ref: examOf_(q) ? teacherSrc_(q) : '', notes: notesOf_(q) };   // #96 teacher only: the 0580 reference + "notes" (in Minh's notes pack)
 }
 /** Browser call: samples for a sub-skill. level = '' → one per level E / M / H + the examples; level = 'E' / 'M' / 'H' with
  *  seen = [qid…] → the next sample of that level (wraps round when all were seen). */

@@ -64,7 +64,8 @@
     "type": "image",
     "file": "x0580/x1.png",
     "alt": "Triangle from the paper"
-   }
+   },
+   "in_notes": "Pack 01 (made up)"
   },
   {
    "qid": "FX-P02",
@@ -204,7 +205,8 @@
    "tier": "Extended",
    "paper_ref": "MADE-UP p4 Q4",
    "difficulty_rating": 3,
-   "source_display": "Source: should never show"
+   "source_display": "Source: should never show",
+   "in_notes": "Pack 01 (made up)"
   },
   {
    "qid": "FX-P05",

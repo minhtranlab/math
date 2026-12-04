@@ -6,9 +6,11 @@
 var PV = { sub: '', seen: { E: [], M: [], H: [] }, slot: null };
 var PV_EYE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';
 function pvBtn(sub) { return sub ? '<button type="button" class="pvbtn" data-preview="' + esc(sub) + '" title="See sample questions" aria-label="See sample questions">' + PV_EYE + '</button>' : ''; }
+/** #96 teacher only: a small "notes" badge = the item is in one of Minh's notes packs ("in_notes"). */
+function notesBadge(pack) { return pack ? ' <span class="nbadge" title="In the notes: ' + esc(pack) + '">notes</span>' : ''; }
 function pvQHtml(it) {
   if (!it) return '<p class="empty">No live question at this level yet.</p>';
-  var q = it.q, h = '<div class="pvq"><p class="pvcode">' + esc(it.qid) + ' · ' + esc(it.level) + '</p>' + (it.sub_name ? '<p class="pvsubn">' + esc(it.sub_name) + '</p>' : '') + '<div class="stem">' + q.stem_html + '</div>';   // #79 a topic / skill sample names its sub-skill
+  var q = it.q, h = '<div class="pvq"><p class="pvcode">' + esc(it.qid) + ' · ' + esc(it.level) + (it.ref ? ' · <span class="pvref">' + esc(it.ref) + '</span>' : '') + notesBadge(it.notes) + '</p>' + (it.sub_name ? '<p class="pvsubn">' + esc(it.sub_name) + '</p>' : '') + '<div class="stem">' + q.stem_html + '</div>';   // #79 a topic / skill sample names its sub-skill
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (c) { return '<div class="ch"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</div>'; }).join('') + '</div>';
   else h += '<p class="muted">Typed answer' + (q.unit ? ' (' + esc(q.unit) + ')' : '') + '</p>';

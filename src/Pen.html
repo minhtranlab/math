@@ -23,7 +23,7 @@ function penFingerSync() {
 function penAttach(host) {
   if (PEN.host && PEN.host !== host) PEN.host.classList.remove('pen-on', 'finger-scrolls');
   penDetach(); PEN.host = host; host.classList.add('pen-host');
-  var c = document.createElement('canvas'); c.className = 'pen-cv'; host.appendChild(c); PEN.cv = c; penBind(c); penSize(); penSync();
+  var c = document.createElement('canvas'); c.className = 'pen-cv'; host.appendChild(c); PEN.cv = c; penBind(c); penBarRoom(); penSize(); penSync();   // #96
 }
 function penDetach() {
   if (PEN.cv && PEN.cv.parentNode) PEN.cv.parentNode.removeChild(PEN.cv); PEN.cv = null; PEN.strokes = []; PEN.hist = []; PEN.redo = []; PEN.sel = []; PEN.lasso = null; PEN.live = null;
@@ -41,6 +41,7 @@ function penGeom(h) {
 function penZoomK_(c) { var b = c.getBoundingClientRect(); return c.offsetWidth && b.width ? Math.max(0.25, b.width / c.offsetWidth) : 1; }
 function penSize(quiet) {
   var c = PEN.cv, h = PEN.host; if (!c || !h) return;
+  if (PEN.bar) penBarRoom();                                                 // #96 re-check: what is above the question can change (banner, wrap)
   var r = window.devicePixelRatio || 1; c.style.display = 'none'; var gm = penGeom(h), w = gm.w, ht = Math.max(h.scrollHeight, h.clientHeight); c.style.display = '';
   var moved = c._ox !== gm.ox;
   if (moved) { c._ox = gm.ox; PEN.ox = gm.ox; c.style.left = (-gm.ox) + 'px'; }
@@ -253,6 +254,19 @@ function penBind(c) {
   };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { c.addEventListener(t, end); });
 }
+/** #96 the pen bar is fixed under the top tools (it can wrap to 2 rows on a phone): while it is open the work area (the
+ *  question + its ink layer, which move together) gets a top margin = how far the bar reaches over it at the top of the page,
+ *  so the first line of the stem is never under the bar (Present, the student's question, Go over, Examples …). Closed → none. */
+function penBarRoom() {
+  var bar = document.getElementById('pen-bar'), h = PEN.host, open = !!(h && PEN.bar && bar && !bar.hidden);
+  document.querySelectorAll('.pen-room').forEach(function (el) { if (!open || el !== h) { el.style.marginTop = ''; el.classList.remove('pen-room'); } });
+  if (!open) return;
+  var zk = PEN.cv ? penZoomK_(PEN.cv) || 1 : 1;                              // a margin inside a CSS zoom is drawn × zoom
+  var cur = parseFloat(h.style.marginTop) || 0, bb = bar.getBoundingClientRect();
+  var top = h.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - cur * zk;   // where it sits without the room
+  var need = Math.max(0, Math.ceil((bb.bottom - top + 8) / zk));             // the bar is fixed: compare with the page's top
+  if (Math.abs(need - cur) > 1) { h.style.marginTop = need ? need + 'px' : ''; h.classList.toggle('pen-room', need > 0); }
+}
 /** Open (true) or close the pen: the bar + drawing. Closing = pen off + bar hidden (top Pen tool, next question, leaving). */
 function penSet(on) { PEN.bar = !!on; penOn(!!on); }
 /** #71 (SML #124) ONE Pen button in the bar: pen on ⇄ off, the bar stays open. A colour / width / Eraser / Select turns it on. */
@@ -262,6 +276,7 @@ function penOn(on) {
   if (!PEN.on) { PEN.sel = []; PEN.lasso = null; penDraw(); }               // the drawing stays visible (pen put away)
   else if (typeof hlHide === 'function') hlHide();
   var bar = document.getElementById('pen-bar'); if (bar) bar.hidden = !PEN.bar;
+  penBarRoom(); if (PEN.bar) { requestAnimationFrame(penBarRoom); setTimeout(penBarRoom, 350); }   // #96 the bar never covers the question (re-checked once the page settles)
   document.querySelectorAll('[data-tool="pen"]').forEach(function (t) { t.classList.toggle('on', PEN.bar); });
   var tg = document.getElementById('pen-tog');
   if (tg) { tg.classList.toggle('on', PEN.on); tg.setAttribute('aria-pressed', PEN.on ? 'true' : 'false'); tg.title = PEN.on ? 'Pen on · tap to turn it off' : 'Pen off · tap to turn it on'; }
@@ -294,7 +309,7 @@ document.addEventListener('click', function (e) {
   }
   penSync();
 });
-window.addEventListener('resize', function () { if (PEN.cv) penSize(); });
+window.addEventListener('resize', function () { if (PEN.bar) penBarRoom(); if (PEN.cv) penSize(); });
 document.addEventListener('keydown', function (e) {
   if (!PEN.on || !PEN.sel.length || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
   var t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;

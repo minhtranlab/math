@@ -355,7 +355,7 @@ function tsLive(code, student, mode, have) {
                     marks: q.type === 'proof_fill' && !isYes_(x.correct) ? msbProofMarks_(clean_(x.answer), answerSpec_(q).k[0]) : null }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p),
-                  ref: examOf_(q) ? teacherSrc_(q) : '' };                                    // #92 Control only: "0580 Extended · paper ref" (Present drops it)
+                  ref: examOf_(q) ? teacherSrc_(q) : '', notes: notesOf_(q) };   // #96 "notes" badge (Control only)                                    // #92 Control only: "0580 Extended · paper ref" (Present drops it)
   if (clean_(cur.result) === 'key_skip') out.current.status = 'key_skip';
   out.current.shown = isYes_(cur.answer_shown) && open;
   out.current.qid = clean_(cur.qid);

@@ -59,5 +59,6 @@ run node t88_e2e_test.js          # #88 browser: Present auto-refresh (Manual / 
 run node t90_pen_test.js           # #90 (SML v0.25.2 #132, URGENT) iPad pen lag: one repaint per frame (rAF), cached base layer + live-area repaint, highlighter by its own box (still even), one rect read per event, canvas ≤ 16 M px; undo / redo / eraser / select / snapshot unchanged
 run node t92_server_test.js        # #92 0580 source items: exam / tier / paper_ref (never to students), image figures from the private library, GCSE 0580 path filter (Extended / Core) on Home / Continue / sets / My path / picking / Practice with teacher, Assignments "0580 only", GCSE presets
 run node t92_e2e_test.js           # #92 browser: profile GCSE preset + Questions filter, student Home + cropped image on a phone (zoom), start form Tick the path, Present image + pen + Snapshot, Control paper ref, builder 0580 only
+run node t96_e2e_test.js           # #96 the pen bar never covers the stem (Present 100 / 110 / 90 %, student phone + iPad, resize; ink moves with the question) + teacher-only "notes" badge (Preview, Control; never Present / student)
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"
