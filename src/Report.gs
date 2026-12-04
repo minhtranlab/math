@@ -96,10 +96,11 @@ function hwReportItems_(rows) {
   });
 }
 /** Practice → report items (finished Attempts of practice / review / Practice with teacher, oldest first). */
-function practiceReportItems_(attempts) {
+function practiceReportItems_(attempts, plainSlow) {
   var asks = openAskIdx_();
   return attempts.map(function (a, i) {
-    var res = clean_(a.result), mixed = isMixedSub_(clean_(a.subskill)), q = mixed ? (libQuestion_(clean_(a.qid)) || {}) : {}, qr = questionRow_(clean_(a.qid)) || {};   // #79: the type from the Questions row; the whole question only for Mixed (a cache miss loaded whole batch files: ~16 s)
+    var res = clean_(a.result); if (plainSlow && res === 'right_slow') res = 'right_1';   // #90 (SML v0.25.1) the student sees a slow-right as a plain Right
+    var mixed = isMixedSub_(clean_(a.subskill)), q = mixed ? (libQuestion_(clean_(a.qid)) || {}) : {}, qr = questionRow_(clean_(a.qid)) || {};   // #79: the type from the Questions row; the whole question only for Mixed (a cache miss loaded whole batch files: ~16 s)
     return { ask: !!asks['a|' + clean_(a.attempt_id)], ck: !!clean_(a.checked_at), no: i + 1, qid: clean_(a.qid), subskill: clean_(a.subskill), type: (clean_(qr.type) || q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', difficulty: clean_(a.difficulty),
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: timeOf_(a), slow_above: Number(a.slow_above_sec) || 0,     // #88 time on screen − away (rule 2); older rows: time to the first answer
@@ -130,8 +131,10 @@ function practiceSummaryCore_(c, opts, teacher) {
     if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done' || !practiceKinds_(a)) return false;
     return pset ? clean_(a.scope) === 'ps:' + pset : sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
   }).sort(function (a, b) { return toMs_(a.started_at) - toMs_(b.started_at) || a._row - b._row; });
-  var slowR = list.filter(function (a) { return clean_(a.result) === 'right_slow'; });          // #88 "Right (slow — not counted)": out of the counts
-  var items = practiceReportItems_(list.filter(function (a) { return clean_(a.result) !== 'right_slow'; }));
+  // #88 "Right (slow — not counted)": out of the counts — #90 (SML v0.25.1) for the TEACHER only; the student's own summary shows
+  // a plain Right and counts it (no line under the scores). The data is unchanged: right_slow still counts nothing for skills / levels.
+  var slowR = teacher ? list.filter(function (a) { return clean_(a.result) === 'right_slow'; }) : [];
+  var items = teacher ? practiceReportItems_(list.filter(function (a) { return clean_(a.result) !== 'right_slow'; })) : practiceReportItems_(list, true);
   if (psr) day = fmtDate_(new Date(toMs_(psr.created_at)), 'yyyy-MM-dd');
   return { ok: true, kind: 'practice', title: sess ? 'Practice with teacher' : psr ? 'Practice · ' + psSubs_(psr).map(subskillName_).join(', ') : 'Practice', day: day, session: sess, pset: pset,
            date: psr ? dateStr_(psr.created_at) : fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length, planned: psr ? Number(psr.n) || 0 : 0,
@@ -139,7 +142,7 @@ function practiceSummaryCore_(c, opts, teacher) {
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
                              .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [],
-           slow_right: slowR.map(function (a) { return teacher ? clean_(a.qid) : ''; }) };
+           slow_right: slowR.map(function (a) { return clean_(a.qid); }) };
 }
 
 /* ---- #47 (BRAIN §5 #76) student review: tap a question on the result page → this question in review mode ---- */
@@ -175,7 +178,7 @@ function reviewQuestion_(code, ref, teacher) {
     q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
     kind = clean_(a.kind) === 'assignment' ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';
     tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
-    status = res === 'right_1' ? 'right' : res === 'right_slow' ? 'slow' : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)"
+    status = res === 'right_1' ? 'right' : res === 'right_slow' ? (teacher ? 'slow' : 'right') : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)" — #90 the teacher only; the student: "Right on the first try"
     tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);
     if (kind !== 'assignment' || teacher) key = answerText_(q);
     o.shown = isYes_(a.answer_shown);
