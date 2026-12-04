@@ -70,6 +70,16 @@ function libBatch_(batch) {
 
 /** One question (deep copy) with the Sheet key on top when Minh typed one. null when not found. */
 var _lqMemo = {};
+/** #79 many questions at once (a profile, a report): one getAll per 100 cache keys instead of one get per question. */
+function libPrefetch_(qids) {
+  try {
+    var want = {}, keys = [], of = {};
+    (qids || []).forEach(function (q) { q = String(q); if (!q || want[q] || _lqMemo[q] !== undefined) return; want[q] = 1; var r = questionRow_(q); if (!r) return;
+      var k = libQKey_(clean_(r.batch), q); if (k) { keys.push(k); of[k] = q; } });
+    var c = CacheService.getScriptCache();
+    for (var i = 0; i < keys.length; i += 100) { var got = c.getAll(keys.slice(i, i + 100)); Object.keys(got).forEach(function (k) { if (got[k]) _lqMemo[of[k]] = got[k]; }); }
+  } catch (e) {}
+}
 function libQuestion_(qid) {
   var r = questionRow_(qid);
   if (!r) return null;

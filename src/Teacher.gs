@@ -51,7 +51,7 @@ function teacherHomePart_(part, att, hints, names) {
 
 /* ======================= Assign path (spec v0.2 §2.2) ======================= */
 /** The skill-map tree with live counts: [{topic, name, skills:[{id, name, subs:[{id, name, n_live}]}]}]. */
-function skillTree_() {
+function skillTree_(light) {             // #79 light = no Khan / Example counts (the Path editor's "?" fetches its own)
   var live = liveBySub_(), out = [], tIdx = {}, sIdx = {};
   dataRows_(TAB.SKILLS).filter(function (r) { return clean_(r.active || 'Yes') !== 'No' && clean_(r.subskill); })
     .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); })
@@ -60,7 +60,7 @@ function skillTree_() {
       if (!(t in tIdx)) { tIdx[t] = out.length; out.push({ topic: t, name: clean_(r.topic_name), skills: [] }); }
       var T = out[tIdx[t]];
       if (!(k in sIdx)) { sIdx[k] = { id: k, name: clean_(r.skill_name), subs: [] }; T.skills.push(sIdx[k]); }
-      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
+      sIdx[k].subs.push(light ? { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0 } : { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
     });
   return out;
 }

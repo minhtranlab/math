@@ -92,8 +92,8 @@ function hwReportItems_(rows) {
 /** Practice → report items (finished Attempts of practice / review / Practise with teacher, oldest first). */
 function practiceReportItems_(attempts) {
   return attempts.map(function (a, i) {
-    var res = clean_(a.result), q = libQuestion_(clean_(a.qid)) || {};
-    return { no: i + 1, qid: clean_(a.qid), subskill: clean_(a.subskill), type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', difficulty: clean_(a.difficulty),
+    var res = clean_(a.result), mixed = isMixedSub_(clean_(a.subskill)), q = mixed ? (libQuestion_(clean_(a.qid)) || {}) : {}, qr = questionRow_(clean_(a.qid)) || {};   // #79: the type from the Questions row; the whole question only for Mixed (a cache miss loaded whole batch files: ~16 s)
+    return { no: i + 1, qid: clean_(a.qid), subskill: clean_(a.subskill), type: (clean_(qr.type) || q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', difficulty: clean_(a.difficulty),
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: Number(a.time_try1_sec) || Number(a.time_answer_sec) || 0, slow_above: Number(a.slow_above_sec) || 0,     // time to the FIRST answer
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
