@@ -97,6 +97,7 @@ const { TEACHER } = require('./server');
     await shot(cp, 'T88_03_goover_panel_checked_ipad');
     await cp.click('#go-ck'); await cp.waitForFunction(() => !document.getElementById('go-ck').classList.contains('on'));
     check(!R7().checked_at && gas().table('Asks').find(a => a.qid === 'FX-007').status === 'open', 'tap ✓ again = Undo (unchecked, the Ask open again)');
+    check(await cp.evaluate(() => !!document.querySelector('#go-students .gostud .amark')), '#89 Undo: the student\'s "A" back at once');
     // the student's result grid: "A"
     const sp1 = (await E.newPage('phone')).page; await login(sp1, E.url, 'FX-T01'); await sp1.waitForSelector('#scr-home.on');
     await sp1.evaluate(s => hwOpenResult ? hwOpenResult(s) : null, set.set_id).catch(() => {});

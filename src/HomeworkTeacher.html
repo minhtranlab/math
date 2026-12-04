@@ -182,9 +182,8 @@ function amark() { return '<span class="amark" title="Asked">A</span>'; }
 function ckBtn(on, attr, label) { return '<button type="button" class="ckbtn' + (on ? ' on' : '') + '" ' + attr + ' aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc((on ? 'Checked — tap again to undo' : label || 'Checked')) + '" aria-label="' + esc(label || 'Checked') + '">✓</button>'; }
 function goCheck(r, studs, btn) {
   var on = !studs.every(function (s) { return s.ck; }); if (btn) btn.disabled = true;
-  Promise.all(studs.map(function (s) { return API.checkQuestion(S.teacher, s.code, r.qid, on); })).then(function () {
-    studs.forEach(function (s) { s.ck = on; if (on) s.ask = false; }); r.ck = r.students.every(function (s) { return s.ck; });
-    if (!on) { T.goReload = true; }
+  Promise.all(studs.map(function (s) { return API.checkQuestion(S.teacher, s.code, r.qid, on); })).then(function (res) {
+    studs.forEach(function (s, i) { s.ck = on; if (on) s.ask = false; else if (res[i] && res[i].asks > 0) s.ask = true; }); r.ck = r.students.every(function (s) { return s.ck; });   // #89 Undo: the Ask the check closed shows "A" again at once
     if ($('#scr-go').classList.contains('on')) { goStudents(r); goAskBar(r); goCkTop(r); } else renderGo(TB.go);
   }).catch(function (e) { if (btn) btn.disabled = false; alertLine(API.msg(e)); });
 }
