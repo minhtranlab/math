@@ -54,5 +54,7 @@ run node t86_server_test.js       # #86 (SML #126) tsLiveNext = the student's ne
 run node t86_e2e_test.js          # #86 browser: Present Show answer at once (key in the background, the write behind the screen), prefetch → Refresh drawn from memory, Control the same, A− / A+ zoom (ink stays), one bar less
 run node t79_server_test.js       # #79 Path v2: presets (IDs only), teacherSetPath On / Off, Home = path only (Continue by rank, skip Solid / 0-question) or every topic (Continue = last practised), My skills My path / All maths, "?" on topic / skill lines, the path never limits the teacher
 run node t79_e2e_test.js          # #79 browser: profile Path section (grades → topic → skill → sub-skill, x of y, Other topics, ?, On / Off, Save) iPad + phone, student Home + Continue, My skills two tabs
+run node t88_server_test.js       # #88 (SML v0.24.1 + v0.25.0) slow-right in sessions (right_slow, not counted), time on screen − away (time_rule 2), every open Ask in Go over, Checked ✓ (checkQuestion, Undo, newer answer), result cells A / ✓, Present Back (tsLiveAt read only, no key)
+run node t88_e2e_test.js          # #88 browser: Present auto-refresh (Manual / 1 / 3 / 5 min), Back / Forward / Current (ink kept), pen in a CSS-zoomed box, Go over A + date + ✓ (row, student, top bar, Undo), student grid A, "Practice" spelling
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

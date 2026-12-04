@@ -1,6 +1,6 @@
 <script>
 /* ===================== MSB — pen (copied from SAT Math Lib go-over pen, satmath@579fdb0 Client.html PEN; cut to one canvas)
-   Question screen tool for students AND the teacher (Practice, Practise with teacher, Live). 4 colours (blue, red, green, yellow highlighter), thin / thick, eraser,
+   Question screen tool for students AND the teacher (Practice, Practice with teacher, Live). 4 colours (blue, red, green, yellow highlighter), thin / thick, eraser,
    undo, clear. #19 (from TZ v1.17 c259f10 via SML #108 0cf36c1): Select = a loop around strokes → dashed box → drag / Delete /
    Undo; strokes are kept in the work area's coordinates, so they scroll with it and stay put when More space adds room.
    #19 (from SML v0.18.1 c22c98c, #109): colours at the RIGHT end of the bar — 4 pens Black / Blue / Red / Green + 3 see-through
@@ -34,16 +34,19 @@ function penGeom(h) {
   var ox = Math.max(0, Math.round(hb.left - sb.left));
   return { ox: ox, w: Math.max(h.clientWidth, Math.round(vw)) };
 }
+/** #88 the CSS zoom a canvas sits in (1 outside any zoom; Math Gym's Present zooms the question block, not the pen layer). */
+function penZoomK_(c) { var b = c.getBoundingClientRect(); return c.offsetWidth && b.width ? Math.max(0.25, b.width / c.offsetWidth) : 1; }
 function penSize() {
   var c = PEN.cv, h = PEN.host; if (!c || !h) return;
   var r = window.devicePixelRatio || 1; c.style.display = 'none'; var gm = penGeom(h), w = gm.w, ht = Math.max(h.scrollHeight, h.clientHeight); c.style.display = '';
   if (c._ox !== gm.ox) { c._ox = gm.ox; PEN.ox = gm.ox; c.style.left = (-gm.ox) + 'px'; }
-  if (c._w !== w || c._h !== ht) { c._w = w; c._h = ht; c.style.width = w + 'px'; c.style.height = ht + 'px'; c.width = Math.round(w * r); c.height = Math.round(ht * r); }
+  var zk = penZoomK_(c), rz = r * zk;                                  // #88 inside a CSS zoom: a sharper backing store (CSS size × dpr × zoom)
+  if (c._w !== w || c._h !== ht || c._rz !== rz) { c._w = w; c._h = ht; c._rz = rz; c.style.width = w + 'px'; c.style.height = ht + 'px'; c.width = Math.round(w * rz); c.height = Math.round(ht * rz); }
   penDraw();
 }
 function penDraw() {
   var c = PEN.cv; if (!c || !c._w) return;
-  var r = window.devicePixelRatio || 1, g = c.getContext('2d');
+  var r = c._rz || window.devicePixelRatio || 1, g = c.getContext('2d');   // #88 dpr × the CSS zoom the canvas sits in
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c._w, c._h); g.setTransform(r, 0, 0, r, PEN.ox * r, 0);   // column coordinates
   var path = function (x, s, col) {
     var hl = !!PEN_HL[s.c]; x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = col;
@@ -104,7 +107,9 @@ function inPoly(pt, poly) {
 function penDelSel() { if (!PEN.sel.length) return; penSnap(); var gone = PEN.sel; PEN.strokes = PEN.strokes.filter(function (s) { return gone.indexOf(s) < 0; }); PEN.sel = []; penDraw(); }
 function penSnap() { PEN.hist.push(JSON.parse(JSON.stringify(PEN.strokes))); if (PEN.hist.length > 60) PEN.hist.shift(); PEN.redo = []; }   // a new action clears Redo
 function penBind(c) {
-  var cur = null, at = function (e) { var b = c.getBoundingClientRect(); return [e.clientX - b.left - PEN.ox, e.clientY - b.top]; };   // column coordinates
+  var cur = null, at = function (e) {         // column coordinates · #88 (SML v0.24.1 #129) a canvas inside a CSS-zoomed box: screen px → canvas CSS px
+    var b = c.getBoundingClientRect(), kx = c._w && b.width ? c._w / b.width : 1, ky = c._h && b.height ? c._h / b.height : 1;
+    return [(e.clientX - b.left) * kx - PEN.ox, (e.clientY - b.top) * ky]; };
   var erase = function (p) {
     var hit = PEN.strokes.filter(function (s) { return s.pts.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; }); });
     if (!hit.length) return; if (!cur.saved) { penSnap(); cur.saved = true; }

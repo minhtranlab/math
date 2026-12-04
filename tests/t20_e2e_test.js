@@ -64,7 +64,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(await sp.$eval('#tipl-' + tipId, l => l.classList.contains('hidden')), 'the practice line is hidden until the sub-skill is clicked');
     await tipBtn.click();
     const line = await sp.textContent('#tipl-' + tipId);
-    check(/^Practise: .+ in Math Gym/.test(line.trim()) && !!(await sp.$('#tipl-' + tipId + ' details.khan')), 'click → "Practise: <sub-skill> in Math Gym" + Learn on Khan');
+    check(/^Practice: .+ in Math Gym/.test(line.trim()) && !!(await sp.$('#tipl-' + tipId + ' details.khan')), 'click → "Practise: <sub-skill> in Math Gym" + Learn on Khan');
     await shot(sp, 'T20_03_hw_result_report');
     const sub = await sp.$eval('#tipl-' + tipId + ' [data-practise]', b => b.getAttribute('data-practise'));
     await sp.click('#tipl-' + tipId + ' [data-practise]'); await sp.waitForSelector('#scr-q.on #q-check');

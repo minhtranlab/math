@@ -17,7 +17,7 @@ const { TEACHER } = require('./server');
     await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
     check(!(await sp.$('.hfocus')) && (await sp.$$('.hasg.hi')).length === 1, 'no Practise with teacher open → the next assignment is the ONE highlighted box');
     check(!(await sp.$eval('details.ptopic', d => d.open)) && (await sp.$$eval('details.ptopic', d => d.length)) >= 1, 'Practice: topic lines only (folded)');
-    check(/Hi Pat\. What do you want to practise\?/.test(await sp.textContent('#home-hello')) && !/sample question/i.test(await sp.textContent('#home-list')), 'no "sample questions" home');
+    check(/Hi Pat\. What do you want to practice\?/.test(await sp.textContent('#home-hello')) && !/sample question/i.test(await sp.textContent('#home-list')), 'no "sample questions" home');
     await shot(sp, 'T46_01_home_folded_ipad');
     await sp.click('details.ptopic > summary'); await sp.click('details.pskill > summary');
     check(await sp.evaluate(() => localStorage.getItem('msb_open_t:TRIG') === '1'), 'opening is remembered on this device');

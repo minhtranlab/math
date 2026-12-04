@@ -1,5 +1,5 @@
 <script>
-/* ===================== MSB — teacher: "Practise with teacher" (#9 v2) =====================
+/* ===================== MSB — teacher: "Practice with teacher" (#9 v2) =====================
    Tab: students with their open assignment · Assign (sub-skills, start level E/M/H, where to begin, optional first question).
    #29 (BRAIN §5 #54): Live is replaced by TWO teacher screens, each read ONLY when it opens or presses its own Refresh
    (no polling, nothing pushed between them; one device = two tabs):
@@ -13,7 +13,7 @@ var LVW = { E: 'Easy', M: 'Medium', H: 'Hard' };
 
 function renderWith(d) {
   W.d = d;
-  var h = tbar('Practise with teacher', 'Updated ' + esc(d.read_at));
+  var h = tbar('Practice with teacher', 'Updated ' + esc(d.read_at));
   h += tTable([
     ['Student', function (s) { return stuLink(s.code, s.name); }],
     ['Practice now', function (s) {                                       // #47 compact: "12 sub-skills · Trigonometry · since 19:05"; the list on tap
@@ -38,7 +38,7 @@ function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
   if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'master' ? 'master' : 'revise' };
   var on = {}; if (s.open) s.open.subs.forEach(function (u) { on[u.id] = 1; });
-  var h = '<div class="panel" id="w-panel"><h3>Practise with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
+  var h = '<div class="panel" id="w-panel"><h3>Practice with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
           '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
     return '<div class="tt-grp"><h2 class="h2 tt-head" style="margin-top:12px">' + tickAllHtml(t.name) + ' ' + esc(t.name) + TT_CNT + '</h2>' + t.skills.map(function (k) {
@@ -79,18 +79,64 @@ function candHtml(items, act) {
 
 /* ---------------- Present: the clean screen to share ---------------- */
 function openPresent(code) {
-  W.pres = { code: code, aid: '', key: null, keyP: null, revealed: '' };
+  W.pres = { code: code, aid: '', key: null, keyP: null, revealed: '', view: '', items: [], at: {}, ink: {}, busy: false, lastAt: 0 };
+  $('#tp-auto').value = String(paGet()); paArm();
   show('scr-tp'); location.hash = 'present';
   $('#tp-who').textContent = ''; $('#tp-sub').textContent = ''; $('#tp-card').innerHTML = '<div class="spinner"></div>';
   toolsHost('tp-work', ''); W.pz = 1; pzApply(pzGet());
   presentLoad();
 }
 function presentLoad() {
-  var b = $('#tp-refresh'), me = W.pres; b.disabled = true; $('#tp-stamp').textContent = 'Refreshing…';
-  return liveGet(me, 'present').then(function (d) { if (W.pres === me) { renderPresent(d); livePre(me, d); } })
+  var b = $('#tp-refresh'), me = W.pres; if (me.busy || me.view) return Promise.resolve();   // #88 never doubles a running Refresh; paused on an earlier question
+  me.busy = true; me.lastAt = Date.now(); b.disabled = true; $('#tp-stamp').textContent = 'Refreshing…';
+  return liveGet(me, 'present').then(function (d) { if (W.pres === me && !me.view) { renderPresent(d); livePre(me, d); } })
     .catch(function (e) { $('#tp-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; })
-    .then(function () { b.disabled = false; var c = me.d && me.d.current; $('#tp-stamp').textContent = (c && c.no ? 'Q' + c.no + ' · ' : '') + 'updated ' + new Date().toTimeString().slice(0, 8); });
+    .then(function () { me.busy = false; me.lastAt = Date.now(); if (W.pres === me && !me.view) { b.disabled = false; tpStamp(); } tpNav(); });
 }
+function tpStamp() { var me = W.pres, c = me.d && me.d.current; $('#tp-stamp').textContent = (c && c.no ? 'Q' + c.no + ' · ' : '') + 'updated ' + new Date(me.lastAt || Date.now()).toTimeString().slice(0, 8); }
+/* ---------- #88 (SML v0.25.0 #130) Present: auto-refresh + Back / Forward / Current ----------
+   Auto: Manual (default) · every 1 / 3 / 5 min, remembered on this device; the same read-only call as Refresh, from a 1-second
+   tick, only while Present shows the CURRENT question and the tab is visible. Control stays manual. The student gets no Back.
+   Back / Forward: the session's questions in order; an earlier one as answered (read only, no key); the ink of each question
+   is kept; on an earlier question Refresh and auto-refresh wait, "Current" goes back. */
+var PA_KEY = 'msb_present_auto', PA_T = 0;
+function paGet() { try { var v = Number(localStorage.getItem(PA_KEY)); return [60, 180, 300].indexOf(v) >= 0 ? v : 0; } catch (e) { return 0; } }
+function paArm() {
+  clearInterval(PA_T);
+  PA_T = setInterval(function () {
+    var me = W.pres, sec = paGet();
+    if (!me || !sec || me.view || me.busy || document.visibilityState !== 'visible' || !$('#scr-tp').classList.contains('on')) return;
+    if (Date.now() - (me.lastAt || 0) >= sec * 1000) presentLoad();
+  }, 1000);
+}
+function tpItems() { var d = W.pres.d; return (d && d.session && d.session.items) || []; }
+function tpNav() {
+  var me = W.pres, it = tpItems(), curA = me.d && me.d.current ? me.d.current.attempt_id : '', at = me.view || curA, i = it.indexOf(at);
+  $('#tp-prev').disabled = i <= 0; $('#tp-fwd').disabled = !me.view || i < 0 || i >= it.length - 1;
+  $('#tp-cur').classList.toggle('hidden', !me.view); $('#tp-refresh').disabled = !!me.view || me.busy;
+  $('#scr-tp').classList.toggle('tpold', !!me.view);
+}
+function inkSave() { var me = W.pres; if (me && me.shown) me.ink[me.shown] = JSON.stringify({ s: PEN.strokes, z: W.pz || 1 }); }
+function inkLoad(aid) {
+  var me = W.pres, k = me.ink[aid]; if (!k) return;
+  try { var o = JSON.parse(k); PEN.strokes = o.s || []; PEN.hist = []; PEN.redo = [];
+    if (o.z && o.z !== (W.pz || 1)) { var h = $('#tp-work'), q = document.querySelector('#tp-work .tpq'), hr = h.getBoundingClientRect(), qr = q.getBoundingClientRect(); penScale((W.pz || 1) / o.z, qr.left - hr.left, qr.top - hr.top, qr.left - hr.left, qr.top - hr.top); }
+    penDraw(); } catch (e) {}
+}
+function tpGo(aid) {
+  var me = W.pres, it = tpItems(), curA = me.d && me.d.current ? me.d.current.attempt_id : '';
+  if (!aid || aid === curA) { me.view = ''; tpNav(); if (me.d) { me.aid = ''; renderPresent(me.d); } presentLoad(); return; }   // Current: from memory at once, then a normal Refresh
+  me.view = aid; tpNav();
+  var draw = function (c) { if (W.pres !== me || me.view !== aid) return; presentQ(c, true); $('#tp-stamp').textContent = 'Q' + c.no + ' of ' + it.length + ' · earlier question'; };
+  if (me.at[aid]) { draw(me.at[aid]); return; }
+  $('#tp-stamp').textContent = 'Loading…';
+  API.tsLiveAt(S.teacher, me.code, aid).then(function (r) { if (!r.ok) { $('#tp-stamp').textContent = r.msg || 'Not found'; return; } me.at[aid] = r.current; draw(r.current); })
+    .catch(function (e) { $('#tp-stamp').textContent = API.msg(e); });
+}
+$('#tp-prev').addEventListener('click', function () { var me = W.pres, it = tpItems(), at = me.view || (me.d && me.d.current ? me.d.current.attempt_id : ''), i = it.indexOf(at); if (i > 0) tpGo(it[i - 1]); });
+$('#tp-fwd').addEventListener('click', function () { var me = W.pres, it = tpItems(), i = it.indexOf(me.view); if (i >= 0 && i < it.length - 1) tpGo(it[i + 1]); });
+$('#tp-cur').addEventListener('click', function () { tpGo(''); });
+$('#tp-auto').addEventListener('change', function () { try { localStorage.setItem(PA_KEY, this.value); } catch (e) {} if (W.pres) W.pres.lastAt = Date.now(); });
 /* ---------- #86 (SML #126) the teacher screens keep questions in memory (qid → question + key + hint, teacher only) ----------
    Refresh sends the qids the screen holds; when the student is on one of them the server answers with the live info only
    (same: true) and the screen draws from memory, else the full question comes (the server wins). After each Refresh the
@@ -163,27 +209,40 @@ function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
   var c = d.current, tx = $('#tp-ex');
   if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
-    W.pres.aid = ''; $('#tp-sub').textContent = 'Practise with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
+    W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = 'Practice with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
     var sm = d.summary;
-    $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practise with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
+    $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practice with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
       '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
-      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
+      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') +
+      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right (slow — not counted): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
     typeset($('#tp-card')); return;
   }
-  if (!c) { W.pres.aid = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
+  if (!c) { W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
   $('#tp-sub').textContent = c.subskill;   // #85: no ★ on the shared screen (the level shows on Control only)
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
-  if (W.pres.aid !== c.attempt_id) {           // a new question: draw it; fresh ink / space / notes; the answer hidden again
-    var P = W.pres; P.aid = c.attempt_id; P.revealed = ''; P.key = null; P.keyP = null;
-    var m = W.mem[c.qid];                        // #86 the key loads now, hidden; Show answer only reveals it
-    if (m && m.answer) P.key = m.answer;
-    else P.keyP = API.tsAnswer(S.teacher, P.code, c.attempt_id).then(function (r) { if (r.attempt_id === P.aid) { P.key = r.answer; memPut(c.qid, { answer: r.answer }); } return r.answer; }).catch(function () { return null; });
+  presentQ(c, false);
+}
+/** Draw one question on Present: the current one (key loads in the background) or an earlier one (#88: as answered, no key). */
+function presentQ(c, old) {
+  var P = W.pres, tx = $('#tp-ex');
+  $('#tp-sub').textContent = c.subskill; tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
+  if (P.shown !== c.attempt_id) {              // another question: draw it; its own ink (kept per question, #88) / space / notes; the answer hidden again
+    inkSave();
+    if (!old) {
+      P.aid = c.attempt_id; P.revealed = ''; P.key = null; P.keyP = null;
+      var m = W.mem[c.qid];                      // #86 the key loads now, hidden; Show answer only reveals it
+      if (m && m.answer) P.key = m.answer;
+      else P.keyP = API.tsAnswer(S.teacher, P.code, c.attempt_id).then(function (r) { if (r.attempt_id === P.aid) { P.key = r.answer; memPut(c.qid, { answer: r.answer }); } return r.answer; }).catch(function () { return null; });
+    }
+    P.shown = c.attempt_id;
     $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>'; calcHot(c.q);
-    toolsHost('tp-work', 'T:' + c.attempt_id);
+    toolsHost('tp-work', 'T:' + c.attempt_id); inkLoad(c.attempt_id);
     $('#tp-ans').classList.remove('on'); tpAnsLabel('Show answer'); tpExClose();
     typeset($('#tp-card'));
   }
+  $('#tp-ans').disabled = !!old;                 // an earlier question: no key on the shared screen
   markChoices($('#tp-card'), c, 'tp');
+  if (old && c.result === 'right_slow') $('#tp-stamp').textContent += ' · right (slow — not counted)';
 }
 function presentAnswer() {
   var k = $('#tp-key'), btn = $('#tp-ans'), P = W.pres; if (!k || !P || !P.aid) return;
@@ -229,7 +288,7 @@ function renderControl(d) {
   var h = '<div class="cname"><b>' + stuLink(d.student.code, d.student.name) + '</b> <span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
   h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +   // #85: the list = Topics ▸
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>' + modeLine(se)
-          : '<div class="cline"><b>No open "Practise with teacher"</b> · the last question</div>';
+          : '<div class="cline"><b>No open "Practice with teacher"</b> · the last question</div>';
   upNext(d); ctlTopics(d);
   $('#tc-show').disabled = !(se && c && c.in_session && c.status === 'open'); $('#tc-show').textContent = c && c.shown ? 'Answer shown' : 'Show answer';
   if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">No question yet — the student has not started.</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
@@ -241,7 +300,7 @@ function renderControl(d) {
   lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.hint) lines.push('Hint used by the student');
-  if (!c.in_session) lines.push('<span class="muted">(not from Practise with teacher)</span>');
+  if (!c.in_session) lines.push('<span class="muted">(not from Practice with teacher)</span>');
   $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + (LVN[c.difficulty] ? ' <span class="clv" title="Question level">' + LVN[c.difficulty] + '</span>' : '') + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');

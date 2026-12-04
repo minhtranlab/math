@@ -1,6 +1,6 @@
 /**
  * MSB — smart picking (#47, BRAIN §5 #76; Minh approved the design after the Su lesson 01/12).
- * Used by Practise with teacher and by Home practice sets of ≥ 2 sub-skills.
+ * Used by Practice with teacher and by Home practice sets of ≥ 2 sub-skills.
  *  a. ORDER: the ticked sub-skills easy → hard by `rank` (skill map, #48), else skill-map order; same rank → a random order
  *     that stays the same for the whole session / set (seeded by its id).
  *  b. ROUND 1 (sweep): one question per sub-skill, in that order. The first at the start level. After an answer: right on
@@ -36,7 +36,7 @@ function smState_(events, opts) {
     if (!st.swept[s] && opts.order[st.ptr] === s) { st.swept[s] = 1; st.ptr++; }
     else if (!st.swept[s]) st.swept[s] = 1;
     while (st.ptr < opts.order.length && st.swept[opts.order[st.ptr]]) st.ptr++;
-    if (!e.result || e.result === 'key_skip') { st.carry = L; st.lvl[s] = st.lvl[s] || L; if (st.ptr >= opts.order.length && !st.retest) st.round2 = true; return; }   // not answered yet / skipped: neutral
+    if (!e.result || e.result === 'key_skip' || e.result === 'right_slow') { st.carry = L; st.lvl[s] = st.lvl[s] || L; if (st.ptr >= opts.order.length && !st.retest) st.round2 = true; return; }   // not answered yet / skipped / #88 slow-right: neutral
     var first = e.result === 'right_1', good = first && !e.slow, need = opts.need || 3;
     if (!st.lvl[s]) st.lvl[s] = L;
     if (first && st.round2 && st.drop[s]) {         // #49 round 2+: a right first try brings a dropped sub-skill back up one level

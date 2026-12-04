@@ -66,10 +66,10 @@ const ss = T('Skill_Status').find(x => x.student_code === 'FX-T03' && x.subskill
 check(ss && ss.level === 'M' && Number(ss.steps) === 0 && ss.status === 'practising' && /E→M/.test(ss.history), 'Skill_Status row written: M, 0 steps, practising, history');
 r = call('nextQuestion', 'FX-T03', {});
 check(r.q.qid === 'FX-005', 'at M → the Medium item FX-005');
-t = answerRight(r, { sec: 150, answer_sec: 140, away_n: 1, away_sec: 25 });
+t = answerRight(r, { sec: 170, answer_sec: 140, away_n: 1, away_sec: 25 });   // #88 time on screen 170 − 25 away = 145 s
 const a5 = T('Attempts').find(x => x.attempt_id === r.attempt_id), tr5 = T('Tries').find(x => x.attempt_id === r.attempt_id);
-check(t.progress.steps === 0.5 && a5.pace === 'slow' && a5.counted === 'Yes', 'right but slow (answer 140 s > 135 s MCQ Medium) → ½ step, counted');
-check(Number(a5.time_try1_sec) === 140 && Number(tr5.time_answer_sec) === 140 && Number(tr5.time_sec) === 150, 'time = time to the FINAL answer (140 s), Check time kept (150 s)');
+check(t.progress.steps === 0.5 && a5.pace === 'slow' && a5.counted === 'Yes', 'right but slow (#88: 145 s on screen without the time away > 135 s MCQ Medium) → ½ step, counted');
+check(Number(a5.time_try1_sec) === 140 && Number(tr5.time_answer_sec) === 140 && Number(tr5.time_sec) === 170 && Number(a5.time_screen_sec) === 145 && Number(a5.time_rule) === 2, '#88 time on screen − away = 145 s (time_rule 2); time to the final answer kept (140 s), Check time 170 s');
 check(Number(a5.away_n) === 1 && Number(a5.away_sec) === 25 && !('away' in t), 'leaving the window logged silently (1 × 25 s), nothing in the student reply');
 r = call('nextQuestion', 'FX-T03', {});
 check(r.q.qid === 'FX-006', 'next: not FX-005 again → one level up (Hard FX-006, still counts)');
