@@ -26,7 +26,8 @@ function psCard_(r, code) {
   return { pset_id: clean_(r.pset_id), n: n, done: done.length, subs: psSubs_(r).map(subskillName_), started: dateStr_(r.created_at) };
 }
 /** Browser call: start a practice set. subIds = ticked sub-skills (those with live questions), n = 5 / 10 / 20. */
-function psStart(code, subIds, n, device) {
+function psStart(code, subIds, n, device) { return withPoolF_(studentFilter_(code), function () { return psStart_(code, subIds, n, device); }); }   // #92
+function psStart_(code, subIds, n, device) {
   profStart_();
   var lock = scriptLock_(20000); profMark_('ps_lock');
   try {
@@ -82,7 +83,7 @@ function psAfterDone_(code, a) {
 function practiceTree_(code, only) {          // #79 only = the active path's sub-skills → Home shows just those
   var idx = skillIdx_(), live = liveBySub_(), path = {}, topics = [], byT = {}, byS = {};
   (only || []).forEach(function (u) { path[u] = 1; });                   // #79 path off / empty: every topic, no path marks
-  var subs = Object.keys(idx.sub).filter(function (u) { return only ? path[u] : (live[u] || path[u]); }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+  var subs = Object.keys(idx.sub).filter(function (u) { return only ? path[u] && (!POOL_F || live[u]) : (live[u] || (path[u] && !POOL_F)); })   // #92 filter: no matching item → hidden.sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
   subs.forEach(function (u) {
     var s = idx.subOf[u], t = idx.topicOf[s] || '', p = progressOf_(code, u);
     var T = byT[t]; if (!T) { T = byT[t] = { id: t, name: idx.topic[t] || t, n: 0, solid: 0, skills: [] }; topics.push(T); }

@@ -35,9 +35,14 @@ function previewGroup_(id, level, seen) {
   if (/^[EMH]$/.test(String(level || ''))) { var L = String(level); return { ok: true, sub: id, level: L, item: pick(L), n: order(L).length }; }
   return { ok: true, sub: id, name: name, group: true, khan: null, n_ex: 0, levels: ['E', 'M', 'H'].map(function (L) { return { level: L, n: order(L).length, item: pick(L) }; }), examples: [] };
 }
+/** #92 the source line the TEACHER sees: a 0580 item → "0580 Extended · 2022 s 12 Q8b" (never sent to students). */
+function teacherSrc_(q) {
+  if (examOf_(q)) return [examOf_(q), tierOf_(q), String(q.paper_ref || (q.tags || {}).paper_ref || '')].filter(String).join(' · ');
+  return typeof q.source_display === 'string' ? q.source_display : '';
+}
 function previewItem_(r) {
   var q = libQuestion_(clean_(r.qid)); if (!q) return null;
-  return { qid: clean_(r.qid), level: clean_(r.difficulty).toUpperCase(), q: clientQuestion_(q), answer: answerText_(q), src: typeof q.source_display === 'string' ? q.source_display : '' };
+  return { qid: clean_(r.qid), level: clean_(r.difficulty).toUpperCase(), q: clientQuestion_(q), answer: answerText_(q), src: teacherSrc_(q) };
 }
 /** Browser call: samples for a sub-skill. level = '' → one per level E / M / H + the examples; level = 'E' / 'M' / 'H' with
  *  seen = [qid…] → the next sample of that level (wraps round when all were seen). */

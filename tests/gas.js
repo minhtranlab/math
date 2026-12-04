@@ -219,13 +219,15 @@ function createGas(appDir, tabs, opts = {}) {
   const iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
   const folder = dir => ({
     getFoldersByName: n => iter(fs.existsSync(path.join(dir, n)) && fs.statSync(path.join(dir, n)).isDirectory() ? [folder(path.join(dir, n))] : []),
-    getFiles: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && !fs.statSync(path.join(dir, f)).isDirectory()).map(f => driveFile(path.join(dir, f))))
+    getFiles: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && !fs.statSync(path.join(dir, f)).isDirectory()).map(f => driveFile(path.join(dir, f)))),
+    getFolders: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && fs.statSync(path.join(dir, f)).isDirectory()).map(f => Object.assign(folder(path.join(dir, f)), { getName: () => f }))),   // #92 images/<sub>/
+    getName: () => path.basename(dir)
   });
   const driveFile = f => ({
     getName: () => path.basename(f), getId: () => 'DRV:' + path.relative(opts.libDir, f).split(path.sep).join('/'), isTrashed: () => false,
     getLastUpdated: () => new RealDate(fs.statSync(f).mtimeMs),
     getBlob: () => ({ getDataAsString: () => { dstats.reads++; return fs.readFileSync(f, 'utf8'); }, getBytes: () => { dstats.reads++; return fs.readFileSync(f); },
-                      getContentType: () => /\.png$/i.test(f) ? 'image/png' : 'application/octet-stream' })
+                      getContentType: () => /\.png$/i.test(f) ? 'image/png' : 'application/octet-stream', getName: () => path.basename(f) })
   });
   vm.createContext(ctx);
   const files = fs.readdirSync(appDir).filter(f => /\.gs$/.test(f)).sort().map(f => path.join(appDir, f));

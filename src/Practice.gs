@@ -21,7 +21,11 @@ function pathSubskills_(code) {
 /** #79 Path v2: the path is ON unless the teacher switched it off (Students.path_on = No). Active = on AND something ticked;
  *  an empty path behaves like Off (Home shows every topic). */
 function pathOn_(code) { var st = findStudent_(code); return !st || clean_(st.path_on) !== 'No'; }
-function pathActive_(code) { return pathOn_(code) ? pathSubskills_(code) : []; }
+function pathActive_(code) {
+  var subs = pathOn_(code) ? pathSubskills_(code) : [];
+  if (POOL_F && subs.length) { var live = liveBySub_(); subs = subs.filter(function (u) { return live[u]; }); }   // #92 filter on: a sub-skill with no matching live item is hidden
+  return subs;
+}
 function attemptsOf_(code) { var c = normCode_(code); return dataFilter_(TAB.ATTEMPTS, function (r) { return normCode_(r.student_code) === c; }); }
 function openReview_(code) {
   var c = normCode_(code);
@@ -58,9 +62,9 @@ function lastPracticedSub_(att) {
   return a ? clean_(a.subskill) : null;
 }
 
-/** Browser call: the home page data. */
-function homeData(code) {
-  cachedReads_();
+/** Browser call: the home page data. #92: with the student's path filter (GCSE 0580) — the tree, Continue and the path. */
+function homeData(code) { cachedReads_(); return withPoolF_(studentFilter_(code), function () { return homeData_(code); }); }
+function homeData_(code) {
   var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
   var pp = pathProgress_(code), att = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'done'; });
   var rv = openReview_(code).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
@@ -121,8 +125,14 @@ function peekNext(code, opts) {
   var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from;
   try { return nextQuestion_(code, o); } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
 }
-/** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save. */
+/** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save.
+ *  #92 the pool: a Practice with teacher → the session's filter; review → every question; else the student's path filter. */
 function nextQuestion_(code, opts) {
+  var ts0 = opts && opts.teacher ? tsOpenFor_(code) : null;
+  var f = ts0 ? tsFilter_(ts0) : opts && opts.review ? null : studentFilter_(code);
+  return withPoolF_(f, function () { return nextQuestionF_(code, opts); });
+}
+function nextQuestionF_(code, opts) {
   {
     requireStudent_(code);
     var ts = opts.teacher ? tsOpenFor_(code) : null;

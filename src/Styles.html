@@ -895,11 +895,15 @@ body.figz-open { overflow: hidden; }
 .pathed { display: grid; gap: 12px; }
 .pathed .parow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pathed .palab { font-weight: 700; min-width: 96px; }
-.paseg button, .mstabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 18px; min-height: 44px; font: 600 15px var(--body, inherit); color: var(--ink, #1f2328); cursor: pointer; }
-.paseg button.on, .mstabs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.paseg button, .pafl button, .mstabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 18px; min-height: 44px; font: 600 15px var(--body, inherit); color: var(--ink, #1f2328); cursor: pointer; }
+.paseg button.on, .pafl button.on, .mstabs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 .pagrades { display: flex; gap: 6px; flex-wrap: wrap; }
 .pagrades .pagr { min-height: 44px; }
 .pagrades .pagr.on { background: var(--acc-soft); border-color: var(--acc); }
+/* #92 GCSE 0580 path: the "Questions" choice (same pills as On / Off), wraps on a phone; Assignments "0580 only" */
+.pafl { display: flex; gap: 6px; flex-wrap: wrap; }
+.pafl button { padding: 8px 14px; }
+.hwexam { align-self: end; }
 .patree { border: 1.5px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
 .patree details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 16px; }
 .patree details > summary::-webkit-details-marker { display: none; }

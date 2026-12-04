@@ -36,11 +36,13 @@ function renderWith(d) {
 /* ---------------- Assign form ---------------- */
 function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
-  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'master' ? 'master' : 'revise' };
+  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'master' ? 'master' : 'revise',
+                                                    filter: s.open ? (s.open.filter ? s.open.filter.id : '') : (s.filter ? s.filter.id : '') };   // #92 the student's GCSE path → its items by default
+  var fx = s.filter || (s.open && s.open.filter) || null;
   var on = {}; if (s.open) s.open.subs.forEach(function (u) { on[u.id] = 1; });
   var h = '<div class="panel" id="w-panel"><h3>Practice with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
-          '<p class="eyebrow">1 · Sub-skills</p><div class="tree">' + W.d.tree.map(function (t) {
+          '<p class="eyebrow">1 · Sub-skills' + (s.filter && s.filter.subs.length ? ' <button type="button" class="link" data-wpath="' + esc(s.code) + '">Tick the path (' + s.filter.subs.length + ')</button>' : '') + '</p><div class="tree">' + W.d.tree.map(function (t) {
     return '<div class="tt-grp"><h2 class="h2 tt-head" style="margin-top:12px">' + tickAllHtml(t.name) + ' ' + esc(t.name) + TT_CNT + '</h2>' + t.skills.map(function (k) {
       return '<div class="tk"><input type="checkbox" data-wskill="' + esc(k.id) + '"> ' + esc(k.name) + '</div>' +
         k.subs.map(function (u) { return '<div class="srow wrow"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '> ' + esc(u.name) + ' <span class="muted sr-id">' + esc(u.id) + '</span></label><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span><span class="sr-c muted">' + u.n_live + ' live</span></div>'; }).join('');   // #71 B7 fixed right columns
@@ -49,6 +51,9 @@ function openForm(code, keep) {
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
   '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['revise', 'Revise'], ['master', 'Master']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
   '<p class="muted small" id="w-modehint">' + wModeHint(W.form.mode) + ' You can change the next 5 on Control.</p>' +
+  (fx ? '<p class="eyebrow">4 · Questions</p><div class="seg" id="w-fl">' + [['', 'Every question'], [fx.id, fx.label + ' only']].map(function (o) {   // #92
+      return '<button type="button" class="mini' + (W.form.filter === o[0] ? ' on' : '') + '" data-wfl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
+    '<p class="muted small">' + esc(fx.label) + ' only: the app picks only those past-paper items (the student\'s path filter).</p>' : '') +
   '<div class="actions"><button class="btn big" type="button" id="w-start">Start</button><span class="stamp" id="w-msg"></span></div></div>';
   $('#w-form').innerHTML = h;
   $$('input[data-wskill]').forEach(wSyncSkill); tickSync($('#w-panel'));   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
@@ -301,6 +306,7 @@ function renderControl(d) {
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practice with teacher)</span>');
+  if (c.ref) lines.push('<span class="muted">' + esc(c.ref) + '</span>');                    // #92 the 0580 paper reference (teacher only)
   $('#tc-state').innerHTML = h + '<div class="cqid">' + esc(c.q.qid) + (LVN[c.difficulty] ? ' <span class="clv" title="Question level">' + LVN[c.difficulty] + '</span>' : '') + '</div><ul class="clines">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');
@@ -431,6 +437,10 @@ $('#t-main').addEventListener('click', function (ev) {
     return;
   }
   if ((t = ev.target.closest('[data-wmode]'))) { W.form.mode = t.getAttribute('data-wmode'); $$('[data-wmode]').forEach(function (b) { b.classList.toggle('on', b === t); }); $('#w-modehint').textContent = wModeHint(W.form.mode) + ' You can change the next 5 on Control.'; return; }
+  if ((t = ev.target.closest('[data-wfl]'))) { W.form.filter = t.getAttribute('data-wfl'); $$('[data-wfl]').forEach(function (b) { b.classList.toggle('on', b === t); }); return; }   // #92
+  if ((t = ev.target.closest('[data-wpath]'))) {                                       // #92 tick the student's path sub-skills (that have questions)
+    var ws = W.d.students.filter(function (x) { return x.code === t.getAttribute('data-wpath'); })[0], want = {}; ((ws && ws.filter && ws.filter.subs) || []).forEach(function (u) { want[u] = 1; });
+    $$('input[data-wsub]').forEach(function (x) { if (!x.disabled) x.checked = !!want[x.getAttribute('data-wsub')]; }); $$('input[data-wskill]').forEach(wSyncSkill); tickSync($('#w-panel')); wBeginOpts(); wClearQ(); return; }
   if ((t = ev.target.closest('[data-wlv]'))) { W.form.level = t.getAttribute('data-wlv'); $$('[data-wlv]').forEach(function (b) { b.classList.toggle('on', b === t); }); wClearQ(); return; }
   var wcf = ev.target.closest('[data-wcf]');
   if (ev.target.closest('#w-cand') || wcf) {
@@ -451,7 +461,7 @@ $('#t-main').addEventListener('click', function (ev) {
     if (!ids.length) { $('#w-msg').textContent = 'Tick at least one sub-skill.'; return; }
     t.disabled = true; $('#w-msg').textContent = 'Saving…';
     var code = W.form.code;
-    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode).then(function (d) {
+    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, W.form.filter || '').then(function (d) {
       W.form = null; renderWith(d);
       $('#w-form').innerHTML = '<p class="okline">Assigned. The card is now at the top of the student\'s home. <button type="button" class="btn small" data-wpresent="' + esc(code) + '">Present</button> <button type="button" class="btn small" data-wcontrol="' + esc(code) + '">Control</button></p>';
     }).catch(function (e) { t.disabled = false; $('#w-msg').textContent = API.msg(e); });
