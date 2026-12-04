@@ -891,4 +891,45 @@ body.figz-open { overflow: hidden; }
 .tpfoot #tp-refresh { min-height: 40px; }
 .tpfoot .sync { white-space: nowrap; }
 .present .tpq { margin-top: 4px; }
+/* #79 Path v2 — teacher editor (profile) + student My skills tabs (look like SML: cards, teal accent, light only) */
+.pathed { display: grid; gap: 12px; }
+.pathed .parow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pathed .palab { font-weight: 700; min-width: 96px; }
+.paseg button, .mstabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 18px; min-height: 44px; font: 600 15px var(--body, inherit); color: var(--ink, #1f2328); cursor: pointer; }
+.paseg button.on, .mstabs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.pagrades { display: flex; gap: 6px; flex-wrap: wrap; }
+.pagrades .pagr { min-height: 44px; }
+.pagrades .pagr.on { background: var(--acc-soft); border-color: var(--acc); }
+.patree { border: 1.5px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
+.patree details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 16px; }
+.patree details > summary::-webkit-details-marker { display: none; }
+.patree details > summary::before { content: '▸'; color: var(--muted); width: 12px; flex: none; transition: transform .15s; }
+.patree details[open] > summary::before { transform: rotate(90deg); }
+.patree .patop + .patop, .patree .paoth + .patop { border-top: 1px solid var(--line); }
+.patree .patop > summary .pa-nm { font: 700 18px var(--disp); }
+.patree .pask { border-top: 1px solid var(--line2); }
+.patree .pask > summary { padding-left: 38px; min-height: 48px; }
+.patree .pask > summary .pa-nm { font-weight: 600; }
+.patree .pasub { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px 4px 66px; border-top: 1px solid var(--line2); cursor: pointer; }
+.patree input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--acc); }
+.patree .pa-nm { flex: 1 1 auto; min-width: 0; }
+.patree .tt-cnt { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.patree .paoth { margin: 0; padding: 14px 16px 8px; background: #f7f8f9; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.paq { flex: none; width: 32px; height: 32px; min-width: 44px; min-height: 44px; border: 0; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--acc); font: 700 15px var(--body, inherit); }
+.paq { background: radial-gradient(circle, var(--acc-soft) 0 15px, transparent 16px); }
+.paq:hover { background: radial-gradient(circle, #cdeae6 0 15px, transparent 16px); }
+.pvsubn { margin: 0 0 6px; font-weight: 600; color: var(--muted); font-size: 13px; }
+@media (max-width: 600px) { .patree .pask > summary { padding-left: 24px; } .patree .pasub { padding-left: 36px; } .pathed .palab { min-width: 0; width: 100%; } }
+.mstabs { margin: 4px 0 14px; }
+.mssum p { margin: 6px 0; } .mssum b { display: inline-block; min-width: 104px; }
+.msall { border: 1.5px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; margin-top: 14px; }
+.msall .mstop > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 18px; }
+.msall .mstop > summary::-webkit-details-marker { display: none; }
+.msall .mstop > summary::before { content: '▸'; color: var(--muted); width: 12px; flex: none; transition: transform .15s; }
+.msall .mstop[open] > summary::before { transform: rotate(90deg); }
+.msall .mstop + .mstop { border-top: 1px solid var(--line); }
+.msall .mstop > summary .pt-n { font: 700 18px var(--disp); flex: 1 1 auto; } .msall .mstop > summary .pt-c { color: var(--muted); font-size: 14px; }
+.msall .mstop[open] { padding-bottom: 8px; } .msall .smap-h, .msall .row.ms { margin-left: 18px; margin-right: 18px; }
+.mstop.ns > summary .pt-n, .smap-h.ns, .row.ms.ns .nm { color: #8a9099; }
+.msnote { margin: 0 0 10px; }
 </style>

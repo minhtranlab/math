@@ -79,10 +79,10 @@ function psAfterDone_(code, a) {
 }
 /** The Practice tree on Home: every topic → skill → sub-skill with live questions or on the path (ALL live sub-skills,
  *  BRAIN §5 #73); path sub-skills get "From your teacher". */
-function practiceTree_(code) {
+function practiceTree_(code, only) {          // #79 only = the active path's sub-skills → Home shows just those
   var idx = skillIdx_(), live = liveBySub_(), path = {}, topics = [], byT = {}, byS = {};
-  pathSubskills_(code).forEach(function (u) { path[u] = 1; });
-  var subs = Object.keys(idx.sub).filter(function (u) { return live[u] || path[u]; }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+  (only || []).forEach(function (u) { path[u] = 1; });                   // #79 path off / empty: every topic, no path marks
+  var subs = Object.keys(idx.sub).filter(function (u) { return only ? path[u] : (live[u] || path[u]); }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
   subs.forEach(function (u) {
     var s = idx.subOf[u], t = idx.topicOf[s] || '', p = progressOf_(code, u);
     var T = byT[t]; if (!T) { T = byT[t] = { id: t, name: idx.topic[t] || t, n: 0, solid: 0, skills: [] }; topics.push(T); }

@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.19.0 (2026-12-03, #86 copy of SML v0.23.0: Present Show answer at once (key loaded in the background), teacher-side prefetch of the student\'s next question (Refresh drawn from memory), Present A− / A+ zoom (ink stays on the question), Present one bar less (A− A+ · Refresh · Q<n> · updated in the bottom bar))';
+var APP_VERSION = 'v0.20.0 (2026-12-04, #79 Path v2: the teacher sets a path on the student profile — grade suggestions Grade 6–12, topic → skill → sub-skill ticks, ? samples on every line, Path On / Off; the student\'s Home shows only the path + Continue your practice; My skills My path / All maths)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

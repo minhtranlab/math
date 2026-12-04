@@ -78,12 +78,13 @@ function teacherPathData(code, fresh) {
 }
 /** Browser call: save one student's ticks (sub-skill IDs). A fully ticked skill is stored as ONE skill row (new sub-skills
  *  of that skill join the path later); otherwise one row per sub-skill. Removed ticks: row kept, active = No. */
-function teacherSetPath(code, student, subIds) {
+function teacherSetPath(code, student, subIds, on) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
-    var c = normCode_(student);
-    if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
+    var c = normCode_(student), st = findStudent_(c);
+    if (!st) throw new Error('SESSION: Student not found.');
+    if (on === true || on === false) { var want0 = on ? 'Yes' : 'No'; if (clean_(st.path_on || 'Yes') !== want0) dataUpdate_(TAB.STUDENTS, st._row, { path_on: want0 }); }   // #79 Path On / Off
     var idx = skillIdx_(), want = {}, rows = [];
     (subIds || []).forEach(function (u) { u = String(u); if (idx.sub[u]) want[u] = 1; });
     var bySkill = {};
@@ -103,7 +104,7 @@ function teacherSetPath(code, student, subIds) {
     rows.forEach(function (r) { if (!have[key(r.type, r.id)]) add.push({ student_code: c, target_type: r.type, target_id: txt_(r.id), active: 'Yes', added_at: nowIso_(), added_by: 'teacher', note: '' }); });
     dataAppend_(TAB.PATHS, add);
     var subs = pathSubskills_(c);
-    return { ok: true, student: c, path: subs, added: add.length, removed: off, back: on2 };
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 

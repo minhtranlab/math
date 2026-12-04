@@ -10,6 +10,7 @@ const { TEACHER } = require('./server');
     const gas = () => E.st.gas, srv = (fn, ...a) => { gas().fresh(); return gas().call(fn, a); };
 
     console.log('student: Mixed rows in the tree');
+    srv('teacherSetPath', require('./server').TEACHER, 'FX-T03', ['TRIG.RT.LABEL'], false);   // #79: path off → Home shows every topic
     const sp = (await E.newPage('phone')).page;
     await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
     await sp.evaluate(() => { const r = document.querySelector('[data-psub="TRIG.MIX.RT"]'); let d = r && r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } });

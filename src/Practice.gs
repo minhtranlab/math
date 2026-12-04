@@ -18,6 +18,10 @@ function pathSubskills_(code) {
   });
   return Object.keys(want).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
 }
+/** #79 Path v2: the path is ON unless the teacher switched it off (Students.path_on = No). Active = on AND something ticked;
+ *  an empty path behaves like Off (Home shows every topic). */
+function pathOn_(code) { var st = findStudent_(code); return !st || clean_(st.path_on) !== 'No'; }
+function pathActive_(code) { return pathOn_(code) ? pathSubskills_(code) : []; }
 function attemptsOf_(code) { var c = normCode_(code); return dataFilter_(TAB.ATTEMPTS, function (r) { return normCode_(r.student_code) === c; }); }
 function openReview_(code) {
   var c = normCode_(code);
@@ -28,7 +32,7 @@ function openReview_(code) {
 function liveBySub_() { var o = {}; livePool_().forEach(function (r) { var u = clean_(r.subskill); o[u] = (o[u] || 0) + 1; }); return o; }
 /** The path with each sub-skill's progress, in skill-map order, and per-skill "x of y solid". */
 function pathProgress_(code) {
-  var subs = pathSubskills_(code), live = liveBySub_(), idx = skillIdx_();
+  var subs = pathActive_(code), live = liveBySub_(), idx = skillIdx_();
   var path = subs.map(function (u) {
     var p = progressOf_(code, u);
     return { id: u, name: subskillName_(u), skill_id: idx.subOf[u], skill: skillName_(idx.subOf[u]), n_live: live[u] || 0, n_done: p.n, n_right1: p.right1,
@@ -41,8 +45,17 @@ function pathProgress_(code) {
 /** Home Practise = one sub-skill at a time: the first sub-skill of the path (skill-map order) that is not solid and has
  *  live questions. null when every such sub-skill is solid (or none has questions). */
 function nextPathSub_(path) {
-  for (var i = 0; i < path.length; i++) if (!path[i].solid && path[i].n_live) return path[i].id;
-  return null;
+  var rk = skillIdx_().rank, ord = skillIdx_().order;                 // #79: by rank (easy → hard), then skill-map order
+  var p = path.filter(function (x) { return !x.solid && x.n_live; }).sort(function (a, b) {
+    var ra = rk[a.id] === undefined ? 999 : rk[a.id], rb = rk[b.id] === undefined ? 999 : rk[b.id];
+    return ra - rb || (ord[a.id] || 999) - (ord[b.id] || 999); });
+  return p.length ? p[0].id : null;
+}
+/** #79 Path off (or empty): Continue = the sub-skill practised last (with live questions). */
+function lastPracticedSub_(att) {
+  var live = liveBySub_(), a = att.filter(function (x) { return practiceKinds_(x) && live[clean_(x.subskill)]; })
+    .sort(function (x, y) { return toMs_(y.finished_at) - toMs_(x.finished_at) || y._row - x._row; })[0];
+  return a ? clean_(a.subskill) : null;
 }
 
 /** Browser call: the home page data. */
@@ -51,10 +64,11 @@ function homeData(code) {
   var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
   var pp = pathProgress_(code), att = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'done'; });
   var rv = openReview_(code).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
-  var nx = nextPathSub_(pp.path), ts = tsOpenFor_(code);
+  var on = pp.path.length > 0, nx = on ? nextPathSub_(pp.path) : lastPracticedSub_(att), ts = tsOpenFor_(code);
   var po = psOpenFor_(code);
   return { teacher_open: ts ? tsCard_(ts, code) : null, assigned: hwCards_(code), name: String(st.name || ''), path: pp.path, skills: pp.skills, next: nx, next_name: nx ? subskillName_(nx) : '',
-           review: rv, n_done: att.length, pset_open: po ? psCard_(po, code) : null, tree: practiceTree_(code), sizes: PS_SIZES };   // #46: no "sample questions" home
+           path_on: on, cont: nx ? { id: nx, name: subskillName_(nx), why: on ? 'path' : 'last', all_solid: false } : (on ? { id: '', name: '', why: 'path', all_solid: true } : null),   // #79
+           review: rv, n_done: att.length, pset_open: po ? psCard_(po, code) : null, tree: practiceTree_(code, on ? pp.path.map(function (p) { return p.id; }) : null), sizes: PS_SIZES };   // #46: no "sample questions" home
 }
 
 /* ---------------- one question ---------------- */
@@ -148,7 +162,7 @@ function nextQuestion_(code, opts) {
       pool = pool.filter(function (r) { return want[clean_(r.qid)]; }); kind = 'review';
     } else {
       if (opts.subskill) sub = String(opts.subskill);
-      else if (pathSubskills_(code).length) {
+      else if (pathActive_(code).length) {
         sub = nextPathSub_(pathProgress_(code).path) || '';
         if (!sub) return { ok: false, empty: true, done_all: true, msg: 'Every sub-skill on your path is solid.' };
       } else kind = 'sample';

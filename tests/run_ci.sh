@@ -52,5 +52,7 @@ run node t85_server_test.js       # #85 Control Topics → Use these (tsSetSubs:
 run node t85_e2e_test.js          # #85 browser: Present no ★ + the student's pick, Control two columns (iPad / laptop, full width), Topics ▸ vertical ticks, Show answer, phone order, highlighter one even stroke, ≤ ≥ review tag
 run node t86_server_test.js       # #86 (SML #126) tsLiveNext = the student's next question (teacher only, read only, key + hint), Refresh with have → slim (no question / key / hint) or full (server wins), Q<n>, Present payload without key / level / code
 run node t86_e2e_test.js          # #86 browser: Present Show answer at once (key in the background, the write behind the screen), prefetch → Refresh drawn from memory, Control the same, A− / A+ zoom (ink stays), one bar less
+run node t79_server_test.js       # #79 Path v2: presets (IDs only), teacherSetPath On / Off, Home = path only (Continue by rank, skip Solid / 0-question) or every topic (Continue = last practised), My skills My path / All maths, "?" on topic / skill lines, the path never limits the teacher
+run node t79_e2e_test.js          # #79 browser: profile Path section (grades → topic → skill → sub-skill, x of y, Other topics, ?, On / Off, Save) iPad + phone, student Home + Continue, My skills two tabs
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

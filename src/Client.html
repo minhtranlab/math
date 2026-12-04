@@ -141,8 +141,11 @@ function renderHome(h) {
     var o = h.pset_open;
     out += '<div class="hcont"><div><b>Continue your practice</b><span>' + o.done + ' of ' + o.n + ' done · ' + esc(o.subs.join(', ')) + '</span></div>' +
            '<button class="btn ghost" type="button" data-pscont="' + esc(o.pset_id) + '" data-n="' + o.n + '">Continue</button></div>';
-  }
-  out += '<div class="hhead"><h2 class="h2">Practice</h2></div>';
+  } else if (h.cont && h.cont.id) {                     // #79 path on: the next sub-skill of the path that is not Solid · off: the one practised last
+    out += '<div class="hcont"><div><b>Continue your practice</b><span>' + (h.cont.why === 'path' ? 'Next on your path · ' : 'Last practised · ') + esc(h.cont.name) + '</span></div>' +
+           '<button class="btn ghost" type="button" data-hcont="' + esc(h.cont.id) + '">Start</button></div>';
+  } else if (h.cont && h.cont.all_solid) out += '<div class="hcont"><div><b>Your path</b><span>Every sub-skill on your path is solid. 🎉</span></div></div>';
+  out += '<div class="hhead"><h2 class="h2">' + (h.path_on ? 'Your path' : 'Practice') + '</h2></div>';
   if (!h.tree.length) out += '<p class="empty">No questions yet — ask your teacher.</p>';
   out += '<div class="ptree">' + h.tree.map(function (T) {
     var tk = 't:' + T.id, tOpen = psOpenKey(tk);
@@ -189,32 +192,53 @@ $('#ps-bar').addEventListener('click', function (ev) {
   }
 });
 $('#home-list').addEventListener('click', function (ev) {
-  var c = ev.target.closest('[data-pscont]'); if (c) { S.scope = { pset: c.getAttribute('data-pscont') }; openQuestion(null); }
+  var c = ev.target.closest('[data-pscont]'); if (c) { S.scope = { pset: c.getAttribute('data-pscont') }; openQuestion(null); return; }
+  var h = ev.target.closest('[data-hcont]'); if (h) { h.disabled = true; startSet([h.getAttribute('data-hcont')], 5, function () { h.disabled = false; }); }   // #79 a set of 5 on that sub-skill
 });
 
 /* ---------------- My skills ---------------- */
+/* #79 My skills: two tabs — "My path" (default) and "All maths" (every topic: levels, not started = grey, a short summary;
+   any topic can be practised from here). */
+var MS = { d: null, tab: 'path' };
+function msRow(x) {
+  return '<div class="row ms' + (x.started === false ? ' ns' : '') + '"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' + ladder(x.position) +
+         '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : x.started === false ? '<span class="muted">Not started</span>' : '<span class="muted">—</span>') +
+         (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
+         (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
+}
+function msPathHtml(d) {
+  var p = d.path, h = '<p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
+  if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practised.</p>';
+  if (!p.n) return h + '<p class="empty">Nothing practised yet — tick sub-skills on Home and press Start.</p>';
+  h += '<div class="rcard smap"><h3><span>' + (d.path_on ? 'My path' : 'Skill map') + '</span><span class="muted">' + LVN.E + ' · ' + LVN.M + ' · ' + LVN.H + ' · Solid</span></h3>';
+  p.skills.forEach(function (k) { h += '<p class="smap-h">' + esc(k.name) + ' <span>' + k.solid + ' of ' + k.n + ' solid</span></p>' + k.subs.map(msRow).join(''); });
+  return h + '</div>';
+}
+function msAllHtml(d) {
+  var a = d.all, s = a.summary, h = '<div class="rcard mssum"><h3><span>Where you are</span><span class="muted">' + s.n_started + ' of ' + s.n_skills + ' skills started</span></h3>' +
+    '<p><b>Strongest</b> ' + (s.strong.length ? esc(s.strong.join(' · ')) : '<span class="muted">—</span>') + '</p>' +
+    '<p><b>Weakest</b> ' + (s.weak.length ? esc(s.weak.join(' · ')) : '<span class="muted">—</span>') + '</p>' +
+    '<p><b>Not started</b> ' + (s.not_started.length ? esc(s.not_started.join(' · ')) : '<span class="muted">none</span>') + '</p></div>';
+  h += '<div class="msall">' + a.topics.map(function (T) {
+    return '<details class="mstop' + (T.started ? '' : ' ns') + '"><summary><span class="pt-n">' + esc(T.name) + '</span><span class="pt-c">' + (T.started ? T.solid + ' of ' + T.n + ' solid' : 'Not started') + '</span></summary>' +
+      T.skills.map(function (K) { return '<p class="smap-h' + (K.started ? '' : ' ns') + '">' + esc(K.name) + ' <span>' + (K.started ? K.solid + ' of ' + K.n + ' solid' : 'Not started') + '</span></p>' + K.subs.map(msRow).join(''); }).join('') + '</details>';
+  }).join('') + '</div>';
+  return h;
+}
+function msDraw() {
+  var d = MS.d; if (!d) return;
+  var h = '<div class="rpage wide"><h1 class="rh1 left">My skills</h1><div class="seg mstabs" role="tablist"><button type="button" role="tab" data-mstab="path"' + (MS.tab === 'path' ? ' class="on" aria-selected="true"' : '') + '>My path</button>' +
+          '<button type="button" role="tab" data-mstab="all"' + (MS.tab === 'all' ? ' class="on" aria-selected="true"' : '') + '>All maths</button></div>';
+  h += MS.tab === 'all' ? msAllHtml(d) : msPathHtml(d);
+  $('#ms-list').innerHTML = h + '</div>';
+}
 function openSkills() {
   if (!S.code) { show('scr-login'); return; }
-  location.hash = 'skills'; show('scr-skills'); $('#ms-list').innerHTML = '<div class="spinner"></div>';
-  API.mySkills(S.code).then(function (d) {
-    var h = '<div class="rpage wide"><h1 class="rh1 left">My skills</h1><p class="rmeta left">' + d.n_solid + ' of ' + d.n + ' solid' +      // #46 SML "Skill map" card
-            (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
-    if (!d.n) h += '<p class="empty">Nothing practised yet — tick sub-skills on Home and press Start.</p>';
-    else h += '<div class="rcard smap"><h3><span>Skill map</span><span class="muted">' + LVN.E + ' · ' + LVN.M + ' · ' + LVN.H + ' · Solid</span></h3>';
-    d.skills.forEach(function (k) {
-      h += '<p class="smap-h">' + esc(k.name) + ' <span>' + k.solid + ' of ' + k.n + ' solid</span></p>' + k.subs.map(function (x) {
-        return '<div class="row ms"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' + ladder(x.position) +
-               '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : '<span class="muted">—</span>') +
-               (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
-               (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
-      }).join('');
-    });
-    if (d.n) h += '</div>';
-    h += '</div>';
-    $('#ms-list').innerHTML = h;
-  }).catch(function (e) { $('#ms-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+  location.hash = 'skills'; show('scr-skills'); $('#ms-list').innerHTML = '<div class="spinner"></div>'; MS.tab = 'path';
+  API.mySkills(S.code).then(function (d) { MS.d = d; msDraw(); }).catch(function (e) { $('#ms-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
 $('#ms-list').addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-mstab]'); if (t) { MS.tab = t.getAttribute('data-mstab'); msDraw(); return; }
   var b = ev.target.closest('[data-start]'); if (!b) return;
   b.disabled = true;                                                   // #46: Practise = a set of 5 on that sub-skill (like SML)
   startSet([b.getAttribute('data-id')], 5, function () { b.disabled = false; });   // #51: errors show on the question screen
