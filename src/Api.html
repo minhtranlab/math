@@ -61,6 +61,7 @@ var API = (function () {
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
     tsStart: function (code, student, subIds, level, beginSub, beginQid, mode) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'revise']); },
     tsMasterNext: function (code, student) { return run('tsMasterNext', [code, student]); },           // #51
+    tsLiveAt: function (code, student, aid) { return read('tsLiveAt', [code, student, aid]); },   // #88 Present Back / Forward (read only)
     tsLiveNext: function (code, student, afterQid) { return read('tsLiveNext', [code, student, afterQid]); },   // #86 teacher-side prefetch (read only)
     tsSetSubs: function (code, student, subIds) { return run('tsSetSubs', [code, student, subIds]); },   // #85 Control → Topics ▸ Use these
     tsAnswer: function (code, student, aid) { return read('tsAnswer', [code, student, aid]); },
@@ -73,6 +74,7 @@ var API = (function () {
     studentEdit: function (code, student, f) { return run('studentEdit', [code, student, f]); },
     studentRenameCode: function (code, oldCode, newCode) { return run('studentRenameCode', [code, oldCode, newCode]); },
     tsReveal: function (code, student, aid) { return run('tsReveal', [code, student, aid]); },
+    checkQuestion: function (code, student, qid, on) { return run('checkQuestion', [code, student, qid, !!on]); },   // #88 Checked ✓
     resolveAsks: function (code, ids, reopen) { return run('resolveAsks', [code, ids, !!reopen]); },
     tsSkip: function (code, student, aid) { return run('tsSkip', [code, student, aid]); },
     tsPlanEdit: function (code, student, i, spec) { return run('tsPlanEdit', [code, student, i, spec]); },

@@ -176,14 +176,15 @@ function hwSubmit(code, setId, payload) {
       var lq = st.lv.filter(function (x) { return x.q === i + 1; });
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
-      var slowAt = slowAbove_(diff, q.type), slow = aSec > slowAt;
+      var screen = Math.max(0, Math.round((tSec - lq.reduce(function (t, x) { return t + x.s; }, 0)) * 10) / 10);   // #88 time on screen − away inside its visits (rule 2)
+      var slowAt = slowAbove_(diff, q.type), slow = screen > slowAt;
       if (ok) right++; if (!ans) blank++;
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
                   type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? (slow ? 'slow' : 'in_time') : '',
                   mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
                   left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
-                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '' });
+                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 2, time_screen_sec: screen });
     });
     dataAppend_(TAB.RESPONSES, resp);
     var used = resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
@@ -214,6 +215,7 @@ function hwPostOne_(s) {
                   skill: txt_(clean_(r.skill)), difficulty: diff, started_at: at, finished_at: at, status: 'done', n_tries: ans ? 1 : 0, try1_correct: ok ? 'Yes' : 'No',
                   correct: ok ? 'Yes' : 'No', result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0,
                   time_try1_sec: Number(r.time_try1_sec) || 0, time_total_sec: Number(r.time_total_sec) || 0, slow_above_sec: Number(r.slow_above_sec) || '', pace: clean_(r.pace),
+                  time_rule: clean_(r.time_rule), time_screen_sec: clean_(r.time_screen_sec),
                   step_credit: credit, device: txt_(clean_(s.device)), note: '', level_at_start: lvl, counted: credit > 0 && creditCounts_(diff, lvl) ? 'Yes' : 'No',
                   time_answer_sec: Number(r.time_try1_sec) || 0, session_id: '', away_n: Number(r.left_n) || '', away_sec: Number(r.left_sec) || '' });
   });
@@ -363,7 +365,7 @@ function hwHistory(code) {
                tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
     }), practice: practiceDays_(c), psets: psHistory_(c), sessions: tsHistory_(c) };
 }
-/** #46 My history: practice sets (newest first) and Practise-with-teacher sessions, with date + result. */
+/** #46 My history: practice sets (newest first) and Practice-with-teacher sessions, with date + result. */
 function psHistory_(c) {
   return dataFilter_(TAB.PRACTICE_SETS, function (r) { return normCode_(r.student_code) === c; }).sort(function (a, b) { return toMs_(b.created_at) - toMs_(a.created_at) || b._row - a._row; }).map(function (r) {
     var d = psDone_(c, clean_(r.pset_id));
@@ -570,7 +572,7 @@ function asksInbox(code, fresh, showDone) {
     var r = questionRow_(clean_(a.qid)) || {}, s = sets[clean_(a.set_id)];
     return { ask_id: clean_(a.ask_id), student: names[normCode_(a.student_code)] || clean_(a.student_code), student_code: normCode_(a.student_code), qid: clean_(a.qid),
              subskill: subskillName_(clean_(r.subskill)), difficulty: clean_(r.difficulty), note: clean_(a.note), date: dateStr_(a.at), ms: toMs_(a.at),
-             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : clean_(a.kind) === 'key_skip' ? 'Key problem · Practise with teacher' : 'Practice', ref: askRef_(a), when: askWhen_(a.at),
+             where: clean_(a.kind) === 'assignment' ? hwTitle_(s) : clean_(a.kind) === 'key_skip' ? 'Key problem · Practice with teacher' : 'Practice', ref: askRef_(a), when: askWhen_(a.at),
              done: clean_(a.status) === 'resolved', done_when: askWhen_(a.resolved_at), done_ms: toMs_(a.resolved_at) };
   };
   var all = dataRows_(TAB.ASKS), out = { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), show_done: !!showDone,
@@ -590,6 +592,35 @@ function resolveAsk(code, askId, reopen, showDone) {
   } finally { lock.releaseLock(); }
 }
 
+/** #88 (SML v0.24.1 #129) Browser call: Checked ✓ — ONE per question per student. on = true writes checked_at / checked_by on
+ *  EVERY answer of the student to that question (practice Attempts + assignment Responses) and resolves the open Asks
+ *  (resolved_by = checked); on = false (Undo) clears them and opens again only the Asks the check resolved. A newer answer
+ *  after the check has no checked_at → shows unchecked. */
+function checkQuestion(code, student, qid, on) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var c = normCode_(student), q = String(qid || ''); if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
+    var at = on ? nowIso_() : '', by = on ? 'teacher' : '', n = 0, asks = 0;
+    dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.qid) === q && clean_(a.status) === 'done' && clean_(a.kind) !== 'assignment'; })
+      .forEach(function (a) { if (!!clean_(a.checked_at) !== !!on) { dataUpdate_(TAB.ATTEMPTS, a._row, { checked_at: at, checked_by: by }); n++; } });
+    dataFilter_(TAB.RESPONSES, function (r) { return normCode_(r.student_code) === c && clean_(r.qid) === q; })
+      .forEach(function (r) { if (!!clean_(r.checked_at) !== !!on) { dataUpdate_(TAB.RESPONSES, r._row, { checked_at: at, checked_by: by }); n++; } });
+    dataFilter_(TAB.ASKS, function (a) { return normCode_(a.student_code) === c && clean_(a.qid) === q; }).forEach(function (a) {
+      if (on && clean_(a.status) === 'open') { dataUpdate_(TAB.ASKS, a._row, { status: 'resolved', resolved_at: nowIso_(), resolved_by: 'checked' }); asks++; }
+      if (!on && clean_(a.status) === 'resolved' && clean_(a.resolved_by) === 'checked') { dataUpdate_(TAB.ASKS, a._row, { status: 'open', resolved_at: '', resolved_by: '' }); asks++; }
+    });
+    return { ok: true, on: !!on, student: c, qid: q, n: n, asks: asks };
+  } finally { lock.releaseLock(); }
+}
+/** #88 checked state of (student, question): the NEWEST answer carries checked_at (a newer answer after the check = unchecked). */
+function checkedMap_(codes) {
+  var mem = {}, last = {}; (codes || []).forEach(function (c) { mem[c] = 1; });
+  var see = function (c, qid, ms, ck) { var k = c + '|' + qid; if (!last[k] || ms >= last[k].ms) last[k] = { ms: ms, ck: ck }; };
+  dataRows_(TAB.ATTEMPTS).forEach(function (a) { var c = normCode_(a.student_code); if (mem[c] && clean_(a.status) === 'done' && clean_(a.kind) !== 'assignment') see(c, clean_(a.qid), toMs_(a.finished_at), !!clean_(a.checked_at)); });
+  dataRows_(TAB.RESPONSES).forEach(function (r) { var c = normCode_(r.student_code); if (mem[c]) see(c, clean_(r.qid), toMs_(r.fixed_at) || toMs_(r.submitted_at), !!clean_(r.checked_at)); });
+  var out = {}; Object.keys(last).forEach(function (k) { out[k] = last[k].ck; }); return out;
+}
 /** Browser call (#42, from SML #111): Resolve / Resolve all in the Go over bar — many asks at once (reopen = Undo). */
 function resolveAsks(code, ids, reopen) {
   var lock = scriptLock_(20000);
@@ -611,8 +642,8 @@ function resolveAsks(code, ids, reopen) {
  *  first try first (most students wrong first; one student: still wrong before fixed), then asked, then slow, then the rest. */
 function priorityOrder_(rows, single) {
   rows.forEach(function (r) { r.group = r.wrong1 > 0 ? 1 : r.asks > 0 ? 2 : r.slow > 0 ? 3 : 4; });
-  return rows.sort(function (a, b) {
-    return a.group - b.group || b.wrong1 - a.wrong1 || (single ? b.still - a.still : 0) || b.asks - a.asks || b.extra - a.extra || b.slow - a.slow || (a.qid < b.qid ? -1 : 1);
+  return rows.sort(function (a, b) {                                      // #88 (SML #129) newest first inside a group (a class: most wrong first, then newest)
+    return a.group - b.group || (single ? 0 : b.wrong1 - a.wrong1) || (b.date_ms || 0) - (a.date_ms || 0) || (single ? b.still - a.still : 0) || b.asks - a.asks || b.extra - a.extra || b.slow - a.slow || (a.qid < b.qid ? -1 : 1);
   });
 }
 /** Browser call: Go over — target = 'all' | class id | 'st:CODE'; scope = 'a:<assignment id>' | 'd7' | 'd30' | 'all'.
@@ -633,33 +664,47 @@ function goOver(code, target, scope, fresh) {
   var byQ = {}, add = function (qid, st) {
     var Q = questionRow_(qid) || {}, o = byQ[qid] = byQ[qid] || { qid: qid, subskill: clean_(Q.subskill), difficulty: clean_(Q.difficulty), type: clean_(Q.type),
                                                                   n: 0, wrong1: 0, still: 0, asks: 0, extra: 0, slow: 0, students: [] };
+    if (st.ref && o.students.some(function (x) { return x.code === st.code && JSON.stringify(x.ref) === JSON.stringify(st.ref); })) return;   // #88 the same answer once
     o.n++; if (!st.open && !st.right1) o.wrong1++; if (!st.open && !st.best) o.still++; if (st.ask) o.asks++; o.extra += Math.max(0, st.n_tries - 1); if (st.pace === 'slow') o.slow++;
+    st.ck = !!ckm[st.code + '|' + qid]; o.date_ms = Math.max(o.date_ms || 0, st.date_ms || 0);
     o.students.push(st);
   };
+  var ckm = checkedMap_(T.members);
   var tl = function (k) { return (tries[k] || []).sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct), tag: clean_(t.mistake_type) }; }); };   // #57 proof ids → words
-  dataRows_(TAB.RESPONSES).forEach(function (r) {
-    var s = sets[clean_(r.set_id)]; if (!s) return;
+  var addResp = function (r, s) {
     var k = 's|' + clean_(r.set_id) + '|' + clean_(r.qid), ask = asks[k];
-    add(clean_(r.qid), { code: normCode_(r.student_code), name: names[normCode_(r.student_code)] || clean_(r.student_code), where: hwTitle_(s), date: dateStr_(r.submitted_at),
+    add(clean_(r.qid), { code: normCode_(r.student_code), name: names[normCode_(r.student_code)] || clean_(r.student_code), where: hwTitle_(s), date: dateStr_(r.submitted_at), date_ms: toMs_(r.submitted_at), day: shortDay_(r.submitted_at),
                          ref: { set_id: clean_(r.set_id), qid: clean_(r.qid) }, tries: tl(k), right1: Number(r.try1_correct) === 1, best: Number(r.best_correct) === 1,
-                         n_tries: Number(r.n_tries) || 0, locked: isYes_(r.locked), time_s: Math.round(Number(r.time_try1_sec) || 0), pace: clean_(r.pace),
+                         n_tries: Number(r.n_tries) || 0, locked: isYes_(r.locked), time_s: Math.round(timeOf_(r)), pace: clean_(r.pace),
                          ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: clean_(r.mistake_auto),
                          mistake_type: clean_(r.mistake_type), mistake_note: clean_(r.mistake_note),
                          left: Number(r.left_n) ? { n: Number(r.left_n), sec: Number(r.left_sec) || 0, long: (Number(r.left_max_sec) || 0) >= leaveFlag_(), warn: Number(r.left_warn) === 1 } : null });
-  });
-  if (!byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
+  };
+  dataRows_(TAB.RESPONSES).forEach(function (r) { var s = sets[clean_(r.set_id)]; if (s) addResp(r, s); });
+  var addAtt = function (a) {
     var k = 'a|' + clean_(a.attempt_id), ask = asks[k], res = clean_(a.result), open = clean_(a.status) === 'open';
-    if (!mem[normCode_(a.student_code)] || clean_(a.kind) === 'assignment' || (open ? !ask : clean_(a.status) !== 'done') || !inDays(toMs_(open ? a.started_at : a.finished_at))) return;
-    if (res === 'right_1' && !ask && clean_(a.pace) !== 'slow') return;                      // practice: only what needs explaining
-    add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practise with teacher' : 'Practice') + (open ? ' · still working' : ''),
-                         date: dateStr_(open ? a.started_at : a.finished_at), ref: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid) }, tries: tl(k), right1: res === 'right_1', best: res !== 'wrong_2', open: open,
-                         n_tries: Number(a.n_tries) || 0, locked: res === 'wrong_2', time_s: Math.round(Number(a.time_try1_sec) || 0), pace: clean_(a.pace),
+    add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practice with teacher' : 'Practice') + (open ? ' · still working' : ''),
+                         date: dateStr_(open ? a.started_at : a.finished_at), date_ms: toMs_(open ? a.started_at : a.finished_at), day: shortDay_(open ? a.started_at : a.finished_at), ref: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid) }, tries: tl(k), right1: res === 'right_1' || res === 'right_slow', best: res !== 'wrong_2', open: open,
+                         n_tries: Number(a.n_tries) || 0, locked: res === 'wrong_2', time_s: Math.round(timeOf_(a)), pace: clean_(a.pace),
                          ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: (tl(k).filter(function (t) { return !t.ok; })[0] || {}).tag || '',
                          mistake_type: clean_(a.mistake_type_teacher), mistake_note: clean_(a.mistake_note) });
+  };
+  if (!byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
+    var ask = asks['a|' + clean_(a.attempt_id)], res = clean_(a.result), open = clean_(a.status) === 'open';
+    if (!mem[normCode_(a.student_code)] || clean_(a.kind) === 'assignment' || (open ? !ask : clean_(a.status) !== 'done') || !inDays(toMs_(open ? a.started_at : a.finished_at))) return;
+    if (res === 'right_1' && !ask && clean_(a.pace) !== 'slow') return;                      // practice: only what needs explaining
+    addAtt(a);
+  });
+  // #88 (SML #129) every OPEN Ask of these students, whatever the scope / a later answer: only that question, its own set for Resolve
+  Object.keys(asks).forEach(function (k) {
+    var x = asks[k]; if (!mem[normCode_(x.student_code)] || clean_(x.kind) === 'key_skip') return;   // a key problem is the teacher's note (Asked list), not the student's question
+    if (clean_(x.set_id)) { var s = setRow_(clean_(x.set_id)); if (!s || !isSubmitted_(s)) return;
+      var r = dataFind_(TAB.RESPONSES, function (y) { return clean_(y.set_id) === clean_(x.set_id) && clean_(y.qid) === clean_(x.qid); }); if (r) addResp(r, s); }
+    else { var a = dataFind_(TAB.ATTEMPTS, function (y) { return clean_(y.attempt_id) === clean_(x.attempt_id); }); if (a && clean_(a.kind) !== 'assignment') addAtt(a); }
   });
   var rows = priorityOrder_(Object.keys(byQ).map(function (k) { return byQ[k]; }), T.members.length === 1);
   rows.forEach(function (r) {
-    r.subskill_name = subskillName_(r.subskill);
+    r.subskill_name = subskillName_(r.subskill); r.day = r.date_ms ? shortDay_(new Date(r.date_ms)) : ''; r.ck = r.students.length > 0 && r.students.every(function (s) { return s.ck; });   // #88
     var b = [r.wrong1 + ' of ' + r.n + ' wrong'];
     if (r.asks) b.push(r.asks + ' asked'); if (r.extra) b.push(r.extra + ' extra tries'); if (r.slow) b.push(r.slow + ' slow');
     r.summary = b.join(' · ');

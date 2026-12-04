@@ -11,7 +11,7 @@
  *         Skills.gs (GENERATED skill map) · Index/Styles/Api/Client/TeacherPage.html (browser; Api.html = the api.js wrapper)
  * Browser → server calls (only these): login · homeData · mySkills · nextQuestion · peekNext (#71) · submitTry · useHint · reviewList ·
  *   teacherHome · teacherPathData · teacherSetPath · teacherGrid · teacherCell · teacherSetLevel ·
- *   Practise with teacher (#9 v2): liveTyping (student) · tsHome · tsStart · tsClose · tsLive · tsCandidates · tsAssignNext (teacher)
+ *   Practice with teacher (#9 v2): liveTyping (student) · tsHome · tsStart · tsClose · tsLive · tsCandidates · tsAssignNext (teacher)
  * The answer key never leaves the server except the ONE open question, encoded (Grade.gs encKey_); the server re-grades
  * every try (submitTry) and that is what is stored.
  * Source of truth: github.com/minhtranlab/math (PUBLIC: code only). Question data + keys live in the private Drive folder.
@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.20.0 (2026-12-04, #79 Path v2: the teacher sets a path on the student profile — grade suggestions Grade 6–12, topic → skill → sub-skill ticks, ? samples on every line, Path On / Off; the student\'s Home shows only the path + Continue your practice; My skills My path / All maths)';
+var APP_VERSION = 'v0.21.0 (2026-12-04, #88 copy of SML v0.24.1 + v0.25.0: Present auto-refresh + Back / Forward / Current, slow-right not counted in Practice with teacher, time of a question = time on screen minus time away, every open Ask in Go over, review marks A + Checked ✓ + dates, pen in a CSS-zoomed box, "Practice" spelling)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -76,7 +76,7 @@ var SETTINGS_DEFAULTS_ = {
     // #19 assignments: leaves ≥ 20 s count in the teacher's "Left" line
     // leaving the window: logged silently from 2 s; shown to the teacher from 20 s (SML #16, lesson 13)
   ms_window_days: 60,                   // My skills: first-try % over the last 60 days
-  class_max_tries: 3,                   // Practise with teacher (#9 v2): tries before the answer is shown
+  class_max_tries: 3,                   // Practice with teacher (#9 v2): tries before the answer is shown
   desmos_api_key: '',                   // Desmos calculator key (type it in the Sheet; empty = Desmos demo key)
   mcq_max_tries: 3,                     // assignments (#8, SAT rules): MCQ tries in total incl. the first; typed answers unlimited
   ask_note_max: 200,                    // Ask teacher: note length
@@ -118,5 +118,6 @@ function toMs_(v) {
   return isNaN(d.getTime()) ? 0 : d.getTime();
 }
 /** Dates shown in the app: "06 Nov, 19:52". */
+function shortDay_(v) { var ms = toMs_(v); return ms ? fmtDate_(new Date(ms), 'dd MMM') : ''; }   // #88 "02 Dec"
 function dateStr_(v) { var ms = toMs_(v); return ms ? fmtDate_(new Date(ms), 'dd MMM, HH:mm') : ''; }
 function newId_(prefix) { return prefix + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(); }

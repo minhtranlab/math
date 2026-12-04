@@ -249,7 +249,7 @@ h2.h2:first-child { margin-top: 4px; }
 .qn { min-width: 38px; height: 38px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; font: 700 14px var(--sans); color: var(--ink); position: relative; }
 .qn.done { background: var(--acc-soft); border-color: var(--acc-faint); }
 .qn.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc) inset; }
-.qn.asked::after { content: '?'; position: absolute; top: -7px; right: -6px; background: #f5b400; color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 11px; line-height: 16px; }
+.qn.asked::after { content: 'A'; position: absolute; top: -7px; right: -6px; background: #f5b400; color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 11px; line-height: 16px; }
 .qn.chk { color: var(--acc-dark); }
 .qn.st-fixed, .qn.st-right { background: var(--green-soft); border-color: #b7dfc3; } .qn.st-locked, .qn.st-wrong { background: var(--red-soft); border-color: #f3c3bd; }
 .chkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 16px 0; }
@@ -932,4 +932,23 @@ body.figz-open { overflow: hidden; }
 .msall .mstop[open] { padding-bottom: 8px; } .msall .smap-h, .msall .row.ms { margin-left: 18px; margin-right: 18px; }
 .mstop.ns > summary .pt-n, .smap-h.ns, .row.ms.ns .nm { color: #8a9099; }
 .msnote { margin: 0 0 10px; }
+/* #88 Present: Back / Forward / Current + auto-refresh in the bottom bar; an earlier question is framed in amber */
+.tpfoot .tpnav { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.tpfoot .tpnav .btn { min-height: 40px; }
+.tpfoot .tpauto { min-height: 40px; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 12px; background: #fff; font: 600 14px var(--body, inherit); color: var(--ink, #1f2328); }
+#scr-tp.tpold .tpq .qcard { box-shadow: 0 0 0 3px #f0d48a inset; }
+#scr-tp.tpold #tp-stamp { color: #8a5a00; font-weight: 600; }
+/* #88 (SML v0.24.1 #129) review marks: "A" = asked (round, top-right), green ✓ = checked (top-left, teacher) */
+.rcell { position: relative; }
+.rcell .ra { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; color: #fff; font: 700 11px/18px var(--body, inherit); text-align: center; box-shadow: 0 0 0 2px #fff; }
+.rcell .rck { position: absolute; top: -7px; left: -7px; width: 18px; height: 18px; border-radius: 50%; background: #16a34a; color: #fff; font: 700 11px/18px var(--body, inherit); text-align: center; box-shadow: 0 0 0 2px #fff; }
+.lgm { display: inline-block; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-right: 4px; vertical-align: 1px; }
+.lgm.lga { background: #2563eb; } .lgm.lgc { background: #16a34a; }
+.qn.asked::after { background: #2563eb !important; }
+.amark { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; color: #fff; font: 700 11px/18px var(--body, inherit); text-align: center; margin-left: 4px; vertical-align: 1px; }
+.ckbtn { width: 36px; height: 36px; min-width: 44px; min-height: 44px; border: 1.5px solid var(--line); border-radius: 50%; background: #fff; color: #9aa1a9; font: 700 17px var(--body, inherit); cursor: pointer; flex: none; padding: 0; }
+.ckbtn.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.ckbtn:disabled { opacity: .6; }
+.gostud.ck { background: #f0faf3; }
+.gday { white-space: nowrap; }
 </style>

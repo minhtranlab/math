@@ -1,5 +1,5 @@
 /**
- * MSB — practice sets (#46, BRAIN §5 #73; SML home "Practise by skill · 5 / 10 / 20 · Start"). The student ticks
+ * MSB — practice sets (#46, BRAIN §5 #73; SML home "Practice by skill · 5 / 10 / 20 · Start"). The student ticks
  * sub-skills on Home, picks 5 / 10 / 20, Start → ONE question at a time with the instant check (Practice rules: 2 tries,
  * Hint, See example, try badges, level-ups), mixed across the ticked sub-skills; the level is chosen by the app (the
  * student's current level per sub-skill). After n questions → the result page. One open set per student: Home shows

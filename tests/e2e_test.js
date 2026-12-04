@@ -14,8 +14,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await shot(page, '01_sign_in');
     await page.fill('#login-code', 'fx-t01'); await page.click('#login-btn');
     await page.waitForSelector('#scr-home.on .ptree');
-    check(/Hi Tess\. What do you want to practise\?/.test(await page.textContent('#home-hello')) && !/sample question/i.test(await page.textContent('#home-list')) && (await page.$$('[data-pstick]')).length >= 3 && !(await page.$('#home-list .fromt')),
-          '#46 home: "Hi Tess. What do you want to practise?" · Practice tree of the live sub-skills (no "sample questions"), nothing "From your teacher" yet');
+    check(/Hi Tess\. What do you want to practice\?/.test(await page.textContent('#home-hello')) && !/sample question/i.test(await page.textContent('#home-list')) && (await page.$$('[data-pstick]')).length >= 3 && !(await page.$('#home-list .fromt')),
+          '#46 home: "Hi Tess. What do you want to practice?" · Practice tree of the live sub-skills (no "sample questions"), nothing "From your teacher" yet');
     await practise(page, 'TRIG.RT.ANGLE', 5);
     const mcq1 = await page.evaluate(() => S.cur.q.type === 'mcq'), wa = await page.evaluate(() => S.spec.k[0] === 'A' ? 'B' : 'A');
     if (mcq1) await page.click('.ch[data-l="' + wa + '"]'); else await page.fill('#q-num', '1.23');

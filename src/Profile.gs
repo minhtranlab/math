@@ -22,14 +22,14 @@ function studentProfile(code, student, fresh) {
   // Skills (#71 C, Minh 02/12: no more Assign path): every sub-skill the student has worked on, grouped topic → skill
   var subs = []; done.forEach(function (a) { var u = clean_(a.subskill); if (u && subs.indexOf(u) < 0) subs.push(u); });
   var mixW = {};                                                                // #51 wrong Mixed items count against their components too
-  done.forEach(function (a) { var u = clean_(a.subskill); if (!isMixedSub_(u) || clean_(a.result) === 'right_1' || clean_(a.result) === 'key_skip') return;
+  done.forEach(function (a) { var u = clean_(a.subskill); if (!isMixedSub_(u) || clean_(a.result) === 'right_1' || noCount_(a)) return;
     mixComps_(libQuestion_(clean_(a.qid)), u).forEach(function (cpt) { mixW[cpt] = (mixW[cpt] || 0) + 1; if (subs.indexOf(cpt) < 0) subs.push(cpt); }); });
   var qt = {}, qtype = function (q) { if (!(q in qt)) { var x = questionRow_(q) || {}; qt[q] = (clean_(x.type) || 'mcq') === 'mcq' ? 'mcq' : 'num'; } return qt[q]; };   // #79 the type from the Questions row (was one cache read per question: ~25 s)
   var ord = skillIdx_().order; subs.sort(function (a, b) { return (ord[a] || 999) - (ord[b] || 999); });
   var skills = subs.map(function (u) {
-    var p = progressOf_(c, u), as = done.filter(function (a) { return clean_(a.subskill) === u; }), t1 = as.filter(function (a) { return clean_(a.result) !== 'key_skip'; });
+    var p = progressOf_(c, u), as = done.filter(function (a) { return clean_(a.subskill) === u; }), t1 = as.filter(function (a) { return !noCount_(a); });   // #88 slow-right counts nowhere
     var slow = 0, rushed = 0;
-    t1.forEach(function (a) { var t = Number(a.time_try1_sec) || 0, ty = qtype(clean_(a.qid)), sa = Number(a.slow_above_sec) || slowAbove_(clean_(a.difficulty), ty);
+    t1.forEach(function (a) { var t = timeOf_(a), ty = qtype(clean_(a.qid)), sa = Number(a.slow_above_sec) || slowAbove_(clean_(a.difficulty), ty);
       if (t && sa && t > sa) slow++; else if (t && t < normTarget_(clean_(a.difficulty), ty) / 2) rushed++; });
     return { id: u, name: subskillName_(u), skill: skillName_(skillIdx_().subOf[u] || ''), topic: topicNameOf_(u), on_path: path.indexOf(u) >= 0, mix_wrong: mixW[u] || 0, level: p.level, steps: p.steps, need: p.need, solid: p.solid,
              position: p.position, started: !!(p.touched || p.n), n: t1.length, first_pc: t1.length ? Math.round(100 * t1.filter(function (a) { return clean_(a.result) === 'right_1'; }).length / t1.length) : null,
@@ -44,7 +44,7 @@ function studentProfile(code, student, fresh) {
   var rep = repItems ? buildReport_(repItems) : null; tick('rep_build');
   var review = openReview_(c).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
   var asks = dataFilter_(TAB.ASKS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'open'; }).map(function (a) {
-    return { ask_id: clean_(a.ask_id), qid: clean_(a.qid), note: clean_(a.note), when: askWhen_(a.at), key_problem: clean_(a.kind) === 'key_skip', where: clean_(a.kind) === 'assignment' ? 'Assignment' : clean_(a.kind) === 'key_skip' ? 'Key problem · Practise with teacher' : 'Practice' };
+    return { ask_id: clean_(a.ask_id), qid: clean_(a.qid), note: clean_(a.note), when: askWhen_(a.at), key_problem: clean_(a.kind) === 'key_skip', where: clean_(a.kind) === 'assignment' ? 'Assignment' : clean_(a.kind) === 'key_skip' ? 'Key problem · Practice with teacher' : 'Practice' };
   });
   tick('go_over');
   // Activity: practice days, sessions, assignments (+ time)
@@ -122,7 +122,7 @@ function studentRenameCode(code, oldCode, newCode) {
     return out;
   } finally { lock.releaseLock(); }
 }
-/** Browser call (teacher): a practice day ({day}) or a Practise-with-teacher session ({session}) — the student's summary. */
+/** Browser call (teacher): a practice day ({day}) or a Practice-with-teacher session ({session}) — the student's summary. */
 function studentSummary(code, student, opts) {
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student); if (!findStudent_(c)) throw new Error('SESSION: Student not found.');

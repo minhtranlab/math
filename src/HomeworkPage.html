@@ -141,23 +141,24 @@ var HWS = { right: '✓', fixed: '✓ fixed', wrong: '✗', locked: '✗', blank
 function hwShowResult(r) {
   H.res = r; location.hash = 'result'; show('scr-hw');
   var pr = r.kind === 'practice', ses = !!r.session;                    // #46 SML "Your Results" layout
-  var h = '<div class="rpage"><h1 class="rh1">Your Results</h1><p class="rmeta">' + (pr ? (ses ? 'Practise with teacher' : esc(r.title)) : esc(r.title)) + ' · ' + esc(r.date) + '</p>' +
+  var h = '<div class="rpage"><h1 class="rh1">Your Results</h1><p class="rmeta">' + (pr ? (ses ? 'Practice with teacher' : esc(r.title)) : esc(r.title)) + ' · ' + esc(r.date) + '</p>' +
     '<div class="sm-scores"><div class="sm-score" id="score-first"><div class="k">' + (pr ? 'Right' : 'First Try') + '</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div><div class="s">right the first time</div></div>' +
     (ses ? '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (r.n - r.first_try) + '<small>/' + r.n + '</small></div><div class="s">wrong on the first try</div></div>'
          : '<div class="sm-score best" id="score-best"><div class="k">' + (pr ? 'In the end' : 'Best Score') + '</div><div class="v">' + r.best + '<small>/' + r.n + '</small></div><div class="s">' + (pr ? 'right after a 2nd try too' : 'first try + fixed later') + '</div></div>') + '</div>' +
     (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + (r.skipped.join('') ? esc(r.skipped.join(', ')) : r.skipped.length + (r.skipped.length === 1 ? ' question' : ' questions') + ' — not counted') + '</p>' : '') +
+    (r.slow_right && r.slow_right.length ? '<p class="skipline">Right (slow — not counted): ' + (r.slow_right.join('') ? esc(r.slow_right.join(', ')) : r.slow_right.length + (r.slow_right.length === 1 ? ' question' : ' questions')) + '</p>' : '') +   // #88
     (!pr && r.to_fix ? '<div class="sm-fix"><button class="btn" type="button" data-hwfix="' + esc(r.set_id) + '">Fix wrong answers (' + r.to_fix + ')</button><span>Correct answers are never shown.</span></div>' : '') +
     (pr ? '' : '<div class="actions"><button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open your answers</button></div>');
   h += r.n ? reportHtml(r.report) : '<p class="empty">No questions finished ' + (pr && !ses ? 'here' : 'here') + ' yet.</p>';
   $('#hw-main').innerHTML = h + '</div>';
 }
 /* #47 (BRAIN §5 #76) STUDENT REVIEW: tap a question on the result page → the question + figure, your answer(s) and tries,
-   right / wrong, the teacher's tag; the correct answer for practice / Practise with teacher only (an assignment: never — SML rule).
+   right / wrong, the teacher's tag; the correct answer for practice / Practice with teacher only (an assignment: never — SML rule).
    Back → the same result page (no reload). */
 /** #71 one review page body (student result page AND the teacher's review panel). who: 'Your' / the student's first name. */
 function rvHtml(q, no, back, who) {
     var last = q.tries.length ? q.tries[q.tries.length - 1].a : '';
-  var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'] };
+  var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'], slow: ['ok', 'Right (slow — not counted)'] };   // #88
   var st = ST[q.status] || ST.wrong;
   var h = '<div class="rpage rvpage"><div class="rvtop">' + (back || '<button class="btn ghost" type="button" id="rv-back">← Back to results</button>') + '' +
     '<span class="rvmeta">Question ' + esc(no) + ' · ' + esc(q.subskill) + (q.level ? ' · ' + (LVN[q.level] || esc(q.level)) : '') + '</span></div>' +
@@ -213,7 +214,7 @@ document.addEventListener('click', function (ev) {
   if (ev.target.closest && ev.target.closest('#rv-back')) rvBack();
 });
 document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('[data-rva],[data-rvq]')) { ev.preventDefault(); ev.target.click(); } });
-function hwHistory() {                                                 // #46 SML history tables: practice sets · Practise with teacher · assignments
+function hwHistory() {                                                 // #46 SML history tables: practice sets · Practice with teacher · assignments
   hwLeave(); location.hash = 'history'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
   API.hwHistory(S.code).then(function (d) {
     var tbl = function (head, rows, empty) { return rows.length ? '<table class="sm-hist"><thead><tr>' + head + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<p class="sm-empty">' + empty + '</p>'; };
@@ -222,7 +223,7 @@ function hwHistory() {                                                 // #46 SM
       return '<tr><td class="dt">' + esc(p.date) + '</td><td>' + esc(p.title) + '</td><td class="nn">' + p.right1 + '/' + p.done + (p.done < p.n ? ' <span class="muted">(' + p.done + ' of ' + p.n + ')</span>' : '') + '</td>' +
              '<td class="act">' + (p.status === 'open' ? '<button class="link" type="button" data-pscont="' + esc(p.pset_id) + '">Continue</button> ' : '') + (p.done ? '<button class="link" type="button" data-psres="' + esc(p.pset_id) + '">Result</button>' : '') + '</td></tr>';
     }), 'No practice sets yet — tick sub-skills on Home and press Start.');
-    h += '<h2 class="res-h">Practise with teacher</h2>' + tbl('<th>Date</th><th>Right 1st try</th><th></th>', (d.sessions || []).map(function (x) {
+    h += '<h2 class="res-h">Practice with teacher</h2>' + tbl('<th>Date</th><th>Right 1st try</th><th></th>', (d.sessions || []).map(function (x) {
       return '<tr><td class="dt">' + esc(x.date) + (x.open ? ' <span class="chip pr">now</span>' : '') + '</td><td class="nn">' + x.right1 + '/' + x.n + '</td><td class="act"><button class="link" type="button" data-tssum="' + esc(x.session_id) + '">Summary</button></td></tr>';
     }), 'No sessions yet.');
     h += '<h2 class="res-h">Assignments</h2>' + tbl('<th>Date</th><th>Assignment</th><th>First Try</th><th>Best Score</th><th></th>', d.sets.map(function (s) {

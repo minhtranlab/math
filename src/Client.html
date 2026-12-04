@@ -105,9 +105,9 @@ function ladder(pos, teacher, bare) {                                 // #71 bar
   });
   return h + '<span class="ls' + (pos >= 9 ? ' on' : '') + '">Solid</span></span>';
 }
-/* ---------------- #46 Home (BRAIN §5 #73–#74, like SML): Practise with teacher (when open) → Assignments → Continue →
+/* ---------------- #46 Home (BRAIN §5 #73–#74, like SML): Practice with teacher (when open) → Assignments → Continue →
    Practice (topics → skills → sub-skills, tick + 5 / 10 / 20 → Start) → Review · My skills · History.
-   ONE box is highlighted: Practise with teacher when open, else the next assignment. ---------------- */
+   ONE box is highlighted: Practice with teacher when open, else the next assignment. ---------------- */
 var PSEL = { ticks: {}, n: 5 };
 function psOpenKey(k) { try { return localStorage.getItem('msb_open_' + k) === '1'; } catch (e) { return false; } }
 function psOpenSet(k, on) { try { localStorage.setItem('msb_open_' + k, on ? '1' : '0'); } catch (e) {} }
@@ -120,11 +120,11 @@ function renderHome(h) {
   if (!h) { goHome(); return; }
   S.home = h; location.hash = 'home'; show('scr-home');
   $('#home-name').textContent = S.name;
-  $('#home-hello').textContent = 'Hi ' + (S.name.split(' ')[0] || '') + '. What do you want to practise?';
+  $('#home-hello').textContent = 'Hi ' + (S.name.split(' ')[0] || '') + '. What do you want to practice?';
   var out = '', hiAsg = !h.teacher_open;
   if (h.teacher_open) {
     var t = h.teacher_open;
-    out += '<div class="hfocus"><div><p class="eyebrow">Practise with teacher · now</p><h1>' + esc(t.next_name || 'All solid') + '</h1>' +
+    out += '<div class="hfocus"><div><p class="eyebrow">Practice with teacher · now</p><h1>' + esc(t.next_name || 'All solid') + '</h1>' +
            '<p class="hof">' + t.solid + ' of ' + t.n + ' sub-skill' + (t.n === 1 ? '' : 's') + ' solid</p></div>' +
            '<button class="btn big" type="button" data-start="teacher" data-sid="' + esc(t.session_id) + '">Start</button></div>';
   }
@@ -142,7 +142,7 @@ function renderHome(h) {
     out += '<div class="hcont"><div><b>Continue your practice</b><span>' + o.done + ' of ' + o.n + ' done · ' + esc(o.subs.join(', ')) + '</span></div>' +
            '<button class="btn ghost" type="button" data-pscont="' + esc(o.pset_id) + '" data-n="' + o.n + '">Continue</button></div>';
   } else if (h.cont && h.cont.id) {                     // #79 path on: the next sub-skill of the path that is not Solid · off: the one practised last
-    out += '<div class="hcont"><div><b>Continue your practice</b><span>' + (h.cont.why === 'path' ? 'Next on your path · ' : 'Last practised · ') + esc(h.cont.name) + '</span></div>' +
+    out += '<div class="hcont"><div><b>Continue your practice</b><span>' + (h.cont.why === 'path' ? 'Next on your path · ' : 'Last practiced · ') + esc(h.cont.name) + '</span></div>' +
            '<button class="btn ghost" type="button" data-hcont="' + esc(h.cont.id) + '">Start</button></div>';
   } else if (h.cont && h.cont.all_solid) out += '<div class="hcont"><div><b>Your path</b><span>Every sub-skill on your path is solid. 🎉</span></div></div>';
   out += '<div class="hhead"><h2 class="h2">' + (h.path_on ? 'Your path' : 'Practice') + '</h2></div>';
@@ -204,12 +204,12 @@ function msRow(x) {
   return '<div class="row ms' + (x.started === false ? ' ns' : '') + '"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' + ladder(x.position) +
          '<span class="n">' + (x.ft_n ? x.ft_pct + '% first try <span class="muted">(' + x.ft_n + ')</span>' : x.started === false ? '<span class="muted">Not started</span>' : '<span class="muted">—</span>') +
          (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
-         (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practise</button>' : '<span></span>') + '</div>';
+         (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practice</button>' : '<span></span>') + '</div>';
 }
 function msPathHtml(d) {
   var p = d.path, h = '<p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
-  if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practised.</p>';
-  if (!p.n) return h + '<p class="empty">Nothing practised yet — tick sub-skills on Home and press Start.</p>';
+  if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practiced.</p>';
+  if (!p.n) return h + '<p class="empty">Nothing practiced yet — tick sub-skills on Home and press Start.</p>';
   h += '<div class="rcard smap"><h3><span>' + (d.path_on ? 'My path' : 'Skill map') + '</span><span class="muted">' + LVN.E + ' · ' + LVN.M + ' · ' + LVN.H + ' · Solid</span></h3>';
   p.skills.forEach(function (k) { h += '<p class="smap-h">' + esc(k.name) + ' <span>' + k.solid + ' of ' + k.n + ' solid</span></p>' + k.subs.map(msRow).join(''); });
   return h + '</div>';
@@ -240,7 +240,7 @@ function openSkills() {
 $('#ms-list').addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-mstab]'); if (t) { MS.tab = t.getAttribute('data-mstab'); msDraw(); return; }
   var b = ev.target.closest('[data-start]'); if (!b) return;
-  b.disabled = true;                                                   // #46: Practise = a set of 5 on that sub-skill (like SML)
+  b.disabled = true;                                                   // #46: Practice = a set of 5 on that sub-skill (like SML)
   startSet([b.getAttribute('data-id')], 5, function () { b.disabled = false; });   // #51: errors show on the question screen
 });
 $('#home-list').addEventListener('click', function (ev) {
@@ -306,7 +306,7 @@ function openQuestion(after, from, first) {
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
 }
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
- *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practise with teacher). */
+ *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
 function prePeek(after) {
   if (!S.cur || S.cur.pending || !(S.scope.pset || S.scope.teacher)) return;
   var aid = S.cur.attempt_id, sc = JSON.stringify(S.scope), opts = {};
@@ -334,7 +334,7 @@ function renderQuestion(r) {
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.subskill; calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
-  $('#q-cnt').textContent = S.scope.teacher ? 'Practise with teacher' : S.scope.review ? 'Review' : '';
+  $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.review ? 'Review' : '';
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = LVN[r.lv] || '';
@@ -353,7 +353,7 @@ function renderQuestion(r) {
   $('#q-card').innerHTML = h;
   $('#q-fr').innerHTML = ''; $('#q-fr').appendChild($('#q-actions'));       // #46 SML: the buttons sit bottom-right in the footer
   toolsHost('q-work', 'S:' + r.attempt_id); askSync('q');
-  var ab = $('[data-ask="q"]'); if (ab) ab.classList.toggle('hidden', !!S.scope.teacher);   // #42: no Ask teacher in Practise with teacher
+  var ab = $('[data-ask="q"]'); if (ab) ab.classList.toggle('hidden', !!S.scope.teacher);   // #42: no Ask teacher in Practice with teacher
   // resume: tries already made on this question
   (r.tries || []).forEach(function (t) { markTried(t.answer); });
   if (q.type === 'proof') {                                            // #57 resume: the last try's choices + its marks
@@ -519,7 +519,7 @@ function hint() {
     .catch(function (e) { b.disabled = false; $('#q-fb').innerHTML = '<div class="fb no">' + esc(API.msg(e)) + '</div>'; });
 }
 
-/* ---------------- Practise with teacher (#9 v2): what is typed / chosen goes to the teacher's Live (read on Refresh) ---------------- */
+/* ---------------- Practice with teacher (#9 v2): what is typed / chosen goes to the teacher's Live (read on Refresh) ---------------- */
 function typedNow() { if (!S.cur) return ''; if (S.cur.q.type === 'mcq') return S.sel || ''; if (S.cur.q.type === 'proof') return proofVal($('#q-card')).val; var i = $('#q-num'); return i ? i.value : ''; }
 function typingSoon() {
   if (!S.scope.teacher || !S.cur) return;
@@ -557,8 +557,8 @@ function reportHtml(rep, teacher, ctx) {                            // #71 ctx {
     }).join('') + '</div>';
   }).join('');
   var tips = rep.tips.filter(function (t) { return teacher || t.kind !== 'speed'; });
-  h += '<h2 class="res-h">What to practise first</h2><ol class="res-list tips">' + tips.map(function (t, i) {
-    var line = t.subskill ? '<div class="tipline hidden" id="tipl-' + i + '">Practise: <button type="button" class="btn small" data-practise="' + esc(t.subskill) + '">' + esc(t.name) + '</button> in ' + esc(rep.app) +
+  h += '<h2 class="res-h">What to practice first</h2><ol class="res-list tips">' + tips.map(function (t, i) {
+    var line = t.subskill ? '<div class="tipline hidden" id="tipl-' + i + '">Practice: <button type="button" class="btn small" data-practise="' + esc(t.subskill) + '">' + esc(t.name) + '</button> in ' + esc(rep.app) +
       (t.khan && t.khan.length ? ' · ' + khanHtml(t.khan) : '') + '</div>' : '';
     return '<li class="tip tip-' + esc(t.kind) + '"><b>' + esc(t.label) + ':</b> ' + (t.subskill ? '<button type="button" class="link subchip" data-tip="' + i + '">' + esc(t.name) + '</button> — ' : '') + esc(t.text) + line + '</li>';
   }).join('') + '</ol>';
@@ -571,8 +571,9 @@ function reportHtml(rep, teacher, ctx) {                            // #71 ctx {
     var st = c.status === 'right' || c.status === 'later' ? 'right' : c.status === 'blank' ? 'blank' : 'wrong', pace = c.pace === 'S' && !teacher ? '' : c.pace;
     var rv = teacher && !(ctx && ctx.stu) ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
     return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + (pace ? ' · ' + (pace === 'S' ? 'Slow' : 'Rushed') : '') + '"' + rv + ' data-pace="' + (pace || '') + '"><span class="qbadges">' + tryBadge(c.try_n) + '</span>' +
-      '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') + '</div>';
-  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span>seconds = time to the first answer</span></p></div>';
+      '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') +
+      (c.ask ? '<span class="ra" title="Asked">A</span>' : '') + (teacher && c.ck ? '<span class="rck" title="Checked">✓</span>' : '') + '</div>';   // #88 review marks
+  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked</span>' : '') + '<span>seconds = time on the question</span></p></div>';
   return h;
 }
 document.addEventListener('click', function (ev) {
@@ -581,7 +582,7 @@ document.addEventListener('click', function (ev) {
   b = ev.target.closest && ev.target.closest('[data-practise]');
   if (b && S.code) { b.disabled = true; startSet([b.getAttribute('data-practise')], 5, function () { b.disabled = false; }); }   // #46: a set of 5
 });
-/** Practice summary (#20): today's practice, a day from My history, or one Practise-with-teacher session — same view as an assignment result. */
+/** Practice summary (#20): today's practice, a day from My history, or one Practice-with-teacher session — same view as an assignment result. */
 function openPracticeSummary(opts) {
   if (typeof hwLeave === 'function') hwLeave();
   location.hash = 'result'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';

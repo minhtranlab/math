@@ -25,7 +25,7 @@ function mySkillsOf_(c) {
   var skills = [], byId = {};
   subs.forEach(function (u) {
     var k = idx.subOf[u], K = byId[k]; if (!K) { K = byId[k] = { id: k, name: skillName_(k), n: 0, solid: 0, subs: [] }; skills.push(K); }
-    var p = progressOf_(c, u), recent = att.filter(function (a) { return clean_(a.subskill) === u && now - toMs_(a.finished_at) <= win; });
+    var p = progressOf_(c, u), recent = att.filter(function (a) { return clean_(a.subskill) === u && now - toMs_(a.finished_at) <= win && !noCount_(a); });   // #88
     var r1 = recent.filter(function (a) { return isYes_(a.try1_correct); }).length;
     var then = progressOf_(c, u, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2;
     K.n++; if (p.solid) K.solid++;

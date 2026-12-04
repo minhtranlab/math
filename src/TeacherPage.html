@@ -1,10 +1,10 @@
 <script>
-/* ===================== MSB — teacher page: Overview · Practise with teacher (WithTeacher.html) · Status grid (#71: Assign path removed, its code kept unused) =====================
+/* ===================== MSB — teacher page: Overview · Practice with teacher (WithTeacher.html) · Status grid (#71: Assign path removed, its code kept unused) =====================
    One overview: students · wrong twice (to explain) · hint use · recent answers. "Refresh" reads the Sheet itself
    (SAT lesson #4: snapshots make teacher views stale). Assign path + status grid come in the next ticket. */
 var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', key_skip: 'Skipped — key problem', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
 var T = { tab: 'overview', student: '', path: null, cell: null, prof: '', then: null, tpOpen: {} };
-var TABS = [['overview', 'Overview'], ['with', 'Practise with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['grid', 'Status grid']];   // #71 C: no Assign path tab (Minh 02/12; Paths data kept, hidden)
+var TABS = [['overview', 'Overview'], ['with', 'Practice with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['grid', 'Status grid']];   // #71 C: no Assign path tab (Minh 02/12; Paths data kept, hidden)
 function tabsBar() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
 function tbar(title, stamp) { return tabsBar() + '<div class="tbar"><h2 class="h2" style="margin:0">' + title + '</h2><button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">' + stamp + '</span></div>'; }
 function openTeacher(fresh) {

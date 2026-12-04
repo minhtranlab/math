@@ -42,7 +42,7 @@ function pathProgress_(code) {
   path.forEach(function (p) { if (!last || last.id !== p.skill_id) { last = { id: p.skill_id, name: p.skill, n: 0, solid: 0 }; skills.push(last); } last.n++; if (p.solid) last.solid++; });
   return { path: path, skills: skills };
 }
-/** Home Practise = one sub-skill at a time: the first sub-skill of the path (skill-map order) that is not solid and has
+/** Home Practice = one sub-skill at a time: the first sub-skill of the path (skill-map order) that is not solid and has
  *  live questions. null when every such sub-skill is solid (or none has questions). */
 function nextPathSub_(path) {
   var rk = skillIdx_().rank, ord = skillIdx_().order;                 // #79: by rank (easy → hard), then skill-map order
@@ -81,7 +81,7 @@ function triesOf_(attemptId) {
   return dataFilter_(TAB.TRIES, function (r) { return clean_(r.attempt_id) === String(attemptId); })
     .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); });
 }
-/** Tries per question: Practice 2 (max_tries) · Practise with teacher: no limit (#42, BRAIN §5 #69 — Next only after a right
+/** Tries per question: Practice 2 (max_tries) · Practice with teacher: no limit (#42, BRAIN §5 #69 — Next only after a right
  *  answer, the teacher's Show answer or Skip; MCQ: each choice once). */
 var TS_TRIES = 99;
 function maxTries_(a) {
@@ -147,7 +147,7 @@ function nextQuestion_(code, opts) {
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null; profMark_('pool');
-    if (ts) {                                                                  // Practise with teacher (#9 v2)
+    if (ts) {                                                                  // Practice with teacher (#9 v2)
       var pk = tsPick_(ts, code, mine);
       if (!pk.sub) return { ok: false, empty: true, done_all: pk.done_all, msg: pk.msg };
       kind = 'teacher'; sub = pk.sub; level = pk.level; forced = pk.qid;
@@ -235,6 +235,18 @@ function slowAbove_(difficulty, type) {
 }
 /** Step credit of a finished attempt: right on try 1 in time = right_fast_credit (1), slow = right_slow_credit (½),
  *  right on try 2 = right_try2_credit (0), wrong twice = wrong_credit (0 — never down). A hint does not change it. */
+/** #88 (SML v0.24.1 #129) the time of a question = all its time on screen minus the time away inside it (time_rule 2; older
+ *  rows keep the time to the first answer). Rushed / Slow / lucky guess read this. */
+function timeOf_(r) { return Number(r.time_rule) === 2 ? Number(r.time_screen_sec) || 0 : Number(r.time_try1_sec) || Number(r.time_answer_sec) || 0; }
+/** #88 (SML v0.25.0 #130) Practice with teacher: right on the FIRST try but slower than 2 × the question's time norm (no norm →
+ *  240 s) = "Right (slow — not counted)": result right_slow, no credit, the question stays not mastered. */
+function slowHelpAbove_(difficulty, type) {
+  var d = String(difficulty || '').toUpperCase(), t = type === 'mcq' ? 'mcq' : 'num';
+  var row = dataFind_(TAB.TIME_NORMS, function (r) { return clean_(r.difficulty).toUpperCase() === d && clean_(r.qtype).toLowerCase() === t; });
+  return row && Number(row.target_sec) > 0 ? 2 * Number(row.target_sec) : 240;
+}
+/** #88 answers that count nowhere: the teacher's key-problem skip, and a session's slow-right. */
+function noCount_(a) { var r = clean_(a.result); return r === 'key_skip' || r === 'right_slow'; }
 function stepCredit_(result, slow) {
   var s = getSettings_();
   if (result === 'right_1') return slow ? Number(s.right_slow_credit) : Number(s.right_fast_credit);
@@ -298,13 +310,15 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
     var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
+    var screen = Math.max(0, times.reduce(function (s, x) { return s + x; }, 0) - awaySec);   // #88 time on screen − time away (rule 2)
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
+    if (inTs && result === 'right_1' && screen > slowHelpAbove_(a.difficulty, q.type)) result = 'right_slow';   // #88 slow-right: not counted
     if (shown) { out.shown = true; out.answer = answerText_(q); }
-    var slow = t1 > slowAt, credit = stepCredit_(result, slow);             // Practise with teacher counts exactly like Practice (BRAIN #31)
+    var slow = screen > slowAt, credit = result === 'right_slow' ? 0 : stepCredit_(result, slow);   // Practice with teacher counts exactly like Practice (BRAIN #31)
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
-      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' ? (slow ? 'slow' : 'in_time') : '',
+      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (slow ? 'slow' : 'in_time') : '', time_rule: 2, time_screen_sec: screen,
       step_credit: credit, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
       away_n: awayN, away_sec: awaySec, counted: a.level_at_start ? (credit > 0 && creditCounts_(a.difficulty, a.level_at_start) ? 'Yes' : 'No') : '' });
     out.result = result; out.step_credit = credit; out.slow = slow;
@@ -327,7 +341,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       out.review_cleared = true;
     }
     profMark_('progress');
-    // #35 speed: Practice (not Practise with teacher) gets its next question in the same call — Next then needs no server call
+    // #35 speed: Practice (not Practice with teacher) gets its next question in the same call — Next then needs no server call
     if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done)) {
       try { var no = {}; ['subskill', 'review', 'device', 'pset'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
             out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
