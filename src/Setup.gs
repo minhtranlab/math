@@ -7,7 +7,7 @@
 var TABS_ = [
   [TAB.README, null],
   [TAB.SETTINGS, ['key', 'value', 'meaning']],
-  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note']],
+  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note', 'path_on']],
   [TAB.CLASSES, ['class_id', 'name', 'student_codes', 'active', 'created_in', 'note']],
   [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note', 'rank', 'components']],
   [TAB.PATHS, ['student_code', 'target_type', 'target_id', 'active', 'added_at', 'added_by', 'note']],

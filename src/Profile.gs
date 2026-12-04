@@ -4,6 +4,7 @@
  * snapshots, #42). Edit name / classes / active; change the code = renamed in EVERY tab in one locked operation.
  */
 function studentProfile(code, student, fresh) {
+  var T0 = Date.now(), TT = {}, tick = function (k) { TT[k] = Date.now() - T0; };    // #79 server timing (teacher only)
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var c = normCode_(student), st = findStudent_(c); if (!st) throw new Error('SESSION: Student not found.');
@@ -15,14 +16,15 @@ function studentProfile(code, student, fresh) {
   var sets = dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; });
   var resp = dataFilter_(TAB.RESPONSES, function (r) { return normCode_(r.student_code) === c; });
   var last = 0; mine.forEach(function (a) { last = Math.max(last, toMs_(a.finished_at) || toMs_(a.started_at)); }); sets.forEach(function (s) { last = Math.max(last, toMs_(s.last_saved_at) || toMs_(s.submitted_at)); });
-  var path = pathSubskills_(c), ts = tsOpenFor_(c);
+  libPrefetch_(mine.map(function (a) { return clean_(a.qid); }).filter(function (q) { var r = questionRow_(q); return r && (clean_(r.type) === 'proof_fill' || isMixedSub_(clean_(r.subskill))); }));   // #79 only the questions the page needs whole (proof answers, Mixed), one cache read
+  tick('reads'); var path = pathSubskills_(c), ts = tsOpenFor_(c);
   var classes = classRows_().filter(function (k) { return codesOf_(k.student_codes).indexOf(c) >= 0; }).map(function (k) { return String(k.name || k.class_id); });
   // Skills (#71 C, Minh 02/12: no more Assign path): every sub-skill the student has worked on, grouped topic → skill
   var subs = []; done.forEach(function (a) { var u = clean_(a.subskill); if (u && subs.indexOf(u) < 0) subs.push(u); });
   var mixW = {};                                                                // #51 wrong Mixed items count against their components too
   done.forEach(function (a) { var u = clean_(a.subskill); if (!isMixedSub_(u) || clean_(a.result) === 'right_1' || clean_(a.result) === 'key_skip') return;
     mixComps_(libQuestion_(clean_(a.qid)), u).forEach(function (cpt) { mixW[cpt] = (mixW[cpt] || 0) + 1; if (subs.indexOf(cpt) < 0) subs.push(cpt); }); });
-  var qt = {}, qtype = function (q) { if (!(q in qt)) { var x = libQuestion_(q) || {}; qt[q] = (x.type || 'mcq') === 'mcq' ? 'mcq' : 'num'; } return qt[q]; };
+  var qt = {}, qtype = function (q) { if (!(q in qt)) { var x = questionRow_(q) || {}; qt[q] = (clean_(x.type) || 'mcq') === 'mcq' ? 'mcq' : 'num'; } return qt[q]; };   // #79 the type from the Questions row (was one cache read per question: ~25 s)
   var ord = skillIdx_().order; subs.sort(function (a, b) { return (ord[a] || 999) - (ord[b] || 999); });
   var skills = subs.map(function (u) {
     var p = progressOf_(c, u), as = done.filter(function (a) { return clean_(a.subskill) === u; }), t1 = as.filter(function (a) { return clean_(a.result) !== 'key_skip'; });
@@ -34,14 +36,17 @@ function studentProfile(code, student, fresh) {
              hints: as.filter(function (a) { return isYes_(a.hint_used); }).length, wrong2: as.filter(function (a) { return clean_(a.result) === 'wrong_2'; }).length,
              slow: slow, rushed: rushed, last: p.last ? dateStr_(new Date(p.last)) : '' };
   });
+  tick('skills');
   // What to go over: the result-page tips over the last 30 days + open Review + open Asks (incl. key problems)
   var since = Date.now() - 30 * 864e5, recent = done.filter(function (a) { return practiceKinds_(a) && toMs_(a.finished_at) >= since; })
     .sort(function (a, b) { return toMs_(a.started_at) - toMs_(b.started_at); });
-  var rep = recent.length ? buildReport_(practiceReportItems_(recent.slice(-120))) : null;
+  var repItems = recent.length ? practiceReportItems_(recent.slice(-120)) : null; tick('rep_items');
+  var rep = repItems ? buildReport_(repItems) : null; tick('rep_build');
   var review = openReview_(c).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
   var asks = dataFilter_(TAB.ASKS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'open'; }).map(function (a) {
     return { ask_id: clean_(a.ask_id), qid: clean_(a.qid), note: clean_(a.note), when: askWhen_(a.at), key_problem: clean_(a.kind) === 'key_skip', where: clean_(a.kind) === 'assignment' ? 'Assignment' : clean_(a.kind) === 'key_skip' ? 'Key problem · Practise with teacher' : 'Practice' };
   });
+  tick('go_over');
   // Activity: practice days, sessions, assignments (+ time)
   var dayMin = {}; done.forEach(function (a) { if (!practiceKinds_(a)) return; var d = fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'); dayMin[d] = (dayMin[d] || 0) + (Number(a.time_total_sec) || 0); });
   var days = practiceDays_(c).map(function (d) { d.min = Math.round((dayMin[d.day] || 0) / 60); return d; });
@@ -58,6 +63,7 @@ function studentProfile(code, student, fresh) {
              best: s.best_score === '' ? rows.filter(function (r) { return isYes_(r.best_correct); }).length : Number(s.best_score) || 0,
              min: Math.round(rows.reduce(function (x, r) { return x + (Number(r.time_total_sec) || 0); }, 0) / 60), progress: clean_(s.progress) };
   });
+  tick('activity');
   // Answers log (newest 200 finished questions) + mistakes
   var log = done.slice().sort(function (a, b) { return toMs_(b.finished_at) - toMs_(a.finished_at) || b._row - a._row; }).slice(0, 200).map(function (a) {
     var tl = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
@@ -65,6 +71,7 @@ function studentProfile(code, student, fresh) {
              kind: clean_(a.kind), result: clean_(a.result), n_tries: Number(a.n_tries) || tl.length, time: Math.round(Number(a.time_try1_sec) || 0), hint: isYes_(a.hint_used),
              away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
   });
+  tick('log');
   var mt = {}, wk = Date.now() - 7 * 864e5, wk2 = wk - 7 * 864e5;
   var addM = function (k, ms, src) { if (!k || k === 'Not A Mistake') return; var o = mt[k] = mt[k] || { tag: k, text: tagName_(k), n: 0, last7: 0, prev7: 0, auto: 0, teacher: 0 }; o.n++; if (ms >= wk) o.last7++; else if (ms >= wk2) o.prev7++; o[src]++; };
   Object.keys(tries).forEach(function (k) { tries[k].forEach(function (t) { if (!isYes_(t.correct)) addM(clean_(t.mistake_type), toMs_(t.at), 'auto'); }); });
@@ -74,6 +81,7 @@ function studentProfile(code, student, fresh) {
            student: { code: c, name: String(st.name || c), active: isYes_(st.active), classes: classes, classes_raw: clean_(st.classes), note: clean_(st.note), last: last ? dateStr_(new Date(last)) : '',
                       path_n: path.length, session: ts ? clean_(ts.session_id) : '' },
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
+           path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, log: log,
            mistakes: Object.keys(mt).map(function (k) { return mt[k]; }).sort(function (a, b) { return b.n - a.n; }),
            totals: { done: done.length, right1: done.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(done.reduce(function (s, a) { return s + (Number(a.time_total_sec) || 0); }, 0) / 60) } };

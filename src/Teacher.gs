@@ -51,7 +51,7 @@ function teacherHomePart_(part, att, hints, names) {
 
 /* ======================= Assign path (spec v0.2 §2.2) ======================= */
 /** The skill-map tree with live counts: [{topic, name, skills:[{id, name, subs:[{id, name, n_live}]}]}]. */
-function skillTree_() {
+function skillTree_(light) {             // #79 light = no Khan / Example counts (the Path editor's "?" fetches its own)
   var live = liveBySub_(), out = [], tIdx = {}, sIdx = {};
   dataRows_(TAB.SKILLS).filter(function (r) { return clean_(r.active || 'Yes') !== 'No' && clean_(r.subskill); })
     .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); })
@@ -60,7 +60,7 @@ function skillTree_() {
       if (!(t in tIdx)) { tIdx[t] = out.length; out.push({ topic: t, name: clean_(r.topic_name), skills: [] }); }
       var T = out[tIdx[t]];
       if (!(k in sIdx)) { sIdx[k] = { id: k, name: clean_(r.skill_name), subs: [] }; T.skills.push(sIdx[k]); }
-      sIdx[k].subs.push({ id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
+      sIdx[k].subs.push(light ? { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0 } : { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
     });
   return out;
 }
@@ -78,12 +78,13 @@ function teacherPathData(code, fresh) {
 }
 /** Browser call: save one student's ticks (sub-skill IDs). A fully ticked skill is stored as ONE skill row (new sub-skills
  *  of that skill join the path later); otherwise one row per sub-skill. Removed ticks: row kept, active = No. */
-function teacherSetPath(code, student, subIds) {
+function teacherSetPath(code, student, subIds, on) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
-    var c = normCode_(student);
-    if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
+    var c = normCode_(student), st = findStudent_(c);
+    if (!st) throw new Error('SESSION: Student not found.');
+    if (on === true || on === false) { var want0 = on ? 'Yes' : 'No'; if (clean_(st.path_on || 'Yes') !== want0) dataUpdate_(TAB.STUDENTS, st._row, { path_on: want0 }); }   // #79 Path On / Off
     var idx = skillIdx_(), want = {}, rows = [];
     (subIds || []).forEach(function (u) { u = String(u); if (idx.sub[u]) want[u] = 1; });
     var bySkill = {};
@@ -103,7 +104,7 @@ function teacherSetPath(code, student, subIds) {
     rows.forEach(function (r) { if (!have[key(r.type, r.id)]) add.push({ student_code: c, target_type: r.type, target_id: txt_(r.id), active: 'Yes', added_at: nowIso_(), added_by: 'teacher', note: '' }); });
     dataAppend_(TAB.PATHS, add);
     var subs = pathSubskills_(c);
-    return { ok: true, student: c, path: subs, added: add.length, removed: off, back: on2 };
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 

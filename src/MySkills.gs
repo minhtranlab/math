@@ -31,9 +31,37 @@ function mySkillsOf_(c) {
     K.n++; if (p.solid) K.solid++;
     K.subs.push({ id: u, name: subskillName_(u), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: progressLabel_(p),
                   status: p.status, ft_n: recent.length, ft_pct: recent.length ? Math.round(100 * r1 / recent.length) : null,
-                  gain: gain > 0 ? gain : 0, n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), from_teacher: !!onPath[u] });
+                  gain: gain > 0 ? gain : 0, n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), from_teacher: !!onPath[u], started: !!(p.touched || p.n) });
   });
   var all = []; skills.forEach(function (k) { all = all.concat(k.subs); });
   var gains = all.reduce(function (t, x) { return t + x.gain; }, 0);
-  return { ok: true, skills: skills, week_gain: gains, n_solid: all.filter(function (p) { return p.solid; }).length, n: all.length };
+  // #79 two tabs: "My path" (the active path's sub-skills; none → the practised ones) + "All maths" (every topic with questions)
+  var act = pathActive_(c), actSet = {}; act.forEach(function (u) { actSet[u] = 1; });
+  var pathSkills = act.length ? skills.map(function (k) { var x = Object.assign({}, k); x.subs = k.subs.filter(function (u) { return actSet[u.id]; }); x.n = x.subs.length; x.solid = x.subs.filter(function (u) { return u.solid; }).length; return x; })
+    .filter(function (k) { return k.n; }) : skills;
+  var pAll = []; pathSkills.forEach(function (k) { pAll = pAll.concat(k.subs); });
+  return { ok: true, skills: skills, week_gain: gains, n_solid: all.filter(function (p) { return p.solid; }).length, n: all.length,
+           path_on: act.length > 0, path: { skills: pathSkills, n: pAll.length, n_solid: pAll.filter(function (p) { return p.solid; }).length }, all: allMaths_(c, byId, idx, live) };
+}
+/** #79 "All maths": every topic → skill → sub-skill that has live questions (or was practised), each with its level (not
+ *  started = grey) + a short summary: strongest / weakest skills (of the started ones) and what is not started yet. */
+function allMaths_(c, practised, idx, live) {
+  var done = {}; Object.keys(practised).forEach(function (k) { practised[k].subs.forEach(function (u) { done[u.id] = u; }); });
+  var subs = Object.keys(idx.sub).filter(function (u) { return live[u] || (done[u] && done[u].started); })   // no questions + never practised → left out.sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+  var topics = [], byT = {}, byS = {};
+  subs.forEach(function (u) {
+    var s = idx.subOf[u], t = idx.topicOf[s] || '';
+    var T = byT[t]; if (!T) { T = byT[t] = { id: t, name: idx.topic[t] || t, n: 0, solid: 0, started: 0, skills: [] }; topics.push(T); }
+    var K = byS[s]; if (!K) { K = byS[s] = { id: s, name: idx.skill[s] || s, n: 0, solid: 0, started: 0, pos: 0, subs: [] }; T.skills.push(K); }
+    var x = done[u];
+    if (!x) { var p = progressOf_(c, u); x = { id: u, name: subskillName_(u), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, status: p.status, ft_n: 0, ft_pct: null, gain: 0,
+                                             n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), started: !!(p.touched || p.n) }; }
+    K.subs.push(x); K.n++; T.n++; if (x.solid) { K.solid++; T.solid++; } if (x.started) { K.started++; T.started++; K.pos += x.position; }
+  });
+  var sk = []; topics.forEach(function (T) { T.skills.forEach(function (K) { K.avg = K.started ? K.pos / K.n : 0; sk.push({ name: K.name, topic: T.name, avg: K.avg, started: K.started }); delete K.pos; }); });
+  var st = sk.filter(function (k) { return k.started; }).sort(function (a, b) { return b.avg - a.avg; });
+  var strong = st.slice(0, Math.min(3, Math.ceil(st.length / 2))), weak = st.slice(strong.length).reverse().slice(0, 3);
+  return { topics: topics, summary: { strong: strong.map(function (k) { return k.name; }), weak: weak.map(function (k) { return k.name; }),
+           not_started: topics.filter(function (T) { return !T.started; }).map(function (T) { return T.name; }),
+           n_skills: sk.length, n_started: st.length } };
 }

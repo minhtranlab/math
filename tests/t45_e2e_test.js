@@ -37,7 +37,7 @@ const { TEACHER } = require('./server');
     await opens('Overview');
     await shot(tp, 'T45_01_profile_top_ipad');
     const secs = await tp.$$eval('details.pfsec summary .h2', xs => xs.map(x => x.childNodes[0].textContent.trim()));
-    check(secs.join('|') === 'Skills|What to go over|Activity|Answers log|Mistakes|Edit', 'sections top → bottom: ' + secs.join(' · '));
+    check(secs.join('|') === 'Path|Skills|What to go over|Activity|Answers log|Mistakes|Edit', 'sections top → bottom: ' + secs.join(' · ') + ' (#79 Path first)');
     const meta = await tp.textContent('.pfmeta');
     check(/FX-T03/.test(meta) && /Classes/.test(meta) && /Last active \d\d \w{3}/.test(meta) && !/Path/.test(meta), 'header: code · classes · last active (#71: no path)');
     check((await tp.$$('[data-pfgo]')).length === 2 && /New assignment for Su/.test(await tp.textContent('.pfbtns')), 'buttons: Practise with teacher · New assignment for Su (#71: no Assign path)');

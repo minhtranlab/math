@@ -54,7 +54,7 @@ var API = (function () {
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
-    teacherSetPath: function (code, student, subIds) { return run('teacherSetPath', [code, student, subIds]); },
+    teacherSetPath: function (code, student, subIds, on) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on]); },   // #79 on = Path On / Off
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },

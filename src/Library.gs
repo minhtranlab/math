@@ -69,10 +69,22 @@ function libBatch_(batch) {
 }
 
 /** One question (deep copy) with the Sheet key on top when Minh typed one. null when not found. */
+var _lqMemo = {};
+/** #79 many questions at once (a profile, a report): one getAll per 100 cache keys instead of one get per question. */
+function libPrefetch_(qids) {
+  try {
+    var want = {}, keys = [], of = {};
+    (qids || []).forEach(function (q) { q = String(q); if (!q || want[q] || _lqMemo[q] !== undefined) return; want[q] = 1; var r = questionRow_(q); if (!r) return;
+      var k = libQKey_(clean_(r.batch), q); if (k) { keys.push(k); of[k] = q; } });
+    var c = CacheService.getScriptCache();
+    for (var i = 0; i < keys.length; i += 100) { var got = c.getAll(keys.slice(i, i + 100)); Object.keys(got).forEach(function (k) { if (got[k]) _lqMemo[of[k]] = got[k]; }); }
+  } catch (e) {}
+}
 function libQuestion_(qid) {
   var r = questionRow_(qid);
   if (!r) return null;
-  var q = libQuestionCached_(clean_(r.batch), String(qid));                 // #35: one small cache key per question
+  var memo = _lqMemo[String(qid)];                                           // #79: once per execution (a profile asked the cache ~1000×)
+  var q = memo !== undefined ? JSON.parse(memo) : libQuestionCached_(clean_(r.batch), String(qid));   // #35: one small cache key per question
   if (q === undefined) {
     var data = libBatch_(clean_(r.batch));
     q = data && (data.questions || []).filter(function (x) { return x.qid === String(qid); })[0];
@@ -81,6 +93,7 @@ function libQuestion_(qid) {
     q = JSON.parse(JSON.stringify(q));
   }
   if (!q) return null;
+  if (memo === undefined) try { _lqMemo[String(qid)] = JSON.stringify(q); } catch (e) {}
   var k = sheetKey_(r, q);
   if (k) { q.key = k.key; if (k.accepted) q.accepted = k.accepted; }
   return q;
@@ -189,7 +202,12 @@ function libQuestionsToCache_(batch, list) {
     if (n) c.putAll(put, 21600);
   } catch (e) {}
 }
-function questionRow_(qid) { var q = String(qid); return questionRows_().filter(function (r) { return clean_(r.qid) === q; })[0] || null; }
+var _qrowIdx = null, _qrowIdxOf = null;
+function questionRow_(qid) {                                                 // #79: an index instead of a scan of every row per call
+  var rows = questionRows_();
+  if (_qrowIdxOf !== rows) { _qrowIdx = {}; rows.forEach(function (r) { var k = clean_(r.qid); if (!(k in _qrowIdx)) _qrowIdx[k] = r; }); _qrowIdxOf = rows; }
+  return _qrowIdx[String(qid)] || null;
+}
 function batchLive_() {
   if (_batchLive) return _batchLive;
   _batchLive = {};
@@ -282,7 +300,7 @@ function syncLibrary_() {
   });
   if (changed) dataRewrite_(TAB.QUESTIONS, function () { return false; }, kept.map(function (o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = keepCell_(o[k]); }); return x; }));
   dataAppend_(TAB.QUESTIONS, add);
-  _qrows = null;
+  _qrows = null; _lqMemo = {};
   var nLive = {};
   dataRows_(TAB.QUESTIONS).forEach(function (r) { if (clean_(r.status) === 'live') nLive[clean_(r.batch)] = (nLive[clean_(r.batch)] || 0) + 1; });
   var bRows = {}, newB = [];
