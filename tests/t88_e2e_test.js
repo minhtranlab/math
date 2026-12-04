@@ -63,8 +63,8 @@ const { TEACHER } = require('./server');
     console.log('3. pen inside a CSS-zoomed box lands under the finger');
     const pz = await tp.evaluate(() => {
       const h = document.getElementById('tp-work'); h.style.zoom = '1.5'; penSize();
+      PEN.strokes = []; penSet(true);                                      // #96 the open bar makes room above the work area: measure after
       const c = PEN.cv, b = c.getBoundingClientRect(), X = b.left + 300, Y = b.top + 150;
-      PEN.strokes = []; penSet(true);
       const ev = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 7, pointerType: 'pen', bubbles: true, buttons: 1 }));
       ev('pointerdown', X, Y); ev('pointermove', X + 30, Y + 10); ev('pointerup', X + 30, Y + 10);
       const p = PEN.strokes.length ? PEN.strokes[0].pts[0] : null, k = c.offsetWidth / b.width;

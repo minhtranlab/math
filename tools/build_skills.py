@@ -50,14 +50,14 @@ def main(paths):
     for p in paths:
         d = json.load(open(p, encoding='utf-8'))
         topic_main = d['topic']
-        TOPIC_NAMES.setdefault(topic_main, d.get('name', topic_main))
+        TOPIC_NAMES.setdefault(topic_main, d.get('short_name') or d.get('name', topic_main))   # #92 new maps (0580 syllabus): a short topic name
         ver = str(d.get('status', '')).split(' ')[0] or d.get('schema', '')
         versions.append(f"{topic_main} {ver} ({d.get('date', '')})")
         for rb in d.get('reason_bank') or []:                            # #57 proof_fill: reason ids → the school's wording (public text)
             if re.match(r'^R_[A-Z0-9_]+$', str(rb.get('id', ''))):
                 reasons[rb['id']] = str(rb.get('text') or '')[:160]
         for s in d['skills']:
-            TOPIC_NAMES.setdefault(s['topic'], d.get('name', s['topic']))   # #57: a new topic's name from its map
+            TOPIC_NAMES.setdefault(s['topic'], s.get('topic_name') or d.get('short_name') or d.get('name', s['topic']))   # #57: a new topic's name from its map · #92 per-skill topic_name
             for u in s['subskills']:
                 for x in (s['id'], u['id']):
                     if not ID.match(x):
@@ -67,8 +67,9 @@ def main(paths):
                              'mistakes': [m for m in (u.get('mistakes') or []) if re.match(r'^[a-z0-9_]+$', m)], 'khan': khan_of(u.get('khan'))})
                 if isinstance(u.get('rank'), (int, float)):            # #47/#48: easy → hard order for smart picking
                     rows[-1]['rank'] = u['rank']
-                if u.get('calculator') in ('none', 'basic', 'stats'):    # #61: stats → the Calculator (Desmos) button stands out
-                    rows[-1]['calc'] = u['calculator']
+                calc = u.get('calculator') or s.get('calculator') or d.get('calculator')   # #92 per sub-skill, else the skill's / the map's default
+                if calc in ('none', 'basic', 'stats', 'scientific'):    # #61: stats → the Calculator (Desmos) button stands out
+                    rows[-1]['calc'] = calc
                 if u.get('components'):                                 # #51 Mixed sub-skills: the sub-skills used (reports)
                     rows[-1]['components'] = [x for x in u['components'] if ID.match(x)]
                 # `unlock` is ignored: no lock on Mixed sub-skills (Minh 02/12 11:11, BRAIN §5 #80)

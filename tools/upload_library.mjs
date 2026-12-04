@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Upload (or replace) library batches in the private Drive folder "MSB - Library".
 //   node tools/upload_library.mjs "<project folder>/data/library" HM1 [HM2 …]   [--dry]
-// Layout on Drive (spec v1.1 §6.1):  questions/<BATCH>.json  ·  figures/<BATCH>/<qid>_f<n>.png
+// Layout on Drive (spec v1.1 §6.1):  questions/<BATCH>.json  ·  figures/<BATCH>/<qid>_f<n>.png  ·  #92 images/<sub>/<name>.png (crops)
 // Each figure in the uploaded JSON gets its Drive file id (drive_id); a file this tool uploaded before is replaced in place
 // (same id). The local files are never changed. Uses the clasp login in ~/.clasprc.json (scope drive.file: it only sees
 // files and folders it created itself). NEVER put library files in the repo: they hold questions + answer keys.
@@ -63,14 +63,25 @@ for (const batch of batches) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (data.batch !== batch) throw new Error(file + ' holds batch ' + data.batch);
   const fFolder = await folder(batch, fRoot);
-  let nFig = 0;
-  for (const qq of data.questions || []) for (const f of qq.figures || []) {
-    const png = fs.readFileSync(path.join(lib, f.file));
-    f.drive_id = await put(path.basename(f.file), fFolder, 'image/png', png);
-    delete f.src;
-    nFig++;
+  let nFig = 0, nImg = 0;
+  for (const qq of data.questions || []) {
+    const figs = (qq.figures || []).concat(qq.figure ? [].concat(qq.figure) : []);
+    for (const f of figs) {
+      if (f.type === 'image' && f.file) {                       // #92 a crop of the paper: <library>/images/<file> → Drive images/<file> (sub-folders kept)
+        const rel = f.file.replace(/^images\//, ''), parts = rel.split('/');
+        let parent = await folder('images', LIBRARY_FOLDER);
+        for (const p of parts.slice(0, -1)) parent = await folder(p, parent);
+        await put(parts[parts.length - 1], parent, /\.jpe?g$/i.test(rel) ? 'image/jpeg' : 'image/png', fs.readFileSync(path.join(lib, 'images', rel)));
+        nImg++; continue;                                         // the item keeps "file"; the app finds it by name
+      }
+      if (!f.file || f.src) continue;
+      const png = fs.readFileSync(path.join(lib, f.file));
+      f.drive_id = await put(path.basename(f.file), fFolder, 'image/png', png);
+      delete f.src;
+      nFig++;
+    }
   }
   data.uploaded_at = new Date().toISOString();
   const id = await put(batch + '.json', qFolder, 'application/json', JSON.stringify(data));
-  console.log(`${dry ? '[dry] ' : ''}${batch}: ${data.questions.length} questions, ${nFig} figures → questions/${batch}.json (id ${id})`);
+  console.log(`${dry ? '[dry] ' : ''}${batch}: ${data.questions.length} questions, ${nFig} figures, ${nImg} images → questions/${batch}.json (id ${id})`);
 }

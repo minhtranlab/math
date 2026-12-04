@@ -44,7 +44,7 @@ function leftHtml(l) {
 }
 function hwBuilderOpen(target) {
   var box = $('#hw-builder'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
-  API.hwBuilder(S.teacher, target || '', true).then(function (b) { TB.b = b; TB.pick = null; TB.target = target || ''; hwBuilderRender(); })
+  API.hwBuilder(S.teacher, target || '', true, TB.exam || '').then(function (b) { TB.b = b; TB.pick = null; TB.target = target || ''; hwBuilderRender(); })
     .catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
 function hwBuilderRender() {
@@ -59,7 +59,8 @@ function hwBuilderRender() {
     '<label>To <select class="field sel" id="hwb-to"><option value="">Choose a student or a class</option><optgroup label="Students">' + b.targets.students.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' +
     (b.targets.classes.length ? '<optgroup label="Classes">' + b.targets.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '') + '</select></label>' +
     '<label>Available from <input class="field sel" type="date" id="hwb-from" value="' + esc(keep.from || b.today) + '"></label>' +
-    '<label>Due <input class="field sel" type="date" id="hwb-due" value="' + esc(keep.due || '') + '"></label></div>' +
+    '<label>Due <input class="field sel" type="date" id="hwb-due" value="' + esc(keep.due || '') + '"></label>' +
+    (b.has_exam || b.exam ? '<label class="pfcls hwexam"><input type="checkbox" id="hwb-exam"' + (b.exam ? ' checked' : '') + '> 0580 only <span class="muted">(build from the 0580 past-paper items)</span></label>' : '') + '</div>' +   // #92
     '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><div class="tree hwtree">' + b.tree.map(function (t) {      // #71 B6: topics → skills → sub-skills, folded (as the student home)
       var tOn = t.skills.some(function (k) { return k.subs.some(function (u) { return (keep.sel || {})[u.id]; }); });
       return '<details class="bt bt-t tt-grp"' + (tOn ? ' open' : '') + '><summary>' + tickAllHtml(t.name) + '<span class="bt-n">' + esc(t.name) + '</span>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
@@ -85,7 +86,7 @@ function hwForm() {
     sel[u] = { n: n, diffs: diffs }; topics.push({ code: u, n: n, diffs: diffs });
   });
   TB.form = { title: $('#hwb-title').value.trim(), from: $('#hwb-from').value, due: $('#hwb-due').value, sel: sel };
-  return { target: $('#hwb-to').value, topics: topics };
+  return { target: $('#hwb-to').value, topics: topics, exam: TB.exam || '' };   // #92 "0580 only"
 }
 function hwPickRender() {
   var p = TB.pick, n = 0;
@@ -148,6 +149,7 @@ $('#t-main').addEventListener('click', function (ev) {
 $('#t-main').addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.matches('#hwb-to')) { hwForm(); hwBuilderOpen(t.value); return; }
+  if (t.matches('#hwb-exam')) { hwForm(); TB.exam = t.checked ? '0580' : ''; hwBuilderOpen($('#hwb-to').value); return; }   // #92 counts + picking from 0580 items only
   if (t.matches('[data-hwtick]')) { t.closest('.hwsub').querySelector('.hwopts').classList.toggle('hidden', !t.checked); return; }
   if (t.matches('#ask-showdone')) { T.askDone = t.checked; openTeacher(true); return; }
   if (t.matches('#go-target')) { TB.target = t.value; TB.scope = ''; openTeacher(true); return; }

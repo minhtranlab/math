@@ -54,12 +54,12 @@ var API = (function () {
     useHint: function (code, attemptId) { return run('useHint', [code, attemptId]); },
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
-    teacherSetPath: function (code, student, subIds, on) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on]); },   // #79 on = Path On / Off
+    teacherSetPath: function (code, student, subIds, on, filter) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on, filter === undefined ? null : filter]); },   // #92 filter   // #79 on = Path On / Off
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
-    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'revise']); },
+    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode, filter) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'revise', filter || '']); },   // #92 filter
     tsMasterNext: function (code, student) { return run('tsMasterNext', [code, student]); },           // #51
     tsLiveAt: function (code, student, aid) { return read('tsLiveAt', [code, student, aid]); },   // #88 Present Back / Forward (read only)
     tsLiveNext: function (code, student, afterQid) { return read('tsLiveNext', [code, student, afterQid]); },   // #86 teacher-side prefetch (read only)
@@ -97,7 +97,7 @@ var API = (function () {
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
     teacherReviewQuestion: function (tcode, stu, ref) { return read('teacherReviewQuestion', [tcode, stu, ref]); },   // #71 A4
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
-    hwBuilder: function (code, target, fresh) { return read('hwBuilder', [code, target || '', !!fresh]); },
+    hwBuilder: function (code, target, fresh, exam) { return read('hwBuilder', [code, target || '', !!fresh, exam || '']); },   // #92 exam
     hwPick: function (code, spec) { return read('hwPick', [code, spec]); },
     hwPublish: function (code, a) { return run('hwPublish', [code, a]); },
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },

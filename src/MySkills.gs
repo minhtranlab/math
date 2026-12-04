@@ -10,7 +10,7 @@
 function mySkills(code) {
   cachedReads_();
   var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
-  return mySkillsOf_(normCode_(st.student_code));
+  return withPoolF_(studentFilter_(st.student_code), function () { return mySkillsOf_(normCode_(st.student_code)); });   // #92 GCSE path: only its items
 }
 
 function mySkillsOf_(c) {

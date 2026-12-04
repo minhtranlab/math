@@ -69,6 +69,16 @@ function studentList_() {
     .map(function (s) { return { code: normCode_(s.student_code), name: String(s.name || s.student_code), active: isYes_(s.active) }; });
 }
 /** Browser call: everything the Assign path tab needs. */
+/** #92 the "GCSE 0580 · Extended" / "GCSE 0580 · Core" presets: the sub-skills that have matching live items (skill-map order). */
+function examPresets_() {
+  var idx = skillIdx_();
+  return Object.keys(POOL_FILTERS_).map(function (k) {
+    var f = poolFilter_(k), have = {};
+    withPoolF_(f, function () { livePool_().forEach(function (r) { have[clean_(r.subskill)] = 1; }); });
+    var subs = Object.keys(have).filter(function (u) { return idx.sub[u]; }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+    return { id: k, label: f.label, subs: subs };
+  });
+}
 function teacherPathData(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
@@ -78,13 +88,18 @@ function teacherPathData(code, fresh) {
 }
 /** Browser call: save one student's ticks (sub-skill IDs). A fully ticked skill is stored as ONE skill row (new sub-skills
  *  of that skill join the path later); otherwise one row per sub-skill. Removed ticks: row kept, active = No. */
-function teacherSetPath(code, student, subIds, on) {
+function teacherSetPath(code, student, subIds, on, filter) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var c = normCode_(student), st = findStudent_(c);
     if (!st) throw new Error('SESSION: Student not found.');
     if (on === true || on === false) { var want0 = on ? 'Yes' : 'No'; if (clean_(st.path_on || 'Yes') !== want0) dataUpdate_(TAB.STUDENTS, st._row, { path_on: want0 }); }   // #79 Path On / Off
+    if (filter !== undefined && filter !== null) {                                    // #92 '' = every question · 0580:Extended · 0580:Core
+      var fk = poolFilter_(filter) ? String(filter).trim() : '';
+      if (String(filter).trim() && !fk) throw new Error('FORM: Unknown question filter.');
+      if (clean_(st.path_filter) !== fk) dataUpdate_(TAB.STUDENTS, st._row, { path_filter: fk });
+    }
     var idx = skillIdx_(), want = {}, rows = [];
     (subIds || []).forEach(function (u) { u = String(u); if (idx.sub[u]) want[u] = 1; });
     var bySkill = {};
@@ -104,7 +119,8 @@ function teacherSetPath(code, student, subIds, on) {
     rows.forEach(function (r) { if (!have[key(r.type, r.id)]) add.push({ student_code: c, target_type: r.type, target_id: txt_(r.id), active: 'Yes', added_at: nowIso_(), added_by: 'teacher', note: '' }); });
     dataAppend_(TAB.PATHS, add);
     var subs = pathSubskills_(c);
-    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', added: add.length, removed: off, back: on2 };
+    var st2 = findStudent_(c);
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: st2 && poolFilter_(st2.path_filter) ? clean_(st2.path_filter) : '', added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 

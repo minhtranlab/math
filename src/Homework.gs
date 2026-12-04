@@ -435,11 +435,12 @@ function seenBy_(mem) {
   return out;
 }
 /** Browser call: Assignment builder data — targets + the tree with live counts per E/M/H (and how many are new for the target). */
-function hwBuilder(code, target, fresh) {
+function hwBuilder(code, target, fresh, exam) {   // #92 exam '0580' = count / build from the 0580 items only
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var mem = target ? resolveTarget_(target).members : [], seen = mem.length ? seenBy_(mem) : {}, cnt = {};
   livePool_().forEach(function (r) {
+    if (exam && clean_(r.exam) !== String(exam)) return;
     var u = clean_(r.subskill), d = clean_(r.difficulty).toUpperCase(), o = cnt[u] = cnt[u] || { E: 0, M: 0, H: 0, fE: 0, fM: 0, fH: 0 };
     if (o[d] !== undefined) { o[d]++; if (!seen[clean_(r.qid)]) o['f' + d]++; }
   });
@@ -448,7 +449,8 @@ function hwBuilder(code, target, fresh) {
       return { id: k.id, name: k.name, subs: k.subs.map(function (u) { return { id: u.id, name: u.name, count: cnt[u.id] || null }; }) };
     }) };
   });
-  return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), targets: targetsList_(), tree: tree, members: mem.length, today: today_() };
+  return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), targets: targetsList_(), tree: tree, members: mem.length, today: today_(), exam: exam ? String(exam) : '',
+           has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }) };
 }
 function spread_(n, diffs) { var o = {}; diffs.forEach(function (d, i) { o[d] = Math.floor(n / diffs.length) + (i < n % diffs.length ? 1 : 0); }); return o; }
 function seedOf_(str) { var h = 7; String(str).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 2147483646; }); return h + 1; }
@@ -460,6 +462,7 @@ function hwPick(code, spec) {
   cachedReads_(); requireTeacher_(code);
   spec = spec || {};
   var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = livePool_(), used = {}, seed = seedOf_(JSON.stringify(spec) + Date.now());
+  if (spec.exam) pool = pool.filter(function (r) { return clean_(r.exam) === String(spec.exam); });   // #92 "0580 only"
   studentList_().forEach(function (s) { names[s.code] = String(s.name).split(/\s+/)[0]; });
   var NAME = { E: 'Easy', M: 'Medium', H: 'Hard' }, NB = { E: ['M', 'H'], M: ['E', 'H'], H: ['M', 'E'] };
   var topics = (spec.topics || []).map(function (t) {

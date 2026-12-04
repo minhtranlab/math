@@ -33,7 +33,7 @@ function renderProfile(d) {
   h += '<div class="actions pfbtns"><button class="btn" type="button" data-pfgo="with">' + (s.session ? 'Practice with teacher (open)' : 'Practice with teacher') + '</button>' +
     '<button class="btn" type="button" data-pfgo="hw">New assignment for ' + esc(s.name.split(' ')[0]) + '</button></div>';
   // #79 Path (near the top): grade buttons → topic → skill → sub-skill ticks, "?" samples on every line, On / Off, Save
-  PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false };
+  PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false, filter: d.path.filter || '' };   // #92 filter = '' / 0580:Extended / 0580:Core
   d.path.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });
   h += pfSec('path', 'Path <span class="muted" id="pa-sum">' + paSumText() + '</span>', paBody);
   // Skills
@@ -101,7 +101,18 @@ function renderProfile(d) {
   $('#t-main').innerHTML = h;
 }
 /* ---------- #79 Path v2 editor (teacher) ---------- */
-function paSumText() { var n = Object.keys(PF.pa.ticks).length; return (PF.pa.on ? 'On' : 'Off') + ' · ' + (n ? n + ' sub-skill' + (n === 1 ? '' : 's') : 'nothing ticked'); }
+function paSumText() { var n = Object.keys(PF.pa.ticks).length, fl = paFilter(); return (PF.pa.on ? 'On' : 'Off') + ' · ' + (n ? n + ' sub-skill' + (n === 1 ? '' : 's') : 'nothing ticked') + (fl ? ' · ' + fl.label + ' only' : ''); }
+/* #92 GCSE 0580 path: the exam presets (sub-skills with matching items) + the question filter of the path */
+function paExams() { return (PF.d.path.exam || []).filter(function (x) { return x.subs.length; }); }
+function paFilter() { var k = PF.pa.filter; return k ? (PF.d.path.exam || []).filter(function (x) { return x.id === k; })[0] || { id: k, label: k, subs: [] } : null; }
+function paFilterHint() { var f = paFilter(); return f ? 'Home, Continue, practice sets, My path and the app\'s picking use only the ' + f.label + ' past-paper items' + (f.id === '0580:Core' ? ' (Core)' : ' (Core + Extended)') + '. The student never sees the paper or the exam name.' : 'Every question of the ticked sub-skills.'; }
+function paFilterRow() {
+  if (!paExams().length && !PF.pa.filter) return '';
+  return '<div class="parow"><span class="palab">Questions</span><div class="seg pafl" role="group" aria-label="Which questions">' +
+    [['', 'Every question']].concat((PF.d.path.exam || []).map(function (x) { return [x.id, x.label + ' only']; })).map(function (o) {
+      return '<button type="button" data-pafl="' + esc(o[0]) + '"' + (PF.pa.filter === o[0] ? ' class="on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') +
+    '</div><span class="muted pahint" id="pa-flhint">' + esc(paFilterHint()) + '</span></div>';
+}
 function paQ(id) { return '<button type="button" class="paq" data-preview="' + esc(id) + '" title="See sample questions" aria-label="See sample questions">?</button>'; }
 function paBody() {
   var d = PF.d.path, P = PF.pa;
@@ -110,13 +121,15 @@ function paBody() {
     '<span class="muted pahint">' + (P.on ? 'The student\'s Home shows only the path.' : 'Off: the student\'s Home shows every topic.') + '</span></div>' +
     '<div class="parow"><span class="palab">Suggestion</span><div class="pagrades">' + d.presets.map(function (g) {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
-    '</div><button type="button" class="link" data-paclear>Clear</button></div>' +
+    paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
+    '</div><button type="button" class="link" data-paclear>Clear</button></div>' + paFilterRow() +
     '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div>' +
     '<div class="actions pasave"><button class="btn" type="button" id="pa-save">Save path</button><span class="stamp" id="pa-msg">' + (P.dirty ? 'Not saved yet' : '') + '</span></div></div>';
   return h;
 }
 function paTreeHtml() {
-  var d = PF.d.path, P = PF.pa, main = P.main;
+  var d = PF.d.path, P = PF.pa, main = P.main, fl = paFilter(), fs = null;
+  if (fl) { fs = {}; fl.subs.forEach(function (u) { fs[u] = 1; }); }                 // #92 filter on: say which ticked sub-skills have no matching items
   if (!main) { main = {}; d.tree.forEach(function (T) { T.skills.forEach(function (K) { K.subs.forEach(function (u) { if (P.ticks[u.id]) main[T.topic] = 1; }); }); }); }
   var any = Object.keys(main).length;
   var topic = function (T) {
@@ -125,7 +138,7 @@ function paTreeHtml() {
         return '<details class="pask ts-grp"><summary>' + tickAllHtml(K.name) + '<span class="pa-nm">' + esc(K.name) + '</span>' + TT_CNT + paQ(K.id) + '</summary>' +
           K.subs.map(function (u) {
             return '<label class="pasub"><input type="checkbox" class="tt-sub" data-pasub="' + esc(u.id) + '"' + (P.ticks[u.id] ? ' checked' : '') + '><span class="pa-nm">' + esc(u.name) +
-              (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span>' + paQ(u.id) + '</label>';
+              (u.n_live ? (fs && !fs[u.id] ? ' <span class="muted">· no ' + esc(fl.label) + ' items</span>' : '') : ' <span class="muted">· no questions yet</span>') + '</span>' + paQ(u.id) + '</label>';
           }).join('') + '</details>';
       }).join('') + '</details>';
   };
@@ -144,12 +157,19 @@ document.addEventListener('click', function (ev) {
   if (g) { paRead(); var pr = PF.d.path.presets.filter(function (x) { return String(x.grade) === g.getAttribute('data-pagrade'); })[0]; if (!pr) return;
     pr.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });                      // merges with what is already ticked
     PF.pa.main = null; paRedraw(); g.classList.add('on'); return; }
+  var x = ev.target.closest('[data-paexam]');
+  if (x) { paRead(); var ex = (PF.d.path.exam || []).filter(function (e) { return e.id === x.getAttribute('data-paexam'); })[0]; if (!ex) return;   // #92 GCSE preset: ticks + filter
+    ex.subs.forEach(function (u) { PF.pa.ticks[u] = 1; }); PF.pa.filter = ex.id; PF.pa.main = null;
+    var row = $('.pafl') && $('.pafl').closest('.parow'), nr = paFilterRow(); if (row) row.outerHTML = nr; else { var cl = $('[data-paclear]'); if (cl) cl.closest('.parow').insertAdjacentHTML('afterend', nr); }
+    paRedraw(); x.classList.add('on'); return; }
+  var fb = ev.target.closest('[data-pafl]');
+  if (fb) { PF.pa.filter = fb.getAttribute('data-pafl'); $$('.pafl [data-pafl]').forEach(function (b) { b.classList.toggle('on', b === fb); }); $('#pa-flhint').textContent = paFilterHint(); paRedraw(); return; }
   if (ev.target.closest('[data-paclear]')) { PF.pa.ticks = {}; PF.pa.main = null; $$('.pagr').forEach(function (x) { x.classList.remove('on'); }); paRedraw(); return; }
   if (ev.target.closest('#pa-save')) {
     paRead(); var b = $('#pa-save'), ids = Object.keys(PF.pa.ticks); b.disabled = true; $('#pa-msg').textContent = 'Saving…';
-    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on).then(function (r) {
-      b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });
-      $('#pa-msg').textContent = 'Saved · ' + r.path.length + ' sub-skill' + (r.path.length === 1 ? '' : 's') + ' · Path ' + (r.on ? 'on' : 'off'); $('#pa-sum').textContent = paSumText();
+    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, PF.pa.filter || '').then(function (r) {
+      b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.d.path.filter = PF.pa.filter = r.filter || ''; PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });
+      $('#pa-msg').textContent = 'Saved · ' + r.path.length + ' sub-skill' + (r.path.length === 1 ? '' : 's') + ' · Path ' + (r.on ? 'on' : 'off') + (paFilter() ? ' · ' + paFilter().label + ' only' : ''); $('#pa-sum').textContent = paSumText();
     }).catch(function (e) { b.disabled = false; $('#pa-msg').textContent = API.msg(e); });
   }
 });

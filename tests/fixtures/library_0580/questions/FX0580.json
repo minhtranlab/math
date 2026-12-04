@@ -1,0 +1,257 @@
+{
+ "batch": "FX0580",
+ "title": "0580 test items (made up)",
+ "source_type": "exam",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-P01",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Look at the triangle. Which side is opposite angle \\(X\\)?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "\\(XZ\\)",
+     "mistake_type": "opp_adj_swapped"
+    },
+    {
+     "label": "B",
+     "html": "\\(YZ\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "C",
+     "html": "\\(XY\\)",
+     "mistake_type": "hyp_misidentified"
+    }
+   ],
+   "key": "B",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP01",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP p1 Q1",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "figure": {
+    "type": "image",
+    "file": "x0580/x1.png",
+    "alt": "Triangle from the paper"
+   },
+   "in_notes": "Pack 01 (made up)"
+  },
+  {
+   "qid": "FX-P02",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: hypotenuse 10 cm, angle 30\u00b0. Find the opposite side to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5.00",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm"
+   },
+   "wrong_answers": [
+    {
+     "value": "8.66",
+     "mistake_type": "wrong_ratio"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP02",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP p2 Q2",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show"
+  },
+  {
+   "qid": "FX-P03",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: hypotenuse 10 cm, angle 30\u00b0. Find the opposite side to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5.00",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm"
+   },
+   "wrong_answers": [
+    {
+     "value": "8.66",
+     "mistake_type": "wrong_ratio"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP03",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP p3 Q3",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "figure": {
+    "type": "image",
+    "file": "x0580/x3.png",
+    "alt": "Triangle from the paper"
+   }
+  },
+  {
+   "qid": "FX-P04",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: opposite 3 cm, adjacent 4 cm. Find the angle to 1 d.p.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "36.9",
+   "accepted": [],
+   "answer": {
+    "round": "1dp",
+    "unit": "\u00b0"
+   },
+   "wrong_answers": [
+    {
+     "value": "53.1",
+     "mistake_type": "ratio_upside_down"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP04",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP p4 Q4",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "in_notes": "Pack 01 (made up)"
+  },
+  {
+   "qid": "FX-P05",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: hypotenuse 10 cm, angle 30\u00b0. Find the opposite side to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5.00",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm"
+   },
+   "wrong_answers": [
+    {
+     "value": "8.66",
+     "mistake_type": "wrong_ratio"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP05",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP p5 Q5",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show"
+  }
+ ]
+}

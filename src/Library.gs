@@ -133,12 +133,62 @@ function clientQuestion_(q) {
     qid: q.qid, type: q.type === 'proof_fill' ? 'proof' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', proof: proofClient_(q),   // #57
     stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
-    figures: (q.figures || []).map(function (f) { return { src: f.src || '', alt: f.alt || '', width: f.width || '' }; }).filter(function (f) { return f.src; }),
+    figures: figuresOf_(q).map(function (f) { var o = figOut_(f); return { src: o.src, alt: f.alt || '', width: f.width || (o.w ? o.w + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
-    source_display: typeof q.source_display === 'string' ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); 0580 items: none
+    source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); #92 0580 items: never a source
     calc: noCalc_(q) ? 'off' : calcOf_((q.tags && q.tags.subskill) || q.subskill)                // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden)
   };
+}
+/** #92 the item's figures: `figures` [...] and / or one `figure` {type: "image", file: "x0580/…png", alt} (a crop of the paper). */
+function figuresOf_(q) {
+  var out = (q.figures || []).slice();
+  if (q.figure) out = out.concat(Array.isArray(q.figure) ? q.figure : [q.figure]);
+  return out.filter(function (f) { return f && (f.src || (f.type === 'image' && (f.file || f.drive_id))); });
+}
+/** A figure for the page {src, w}: as it is (inline SVG / data URL), or #92 an image from the private Drive folder
+ *  "MSB - Library/images/<file>" as a data URL (never a public link) — shown at half its pixel width (crops are made at
+ *  2× resolution; the page still keeps it inside the screen, tap = zoom). src '' when the image is missing. */
+function figOut_(f) {
+  if (f.src) return { src: String(f.src), w: 0 };
+  try { return libImage_(f.file || '', f.drive_id || ''); } catch (e) { console.error('IMAGE ' + (f.file || f.drive_id) + ': ' + e.message); return { src: '', w: 0 }; }
+}
+var LIB_IMAGES_FOLDER = 'images', _imgMemo = {};
+/** {"x0580/a.png": "fileId|lastUpdatedMs"} for every file under images/ (sub-folders kept in the name). Cached 10 min. */
+function libImageIndex_(fresh) {
+  var cache = CacheService.getScriptCache();
+  if (!fresh) { var hit = cache.get('msb_img_idx'); if (hit) return JSON.parse(hit); }
+  var idx = {};
+  var walk = function (folder, pre, depth) {
+    var it = folder.getFiles();
+    while (it.hasNext()) { var f = it.next(); if (!f.isTrashed() && /\.(png|jpe?g|gif|webp|svg)$/i.test(f.getName())) idx[pre + f.getName()] = f.getId() + '|' + f.getLastUpdated().getTime(); }
+    if (depth < 3) { var fo = folder.getFolders(); while (fo.hasNext()) { var sub = fo.next(); walk(sub, pre + sub.getName() + '/', depth + 1); } }
+  };
+  try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); while (fit.hasNext()) walk(fit.next(), '', 0); }
+  catch (err) { console.error('LIBRARY IMAGES NOT READABLE: ' + err); return idx; }
+  try { cache.put('msb_img_idx', JSON.stringify(idx), 600); } catch (e) {}
+  return idx;
+}
+var IMG_MIME_ = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
+/** One library image {src: data URL, w: CSS px (half the PNG width; 0 = not a PNG)}, cached in chunks for 6 h (key = the
+ *  file's id + last update), once per call in memory. */
+function libImage_(file, driveId) {
+  var name = String(file || '').replace(/^\/+/, '').replace(/^images\//, ''), key = name || driveId;
+  if (!key) return { src: '', w: 0 };
+  if (_imgMemo[key]) return _imgMemo[key];
+  var ref = driveId ? driveId + '|0' : libImageIndex_()[name];
+  if (!ref && name) ref = libImageIndex_(true)[name];
+  if (!ref) return { src: '', w: 0 };
+  var base = 'msb_img_' + ref.replace(/[^A-Za-z0-9]/g, '_').slice(-70), hit = cacheGetBig_(base), w = 0, url;
+  if (hit !== null) { var bar = hit.indexOf('|'); w = Number(hit.slice(0, bar)) || 0; url = hit.slice(bar + 1); }
+  else {
+    var blob = DriveApp.getFileById(ref.split('|')[0]).getBlob(), bytes = blob.getBytes(), ext = ((/\.([a-z]+)$/i.exec(name || blob.getName() || '') || [])[1] || 'png').toLowerCase();
+    if (bytes.length > 24 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x4E && (bytes[3] & 255) === 0x47)   // PNG: width = IHDR bytes 16–19
+      w = Math.round((((bytes[16] & 255) << 24 >>> 0) + ((bytes[17] & 255) << 16) + ((bytes[18] & 255) << 8) + (bytes[19] & 255)) / 2);
+    url = 'data:' + (IMG_MIME_[ext] || blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(bytes);
+    cachePutBig_(base, w + '|' + url);
+  }
+  return (_imgMemo[key] = { src: url, w: w });
 }
 /** #73 / #85 "without a calculator": the item's own calculator = none (q.calculator, or tags.calculator as content writes it
  *  — that copies the skill map's none, so it hides the button only when the stem says so) → the Calculator button is hidden. */
@@ -214,12 +264,32 @@ function batchLive_() {
   dataRows_(TAB.BATCHES).forEach(function (r) { _batchLive[clean_(r.batch)] = isYes_(r.live); });
   return _batchLive;
 }
-/** Questions a student can be served: status live (its hint reviewed), version A, batch live. */
+/** Questions a student can be served: status live (its hint reviewed), version A, batch live. #92: while a path / session
+ *  filter is in force (POOL_F, see withPoolF_) only the items that match it ("only 0580 items", "only 0580 Core"). */
 function livePool_() {
-  var live = batchLive_();
+  var live = batchLive_(), f = POOL_F;
   return questionRows_().filter(function (r) {
-    return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)];
+    return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)] && (!f || poolMatch_(r, f));
   });
+}
+/* ---------------- #92 exam-source filter (GCSE 0580 path) ---------------- */
+/** The filter in force for this call: null = every question; {exam: '0580', tier: 'Extended' | 'Core'}. Set only through
+ *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */
+var POOL_F = null;
+var POOL_FILTERS_ = { '0580:Extended': { exam: '0580', tier: 'Extended', label: 'GCSE 0580 · Extended' }, '0580:Core': { exam: '0580', tier: 'Core', label: 'GCSE 0580 · Core' } };
+function poolFilter_(key) { var k = String(key || '').trim(); return POOL_FILTERS_[k] ? { key: k, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier, label: POOL_FILTERS_[k].label } : null; }
+/** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only. */
+function poolMatch_(r, f) {
+  if (clean_(r.exam) !== f.exam) return false;
+  var t = clean_(r.tier);
+  return f.tier === 'Core' ? t === 'Core' : (t === 'Core' || t === 'Extended');
+}
+function withPoolF_(f, fn) { var was = POOL_F; POOL_F = f || null; try { return fn(); } finally { POOL_F = was; } }
+/** A student's filter: their path's (Students.path_filter) while the path is on and has something ticked. */
+function studentFilter_(code) {
+  var st = findStudent_(code); if (!st || clean_(st.path_on) === 'No') return null;
+  var f = poolFilter_(st.path_filter); if (!f) return null;
+  return withPoolF_(null, function () { return pathSubskills_(code).length; }) ? f : null;
 }
 
 /* ---------------- skills (Skills.gs) ---------------- */
@@ -252,10 +322,15 @@ function questionRowFromFile_(batch, q) {
     hint_status: hs, template: q.params ? 'Yes' : '', code: txt_(q.code || ''), status: status, added_at: nowIso_(),
     note: hs === 'draft' ? 'hint not reviewed yet' : '',
     group_id: txt_((q.group && q.group.of > 1 && q.group.id) || ''), group_order: q.group && q.group.of > 1 ? Number(q.group.order) || 1 : '',   // #51 multi-part
-    group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : ''
+    group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : '',
+    exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80))   // #92 0580 source items
   };
 }
-var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of'];
+var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of',
+                   'exam', 'tier', 'paper_ref'];
+/** #92 an item's exam source ("0580") and tier ("Core" / "Extended"), at the top of the item or in its tags. */
+function examOf_(q) { var t = q.tags || {}; return String(q.exam || t.exam || '').trim(); }
+function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').trim().toLowerCase(); return v === 'core' ? 'Core' : v === 'extended' ? 'Extended' : ''; }
 
 /** Library → Sheet (SAT rules): new qids get a row; file-owned columns follow the file; a key Minh typed stays; a qid
  *  that left its file → excluded. Status live ↔ hold follows the hint review (unreviewed hints never go live). */
