@@ -56,5 +56,6 @@ run node t79_server_test.js       # #79 Path v2: presets (IDs only), teacherSetP
 run node t79_e2e_test.js          # #79 browser: profile Path section (grades → topic → skill → sub-skill, x of y, Other topics, ?, On / Off, Save) iPad + phone, student Home + Continue, My skills two tabs
 run node t88_server_test.js       # #88 (SML v0.24.1 + v0.25.0) slow-right in sessions (right_slow, not counted), time on screen − away (time_rule 2), every open Ask in Go over, Checked ✓ (checkQuestion, Undo, newer answer), result cells A / ✓, Present Back (tsLiveAt read only, no key)
 run node t88_e2e_test.js          # #88 browser: Present auto-refresh (Manual / 1 / 3 / 5 min), Back / Forward / Current (ink kept), pen in a CSS-zoomed box, Go over A + date + ✓ (row, student, top bar, Undo), student grid A, "Practice" spelling
+run node t90_pen_test.js           # #90 (SML v0.25.2 #132, URGENT) iPad pen lag: one repaint per frame (rAF), cached base layer + live-area repaint, highlighter by its own box (still even), one rect read per event, canvas ≤ 16 M px; undo / redo / eraser / select / snapshot unchanged
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"
