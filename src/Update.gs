@@ -10,12 +10,15 @@ var UPDATE_PREFIX = 'MSB update: ';
 
 function stamp_() { return APP_VERSION + ' · ' + APP_BUILD; }
 
+/** #97 the answer names the build FIRST ("MSB update: done · build f0cdafb · v0.22.1 (…)") so the Action can check, within its
+ *  first 400 characters, that this answer came from the version it just deployed (an old one may still answer for a while). */
 function runUpdateIfNeeded_() {
+  var tail = ' · build ' + APP_BUILD + ' · ' + APP_VERSION;
   var lock = scriptLock_(20000, true);
-  if (!lock) return UPDATE_PREFIX + 'busy (another update is running) · ' + stamp_();
+  if (!lock) return UPDATE_PREFIX + 'busy (another update is running)' + tail;
   try {
-    if (String(currentStamp_().value) === stamp_()) return UPDATE_PREFIX + 'already up to date · ' + stamp_();
-    return UPDATE_PREFIX + doUpdate_().status + ' · ' + stamp_();
+    if (String(currentStamp_().value) === stamp_()) return UPDATE_PREFIX + 'already up to date' + tail;
+    return UPDATE_PREFIX + doUpdate_().status + tail;
   } finally { lock.releaseLock(); }
 }
 

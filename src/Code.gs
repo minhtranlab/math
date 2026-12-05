@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.22.1 (2026-12-04, #96 the pen bar never covers the question (room above the work area while it is open) + teacher-only "notes" badge (in_notes) · with #92: 0580 source items + GCSE 0580 path filter + cropped-image figures)';
+var APP_VERSION = 'v0.22.2 (2026-12-05, #97 deploy waits for its own build before the Sheet update (?build=1); app unchanged)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -30,11 +30,13 @@ function doGet(e) {
   // Called by the GitHub Action right after each deploy: runs the Sheet update once per new version (Update.gs).
   // One status line only (no Sheet data), so it is safe on the public URL.
   if (p.update === '1') return ContentService.createTextOutput(runUpdateIfNeeded_()).setMimeType(ContentService.MimeType.TEXT);
+  // #97 which build this deployment serves right now (the Action waits for its own commit before ?update=1 / ?flush=1). No data.
+  if (p.build === '1') return ContentService.createTextOutput('MSB build: ' + APP_BUILD).setMimeType(ContentService.MimeType.TEXT);
   // After editing the Sheet with another tool (no onEdit): ?flush=1 drops every snapshot. One status line, no data.
   if (p.flush === '1') {
     var fc = CacheService.getScriptCache(), msg = 'wait 10 s';
     if (!fc.get('msb_flush')) { fc.put('msb_flush', '1', 10); msg = flushTabCache_(); }
-    return ContentService.createTextOutput(APP_NAME + ' ' + msg).setMimeType(ContentService.MimeType.TEXT);
+    return ContentService.createTextOutput(APP_NAME + ' ' + msg + ' · build ' + APP_BUILD).setMimeType(ContentService.MimeType.TEXT);   // #97 + the build
   }
   var t = HtmlService.createTemplateFromFile('Index');
   return t.evaluate()

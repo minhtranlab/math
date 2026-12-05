@@ -60,5 +60,6 @@ run node t90_pen_test.js           # #90 (SML v0.25.2 #132, URGENT) iPad pen lag
 run node t92_server_test.js        # #92 0580 source items: exam / tier / paper_ref (never to students), image figures from the private library, GCSE 0580 path filter (Extended / Core) on Home / Continue / sets / My path / picking / Practice with teacher, Assignments "0580 only", GCSE presets
 run node t92_e2e_test.js           # #92 browser: profile GCSE preset + Questions filter, student Home + cropped image on a phone (zoom), start form Tick the path, Present image + pen + Snapshot, Control paper ref, builder 0580 only
 run node t96_e2e_test.js           # #96 the pen bar never covers the stem (Present 100 / 110 / 90 %, student phone + iPad, resize; ink moves with the question) + teacher-only "notes" badge (Preview, Control; never Present / student)
+run node t97_server_test.js        # #97 deploy check: ?build=1, the build first in ?update=1 / ?flush=1 (tools/after_deploy.sh waits for it)
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"
