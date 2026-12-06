@@ -261,7 +261,7 @@ function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter)
       .forEach(function (r) { dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_(), note: 'replaced' }); });
     dataAppend_(TAB.TEACHER_SESSIONS, [{ session_id: newId_('T'), student_code: c, subskills: txt_(subs.join(',')), level: lv, begin_sub: txt_(b), begin_qid: txt_(bq),
                                          next_qid: '', next_set_at: '', status: 'open', created_at: nowIso_(), closed_at: '', note: '',
-                                         mode: String(mode || '').toLowerCase() === 'master' ? 'master' : 'revise', master_skip: '', filter: poolFilter_(filter) ? String(filter).trim() : '' }]);
+                                         mode: String(mode || '').toLowerCase() === 'master' ? 'master' : 'revise', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '' }]);
     return tsHome(code, false);                                                   // #51 speed: this call's own (patched) copy + snapshots
   } finally { lock.releaseLock(); }
 }
@@ -355,7 +355,7 @@ function tsLive(code, student, mode, have) {
                     marks: q.type === 'proof_fill' && !isYes_(x.correct) ? msbProofMarks_(clean_(x.answer), answerSpec_(q).k[0]) : null }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p),
-                  ref: examOf_(q) ? teacherSrc_(q) : '', notes: notesOf_(q) };   // #96 "notes" badge (Control only)                                    // #92 Control only: "0580 Extended · paper ref" (Present drops it)
+                  ref: examOf_(q) ? teacherSrc_(q) : '', notes: notesOf_(q), pack: packLabel_(q) };   // #98 "Pack 24"   // #96 "notes" badge (Control only)                                    // #92 Control only: "0580 Extended · paper ref" (Present drops it)
   if (clean_(cur.result) === 'key_skip') out.current.status = 'key_skip';
   out.current.shown = isYes_(cur.answer_shown) && open;
   out.current.qid = clean_(cur.qid);

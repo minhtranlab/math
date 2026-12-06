@@ -38,10 +38,10 @@ const ex = pf.path.exam, E = ex.find(x => x.id === '0580:Extended'), C = ex.find
 check(E && E.label === 'GCSE 0580 · Extended' && E.subs.join(',') === 'TRIG.RT.LABEL,TRIG.RT.SIDE_NUM,TRIG.RT.SIDE_DEN,TRIG.RT.ANGLE'.split(',').sort((a, b) => g.ctx.skillIdx_().order[a] - g.ctx.skillIdx_().order[b]).join(','), 'Extended preset = 4 sub-skills (' + E.subs.join(', ') + ')');
 check(C && C.subs.join(',') === 'TRIG.RT.LABEL,TRIG.RT.SIDE_NUM', 'Core preset = 2 sub-skills (Core items only)');
 check(pf.path.filter === '' && pf.path.presets.length === 7, 'no filter yet; the 7 grade presets unchanged');
-let r = call('teacherSetPath', TEACHER, 'FX-T01', E.subs.concat(['TRIG.RT.RATIO']), true, '0580:Extended');
-check(r.ok && r.filter === '0580:Extended' && T('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended', 'Save path with "GCSE 0580 · Extended only" → Students.path_filter');
+let r = call('teacherSetPath', TEACHER, 'FX-T01', E.subs.concat(['TRIG.RT.RATIO']), true, '0580:Extended|notes');
+check(r.ok && r.filter === '0580:Extended' && r.notes === true && T('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes', 'Save path with "GCSE 0580 · Extended only" (+ notes questions, #98: FX-P01 / FX-P04 are in the notes) → Students.path_filter');
 check(/Unknown question filter/.test(err('teacherSetPath', TEACHER, 'FX-T01', E.subs, true, 'IB:HL')), 'an unknown filter is refused');
-check(call('studentProfile', TEACHER, 'FX-T01').path.filter === '0580:Extended', 'the profile shows the filter');
+check(call('studentProfile', TEACHER, 'FX-T01').path.filter === '0580:Extended' && call('studentProfile', TEACHER, 'FX-T01').path.notes === true, 'the profile shows the filter (+ notes)');
 
 console.log('4. student, filter Extended: Home / Continue / My path / picking use ONLY 0580 items');
 let h = call('homeData', 'FX-T01');
@@ -59,14 +59,14 @@ const ms = call('mySkills', 'FX-T01');
 check(ms.path.skills.reduce((a, k) => a.concat(k.subs.map(u => u.id)), []).sort().join(',') === E.subs.slice().sort().join(','), 'My skills "My path": the same 4 sub-skills');
 const ps = call('psStart', 'FX-T01', ['TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE'], 5, 't');
 const psq = [ps.first && ps.first.q.qid];
-check(ps.ok && /^FX-P0[234]$/.test(psq[0]), 'a Home set over 2 sub-skills starts on a 0580 item (' + psq[0] + ')');
+check(ps.ok && /^FX-P0[2-8]$/.test(psq[0]), 'a Home set over 2 sub-skills starts on a 0580 item (' + psq[0] + ')');
 const pk = call('peekNext', 'FX-T01', { subskill: 'TRIG.RT.SIDE_NUM' });
 check(pk.ok && /^FX-P0[23]$/.test(pk.q.qid), 'peek (the next question shown at once) also 0580 only (' + pk.q.qid + ')');
 const rv = call('nextQuestion', 'FX-T01', { review: true });
 check(rv.ok ? /^XP|FX/.test(rv.q.qid) : true, 'the review list is not filtered (wrong items always come back)');
 
 console.log('5. filter Core: only Core items; Extended-only sub-skills hidden; levels are the shared sub-skill records');
-call('teacherSetPath', TEACHER, 'FX-T01', E.subs, true, '0580:Core');
+call('teacherSetPath', TEACHER, 'FX-T01', E.subs, true, '0580:Core|notes');
 h = call('homeData', 'FX-T01');
 check(subsOf(h).sort().join(',') === 'TRIG.RT.LABEL,TRIG.RT.SIDE_NUM', 'Home = LABEL + SIDE_NUM (SIDE_DEN / ANGLE have only Extended items → hidden)');
 const seen2 = [];
@@ -81,19 +81,19 @@ console.log('6. filter off / path off / other students: every question as before
 h = call('homeData', 'FX-T01');
 const nLab = T('Questions').filter(r => r.subskill === 'TRIG.RT.LABEL' && r.status === 'live').length;
 check(nLab === 5 && h.path.find(p => p.id === 'TRIG.RT.LABEL').n_live === nLab, 'no filter: LABEL counts all ' + nLab + ' live items again');
-call('teacherSetPath', TEACHER, 'FX-T01', E.subs, false, '0580:Extended');
+call('teacherSetPath', TEACHER, 'FX-T01', E.subs, false, '0580:Extended|notes');
 h = call('homeData', 'FX-T01');
 check(h.path_on === false && subsOf(h).includes('TRIG.RT.SIDE_DEN') && h.tree.some(t => t.skills.some(k => k.subs.some(u => u.id === 'TRIG.RT.LABEL' && u.n_live === nLab))), 'path Off: the filter does nothing (every topic, every item)');
 const o3 = call('homeData', 'FX-T03');
 check(subsOf(o3).includes('TRIG.RT.LABEL') && o3.path.find(p => p.id === 'TRIG.RT.LABEL').n_live === nLab, 'another student (no filter): 0580 items are part of the normal topics');
-call('teacherSetPath', TEACHER, 'FX-T01', E.subs, true, '0580:Extended');
+call('teacherSetPath', TEACHER, 'FX-T01', E.subs, true, '0580:Extended|notes');
 
 console.log('7. Practice with teacher: the session\'s filter (Extended) — picking, Up next, the student\'s next question');
 const th = call('tsHome', TEACHER, true), sT = th.students.find(s => s.code === 'FX-T01');
-check(sT.filter && sT.filter.id === '0580:Extended' && sT.filter.label === 'GCSE 0580 · Extended' && sT.filter.subs.length === 4, 'tsHome: the student\'s GCSE path (label + path sub-skills) for the start form');
-call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 'E', '', '', 'revise', '0580:Extended');
+check(sT.filter && sT.filter.id === '0580:Extended|notes' && sT.filter.label === 'GCSE 0580 · Extended + notes questions' && sT.filter.subs.length === 4, 'tsHome: the student\'s GCSE path (label + path sub-skills) for the start form');
+call('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'], 'E', '', '', 'revise', '0580:Extended|notes');
 const tsr = T('Teacher_Sessions').find(x => x.student_code === 'FX-T01' && x.status === 'open');
-check(tsr && tsr.filter === '0580:Extended', 'Teacher_Sessions.filter = 0580:Extended');
+check(tsr && tsr.filter === '0580:Extended|notes', 'Teacher_Sessions.filter = 0580:Extended|notes');
 const ids = []; let sid = tsr.session_id;
 for (let i = 0; i < 4; i++) { const n = call('nextQuestion', 'FX-T01', { teacher: sid }); if (!n.ok) break; ids.push(n.q.qid); call('tsSkip', TEACHER, 'FX-T01', n.attempt_id); }
 check(ids.length >= 3 && ids.every(q => /^FX-P0[123]$/.test(q)), 'session questions: 0580 items only (' + ids.join(', ') + ')');
@@ -109,10 +109,10 @@ check(ids2.some(q => /^FX-0/.test(q)), 'a session started with "Every question":
 call('tsClose', TEACHER, sid);
 
 console.log('8. Assignments: "0580 only"');
-const b0 = call('hwBuilder', TEACHER, 'st:FX-T03', true, ''), b1 = call('hwBuilder', TEACHER, 'st:FX-T03', true, '0580');
+const b0 = call('hwBuilder', TEACHER, 'st:FX-T03', true, ''), b1 = call('hwBuilder', TEACHER, 'st:FX-T03', true, '0580', '', true);
 const cntOf = (b, u) => { let c = null; b.tree.forEach(t => t.skills.forEach(k => k.subs.forEach(x => { if (x.id === u) c = x.count; }))); return c; };
 check(b0.has_exam && cntOf(b0, 'TRIG.RT.LABEL').E === 3 && cntOf(b1, 'TRIG.RT.LABEL').E === 1 && !cntOf(b1, 'TRIG.RT.RATIO') && b1.exam === '0580', 'builder counts: LABEL Easy 3 → 1 with "0580 only" (sub-skills without 0580 items: none)');
-const pick = call('hwPick', TEACHER, { target: 'st:FX-T03', exam: '0580', topics: [{ code: 'TRIG.RT.SIDE_NUM', n: 3, diffs: 'E,M,H' }] });
+const pick = call('hwPick', TEACHER, { target: 'st:FX-T03', exam: '0580', notes: true, topics: [{ code: 'TRIG.RT.SIDE_NUM', n: 3, diffs: 'E,M,H' }] });
 check(pick.topics[0].picked.length === 2 && pick.topics[0].picked.every(x => /^FX-P/.test(x.qid)), 'Pick with "0580 only": only 0580 items (' + pick.topics[0].picked.map(x => x.qid).join(', ') + ')');
 const pick0 = call('hwPick', TEACHER, { target: 'st:FX-T03', topics: [{ code: 'TRIG.RT.SIDE_NUM', n: 5, diffs: 'E,M,H' }] });
 check(pick0.topics[0].picked.some(x => /^FX-0/.test(x.qid)), 'without the tick: every item');

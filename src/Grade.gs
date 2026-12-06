@@ -136,7 +136,7 @@ function msbRangeMatch_(answer, g) {
 }
 function msbGrade_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
-  if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval') return msbGradeX_(spec, answer).ok;   // #73 ("simplest form" = not right yet)
+  if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval' || spec.y === 'equation' || spec.y === 'coord') return msbGradeX_(spec, answer).ok;   // #73 ("simplest form" = not right yet) · #98
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
   if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
@@ -592,6 +592,84 @@ function msbValEq_(x, y) {
   var v = function (s) { var t = String(s === undefined || s === null ? '' : s).trim(), pc = /%$/.test(t); var n = msbParse_(msbMixed_(msbMathNorm_(t.replace(/%$/, ''), true)), true); if (!n || Object.keys(msbVars_(n)).length) return NaN; return msbEv_(n) * (pc ? 1 : 1); };
   var a = v(x), b = v(y); return isFinite(a) && msbSame_(a, b) && /%$/.test(String(x).trim()) === /%$/.test(String(y).trim());
 }
+/* ===== #98 (BRAIN §5 #125) answer types "equation" (a line / curve, graded by equivalence) and "coordinate" (points) ===== */
+/** "L = R" → {L, R, lt, rt} (ASTs of both sides), letters only from vars (when given). null = not one equation. */
+function msbEqSides_(s, vars) {
+  var t = msbMathNorm_(String(s === undefined || s === null ? '' : s), false);
+  var p = t.split('='); if (p.length !== 2 || !p[0].trim() || !p[1].trim()) return null;
+  var L = msbParse_(p[0].trim(), false), R = msbParse_(p[1].trim(), false); if (!L || !R) return null;
+  if (vars && vars.length) { var used = Object.keys(msbVars_(L)).concat(Object.keys(msbVars_(R))); if (used.some(function (v) { return vars.indexOf(v) < 0; })) return null; }
+  return { L: L, R: R, lt: p[0].trim(), rt: p[1].trim() };
+}
+/** Same line / curve: (La − Ra) = c·(Lk − Rk) for one non-zero constant c at 8 fixed points (both sides 0 together where the key is 0). */
+function msbEqSame_(a, k, vars) {
+  var vs = (vars || []).slice(), seen = {}; vs.forEach(function (v) { seen[v] = 1; });
+  [a.L, a.R, k.L, k.R].forEach(function (n) { Object.keys(msbVars_(n)).forEach(function (v) { if (!seen[v]) { seen[v] = 1; vs.push(v); } }); });
+  if (!vs.length) return false;
+  var P = [1.37, -0.73, 2.19, 0.61, -1.83, 3.11, -2.41, 0.29], Q = [0.83, 1.91, -1.27, 2.47, -0.59, -3.07, 1.53, -0.37], c = null, n = 0;
+  for (var p = 0; p < 8; p++) {
+    var env = {}; vs.forEach(function (v, j) { var Lst = j % 2 ? Q : P; env[v] = Lst[(p + Math.floor(j / 2) * 3) % 8] + Math.floor(j / 2) * 0.11; });
+    var fa = msbEv_(a.L, env) - msbEv_(a.R, env), fk = msbEv_(k.L, env) - msbEv_(k.R, env);
+    if (!isFinite(fk)) continue;
+    if (!isFinite(fa)) return false;
+    if (Math.abs(fk) <= 1e-9) { if (Math.abs(fa) > 1e-7) return false; continue; }
+    var r = fa / fk;
+    if (Math.abs(r) < 1e-12) return false;
+    if (c === null) c = r; else if (!msbSame_(r, c) && Math.abs(r - c) > 1e-7 * Math.max(1, Math.abs(c))) return false;
+    n++;
+  }
+  return n >= 3;
+}
+/** One equation answer against {latex, vars, form}: true · false · 'form' (the right line, not the asked form "y=mx+c"). */
+function msbEqMatch_(ans, eq) {
+  if (!eq) return false;
+  var vars = eq.vars && eq.vars.length ? eq.vars : ['x', 'y'];
+  var a = msbEqSides_(ans, vars), k = msbEqSides_(eq.latex || '', null);
+  if (!a || !k || !msbEqSame_(a, k, vars)) return false;
+  var form = String(eq.form || '').replace(/\s+/g, '');
+  if (!form) return true;
+  var dep = /^([a-zA-Z])=/.exec(form); dep = dep ? dep[1] : 'y';
+  var l = msbUnwrap_(a.L);
+  if (!l || l.k !== 'x' || l.n !== dep || msbVars_(a.R)[dep]) return 'form';             // y = … with no y on the right
+  if (/^[a-zA-Z]=mx\+c$/.test(form)) {                                                   // y = mx + c: expanded, degree ≤ 1
+    var pl = msbPoly_(a.R), ts = [], keys = {}, ok = !!pl;
+    var sum = function (n) { return !!n && (n.k === '+' || n.k === '-' || sum(n.a) || sum(n.b)); };
+    if (ok) { msbTerms_(a.R, 1, ts); ts.forEach(function (t) { var tp = msbPoly_(t.n), ks = tp ? Object.keys(tp) : null;    // each term: a number or one number × x, no brackets with a sum
+      if (!ks || ks.length > 1 || sum(t.n) || (ks[0] && msbDeg_(ks[0]) !== 1) || keys[ks[0] || '']) ok = false; else keys[ks[0] || ''] = 1; }); }
+    if (!ok) return 'form';
+  }
+  return true;
+}
+/** Points written as "(3, −2)", "(3,-2), (1, 4)", "3, -2" (one point without brackets) → [["3","-2"], …] (texts). null = unreadable. */
+function msbPts_(s) {
+  var t = msbMathNorm_(String(s === undefined || s === null ? '' : s).replace(/\\left|\\right/g, ''), true).replace(/\)\s*(and|;)\s*\(/g, '), (').trim();
+  if (!t) return null;
+  var pts = [], d = 0, cur = '', inP = false, rest = '';
+  for (var i = 0; i < t.length; i++) {
+    var ch = t.charAt(i);
+    if (ch === '(' ) { if (d === 0) { inP = true; cur = ''; d = 1; continue; } d++; }
+    else if (ch === ')') { d--; if (d === 0 && inP) { pts.push(cur); inP = false; continue; } if (d < 0) return null; }
+    if (inP) cur += ch; else rest += ch;
+  }
+  if (d !== 0) return null;
+  if (!pts.length) pts = [t];                                                            // "3, -2" = one point
+  else if (rest.replace(/[\s,]/g, '')) return null;                                      // only commas between the points
+  var out = pts.map(function (p) { return msbSplit_(p).map(function (x) { return x.trim(); }); });
+  return out.some(function (p) { return p.length < 2 || p.some(function (x) { return x === ''; }); }) ? null : out;
+}
+/** One value of a point: rounded like the item (msbNumMatch_) or the same exact value (3/2 = 1.5, 2√3 = √12). */
+function msbPtVal_(a, k, r) {
+  var ap = String(a).replace(/⦃|⦄/g, function (c) { return c === '⦃' ? '(' : ')'; }), kp = String(k);
+  return (/^-?[\d.]+$/.test(ap) && msbNumMatch_(ap, kp, r || 'exact')) || msbValEq_(ap, kp);
+}
+/** Coordinate answer against key points [[x, y], …] (texts): every point matched once, any order unless ordered. */
+function msbCoordMatch_(ans, kpts, r, ordered) {
+  var a = msbPts_(ans); if (!a || !kpts || a.length !== kpts.length) return false;
+  var one = function (p, q) { return p.length === q.length && q.every(function (kv, i) { return msbPtVal_(p[i], kv, r); }); };
+  if (ordered) return kpts.every(function (q, i) { return one(a[i], q); });
+  var used = [];
+  return kpts.every(function (q) { for (var j = 0; j < a.length; j++) if (!used[j] && one(a[j], q)) { used[j] = true; return true; } return false; });
+}
 var ANS_MAX_ = 200;                                                             // #73: an answer in LaTeX ((-∞,-2)∪(3,∞) …) is longer than 80
 var FORM_MSG_ = 'Right value — now write it in simplest form.';                 // #73 (BRAIN §5 #95)
 /** #85 an answer with the right value but not the asked form (assignments: counted wrong at Submit; the review says why). */
@@ -603,13 +681,15 @@ function msbGradeX_(spec, answer) {
   if (spec.y === 'exact') r = msbExactMatch_(answer, spec.x);
   else if (spec.y === 'xlist') r = msbXListMatch_(answer, spec.xi, !!spec.o);
   else if (spec.y === 'interval') r = msbIvMatch_(answer, spec.iv, spec.vars);
+  else if (spec.y === 'equation') r = msbEqMatch_(answer, spec.eq);                       // #98
+  else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
   else return { ok: msbGrade_(spec, answer), form: false };
   return { ok: r === true, form: r === 'form' };
 }
 
 var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
-  msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
+  msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -630,6 +710,14 @@ function answerSpec_(q) {
     else if (a.type === 'interval') { o.y = 'interval'; o.iv = a.set || []; o.vars = a.vars || []; o.k = [String(a.latex || o.k[0] || '')]; }
     else { o.y = 'xlist'; o.xi = (a.items || []).map(item); o.k = [o.xi.map(function (x) { return x.latex; }).join(', ')]; }
     o.r = '';
+  }
+  if (t === 'num' && a.type === 'equation') {                                // #98 a line / curve: {latex: "y=2x-3", vars: ["x","y"], form?: "y=mx+c"}
+    o.y = 'equation'; o.eq = { latex: String(a.latex || o.k[0] || ''), vars: a.vars || ['x', 'y'], form: a.form || '' }; o.k = [o.eq.latex]; o.r = '';
+  }
+  if (t === 'num' && a.type === 'coordinate') {                              // #98 points: answer.points [[x, y], …] (or the key "(3, -2), (1, 4)")
+    var pts = Array.isArray(a.points) && a.points.length ? a.points.map(function (p) { return p.map(String); }) : (msbPts_(o.k[0] || '') || []).map(function (p) { return p.map(function (x) { return x.replace(/⦃|⦄/g, ''); }); });
+    o.y = 'coord'; o.pts = pts; o.r = a.round || 'exact'; if (a.ordered === true) o.o = 1;
+    o.k = [pts.map(function (p) { return '(' + p.join(', ') + ')'; }).join(', ')];
   }
   if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
     var g = rangeOf_(q);
@@ -661,7 +749,7 @@ function answerText_(q) {
     var span = s.g[0] + unit + ' to ' + s.g[1] + unit;
     return { label: '', html: s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : s.k[0] + unit + ' (any answer from ' + span + ')' };
   }
-  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist') return { label: '', html: '\\(' + escTex_(s.k[0]) + '\\)' + unit, tex: s.k[0] };   // #73 in maths
+  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return { label: '', html: '\\(' + escTex_(s.k[0]) + '\\)' + unit, tex: s.k[0] };   // #73 in maths · #98
   return { label: '', html: s.k[0] + unit };
 }
 /** LaTeX inside \( … \) on a page: only < > & need escaping (MathJax reads the text). */

@@ -70,6 +70,9 @@ def main(paths):
                 calc = u.get('calculator') or s.get('calculator') or d.get('calculator')   # #92 per sub-skill, else the skill's / the map's default
                 if calc in ('none', 'basic', 'stats', 'scientific'):    # #61: stats → the Calculator (Desmos) button stands out
                     rows[-1]['calc'] = calc
+                pk = u.get('packs') or s.get('packs')                   # #98 Minh's 0580 notes packs ["24"] (teacher information)
+                if pk:
+                    rows[-1]['packs'] = [('0' + str(int(str(x).strip()[-2:])))[-2:] for x in pk if str(x).strip()[-2:].isdigit()]
                 if u.get('components'):                                 # #51 Mixed sub-skills: the sub-skills used (reports)
                     rows[-1]['components'] = [x for x in u['components'] if ID.match(x)]
                 # `unlock` is ignored: no lock on Mixed sub-skills (Minh 02/12 11:11, BRAIN §5 #80)

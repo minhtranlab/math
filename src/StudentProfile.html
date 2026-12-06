@@ -33,7 +33,7 @@ function renderProfile(d) {
   h += '<div class="actions pfbtns"><button class="btn" type="button" data-pfgo="with">' + (s.session ? 'Practice with teacher (open)' : 'Practice with teacher') + '</button>' +
     '<button class="btn" type="button" data-pfgo="hw">New assignment for ' + esc(s.name.split(' ')[0]) + '</button></div>';
   // #79 Path (near the top): grade buttons → topic → skill → sub-skill ticks, "?" samples on every line, On / Off, Save
-  PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false, filter: d.path.filter || '' };   // #92 filter = '' / 0580:Extended / 0580:Core
+  PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false, filter: d.path.filter || '', notes: !!d.path.notes };   // #98 notes = include the notes questions   // #92 filter = '' / 0580:Extended / 0580:Core
   d.path.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });
   h += pfSec('path', 'Path <span class="muted" id="pa-sum">' + paSumText() + '</span>', paBody);
   // Skills
@@ -101,17 +101,26 @@ function renderProfile(d) {
   $('#t-main').innerHTML = h;
 }
 /* ---------- #79 Path v2 editor (teacher) ---------- */
-function paSumText() { var n = Object.keys(PF.pa.ticks).length, fl = paFilter(); return (PF.pa.on ? 'On' : 'Off') + ' · ' + (n ? n + ' sub-skill' + (n === 1 ? '' : 's') : 'nothing ticked') + (fl ? ' · ' + fl.label + ' only' : ''); }
+function paSumText() { var n = Object.keys(PF.pa.ticks).length, fl = paFilter(); return (PF.pa.on ? 'On' : 'Off') + ' · ' + (n ? n + ' sub-skill' + (n === 1 ? '' : 's') : 'nothing ticked') + (fl ? ' · ' + fl.label + ' only' + (PF.pa.notes ? ' + notes questions' : '') : ''); }
 /* #92 GCSE 0580 path: the exam presets (sub-skills with matching items) + the question filter of the path */
 function paExams() { return (PF.d.path.exam || []).filter(function (x) { return x.subs.length; }); }
 function paFilter() { var k = PF.pa.filter; return k ? (PF.d.path.exam || []).filter(function (x) { return x.id === k; })[0] || { id: k, label: k, subs: [] } : null; }
 function paFilterHint() { var f = paFilter(); return f ? 'Home, Continue, practice sets, My path and the app\'s picking use only the ' + f.label + ' past-paper items' + (f.id === '0580:Core' ? ' (Core)' : ' (Core + Extended)') + '. The student never sees the paper or the exam name.' : 'Every question of the ticked sub-skills.'; }
 function paFilterRow() {
   if (!paExams().length && !PF.pa.filter) return '';
-  return '<div class="parow"><span class="palab">Questions</span><div class="seg pafl" role="group" aria-label="Which questions">' +
+  return '<div class="parow" id="pa-flrow"><span class="palab">Questions</span><div class="seg pafl" role="group" aria-label="Which questions">' +
     [['', 'Every question']].concat((PF.d.path.exam || []).map(function (x) { return [x.id, x.label + ' only']; })).map(function (o) {
       return '<button type="button" data-pafl="' + esc(o[0]) + '"' + (PF.pa.filter === o[0] ? ' class="on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') +
-    '</div><span class="muted pahint" id="pa-flhint">' + esc(paFilterHint()) + '</span></div>';
+    '</div>' + (PF.pa.filter ? '<label class="pfcls panotes"><input type="checkbox" id="pa-notes"' + (PF.pa.notes ? ' checked' : '') + '> Include notes questions <span class="muted">(the ones already in the paper notes)</span></label>' : '') +   // #98 off = left out
+    '<span class="muted pahint" id="pa-flhint">' + esc(paFilterHint()) + '</span></div>';
+}
+function paFilterRedraw() { var row = $('#pa-flrow'), nr = paFilterRow(); if (row) row.outerHTML = nr; else { var cl = $('[data-paclear]'); if (cl) cl.closest('.parow').insertAdjacentHTML('afterend', nr); } }
+/* #98 one button per notes pack with live 0580 items: tap = tick its sub-skills (Core ones for a Core path) + the 0580 filter */
+function paPackRow() {
+  var ps = PF.d.path.packs || []; if (!ps.length) return '';
+  return '<div class="parow"><span class="palab">0580 packs</span><div class="pagrades papacks">' + ps.map(function (p) {
+    return '<button type="button" class="btn ghost small pagr papk" data-papack="' + esc(p.id) + '" title="Tick the sub-skills with Pack ' + esc(p.id) + ' items (' + p.subs.length + ' sub-skills, ' + p.n + ' questions) and use only 0580 items">' +
+      esc(p.id) + (p.title ? ' · ' + esc(p.title) : '') + '</button>'; }).join('') + '</div></div>';
 }
 function paQ(id) { return '<button type="button" class="paq" data-preview="' + esc(id) + '" title="See sample questions" aria-label="See sample questions">?</button>'; }
 function paBody() {
@@ -122,7 +131,7 @@ function paBody() {
     '<div class="parow"><span class="palab">Suggestion</span><div class="pagrades">' + d.presets.map(function (g) {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
     paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
-    '</div><button type="button" class="link" data-paclear>Clear</button></div>' + paFilterRow() +
+    '</div><button type="button" class="link" data-paclear>Clear</button></div>' + paPackRow() + paFilterRow() +
     '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div>' +
     '<div class="actions pasave"><button class="btn" type="button" id="pa-save">Save path</button><span class="stamp" id="pa-msg">' + (P.dirty ? 'Not saved yet' : '') + '</span></div></div>';
   return h;
@@ -148,6 +157,7 @@ function paTreeHtml() {
 function paRedraw() { var t = $('#pa-tree'); if (!t) return; t.innerHTML = paTreeHtml(); tickSync(t); paDirty(); }
 function paDirty() { PF.pa.dirty = true; var m = $('#pa-msg'); if (m) m.textContent = 'Not saved yet'; var s = $('#pa-sum'); if (s) s.textContent = paSumText(); }
 function paRead() { var t = $('#pa-tree'); if (!t) return; PF.pa.ticks = {}; $$('#pa-tree input[data-pasub]').forEach(function (x) { if (x.checked) PF.pa.ticks[x.getAttribute('data-pasub')] = 1; }); }
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'pa-notes') { PF.pa.notes = ev.target.checked; paDirty(); } });   // #98
 document.addEventListener('click', function (ev) {
   if (!ev.target.closest || !ev.target.closest('.pathed')) return;
   var o = ev.target.closest('[data-paon]');
@@ -160,16 +170,20 @@ document.addEventListener('click', function (ev) {
   var x = ev.target.closest('[data-paexam]');
   if (x) { paRead(); var ex = (PF.d.path.exam || []).filter(function (e) { return e.id === x.getAttribute('data-paexam'); })[0]; if (!ex) return;   // #92 GCSE preset: ticks + filter
     ex.subs.forEach(function (u) { PF.pa.ticks[u] = 1; }); PF.pa.filter = ex.id; PF.pa.main = null;
-    var row = $('.pafl') && $('.pafl').closest('.parow'), nr = paFilterRow(); if (row) row.outerHTML = nr; else { var cl = $('[data-paclear]'); if (cl) cl.closest('.parow').insertAdjacentHTML('afterend', nr); }
-    paRedraw(); x.classList.add('on'); return; }
+    paFilterRedraw(); paRedraw(); x.classList.add('on'); return; }
+  var pk = ev.target.closest('[data-papack]');
+  if (pk) { paRead(); var pp = (PF.d.path.packs || []).filter(function (e) { return e.id === pk.getAttribute('data-papack'); })[0]; if (!pp) return;   // #98 several packs can be ticked
+    if (!PF.pa.filter) PF.pa.filter = '0580:Extended';                         // tier = the student's current one (default Extended)
+    (PF.pa.filter === '0580:Core' ? pp.core : pp.subs).forEach(function (u) { PF.pa.ticks[u] = 1; }); PF.pa.main = null;
+    paFilterRedraw(); paRedraw(); pk.classList.add('on'); return; }
   var fb = ev.target.closest('[data-pafl]');
-  if (fb) { PF.pa.filter = fb.getAttribute('data-pafl'); $$('.pafl [data-pafl]').forEach(function (b) { b.classList.toggle('on', b === fb); }); $('#pa-flhint').textContent = paFilterHint(); paRedraw(); return; }
+  if (fb) { PF.pa.filter = fb.getAttribute('data-pafl'); paFilterRedraw(); paRedraw(); return; }
   if (ev.target.closest('[data-paclear]')) { PF.pa.ticks = {}; PF.pa.main = null; $$('.pagr').forEach(function (x) { x.classList.remove('on'); }); paRedraw(); return; }
   if (ev.target.closest('#pa-save')) {
     paRead(); var b = $('#pa-save'), ids = Object.keys(PF.pa.ticks); b.disabled = true; $('#pa-msg').textContent = 'Saving…';
-    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, PF.pa.filter || '').then(function (r) {
-      b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.d.path.filter = PF.pa.filter = r.filter || ''; PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });
-      $('#pa-msg').textContent = 'Saved · ' + r.path.length + ' sub-skill' + (r.path.length === 1 ? '' : 's') + ' · Path ' + (r.on ? 'on' : 'off') + (paFilter() ? ' · ' + paFilter().label + ' only' : ''); $('#pa-sum').textContent = paSumText();
+    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, PF.pa.filter ? PF.pa.filter + (PF.pa.notes ? '|notes' : '') : '').then(function (r) {   // #98 |notes
+      b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.d.path.filter = PF.pa.filter = r.filter || ''; PF.d.path.notes = PF.pa.notes = !!r.notes; PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });
+      $('#pa-msg').textContent = 'Saved · ' + r.path.length + ' sub-skill' + (r.path.length === 1 ? '' : 's') + ' · Path ' + (r.on ? 'on' : 'off') + (paFilter() ? ' · ' + paFilter().label + ' only' + (PF.pa.notes ? ' + notes questions' : '') : ''); $('#pa-sum').textContent = paSumText();
     }).catch(function (e) { b.disabled = false; $('#pa-msg').textContent = API.msg(e); });
   }
 });

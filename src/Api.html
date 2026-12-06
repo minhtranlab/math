@@ -97,7 +97,7 @@ var API = (function () {
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
     teacherReviewQuestion: function (tcode, stu, ref) { return read('teacherReviewQuestion', [tcode, stu, ref]); },   // #71 A4
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
-    hwBuilder: function (code, target, fresh, exam) { return read('hwBuilder', [code, target || '', !!fresh, exam || '']); },   // #92 exam
+    hwBuilder: function (code, target, fresh, exam, pack, notes) { return read('hwBuilder', [code, target || '', !!fresh, exam || '', pack || '', !!notes]); },   // #92 exam · #98 pack, notes
     hwPick: function (code, spec) { return read('hwPick', [code, spec]); },
     hwPublish: function (code, a) { return run('hwPublish', [code, a]); },
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
