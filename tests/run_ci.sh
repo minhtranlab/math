@@ -61,5 +61,8 @@ run node t92_server_test.js        # #92 0580 source items: exam / tier / paper_
 run node t92_e2e_test.js           # #92 browser: profile GCSE preset + Questions filter, student Home + cropped image on a phone (zoom), start form Tick the path, Present image + pen + Snapshot, Control paper ref, builder 0580 only
 run node t96_e2e_test.js           # #96 the pen bar never covers the stem (Present 100 / 110 / 90 %, student phone + iPad, resize; ink moves with the question) + teacher-only "notes" badge (Preview, Control; never Present / student)
 run node t97_server_test.js        # #97 deploy check: ?build=1, the build first in ?update=1 / ?flush=1 (tools/after_deploy.sh waits for it)
+run node t98_grade_test.js         # #98 answer types equation (equivalence, form y=mx+c) + coordinate (points, rounding, exact) — server + page copy
+run node t98_server_test.js        # #98 notes packs (profile presets, builder by pack), Include notes questions (path + builder), equation / coordinate through submitTry, items without a hint
+run node t98_e2e_test.js           # #98 browser: equation + coordinate keys on a phone, simplest-form message, Control Pack 24, Path 0580 packs + notes, Assignments by pack
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

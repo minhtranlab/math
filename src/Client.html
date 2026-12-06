@@ -470,7 +470,7 @@ function formRetry(ans, tryNo) {
 function answerHtml(r) {
   if (r && r.answer) return (r.answer.label ? '<b>' + esc(r.answer.label) + '</b> ' : '') + r.answer.html;
   var s = S.spec; if (!s) return '';
-  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist') return '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths
+  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths · #98
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
   var u = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + esc(s.u)) : '';

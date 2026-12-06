@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.22.2 (2026-12-05, #97 deploy waits for its own build before the Sheet update (?build=1); app unchanged)';
+var APP_VERSION = 'v0.23.0 (2026-12-06, #98 answer types equation + coordinate · 0580 notes packs (Pack NN path buttons, builder by pack) · Include notes questions · items without a hint)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

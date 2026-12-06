@@ -65,7 +65,8 @@
     "file": "x0580/x1.png",
     "alt": "Triangle from the paper"
    },
-   "in_notes": "Pack 01 (made up)"
+   "in_notes": "Pack 01 (made up)",
+   "pack": "35"
   },
   {
    "qid": "FX-P02",
@@ -110,7 +111,8 @@
    "tier": "Core",
    "paper_ref": "MADE-UP p2 Q2",
    "difficulty_rating": 3,
-   "source_display": "Source: should never show"
+   "source_display": "Source: should never show",
+   "pack": "35"
   },
   {
    "qid": "FX-P03",
@@ -160,7 +162,8 @@
     "type": "image",
     "file": "x0580/x3.png",
     "alt": "Triangle from the paper"
-   }
+   },
+   "pack": "37"
   },
   {
    "qid": "FX-P04",
@@ -206,7 +209,8 @@
    "paper_ref": "MADE-UP p4 Q4",
    "difficulty_rating": 3,
    "source_display": "Source: should never show",
-   "in_notes": "Pack 01 (made up)"
+   "in_notes": "Pack 01 (made up)",
+   "pack": "36"
   },
   {
    "qid": "FX-P05",
@@ -251,7 +255,137 @@
    "tier": "Extended",
    "paper_ref": "MADE-UP p5 Q5",
    "difficulty_rating": 3,
-   "source_display": "Source: should never show"
+   "source_display": "Source: should never show",
+   "pack": "37"
+  },
+  {
+   "qid": "FX-P06",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>A line has gradient 2 and passes through \\((0, -3)\\). Write down its equation.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "y=2x-3",
+   "accepted": [],
+   "answer": {
+    "type": "equation",
+    "latex": "y=2x-3",
+    "vars": [
+     "x",
+     "y"
+    ]
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP06",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-P06",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "pack": "24"
+  },
+  {
+   "qid": "FX-P07",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Find the coordinates of the point where \\(y = 2x - 3\\) meets the line \\(y = x + 1\\).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "(4, 5)",
+   "accepted": [],
+   "answer": {
+    "type": "coordinate",
+    "points": [
+     [
+      "4",
+      "5"
+     ]
+    ]
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP07",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-P07",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "pack": "24"
+  },
+  {
+   "qid": "FX-P08",
+   "batch": "FX0580",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Find the equation of the line through \\((2, 3)\\) and \\((4, 7)\\). Give your answer in the form \\(y = mx + c\\).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "y=2x-1",
+   "accepted": [],
+   "answer": {
+    "type": "equation",
+    "latex": "y=2x-1",
+    "vars": [
+     "x",
+     "y"
+    ],
+    "form": "y=mx+c"
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXP08",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-P08",
+   "difficulty_rating": 3,
+   "source_display": "Source: should never show",
+   "pack": "26",
+   "in_notes": "Pack 26 (made up)"
   }
  ]
 }

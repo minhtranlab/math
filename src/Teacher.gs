@@ -73,11 +73,25 @@ function studentList_() {
 function examPresets_() {
   var idx = skillIdx_();
   return Object.keys(POOL_FILTERS_).map(function (k) {
-    var f = poolFilter_(k), have = {};
+    var f = poolFilter_(k + '|notes'), have = {};                                   // #98 notes questions count for "has items"
     withPoolF_(f, function () { livePool_().forEach(function (r) { have[clean_(r.subskill)] = 1; }); });
     var subs = Object.keys(have).filter(function (u) { return idx.sub[u]; }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
-    return { id: k, label: f.label, subs: subs };
+    return { id: k, label: POOL_FILTERS_[k].label, subs: subs };
   });
+}
+/** #98 one entry per notes pack with live 0580 items: {id, title, subs (any tier), core (sub-skills with Core items), n}. */
+function packPresets_() {
+  var idx = skillIdx_(), by = {};
+  withPoolF_(poolFilter_('0580:Extended|notes'), function () {
+    livePool_().forEach(function (r) {
+      var u = clean_(r.subskill); if (!idx.sub[u]) return;
+      String(clean_(r.pack)).split(',').filter(String).forEach(function (p) {
+        var o = by[p] = by[p] || { subs: {}, core: {}, n: 0 }; o.subs[u] = 1; if (clean_(r.tier) === 'Core') o.core[u] = 1; o.n++;
+      });
+    });
+  });
+  var ord = function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); };
+  return Object.keys(by).sort().map(function (p) { return { id: p, title: packTitle_(p), subs: Object.keys(by[p].subs).sort(ord), core: Object.keys(by[p].core).sort(ord), n: by[p].n }; });
 }
 function teacherPathData(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
@@ -96,7 +110,7 @@ function teacherSetPath(code, student, subIds, on, filter) {
     if (!st) throw new Error('SESSION: Student not found.');
     if (on === true || on === false) { var want0 = on ? 'Yes' : 'No'; if (clean_(st.path_on || 'Yes') !== want0) dataUpdate_(TAB.STUDENTS, st._row, { path_on: want0 }); }   // #79 Path On / Off
     if (filter !== undefined && filter !== null) {                                    // #92 '' = every question · 0580:Extended · 0580:Core
-      var fk = poolFilter_(filter) ? String(filter).trim() : '';
+      var fk = poolFilter_(filter) ? poolFilter_(filter).key : '';                  // #98 may end with |notes
       if (String(filter).trim() && !fk) throw new Error('FORM: Unknown question filter.');
       if (clean_(st.path_filter) !== fk) dataUpdate_(TAB.STUDENTS, st._row, { path_filter: fk });
     }
@@ -119,8 +133,8 @@ function teacherSetPath(code, student, subIds, on, filter) {
     rows.forEach(function (r) { if (!have[key(r.type, r.id)]) add.push({ student_code: c, target_type: r.type, target_id: txt_(r.id), active: 'Yes', added_at: nowIso_(), added_by: 'teacher', note: '' }); });
     dataAppend_(TAB.PATHS, add);
     var subs = pathSubskills_(c);
-    var st2 = findStudent_(c);
-    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: st2 && poolFilter_(st2.path_filter) ? clean_(st2.path_filter) : '', added: add.length, removed: off, back: on2 };
+    var st2 = findStudent_(c), f2 = st2 && poolFilter_(st2.path_filter);
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', notes: !!(f2 && f2.notes), added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 

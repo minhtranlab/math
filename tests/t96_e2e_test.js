@@ -64,7 +64,7 @@ const { TEACHER } = require('./server');
     await cp.evaluate(() => pvOpen('TRIG.RT.ANGLE'));
     await cp.waitForSelector('.pvq .pvcode', { timeout: 15000 });
     const pvt = await cp.evaluate(() => [...document.querySelectorAll('.pvq .pvcode')].map(x => x.textContent).join(' | '));
-    check(/FX-P04 · H · 0580 · Extended · MADE-UP p4 Q4 notes/.test(pvt) && !/FX-003[^|]*notes/.test(pvt), 'Preview "?" panel: "' + pvt + '"');
+    check(/FX-P04 · H · 0580 · Extended · MADE-UP p4 Q4 · Pack 36 notes/.test(pvt) && !/FX-003[^|]*notes/.test(pvt), 'Preview "?" panel: "' + pvt + '"');
     await shot(cp, 'T96_03_preview_notes_badge');
     await cp.evaluate(c => openControl(c), ST); await cp.waitForSelector('#tc-state .clines');
     const ct = await cp.evaluate(() => { const b = document.querySelector('#tc-state .nbadge'); return { t: document.getElementById('tc-state').textContent, b: b && b.textContent, tip: b && b.title }; });

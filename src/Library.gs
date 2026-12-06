@@ -200,7 +200,7 @@ function noCalc_(q) {
 function atypeOf_(q) {
   var a = q.answer || {};
   if (a.type === 'list' && a.item_type === 'exact') return 'xlist';
-  return /^(list|pi_expr|pi_list|exact|interval)$/.test(a.type || '') ? a.type : '';
+  return /^(list|pi_expr|pi_list|exact|interval|equation|coordinate)$/.test(a.type || '') ? a.type : '';   // #98 equation · coordinate
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
 function calcOf_(sub) {
@@ -277,10 +277,16 @@ function livePool_() {
  *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */
 var POOL_F = null;
 var POOL_FILTERS_ = { '0580:Extended': { exam: '0580', tier: 'Extended', label: 'GCSE 0580 · Extended' }, '0580:Core': { exam: '0580', tier: 'Core', label: 'GCSE 0580 · Core' } };
-function poolFilter_(key) { var k = String(key || '').trim(); return POOL_FILTERS_[k] ? { key: k, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier, label: POOL_FILTERS_[k].label } : null; }
-/** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only. */
+/** #98 a key may end with "|notes": also the questions that are in Minh's paper notes (default: left out, "in_notes"). */
+function poolFilter_(key) {
+  var raw = String(key || '').trim(), notes = /\|notes$/.test(raw), k = raw.replace(/\|notes$/, '');
+  return POOL_FILTERS_[k] ? { key: k + (notes ? '|notes' : ''), base: k, notes: notes, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier,
+                              label: POOL_FILTERS_[k].label + (notes ? ' + notes questions' : '') } : null;
+}
+/** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only; #98 notes questions only with "|notes". */
 function poolMatch_(r, f) {
   if (clean_(r.exam) !== f.exam) return false;
+  if (!f.notes && clean_(r.in_notes)) return false;
   var t = clean_(r.tier);
   return f.tier === 'Core' ? t === 'Core' : (t === 'Core' || t === 'Extended');
 }
@@ -323,11 +329,12 @@ function questionRowFromFile_(batch, q) {
     note: hs === 'draft' ? 'hint not reviewed yet' : '',
     group_id: txt_((q.group && q.group.of > 1 && q.group.id) || ''), group_order: q.group && q.group.of > 1 ? Number(q.group.order) || 1 : '',   // #51 multi-part
     group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : '',
-    exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80))   // #92 0580 source items
+    exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80)),   // #92 0580 source items
+    pack: txt_(packsOfItem_(q)), in_notes: txt_(String(q.in_notes || t.in_notes || '').trim().slice(0, 60))                   // #98 notes pack · in his paper notes
   };
 }
 var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of',
-                   'exam', 'tier', 'paper_ref'];
+                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes'];
 /** #92 an item's exam source ("0580") and tier ("Core" / "Extended"), at the top of the item or in its tags. */
 function examOf_(q) { var t = q.tags || {}; return String(q.exam || t.exam || '').trim(); }
 function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').trim().toLowerCase(); return v === 'core' ? 'Core' : v === 'extended' ? 'Extended' : ''; }

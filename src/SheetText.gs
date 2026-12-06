@@ -75,10 +75,10 @@ var DICT_ = {
   Asks: { kind: 'assignment / practice', status: 'open / resolved (Done ✓) / withdrawn', resolved_by: 'teacher (Done ✓) / tag (a mistake type was set)' },
   Tries: { try_no: '1 or 2', mistake_type: 'tag of the wrong choice / wrong value (from the question file)', client_said: 'what the browser showed (Yes/No); differs from correct only if something is wrong' },
   Students: { path_on: '#79 No = the path is off (Home shows every topic); empty / Yes = on',
-              path_filter: '#92 empty = every question · 0580:Extended = only 0580 items (Core + Extended) · 0580:Core = only 0580 Core items (Home, Continue, sets, My path, picking)' },
+              path_filter: '#92 empty = every question · 0580:Extended = only 0580 items (Core + Extended) · 0580:Core = only 0580 Core items (Home, Continue, sets, My path, picking) · #98 …|notes = also the questions in his paper notes' },
   Teacher_Sessions: { filter: '#92 like Students.path_filter: this practice uses only those items (empty = every question)' },
   Paths: { target_type: 'skill or subskill', target_id: 'an ID from Skills (e.g. TRIG.RT or TRIG.RT.SIDE_NUM)', active: 'No = removed from the path (row kept)' },
-  Questions: { exam: '#92 0580 = a Cambridge 0580 past-paper item (private; never shown to students)', tier: 'Core / Extended', paper_ref: 'year series paper Q part (teacher only)', type: 'mcq / num', round: 'rounding rule of a numeric answer: 3sf, 1dp, int, exact', hint_status: 'reviewed / draft (draft = never live)' }
+  Questions: { exam: '#92 0580 = a Cambridge 0580 past-paper item (private; never shown to students)', tier: 'Core / Extended', paper_ref: 'year series paper Q part (teacher only)', pack: '#98 Minh\'s notes pack(s) of a 0580 item (24 or 24,25)', in_notes: '#98 the item is in his paper notes (pack name) → left out of homework / path unless "Include notes questions"', type: 'mcq / num', round: 'rounding rule of a numeric answer: 3sf, 1dp, int, exact', hint_status: 'reviewed / draft (draft = never live)' }
 };
 
 function syncSheetTexts_() {

@@ -435,12 +435,18 @@ function seenBy_(mem) {
   return out;
 }
 /** Browser call: Assignment builder data — targets + the tree with live counts per E/M/H (and how many are new for the target). */
-function hwBuilder(code, target, fresh, exam) {   // #92 exam '0580' = count / build from the 0580 items only
+/** #92 / #98 an item for a "0580 only" set: that exam, the chosen pack (if any), and not in the paper notes unless notes. */
+function hwExamOk_(r, exam, pack, notes) {
+  if (clean_(r.exam) !== String(exam)) return false;
+  var p = packId_(pack); if (p && String(clean_(r.pack)).split(',').indexOf(p) < 0) return false;
+  return !!notes || !clean_(r.in_notes);
+}
+function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580' = count / build from the 0580 items only · #98 pack '24', notes = include notes questions
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var mem = target ? resolveTarget_(target).members : [], seen = mem.length ? seenBy_(mem) : {}, cnt = {};
   livePool_().forEach(function (r) {
-    if (exam && clean_(r.exam) !== String(exam)) return;
+    if (exam && !hwExamOk_(r, exam, pack, notes)) return;
     var u = clean_(r.subskill), d = clean_(r.difficulty).toUpperCase(), o = cnt[u] = cnt[u] || { E: 0, M: 0, H: 0, fE: 0, fM: 0, fH: 0 };
     if (o[d] !== undefined) { o[d]++; if (!seen[clean_(r.qid)]) o['f' + d]++; }
   });
@@ -450,7 +456,8 @@ function hwBuilder(code, target, fresh, exam) {   // #92 exam '0580' = count / b
     }) };
   });
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), targets: targetsList_(), tree: tree, members: mem.length, today: today_(), exam: exam ? String(exam) : '',
-           has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }) };
+           has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }), pack: packId_(pack), notes: !!notes,
+           packs: exam ? packPresets_().map(function (p) { return { id: p.id, title: p.title, n: p.n }; }) : [] };   // #98
 }
 function spread_(n, diffs) { var o = {}; diffs.forEach(function (d, i) { o[d] = Math.floor(n / diffs.length) + (i < n % diffs.length ? 1 : 0); }); return o; }
 function seedOf_(str) { var h = 7; String(str).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 2147483646; }); return h + 1; }
@@ -462,7 +469,7 @@ function hwPick(code, spec) {
   cachedReads_(); requireTeacher_(code);
   spec = spec || {};
   var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = livePool_(), used = {}, seed = seedOf_(JSON.stringify(spec) + Date.now());
-  if (spec.exam) pool = pool.filter(function (r) { return clean_(r.exam) === String(spec.exam); });   // #92 "0580 only"
+  if (spec.exam) pool = pool.filter(function (r) { return hwExamOk_(r, spec.exam, spec.pack, spec.notes); });   // #92 "0580 only" · #98 pack + notes questions
   studentList_().forEach(function (s) { names[s.code] = String(s.name).split(/\s+/)[0]; });
   var NAME = { E: 'Easy', M: 'Medium', H: 'Hard' }, NB = { E: ['M', 'H'], M: ['E', 'H'], H: ['M', 'E'] };
   var topics = (spec.topics || []).map(function (t) {
