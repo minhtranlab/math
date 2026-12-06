@@ -42,6 +42,12 @@ def khan_of(k):
     return {'s': s, 't': t} if (s or t) else None
 
 
+def clean_name(n):
+    # #102: map names may carry a working note in brackets, e.g. "Algebra (0580-first: one skill per notes pack)".
+    # Students never see exam / paper names, so drop a trailing "( … )" that mentions 0580 / notes / pack.
+    return re.sub(r'\s*\((?=[^)]*(?:0580|notes|pack|IGCSE|GCSE|Cambridge))[^)]*\)\s*$', '', str(n)).strip()
+
+
 def main(paths):
     rows, versions, tags, reasons = [], [], {}, {}
     out_path = None
@@ -50,14 +56,14 @@ def main(paths):
     for p in paths:
         d = json.load(open(p, encoding='utf-8'))
         topic_main = d['topic']
-        TOPIC_NAMES.setdefault(topic_main, d.get('short_name') or d.get('name', topic_main))   # #92 new maps (0580 syllabus): a short topic name
+        TOPIC_NAMES.setdefault(topic_main, clean_name(d.get('short_name') or d.get('name', topic_main)))   # #92 new maps (0580 syllabus): a short topic name
         ver = str(d.get('status', '')).split(' ')[0] or d.get('schema', '')
         versions.append(f"{topic_main} {ver} ({d.get('date', '')})")
         for rb in d.get('reason_bank') or []:                            # #57 proof_fill: reason ids → the school's wording (public text)
             if re.match(r'^R_[A-Z0-9_]+$', str(rb.get('id', ''))):
                 reasons[rb['id']] = str(rb.get('text') or '')[:160]
         for s in d['skills']:
-            TOPIC_NAMES.setdefault(s['topic'], s.get('topic_name') or d.get('short_name') or d.get('name', s['topic']))   # #57: a new topic's name from its map · #92 per-skill topic_name
+            TOPIC_NAMES.setdefault(s['topic'], clean_name(s.get('topic_name') or d.get('short_name') or d.get('name', s['topic'])))   # #57: a new topic's name from its map · #92 per-skill topic_name
             for u in s['subskills']:
                 for x in (s['id'], u['id']):
                     if not ID.match(x):

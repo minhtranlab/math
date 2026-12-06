@@ -379,6 +379,7 @@ function msbIrreducible_(p) {
 /** Shape rules (BRAIN §5 #95 + answers to #74/#75): true when the AST is written in that shape. */
 function msbShape_(n, shape) {
   n = msbUngrp_(n);
+  if (shape === 'single_fraction') return msbOneFrac_(n);                   // #102
   if (shape === 'single_term') return !!msbMono_(n);
   if (shape === 'expanded') {
     var ts = msbTerms_(n), seen = {}, ok = true;
@@ -425,6 +426,44 @@ function msbShape_(n, shape) {
     return okp;
   }
   return true;                                                                 // no shape: equivalent is enough
+}
+/** #102 (BRAIN §5 #127) algebraic fractions, shape "single_fraction": ONE fraction P/Q (or a polynomial) in lowest terms —
+ *  P and Q polynomials with whole-number coefficients (factorised or expanded), no fraction inside them, no common number,
+ *  no letter in every term of both, no common factor in x (one letter: the polynomial gcd of P and Q has degree 0); Q ≠ ±1. */
+function msbOneFrac_(n) {
+  n = msbUngrp_(n); if (n && n.k === 'neg') n = msbUngrp_(n.a);
+  var noDiv = function (x) { return !!x && x.k !== '/' && (!x.a || noDiv(x.a)) && (!x.b || noDiv(x.b)); };
+  var top = n, bot = null;
+  if (n && n.k === '/') { top = msbUnwrap_(n.a); bot = msbUnwrap_(n.b); }
+  if (!noDiv(top) || (bot && !noDiv(bot))) return false;
+  var P = msbPoly_(top), Q = bot ? msbPoly_(bot) : { '': 1 };
+  if (!P || !Q || !Object.keys(P).length || !Object.keys(Q).length) return false;
+  var ks = Object.keys(P).concat(Object.keys(Q)), cs = Object.keys(P).map(function (k) { return P[k]; }).concat(Object.keys(Q).map(function (k) { return Q[k]; }));
+  if (cs.some(function (c) { return Math.abs(c - Math.round(c)) > 1e-9; })) return false;
+  if (!bot) return true;                                                       // a polynomial: equivalent was checked
+  var qk = Object.keys(Q); if (qk.length === 1 && qk[0] === '' && Math.abs(Q['']) === 1) return false;   // "…/1"
+  if (cs.reduce(function (g, c) { return msbGcd_(g, c); }, 0) !== 1) return false;   // 2x/4, (2x+2)/(4x)
+  var vars = {}; ks.forEach(function (k) { if (k) k.split('·').forEach(function (t) { vars[/^(.+?)-?\d+$/.exec(t)[1]] = 1; }); });
+  var vl = Object.keys(vars), inAll = function (M, v) { return Object.keys(M).every(function (k) { return k && k.split('·').some(function (t) { return /^(.+?)-?\d+$/.exec(t)[1] === v; }); }); };
+  if (vl.some(function (v) { return inAll(P, v) && inAll(Q, v); })) return false;   // x in every term of both: x(x+1)/(x²)
+  if (vl.length !== 1) return true;
+  var v = vl[0], arr = function (M) { var d = 0, o = []; Object.keys(M).forEach(function (k) { d = Math.max(d, msbDeg_(k)); }); for (var e = 0; e <= d; e++) o[e] = Math.round(M[e ? v + e : ''] || 0); return o; };
+  var trim = function (a) { while (a.length && !a[a.length - 1]) a.pop(); return a; };
+  var prim = function (a) { var g = a.reduce(function (g, c) { return msbGcd_(g, c); }, 0); return g > 1 ? a.map(function (c) { return c / g; }) : a; };
+  var a = trim(arr(P)), b = trim(arr(Q)), guard = 0;
+  if (a.length < b.length) { var t0 = a; a = b; b = t0; }
+  while (b.length > 1 && guard++ < 40) {                                       // primitive pseudo-remainders (whole numbers all the way)
+    var r = a.slice();
+    while (r.length >= b.length && r.length) {
+      var la = r[r.length - 1], lb = b[b.length - 1], sh = r.length - b.length;
+      r = r.map(function (c) { return c * lb; });
+      for (var i = 0; i < b.length; i++) r[i + sh] -= la * b[i];
+      r = prim(trim(r));
+      if (r.some(function (c) { return Math.abs(c) > 1e15; })) return true;   // too big to judge: accept
+    }
+    a = b; b = r;
+  }
+  return !b.length ? a.length <= 1 : true;                                     // b = 0 → gcd = a (degree ≥ 1 → a common factor)
 }
 /** Simplified surd (BRAIN §5 #95): every √ of a whole number with no square factor; no decimals; no √ under a bar when the
  *  stem says "rationalise" (ra); the numbers of a fraction have no common factor ((6+2√5)/4 ✗). */
@@ -672,6 +711,12 @@ function msbCoordMatch_(ans, kpts, r, ordered) {
 }
 var ANS_MAX_ = 200;                                                             // #73: an answer in LaTeX ((-∞,-2)∪(3,∞) …) is longer than 80
 var FORM_MSG_ = 'Right value — now write it in simplest form.';                 // #73 (BRAIN §5 #95)
+var FORM_MSG_LINE_ = 'Right line — now write it as y = mx + c.';                // #102 (BRAIN §5 #127, answer to #98 q4)
+/** #102 the "right value, not the asked form" message for this question: equation items with "form": "y=mx+c" get their own. */
+function formMsg_(q) {
+  var a = (q && q.answer) || {};
+  return a.type === 'equation' && /^[a-zA-Z]=mx\+c$/.test(String(a.form || '').replace(/\s+/g, '')) ? FORM_MSG_LINE_ : FORM_MSG_;
+}
 /** #85 an answer with the right value but not the asked form (assignments: counted wrong at Submit; the review says why). */
 function formOnly_(q, ans) { try { return !!(q && ans && msbGradeX_(answerSpec_(q), ans).form); } catch (e) { return false; } }
 /** #73 graded with the "simplest form" state: {ok, form} (form = right value, not the asked form → the try is not used up). */
@@ -688,7 +733,7 @@ function msbGradeX_(spec, answer) {
 }
 
 var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbTerms_, msbIsInt_, msbIntExp_,
-  msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
+  msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
@@ -716,7 +761,8 @@ function answerSpec_(q) {
   }
   if (t === 'num' && a.type === 'coordinate') {                              // #98 points: answer.points [[x, y], …] (or the key "(3, -2), (1, 4)")
     var pts = Array.isArray(a.points) && a.points.length ? a.points.map(function (p) { return p.map(String); }) : (msbPts_(o.k[0] || '') || []).map(function (p) { return p.map(function (x) { return x.replace(/⦃|⦄/g, ''); }); });
-    o.y = 'coord'; o.pts = pts; o.r = a.round || 'exact'; if (a.ordered === true) o.o = 1;
+    o.y = 'coord'; o.pts = pts; o.r = a.round || 'exact'; if (a.ordered === true || a.display === 'column') o.o = 1;
+    if (a.display === 'column') o.d = 'column';                              // #102 a column vector: two boxes stacked, graded as an ordered pair
     o.k = [pts.map(function (p) { return '(' + p.join(', ') + ')'; }).join(', ')];
   }
   if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
@@ -749,6 +795,7 @@ function answerText_(q) {
     var span = s.g[0] + unit + ' to ' + s.g[1] + unit;
     return { label: '', html: s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : s.k[0] + unit + ' (any answer from ' + span + ')' };
   }
+  if (s.y === 'coord' && s.d === 'column' && s.pts.length === 1) { var cv = '\\begin{pmatrix}' + s.pts[0].join('\\\\') + '\\end{pmatrix}'; return { label: '', html: '\\(' + escTex_(cv) + '\\)' + unit, tex: cv }; }   // #102
   if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return { label: '', html: '\\(' + escTex_(s.k[0]) + '\\)' + unit, tex: s.k[0] };   // #73 in maths · #98
   return { label: '', html: s.k[0] + unit };
 }

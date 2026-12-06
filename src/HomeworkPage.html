@@ -295,7 +295,7 @@ function hwFixCheck() {
   var o = hwFixItem(), a = hwFixAnswer(), fb = $('#fix-fb');
   if (!a) { fb.innerHTML = '<div class="fb no">' + (o.type === 'proof' ? 'Fill every blank.' : o.mcq ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
   var k = H.keys[o.qid], spec = k ? API.decodeKey(k.k, H.fix.set_id + '|' + o.qid) : null, gx = spec ? msbGradeX_(spec, a) : null, ok = gx ? gx.ok : null, sec = Math.round((Date.now() - H.fixAt) / 1000);
-  if (gx && gx.form) { fb.innerHTML = '<div class="fb form">' + FORM_MSG + '</div>'; return; }   // #73 not a try
+  if (gx && gx.form) { fb.innerHTML = '<div class="fb form">' + formMsgOf(spec) + '</div>'; return; }   // #73 not a try
   $('#fix-check').disabled = true; $('#fix-sync').textContent = 'Saving…';
   if (o.type === 'proof') { o.lastTry = a; o._marks = spec && !ok ? msbProofMarks_(a, spec.k[0]) : null; if (o._marks) proofSetMarks($('#fix-card'), o._marks); }   // #57 wrong blanks red
   if (ok !== null) hwFixShow(o, ok, o.mcq ? Math.max(0, (o.tries_left || 1) - 1) : null);

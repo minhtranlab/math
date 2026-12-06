@@ -1,5 +1,5 @@
 // #98 browser (made-up library_0580): the student answers an EQUATION (keys = x y) and a COORDINATE (key "( , )") on a phone,
-// a "y = mx + c" item gets the simplest-form message; no Hint button for items without a hint; the teacher's Path "0580 packs"
+// a "y = mx + c" item gets "Right line — now write it as y = mx + c." (#102); no Hint button for items without a hint; the teacher's Path "0580 packs"
 // + "Include notes questions"; Assignments by pack + notes questions; Control "Pack 24". Shots T98_*.
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_0580');
 const { setup, login, check, summary, shot, sleep } = require('./h');
@@ -31,7 +31,7 @@ const { TEACHER } = require('./server');
     await sp.click('#q-card .mqans'); await sp.keyboard.type('2x-y=1');
     await sp.click('#q-check'); await sp.waitForSelector('#q-fb .fb.form');
     const fm = await sp.textContent('#q-fb'), tr = await sp.evaluate(() => (S.cur.tries || []).length);
-    check(/simplest form/.test(fm) && tr === 0, '"2x − y = 1" → "' + fm.trim() + '" (tries used: ' + tr + ')');
+    check(/Right line — now write it as y = mx \+ c\./.test(fm) && tr === 0, '"2x − y = 1" → "' + fm.trim() + '" (tries used: ' + tr + ')');
     await shot(sp, 'T98_03_equation_form_message_phone');
     await sp.evaluate(() => numBoxSet(document.getElementById('q-num'), ''));
     await sp.click('#q-card .mqans'); await sp.keyboard.type('y=2x-1'); await sp.click('#q-check'); await sp.waitForSelector('#q-fb .fb.ok');
@@ -67,7 +67,7 @@ const { TEACHER } = require('./server');
     await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
     await shot(tp, 'T98_06_path_packs_notes_ipad');
     await tp.click('#pa-save'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
-    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes' && /notes questions/.test(await tp.textContent('#pa-msg')), 'Save → path_filter "0580:Extended|notes" · "' + await tp.textContent('#pa-msg') + '"');
+    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35' && /0580 · 24, 35 only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → path_filter "0580:Extended|notes|p:24,35" (#102 the packs limit the items) · "' + await tp.textContent('#pa-msg') + '"');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam'); await tp.check('#hwb-exam'); await tp.waitForSelector('#hwb-pack');
     await tp.selectOption('#hwb-pack', '26'); await tp.waitForFunction(() => document.querySelector('#hwb-pack') && document.querySelector('#hwb-pack').value === '26' && !document.querySelector('#hw-builder .spinner'));

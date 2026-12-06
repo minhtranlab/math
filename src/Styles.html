@@ -436,6 +436,10 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .numrow .mqans.mq-focused { border-color: var(--teal, #12806f); box-shadow: 0 0 0 3px rgba(18,128,111,.15); }
 .numrow .mqans.off { pointer-events: none; opacity: .6; }
 .numrow input.num.mqhide { display: none; }
+.numrow .cvec { display: inline-flex; flex-direction: column; gap: 6px; padding: 6px 12px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 16px; vertical-align: middle; }   /* #102 column vector */
+.numrow .cvec input.cv { width: 104px; min-height: 44px; padding: 6px 8px; font-size: 20px; text-align: center; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; color: var(--ink); }
+.numrow .cvec input.cv:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+.numrow .cvec input.cv:disabled { opacity: .6; }
 .numrow .pibtn { min-width: 48px; min-height: 44px; font-size: 20px; margin-left: 8px; }
 .numrow.at-list input.num, .numrow.at-pi_list input.num { min-width: 220px; }
 .ahelp { margin: 4px 0 0; }

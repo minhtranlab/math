@@ -133,7 +133,8 @@ function clientQuestion_(q) {
     qid: q.qid, type: q.type === 'proof_fill' ? 'proof' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', proof: proofClient_(q),   // #57
     stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
-    figures: figuresOf_(q).map(function (f) { var o = figOut_(f); return { src: o.src, alt: f.alt || '', width: f.width || (o.w ? o.w + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images
+    figures: figuresOf_(q).map(function (f) { var o = figOut_(f), fw = typeof f.width === 'string' && /[a-z%]\s*$/i.test(f.width) ? f.width : '';   // #102 a bare number = the crop's pixel size, not a CSS width
+      return { src: o.src, alt: f.alt || '', width: fw || (o.w ? o.w + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); #92 0580 items: never a source
@@ -200,6 +201,7 @@ function noCalc_(q) {
 function atypeOf_(q) {
   var a = q.answer || {};
   if (a.type === 'list' && a.item_type === 'exact') return 'xlist';
+  if (a.type === 'coordinate' && a.display === 'column') return 'colvec';     // #102 a column vector: two boxes stacked
   return /^(list|pi_expr|pi_list|exact|interval|equation|coordinate)$/.test(a.type || '') ? a.type : '';   // #98 equation · coordinate
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
@@ -277,16 +279,31 @@ function livePool_() {
  *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */
 var POOL_F = null;
 var POOL_FILTERS_ = { '0580:Extended': { exam: '0580', tier: 'Extended', label: 'GCSE 0580 · Extended' }, '0580:Core': { exam: '0580', tier: 'Core', label: 'GCSE 0580 · Core' } };
-/** #98 a key may end with "|notes": also the questions that are in Minh's paper notes (default: left out, "in_notes"). */
+/** #98 a key may end with "|notes": also the questions that are in Minh's paper notes (default: left out, "in_notes").
+ *  #102 and with "|p:46,47": only the items of those notes packs (the pack buttons of the profile's Path). Order of the
+ *  parts does not matter; the stored key is always base[|notes][|p:..]. */
 function poolFilter_(key) {
-  var raw = String(key || '').trim(), notes = /\|notes$/.test(raw), k = raw.replace(/\|notes$/, '');
-  return POOL_FILTERS_[k] ? { key: k + (notes ? '|notes' : ''), base: k, notes: notes, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier,
-                              label: POOL_FILTERS_[k].label + (notes ? ' + notes questions' : '') } : null;
+  var parts = String(key || '').trim().split('|'), k = parts.shift(), notes = false, packs = [];
+  parts.forEach(function (x) {
+    x = String(x).trim();
+    if (x === 'notes') notes = true;
+    else if (/^p:/.test(x)) x.slice(2).split(/[,\s]+/).forEach(function (v) { var id = packId_(v); if (id && packTitle_(id) && packs.indexOf(id) < 0) packs.push(id); });
+  });
+  if (!POOL_FILTERS_[k]) return null;
+  packs.sort();
+  return { key: k + (notes ? '|notes' : '') + (packs.length ? '|p:' + packs.join(',') : ''), base: k, notes: notes, packs: packs, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier,
+           label: (packs.length ? '0580 · ' + packs.join(', ') + (k === '0580:Core' ? ' · Core' : '') : POOL_FILTERS_[k].label) + (notes ? ' + notes questions' : '') };
 }
-/** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only; #98 notes questions only with "|notes". */
+/** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only; #98 notes questions only with "|notes";
+ *  #102 with packs: only the items whose "pack" is one of them. */
 function poolMatch_(r, f) {
   if (clean_(r.exam) !== f.exam) return false;
   if (!f.notes && clean_(r.in_notes)) return false;
+  if (f.packs && f.packs.length) {
+    var ps = String(clean_(r.pack)).split(','), hit = false;
+    for (var i = 0; i < ps.length; i++) if (f.packs.indexOf(ps[i]) >= 0) { hit = true; break; }
+    if (!hit) return false;
+  }
   var t = clean_(r.tier);
   return f.tier === 'Core' ? t === 'Core' : (t === 'Core' || t === 'Extended');
 }

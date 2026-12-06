@@ -144,7 +144,7 @@ const own = C.smNext_([{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2'
   { order: O3, own: { A1: 'H', A2: 'H', A3: 'H' }, need: 3 });
 check(own.sub === 'A2' && own.level === 'M', 'a practice set: the drop goes below the student\'s own level too (A2 · M, own H)');
 console.log('8. #48 rank (skill map v1.2.1)');
-const gas_v = C.SKILLMAP_.version; check(/1\.3/.test(gas_v) && C.SKILLMAP_.rows.length === 156 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 156 sub-skills, every one with a rank');
+const gas_v = C.SKILLMAP_.version; check(/1\.3/.test(gas_v) && C.SKILLMAP_.rows.length === 230 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 230 sub-skills, every one with a rank');
 g.fresh(); const ord = C.smOrder_(['TRIG.RT.ANGLE', 'PYTH.THM.PROBLEM', 'TRIG.RT.LABEL', 'PYTH.THM.SIDE'], 's');
 check(ord[0] === 'PYTH.THM.SIDE' && ord[ord.length - 1] === 'TRIG.RT.ANGLE', 'smOrder_ follows rank: ' + ord.join(' → '));
 

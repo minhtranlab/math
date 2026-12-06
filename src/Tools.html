@@ -205,7 +205,8 @@ var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).',
   interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use the keys ∞ ∪ ( [ ≤ ≥ (or type <=, >=).',
   xlist: 'Give every answer, separated by commas — 2 ± √3 is fine.',
   equation: 'Write the equation with =, e.g. y = 2x − 3 (any equivalent form, unless the question asks for one).',   // #98
-  coordinate: 'Write the point as (x, y), e.g. (3, −2); several points: (3, −2), (1, 4).' };
+  coordinate: 'Write the point as (x, y), e.g. (3, −2); several points: (3, −2), (1, 4).',
+  colvec: 'Top number in the top box, bottom number in the bottom box.' };                                   // #102 column vector
 /** #73 answer boxes typed in maths (MathQuill): the key row under the box. → = move out of a fraction / power (#44). */
 var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1, equation: 1, coordinate: 1 };   // #98
 var MQ_KEYS = [['sqrt', '√', 'Square root'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sf', '×10<sup>n</sup>', '× 10 to a power'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'], ['right', '→', 'Move out of a fraction or power']];
@@ -219,8 +220,31 @@ function mqKeysHtml(at, ro) {
     MQ_KEYS.concat(at === 'interval' ? MQ_IV_KEYS : at === 'xlist' ? [['pm', '±', 'Plus or minus']] : []);
   return '<div class="mqkeys" role="group" aria-label="Maths keys">' + ks.map(function (k) { return '<button type="button" class="mqk" data-mk="' + k[0] + '" title="' + k[2] + '" aria-label="' + k[2] + '"' + (ro ? ' disabled' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>';
 }
+/** #102 a column vector (coordinate item with "display": "column"): two boxes stacked in brackets; the hidden input.num holds "(a, b)". */
+function cvParts(v) { var t = String(v || '').trim().replace(/^\(\s*|\s*\)$/g, ''), d = 0; for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (c === '(' || c === '{') d++; else if (c === ')' || c === '}') d--; else if (c === ',' && !d) return [t.slice(0, i).trim(), t.slice(i + 1).trim()]; } return [t, '']; }
+function cvBoxHtml(q, cls, idAttr, val, ro) {
+  var p = cvParts(val), dis = ro ? ' disabled' : '';
+  return '<div class="numrow at-colvec" data-atype="colvec"><input ' + idAttr + ' class="num mqhide ' + (cls || '') + '" autocomplete="off" aria-hidden="true" tabindex="-1" value="' + esc(val || '') + '"' + dis + '>' +
+    '<span class="cvec" role="group" aria-label="Your answer: a column vector">' +
+    '<input class="cv" data-cv="0" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Top number" value="' + esc(p[0]) + '"' + dis + '>' +
+    '<input class="cv" data-cv="1" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Bottom number" value="' + esc(p[1]) + '"' + dis + '></span>' +
+    (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + (!ro ? '<p class="ahelp muted small">' + esc(ANS_HELP.colvec) + '</p>' : '');
+}
+function cvSync(row) {
+  var inp = row.querySelector('input.num'), b = row.querySelectorAll('input.cv'); if (!inp || b.length < 2) return;
+  var a = b[0].value.trim(), c = b[1].value.trim(), v = a && c ? '(' + a + ', ' + c + ')' : '';
+  if (inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+document.addEventListener('input', function (ev) { var t = ev.target; if (t && t.classList && t.classList.contains('cv')) { var row = t.closest('.numrow'); if (row) cvSync(row); } });
+document.addEventListener('keydown', function (ev) {
+  var t = ev.target; if (ev.key !== 'Enter' || !t || !t.classList || !t.classList.contains('cv')) return;
+  ev.preventDefault(); var row = t.closest('.numrow'), b = row.querySelectorAll('input.cv'), inp = row.querySelector('input.num');
+  if (t.getAttribute('data-cv') === '0' && !b[1].value.trim()) { b[1].focus(); return; }
+  cvSync(row); if (inp) inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+});
 function numBoxHtml(q, cls, idAttr, val, ro) {
   var at = q.atype || '', pi = /^pi/.test(at);
+  if (at === 'colvec') return cvBoxHtml(q, cls, idAttr, val, ro);
   return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="' + (at ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
     (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button><button type="button" class="btn ghost small pibtn" data-rt title="Move out of a fraction or power" aria-label="Move out of a fraction or power"' + (ro ? ' disabled' : '') + '>→</button>' : '') +   // #44
     (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + mqKeysHtml(at, ro) + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at] || '') + '</p>' : '');
@@ -238,7 +262,9 @@ function mqText(l) {
 function mqLatex(t) { return String(t || '').replace(/([0-9.]*π|[0-9.]+)\/([0-9.]+)/g, function (m, a, b) { return '\\frac{' + a + '}{' + b + '}'; }).replace(/π/g, '\\pi '); }
 function numBoxUp(root) {
   (root || document).querySelectorAll('.numrow[data-atype]').forEach(function (row) {
-    var at = row.getAttribute('data-atype'); if (!MQ_TYPES[at]) return;
+    var at = row.getAttribute('data-atype');
+    if (at === 'colvec') { var c0 = row.querySelector('input.cv'); if (c0 && !c0.disabled && !row._cvF) { row._cvF = 1; c0.focus(); } return; }   // #102
+    if (!MQ_TYPES[at]) return;
     var tex = !/^pi/.test(at);                                         // #73: exact / interval / xlist send the LaTeX itself (the server reads it)
     var inp = row.querySelector('input.num'); if (!inp || inp._mfTried) return; inp._mfTried = true;
     loadMQ().then(function (MQ) {
@@ -258,6 +284,8 @@ function numBoxUp(root) {
 }
 function numBoxSet(inp, v, off) {                     // reset / lock the box (and its MathQuill field)
   if (!inp) return; if (v !== undefined) inp.value = v; if (off !== undefined) inp.disabled = off;
+  var cvs = inp.parentNode ? inp.parentNode.querySelectorAll('input.cv') : [];
+  if (cvs.length) { var pp = cvParts(inp.value); cvs.forEach(function (b, i) { if (v !== undefined) b.value = pp[i] || ''; b.disabled = !!inp.disabled; }); if (!inp.disabled) cvs[0].focus(); return; }   // #102 column vector
   if (inp._mf) { if (v !== undefined) inp._mf.latex(inp._tex ? v : mqLatex(v)); var sp = inp.parentNode.querySelector('.mqans'); if (sp) sp.classList.toggle('off', !!inp.disabled); if (!inp.disabled) inp._mf.focus(); }
   else if (!inp.disabled) inp.focus();
 }
