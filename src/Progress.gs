@@ -36,14 +36,15 @@ function progressReset_() { _progEv = null; }
 
 /** #102 (BRAIN §5 #127 d) the start level of a sub-skill: Settings start_level (E); a sub-skill whose live items have no E item
  *  (Extended-only, e.g. histograms) starts at M. Read on the whole live library (no path filter), so the teacher and the
- *  student see the same replay. Picking then takes the nearest level that has items (orderPool_). */
+ *  student see the same replay. Picking then takes the nearest level that has items (orderPool_). Not the Mixed sub-skills
+ *  (TRIG.MIX.* …): they never had E items and students already climb them from E — a question for Brain (#102 report). */
 var _noE = null, _noEOf = null, _noEB = null;
 function noEasySubs_() {
   var rows = questionRows_(), bl = batchLive_();
   if (_noE && _noEOf === rows && _noEB === bl) return _noE;
   var any = {}, easy = {};
   withPoolF_(null, function () { livePool_().forEach(function (r) { var u = clean_(r.subskill); any[u] = 1; if (lvIdx_(r.difficulty) === 0) easy[u] = 1; }); });
-  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u]) _noE[u] = 1; });
+  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u] && !isMixedSub_(u)) _noE[u] = 1; });   // the "Mixed" sub-skills (H-only since #50) keep E: no ladder jump for what students already did
   _noEOf = rows; _noEB = bl; return _noE;
 }
 function startLevel_(sub, s) {

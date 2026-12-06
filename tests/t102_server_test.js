@@ -70,6 +70,7 @@ console.log('6. an Extended-only sub-skill (no E item) starts at M (d)');
 const lv = (c, u) => g.ctx.progressOf_(c, u);
 check(lv('FX-T03', 'STAT.GRA.HISTFD').level === 'M' && lv('FX-T03', 'STAT.GRA.CUMFREQ').level === 'M' && lv('FX-T03', 'VEC.COL.WRITE').level === 'M', 'HISTFD / CUMFREQ / VEC.COL.WRITE (no E items) start at M');
 check(lv('FX-T03', 'STAT.CEN.GROUP').level === 'E' && lv('FX-T03', 'TRIG.RT.LABEL').level === 'E', 'GROUP (has an E item, even outside the filter) and an empty sub-skill start at E');
+check(g.ctx.isMixedSub_('TRIG.MIX.RT') && g.ctx.startLevel_('TRIG.MIX.RT') === 'E' && (g.ctx.noEasySubs_()['TRIG.MIX.RT'] || 0) === 0, 'a Mixed sub-skill keeps E (no ladder jump for what students did; question for Brain)');
 const x1 = call('nextQuestion', 'FX-T03', { subskill: 'STAT.GRA.CUMFREQ' });
 check(x1.ok && /FX-Q0[34]/.test(x1.q.qid), 'picking at M in CUMFREQ (only H items): the nearest level (' + x1.q.qid + ')');
 call('submitTry', 'FX-T03', x1.attempt_id, x1.q.qid === 'FX-Q03' ? '25' : '1.5<h\\le 1.6', 5, 'No', null);
