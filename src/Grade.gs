@@ -65,7 +65,7 @@ function msbNumMatch_(answer, key, rule) {
  *  or null. Accepts 4π/3, (4/3)π, 4/3π (= (4/3)π, left to right), 4pi/3, 2 π, 2*π, 2·π, -π/2, π, 10π + 24, 24 + 10π, and the
  *  text the π answer box sends from MathQuill ((4)/(3)π). One trailing unit word is ignored (cm, cm², …). No π → {0: c}. */
 function msbPiVal_(s) {
-  var t = String(s === undefined || s === null ? '' : s).toLowerCase().replace(/−/g, '-').replace(/pi/g, 'π').replace(/[×·*]/g, '*').replace(/\s+/g, '');
+  var t = String(s === undefined || s === null ? '' : s).replace(/\\left|\\right|\\[,;! ]/g, '').replace(/\\(d|t)?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($2)/($3)').replace(/\\pi/g, 'π').replace(/\\cdot|\\times/g, '*').replace(/[{}]/g, '').toLowerCase().replace(/−/g, '-').replace(/pi/g, 'π').replace(/[×·*]/g, '*').replace(/\s+/g, '');
   t = t.replace(/^[a-zθ]{1,6}=/, '').replace(/(cm|mm|km|m)(²|³|\^2|\^3|2|3)?$|(units?|radians?|rad)$/, '');
   if (!t || !/^[0-9.π()*\/+-]+$/.test(t)) return null;
   var i = 0;
@@ -136,7 +136,7 @@ function msbRangeMatch_(answer, g) {
 }
 function msbGrade_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
-  if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval' || spec.y === 'equation' || spec.y === 'coord') return msbGradeX_(spec, answer).ok;   // #73 ("simplest form" = not right yet) · #98
+  if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval' || spec.y === 'equation' || spec.y === 'eqlist' || spec.y === 'coord') return msbGradeX_(spec, answer).ok;   // #111 eqlist · #73 ("simplest form" = not right yet) · #98
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
   if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
@@ -535,7 +535,7 @@ function msbExactMatch_(ans, it) {
   }
   if (!same) return false;
   if (form === 'surd') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, !!it.ra) ? true : 'form'; }   // 6.9282… is not the surd
-  if (form === 'fraction') return msbFracOk_(t) ? true : 'form';
+  if (form === 'fraction') return /π|√/.test(msbMathNorm_(it.latex || '', nox)) ? (shape && shape !== 'expression' ? (msbShape_(a, shape) ? true : 'form') : true) : (msbFracOk_(t) ? true : 'form');   // #111 a π / surd key (a√b/3 π): no plain-fraction test
   if (form === 'standard_form') return msbSfOk_(a) ? true : 'form';
   if (shape === 'prime_factors' && msbUngrp_(a).k === 'n') return false;      // 360 for 2³×3²×5: no
   if (shape) return msbShape_(a, shape) ? true : 'form';
@@ -679,6 +679,28 @@ function msbEqMatch_(ans, eq) {
   }
   return true;
 }
+/** #111 (BRAIN §5 #127) a list of equations (two line equations…): split at top-level commas / ";" / "and"; each answer
+ *  matches one key equation by equivalence (msbEqMatch_), any order unless "ordered"; right line in the wrong form → 'form'. */
+function msbEqListMatch_(ans, eqs, ordered) {
+  var t = String(ans === undefined || ans === null ? '' : ans).replace(/\\text\s*\{\s*(and|or)\s*\}/g, ';').replace(/\s+(and|or)\s+/gi, ';');
+  var a = [], cur = '', d = 0;
+  for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (c === '(' || c === '{' || c === '[') d++; else if (c === ')' || c === '}' || c === ']') d--;
+    if ((c === ',' || c === ';') && !d) { a.push(cur.trim()); cur = ''; } else cur += c; }
+  a.push(cur.trim());
+  if (!eqs || !eqs.length || a.length !== eqs.length || a.some(function (x) { return !x; })) return false;
+  var used = [], form = false;
+  for (var k = 0; k < eqs.length; k++) {
+    var hit = -1;
+    for (var j = 0; j < a.length; j++) {
+      if (used[j] || (ordered && j !== k)) continue;
+      var r = msbEqMatch_(a[j], eqs[k]); if (r === true) { hit = j; break; } if (r === 'form' && hit < 0) hit = j + 1000;
+    }
+    if (hit < 0) return false;
+    if (hit >= 1000) { form = true; hit -= 1000; }
+    used[hit] = true;
+  }
+  return form ? 'form' : true;
+}
 /** Points written as "(3, −2)", "(3,-2), (1, 4)", "3, -2" (one point without brackets) → [["3","-2"], …] (texts). null = unreadable. */
 function msbPts_(s) {
   var t = msbMathNorm_(String(s === undefined || s === null ? '' : s).replace(/\\left|\\right/g, ''), true).replace(/\)\s*(and|;)\s*\(/g, '), (').trim();
@@ -712,29 +734,55 @@ function msbCoordMatch_(ans, kpts, r, ordered) {
 var ANS_MAX_ = 200;                                                             // #73: an answer in LaTeX ((-∞,-2)∪(3,∞) …) is longer than 80
 var FORM_MSG_ = 'Right value — now write it in simplest form.';                 // #73 (BRAIN §5 #95)
 var FORM_MSG_LINE_ = 'Right line — now write it as y = mx + c.';                // #102 (BRAIN §5 #127, answer to #98 q4)
-/** #102 the "right value, not the asked form" message for this question: equation items with "form": "y=mx+c" get their own. */
-function formMsg_(q) {
-  var a = (q && q.answer) || {};
-  return a.type === 'equation' && /^[a-zA-Z]=mx\+c$/.test(String(a.form || '').replace(/\s+/g, '')) ? FORM_MSG_LINE_ : FORM_MSG_;
+var FORM_MSG_PI_ = 'Give your answer in terms of π.';                           // #111 (BRAIN §5 #127)
+/** #111 the stem asks for π in the answer: "in terms of π", "a multiple of π", "in the form a + kπ" / "…π". */
+function piAsked_(q) {
+  var s = String((q && q.stem_html) || '').replace(/<[^>]+>/g, ' ').replace(/\\\(|\\\)/g, '').replace(/\\pi/g, 'π').replace(/\s+/g, ' ');
+  return /in terms of\s*π|multiple of\s*π|in the form[^.]{0,40}π/i.test(s);
+}
+/** #102 the "right value, not the asked form" message for this question: equation items with "form": "y=mx+c" get their own;
+ *  #111 a list of lines in y = mx + c, and "in terms of π" items, too. */
+function formMsg_(q, gx) {
+  if (gx && gx.pi) return FORM_MSG_PI_;
+  var a = (q && q.answer) || {}, line = function (f) { return /^[a-zA-Z]=mx\+c$/.test(String(f || '').replace(/\s+/g, '')); };
+  if (a.type === 'equation' && line(a.form)) return FORM_MSG_LINE_;
+  if (a.type === 'list' && (a.items || []).some(function (x) { return x && x.type === 'equation' && line(x.form); })) return FORM_MSG_LINE_;
+  return FORM_MSG_;
 }
 /** #85 an answer with the right value but not the asked form (assignments: counted wrong at Submit; the review says why). */
 function formOnly_(q, ans) { try { return !!(q && ans && msbGradeX_(answerSpec_(q), ans).form); } catch (e) { return false; } }
 /** #73 graded with the "simplest form" state: {ok, form} (form = right value, not the asked form → the try is not used up). */
+/** #111 the question says "in terms of π" (spec.pt): a decimal that rounds the right value (3 s.f. or better) → 'form'
+ *  ("Give your answer in terms of π.", the try is not used); the π answer itself is graded as before. */
+function msbPiForm_(answer, spec) {
+  var ok = spec.y === 'exact' ? msbExactMatch_(answer, spec.x) : msbGrade_(spec, answer);
+  if (ok === true || ok === 'form') return ok;
+  var t = String(answer).replace(/−/g, '-').replace(/\s+/g, '').replace(/(cm|mm|km|m)(²|³|\^\{?[23]\}?)?$|units?$/, '');
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return false;
+  var v = NaN;
+  if (spec.y === 'exact') { var k = msbParse_(msbMathNorm_(spec.x.latex || '', true), true); v = k ? msbEv_(k) : NaN; if (!isFinite(v)) v = Number(spec.x.value); }
+  else { var pv = msbPiVal_(spec.k[0]); if (pv) { v = 0; Object.keys(pv).forEach(function (p) { v += pv[p] * Math.pow(Math.PI, Number(p)); }); } }
+  if (!isFinite(v) || v === 0) return false;
+  var x = Number(t), dp = (t.split('.')[1] || '').length, sig = String(Math.abs(x)).replace('.', '').replace(/^0+/, '').length;
+  return sig >= 3 && Math.abs(x - v) <= 0.5 * Math.pow(10, -dp) + 1e-9 ? 'pi' : false;
+}
 function msbGradeX_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
   var r;
-  if (spec.y === 'exact') r = msbExactMatch_(answer, spec.x);
+  if ((spec.y === 'pi_expr' || spec.y === 'exact') && spec.pt) r = msbPiForm_(answer, spec);   // #111 "in terms of π"
+  else if (spec.y === 'exact') r = msbExactMatch_(answer, spec.x);
   else if (spec.y === 'xlist') r = msbXListMatch_(answer, spec.xi, !!spec.o);
   else if (spec.y === 'interval') r = msbIvMatch_(answer, spec.iv, spec.vars);
   else if (spec.y === 'equation') r = msbEqMatch_(answer, spec.eq);                       // #98
+  else if (spec.y === 'eqlist') r = msbEqListMatch_(answer, spec.eqs, !!spec.o);           // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
   else return { ok: msbGrade_(spec, answer), form: false };
-  return { ok: r === true, form: r === 'form' };
+  return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
 var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
-  msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
+  msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -756,6 +804,11 @@ function answerSpec_(q) {
     else { o.y = 'xlist'; o.xi = (a.items || []).map(item); o.k = [o.xi.map(function (x) { return x.latex; }).join(', ')]; }
     o.r = '';
   }
+  if (t === 'num' && a.type === 'list' && (a.items || []).length && a.items.every(function (x) { return x && x.type === 'equation'; })) {   // #111 a list of equations
+    o.y = 'eqlist'; o.eqs = a.items.map(function (x) { return { latex: String(x.latex || ''), vars: x.vars || a.vars || ['x', 'y'], form: x.form || '' }; });
+    o.k = [o.eqs.map(function (x) { return x.latex; }).join(', ')]; o.r = ''; if (a.ordered === true) o.o = 1; else delete o.o;
+  }
+  if (t === 'num' && (a.type === 'pi_expr' || (a.type === 'exact' && /\\pi|π/.test(String(a.latex || o.k[0] || '')))) && piAsked_(q)) o.pt = 1;   // #111 "in terms of π"
   if (t === 'num' && a.type === 'equation') {                                // #98 a line / curve: {latex: "y=2x-3", vars: ["x","y"], form?: "y=mx+c"}
     o.y = 'equation'; o.eq = { latex: String(a.latex || o.k[0] || ''), vars: a.vars || ['x', 'y'], form: a.form || '' }; o.k = [o.eq.latex]; o.r = '';
   }

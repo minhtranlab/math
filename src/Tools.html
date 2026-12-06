@@ -117,7 +117,7 @@ function figZoom(src, alt) {
   var box = document.getElementById('figz');
   if (!box) {
     box = document.createElement('div'); box.id = 'figz'; box.className = 'figz'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Figure');
-    box.innerHTML = '<button type="button" class="figz-x" id="figz-x" aria-label="Close" title="Close">×</button><div class="figz-st"><img id="figz-img" alt=""></div><p class="figz-tip">Pinch or double-tap to zoom · drag to move</p>';
+    box.innerHTML = '<button type="button" class="figz-x" id="figz-x" aria-label="Close" title="Close">×</button><div class="figz-st"><img id="figz-img" alt=""></div><p class="figz-tip">Pinch or double-tap to zoom · drag to move · tap or Esc to close</p>';
     document.body.appendChild(box); figZoomBind(box);
   }
   var im = document.getElementById('figz-img'); im.src = src; im.alt = alt || 'Figure';
@@ -129,7 +129,8 @@ function figZoomBind(box) {
   var st = box.querySelector('.figz-st'), clamp = function (v) { return Math.max(1, Math.min(8, v)); };
   box.addEventListener('click', function (e) { if (e.target.id === 'figz-x' || e.target === box) figZoomClose(); });
   st.addEventListener('pointerdown', function (e) {
-    st.setPointerCapture(e.pointerId); FZ.pts[e.pointerId] = [e.clientX, e.clientY];
+    st.setPointerCapture(e.pointerId); FZ.pts[e.pointerId] = [e.clientX, e.clientY]; clearTimeout(FZ.tapT);
+    FZ.t0 = Object.keys(FZ.pts).length === 1 ? { x: e.clientX, y: e.clientY, at: Date.now(), moved: false } : null;   // #111 a single tap closes
     var ks = Object.keys(FZ.pts);
     if (ks.length === 2) { var a = FZ.pts[ks[0]], b = FZ.pts[ks[1]]; FZ.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); FZ.s0 = FZ.s; }
     var now = Date.now(); if (ks.length === 1 && now - FZ.last < 300) { FZ.s = FZ.s > 1.2 ? 1 : 2.5; if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; } figZoomApply(); } FZ.last = now;
@@ -138,11 +139,19 @@ function figZoomBind(box) {
     var p = FZ.pts[e.pointerId]; if (!p) return;
     var ks = Object.keys(FZ.pts);
     if (ks.length === 1) { FZ.x += e.clientX - p[0]; FZ.y += e.clientY - p[1]; }
+    if (FZ.t0 && Math.hypot(e.clientX - FZ.t0.x, e.clientY - FZ.t0.y) > 8) FZ.t0.moved = true;
+    if (ks.length > 1 && FZ.t0) FZ.t0.moved = true;
     FZ.pts[e.pointerId] = [e.clientX, e.clientY];
     if (ks.length === 2) { var a = FZ.pts[ks[0]], b = FZ.pts[ks[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (FZ.d0) FZ.s = clamp(FZ.s0 * d / FZ.d0); }
     figZoomApply();
   });
-  var up = function (e) { delete FZ.pts[e.pointerId]; if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; figZoomApply(); } };
+  var up = function (e) {
+    delete FZ.pts[e.pointerId]; if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; figZoomApply(); }
+    var t = FZ.t0; FZ.t0 = null;                                       // #111 one short tap, no second tap within 320 ms, not zoomed in → close
+    if (e.type === 'pointerup' && t && !t.moved && Date.now() - t.at < 350 && !Object.keys(FZ.pts).length) {
+      var s0 = FZ.s, last = FZ.last; FZ.tapT = setTimeout(function () { if (FZ.last === last && FZ.s === 1 && s0 === 1) figZoomClose(); }, 320);
+    }
+  };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   st.addEventListener('wheel', function (e) { e.preventDefault(); FZ.s = clamp(FZ.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); if (FZ.s === 1) { FZ.x = 0; FZ.y = 0; } figZoomApply(); }, { passive: false });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) figZoomClose(); });
@@ -205,18 +214,20 @@ var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).',
   interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use the keys ∞ ∪ ( [ ≤ ≥ (or type <=, >=).',
   xlist: 'Give every answer, separated by commas — 2 ± √3 is fine.',
   equation: 'Write the equation with =, e.g. y = 2x − 3 (any equivalent form, unless the question asks for one).',   // #98
+  eqlist: 'Write each equation with =, separated by a comma, e.g. y = 2x − 3, y = 5 − x.',   // #111
   coordinate: 'Write the point as (x, y), e.g. (3, −2); several points: (3, −2), (1, 4).',
   colvec: 'Top number in the top box, bottom number in the bottom box.' };                                   // #102 column vector
 /** #73 answer boxes typed in maths (MathQuill): the key row under the box. → = move out of a fraction / power (#44). */
-var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1, equation: 1, coordinate: 1 };   // #98
+var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 };   // #111 eqlist   // #98
 var MQ_KEYS = [['sqrt', '√', 'Square root'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sf', '×10<sup>n</sup>', '× 10 to a power'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'], ['right', '→', 'Move out of a fraction or power']];
 var MQ_IV_KEYS = [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['lpar', '(', 'Open bracket: not included'], ['lbrk', '[', 'Square bracket: included'], ['le', '≤', 'Less than or equal to'], ['ge', '≥', 'Greater than or equal to']];   // #85 ≤ ≥ (typing <= >= still works)
 var MQ_EQ_KEYS = [['eq', '=', 'Equals'], ['vx', '<i>x</i>', 'x'], ['vy', '<i>y</i>', 'y']];                                // #98 equation
 var MQ_PT_KEYS = [['pair', '( , )', 'A point (x, y)'], ['comma', ',', 'Comma']];                                         // #98 coordinate
 function mqKeysHtml(at, ro) {
-  if (ro || !{ exact: 1, interval: 1, xlist: 1, equation: 1, coordinate: 1 }[at]) return '';
+  if (ro || !{ exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 }[at]) return '';
   var ks = at === 'coordinate' ? MQ_PT_KEYS.concat(MQ_KEYS.filter(function (k) { return k[0] !== 'sf' && k[0] !== 'pow'; })) :
     at === 'equation' ? MQ_EQ_KEYS.concat(MQ_KEYS.filter(function (k) { return k[0] !== 'sf'; })) :
+    at === 'eqlist' ? MQ_EQ_KEYS.concat([['comma', ',', 'Comma']], MQ_KEYS.filter(function (k) { return k[0] !== 'sf'; })) :   // #111
     MQ_KEYS.concat(at === 'interval' ? MQ_IV_KEYS : at === 'xlist' ? [['pm', '±', 'Plus or minus']] : []);
   return '<div class="mqkeys" role="group" aria-label="Maths keys">' + ks.map(function (k) { return '<button type="button" class="mqk" data-mk="' + k[0] + '" title="' + k[2] + '" aria-label="' + k[2] + '"' + (ro ? ' disabled' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>';
 }

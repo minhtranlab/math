@@ -4,6 +4,20 @@
 // Any Sheet/Range method the code calls that is not implemented here throws "MOCK MISSING", so gaps surface.
 const vm = require('vm');
 const fs = require('fs');
+// #111 a small zip reader for Utilities.unzip (stored or deflated entries, central directory).
+function unzipBuf(buf) {
+  const zlib = require('zlib'), out = []; let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  let n = buf.readUInt16LE(e + 10), p = buf.readUInt32LE(e + 16);
+  while (n--) {
+    const meth = buf.readUInt16LE(p + 10), csz = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), lo = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nl).toString('utf8'); p += 46 + nl + xl + cl;
+    const ds = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), raw = buf.slice(ds, ds + csz);
+    if (name.endsWith('/')) continue;
+    out.push({ name, data: meth === 8 ? zlib.inflateRawSync(raw) : raw });
+  }
+  return out;
+}
 const path = require('path');
 
 const RealDate = Date;
@@ -198,7 +212,9 @@ function createGas(appDir, tabs, opts = {}) {
       }
     },
     ContentService: { MimeType: { TEXT: 'TEXT' }, createTextOutput: t => ({ setMimeType() { return this; }, getContent: () => t }) },
-    Utilities: { formatDate: fmtDate, sleep: ms => { (globalThis.__slept = globalThis.__slept || []).push(ms); }, base64Encode: b => Buffer.from(b).toString('base64') },
+    Utilities: { formatDate: fmtDate, sleep: ms => { (globalThis.__slept = globalThis.__slept || []).push(ms); }, base64Encode: b => Buffer.from(b).toString('base64'),
+      newBlob: (bytes, type, name) => ({ getBytes: () => Buffer.from(bytes), getName: () => name, getContentType: () => type }),
+      unzip: blob => unzipBuf(Buffer.from(blob.getBytes())).map(e => ({ getName: () => e.name, getBytes: () => e.data, getContentType: () => 'application/octet-stream' })) },   // #111
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh', getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }) },
     HtmlService: { XFrameOptionsMode: { DEFAULT: 0, ALLOWALL: 1 } }
@@ -221,12 +237,18 @@ function createGas(appDir, tabs, opts = {}) {
     getFoldersByName: n => iter(fs.existsSync(path.join(dir, n)) && fs.statSync(path.join(dir, n)).isDirectory() ? [folder(path.join(dir, n))] : []),
     getFiles: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && !fs.statSync(path.join(dir, f)).isDirectory()).map(f => driveFile(path.join(dir, f)))),
     getFolders: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && fs.statSync(path.join(dir, f)).isDirectory()).map(f => Object.assign(folder(path.join(dir, f)), { getName: () => f }))),   // #92 images/<sub>/
-    getName: () => path.basename(dir)
+    getName: () => path.basename(dir), isTrashed: () => false,
+    getFilesByName: n => iter(fs.existsSync(path.join(dir, n)) && !fs.statSync(path.join(dir, n)).isDirectory() ? [driveFile(path.join(dir, n))] : []),   // #111 (zip unpack)
+    createFolder: n => { fs.mkdirSync(path.join(dir, n), { recursive: true }); return folder(path.join(dir, n)); },
+    createFile: b => { fs.writeFileSync(path.join(dir, b.getName()), Buffer.from(b.getBytes())); return driveFile(path.join(dir, b.getName())); },
+    _dir: dir
   });
   const driveFile = f => ({
     getName: () => path.basename(f), getId: () => 'DRV:' + path.relative(opts.libDir, f).split(path.sep).join('/'), isTrashed: () => false,
     getLastUpdated: () => new RealDate(fs.statSync(f).mtimeMs),
-    getBlob: () => ({ getDataAsString: () => { dstats.reads++; return fs.readFileSync(f, 'utf8'); }, getBytes: () => { dstats.reads++; return fs.readFileSync(f); },
+    moveTo: d => { const t = path.join(d._dir, path.basename(f)); fs.renameSync(f, t); f = t; },   // #111
+    setName: n => { const t = path.join(path.dirname(f), n); fs.renameSync(f, t); f = t; },
+    getBlob: () => ({ setContentType() { return this; }, getDataAsString: () => { dstats.reads++; return fs.readFileSync(f, 'utf8'); }, getBytes: () => { dstats.reads++; return fs.readFileSync(f); },
                       getContentType: () => /\.png$/i.test(f) ? 'image/png' : 'application/octet-stream', getName: () => path.basename(f) })
   });
   vm.createContext(ctx);
