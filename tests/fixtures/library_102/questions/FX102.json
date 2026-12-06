@@ -1,0 +1,383 @@
+{
+ "batch": "FX102",
+ "title": "#102 test items (made up)",
+ "source_type": "exam",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-Q01",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: a bar has frequency density 1.9 and class width 20. Find the frequency.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "38",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.HISTFD",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ01",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q01",
+   "source_display": "Source: should never show",
+   "pack": "47"
+  },
+  {
+   "qid": "FX-Q02",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: frequency 30, class width 15. Find the frequency density.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "2",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.HISTFD",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ02",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q02",
+   "source_display": "Source: should never show",
+   "pack": "47"
+  },
+  {
+   "qid": "FX-Q03",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "range",
+   "stem_html": "<p>Made-up: use the cumulative frequency curve to estimate the median.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "25",
+   "accepted": [],
+   "answer": {
+    "type": "range",
+    "range": [
+     24,
+     26
+    ],
+    "round": "",
+    "unit": "cm"
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.CUMFREQ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ03",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q03",
+   "source_display": "Source: should never show",
+   "pack": "46",
+   "figure": {
+    "type": "image",
+    "file": "x0580/fx102_cf.png",
+    "alt": "Made-up curve",
+    "width": 600,
+    "height": 400
+   }
+  },
+  {
+   "qid": "FX-Q04",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "interval",
+   "stem_html": "<p>Made-up: write down the class interval that contains the median height \\(h\\).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1.5<h\\le 1.6",
+   "accepted": [],
+   "answer": {
+    "type": "interval",
+    "latex": "1.5<h\\le 1.6",
+    "set": [
+     [
+      1.5,
+      1.6,
+      "open",
+      "closed"
+     ]
+    ],
+    "vars": [
+     "h"
+    ],
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.GRA",
+    "subskill": "STAT.GRA.CUMFREQ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ04",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q04",
+   "source_display": "Source: should never show",
+   "pack": "46"
+  },
+  {
+   "qid": "FX-Q05",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: the midpoint of the class 10 &lt; x ≤ 20?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "15",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.CEN",
+    "subskill": "STAT.CEN.GROUP",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "reviewed",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ05",
+   "difficulty_rating": 3,
+   "hint_html": "<p>Made-up hint.</p>"
+  },
+  {
+   "qid": "FX-Q06",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: estimate the mean of the grouped data.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "27.9",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm"
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.CEN",
+    "subskill": "STAT.CEN.GROUP",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ06",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q06",
+   "source_display": "Source: should never show",
+   "pack": "46"
+  },
+  {
+   "qid": "FX-Q07",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: \\(A(1, 2)\\), \\(B(4, -1)\\). Write \\(\\overrightarrow{AB}\\) as a column vector.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "(3, -3)",
+   "accepted": [],
+   "answer": {
+    "type": "coordinate",
+    "points": [
+     [
+      "3",
+      "-3"
+     ]
+    ],
+    "display": "column"
+   },
+   "tags": {
+    "topic": "VEC",
+    "skill": "VEC.COL",
+    "subskill": "VEC.COL.WRITE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ07",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q07",
+   "source_display": "Source: should never show",
+   "pack": "40"
+  },
+  {
+   "qid": "FX-Q08",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: write \\(\\frac{2}{x-1} + \\frac{3}{x+1}\\) as a single fraction in its simplest form.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "\\frac{5x-1}{(x-1)(x+1)}",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "latex": "\\frac{5x-1}{(x-1)(x+1)}",
+    "form": "expression",
+    "shape": "single_fraction",
+    "vars": [
+     "x"
+    ]
+   },
+   "tags": {
+    "topic": "ALG",
+    "skill": "ALG.FRAC",
+    "subskill": "ALG.FRAC.ADDALG",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ08",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q08",
+   "source_display": "Source: should never show",
+   "pack": "13"
+  },
+  {
+   "qid": "FX-Q09",
+   "batch": "FX102",
+   "source": {
+    "set": "FX102",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: which class contains the median?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "3",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "STAT",
+    "skill": "STAT.CEN",
+    "subskill": "STAT.CEN.GROUP",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXQ09",
+   "difficulty_rating": 3,
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-Q09",
+   "source_display": "Source: should never show",
+   "pack": "44"
+  }
+ ]
+}

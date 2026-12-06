@@ -64,5 +64,8 @@ run node t97_server_test.js        # #97 deploy check: ?build=1, the build first
 run node t98_grade_test.js         # #98 answer types equation (equivalence, form y=mx+c) + coordinate (points, rounding, exact) — server + page copy
 run node t98_server_test.js        # #98 notes packs (profile presets, builder by pack), Include notes questions (path + builder), equation / coordinate through submitTry, items without a hint
 run node t98_e2e_test.js           # #98 browser: equation + coordinate keys on a phone, simplest-form message, Control Pack 24, Path 0580 packs + notes, Assignments by pack
+run node t102_grade_test.js        # #102 single_fraction, column vector (display column), class intervals, "Right line — now write it as y = mx + c." — server + page copy
+run node t102_server_test.js       # #102 pack buttons limit the items (path filter …|p:46,47), GCSE = every 0580 item, Extended-only sub-skill starts at M, 12 maps, figure width
+run node t102_e2e_test.js          # #102 browser: Path pack buttons lit + saved, column vector boxes on a phone, single-fraction message, figure zoom
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

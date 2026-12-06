@@ -333,7 +333,7 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     if (a === '') return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
     if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + a + '.' };
     var gx = msbGradeX_(answerSpec_(q), a);
-    if (gx.form) return { ok: true, qid: q.qid, correct: false, form_retry: true, msg: FORM_MSG_, status: 'open', tries_left: fx.tries_left, tried: fx.tried, best: best() };   // #73 not a try
+    if (gx.form) return { ok: true, qid: q.qid, correct: false, form_retry: true, msg: formMsg_(q), status: 'open', tries_left: fx.tries_left, tried: fx.tried, best: best() };   // #73 not a try
     var n = fx.n_tries + 1, ok = gx.ok, now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
     var t = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
     dataAppend_(TAB.TRIES, [{ attempt_id: '', student_code: c, qid: q.qid, try_no: n, answer: txt_(a), correct: ok ? 'Yes' : 'No', mistake_type: ok ? '' : txt_(mistakeOf_(q, a)),

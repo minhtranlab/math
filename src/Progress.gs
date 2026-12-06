@@ -34,10 +34,27 @@ function progressEvents_() {
 }
 function progressReset_() { _progEv = null; }
 
+/** #102 (BRAIN §5 #127 d) the start level of a sub-skill: Settings start_level (E); a sub-skill whose live items have no E item
+ *  (Extended-only, e.g. histograms) starts at M. Read on the whole live library (no path filter), so the teacher and the
+ *  student see the same replay. Picking then takes the nearest level that has items (orderPool_). Not the Mixed sub-skills
+ *  (TRIG.MIX.* …): they never had E items and students already climb them from E — a question for Brain (#102 report). */
+var _noE = null, _noEOf = null, _noEB = null;
+function noEasySubs_() {
+  var rows = questionRows_(), bl = batchLive_();
+  if (_noE && _noEOf === rows && _noEB === bl) return _noE;
+  var any = {}, easy = {};
+  withPoolF_(null, function () { livePool_().forEach(function (r) { var u = clean_(r.subskill); any[u] = 1; if (lvIdx_(r.difficulty) === 0) easy[u] = 1; }); });
+  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u] && !isMixedSub_(u)) _noE[u] = 1; });   // the "Mixed" sub-skills (H-only since #50) keep E: no ladder jump for what students already did
+  _noEOf = rows; _noEB = bl; return _noE;
+}
+function startLevel_(sub, s) {
+  var L = LV_[lvIdx_((s || getSettings_()).start_level)];
+  return L === 'E' && noEasySubs_()[String(sub)] ? 'M' : L;
+}
 /** Replay one student × sub-skill up to untilMs (default now). */
 function progressOf_(code, sub, untilMs) {
   var s = getSettings_(), up = Number(s.steps_to_move_up) || 3, solidN = Number(s.steps_to_solid) || 3;
-  var st = { level: LV_[lvIdx_(s.start_level)], steps: 0, solid: false, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false };
+  var st = { level: startLevel_(sub, s), steps: 0, solid: false, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false };
   var evs = progressEvents_()[normCode_(code) + '|' + String(sub)] || [], until = untilMs || Infinity;
   evs.forEach(function (e) {
     if (e.t > until) return;

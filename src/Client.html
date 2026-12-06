@@ -453,8 +453,10 @@ function check() {
 }
 /** #73 "Right value — now write it in simplest form.": the try is not used up; the server only logs it (Attempts n_form_retry). */
 var FORM_MSG = 'Right value — now write it in simplest form.';
+/** #102 equation items with "form": "y=mx+c": "Right line — now write it as y = mx + c." (the same text as the server's formMsg_). */
+function formMsgOf(spec) { return spec && spec.y === 'equation' && spec.eq && /^[a-zA-Z]=mx\+c$/.test(String(spec.eq.form || '').replace(/\s+/g, '')) ? 'Right line — now write it as y = mx + c.' : FORM_MSG; }
 function formRetry(ans, tryNo) {
-  $('#q-fb').innerHTML = '<div class="fb form">' + FORM_MSG + '</div>';
+  $('#q-fb').innerHTML = '<div class="fb form">' + formMsgOf(S.spec) + '</div>';
   S.busy = false;
   var aid = S.cur.attempt_id, sec = timing(); sec.n = tryNo;
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, null, null); });
@@ -470,6 +472,7 @@ function formRetry(ans, tryNo) {
 function answerHtml(r) {
   if (r && r.answer) return (r.answer.label ? '<b>' + esc(r.answer.label) + '</b> ' : '') + r.answer.html;
   var s = S.spec; if (!s) return '';
+  if (s.y === 'coord' && s.d === 'column' && s.pts && s.pts.length === 1) return '\\(\\begin{pmatrix}' + esc(s.pts[0].join('\\\\')) + '\\end{pmatrix}\\)' + (s.u ? ' ' + esc(s.u) : '');   // #102 column vector
   if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths · #98
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }

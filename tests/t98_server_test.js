@@ -67,7 +67,7 @@ check(call('tsLive', TEACHER, 'FX-T03').current.hint_html === undefined || call(
 call('tsClose', TEACHER, s.sid);
 s = start('FX-P08');
 r = call('submitTry', 'FX-T03', s.n.attempt_id, '2x-y=1', 20, 'No', null); 
-check(r.ok && r.form_retry === true && /simplest form/.test(r.msg) && r.try_no === 0 && !r.finished, 'FX-P08 (form y = mx + c): "2x − y = 1" → "Right value — now write it in simplest form.", try not used');
+check(r.ok && r.form_retry === true && r.msg === 'Right line — now write it as y = mx + c.' && r.try_no === 0 && !r.finished, 'FX-P08 (form y = mx + c): "2x − y = 1" → "' + r.msg + '" (#102), try not used');
 r = call('submitTry', 'FX-T03', s.n.attempt_id, 'y=2x-1', 25, 'Yes', null);
 check(r.ok && r.correct === true, 'then "y = 2x − 1" → right');
 call('tsClose', TEACHER, s.sid);

@@ -110,7 +110,7 @@ function teacherSetPath(code, student, subIds, on, filter) {
     if (!st) throw new Error('SESSION: Student not found.');
     if (on === true || on === false) { var want0 = on ? 'Yes' : 'No'; if (clean_(st.path_on || 'Yes') !== want0) dataUpdate_(TAB.STUDENTS, st._row, { path_on: want0 }); }   // #79 Path On / Off
     if (filter !== undefined && filter !== null) {                                    // #92 '' = every question · 0580:Extended · 0580:Core
-      var fk = poolFilter_(filter) ? poolFilter_(filter).key : '';                  // #98 may end with |notes
+      var fk = poolFilter_(filter) ? poolFilter_(filter).key : '';                  // #98 may end with |notes · #102 |p:46,47
       if (String(filter).trim() && !fk) throw new Error('FORM: Unknown question filter.');
       if (clean_(st.path_filter) !== fk) dataUpdate_(TAB.STUDENTS, st._row, { path_filter: fk });
     }
@@ -134,7 +134,7 @@ function teacherSetPath(code, student, subIds, on, filter) {
     dataAppend_(TAB.PATHS, add);
     var subs = pathSubskills_(c);
     var st2 = findStudent_(c), f2 = st2 && poolFilter_(st2.path_filter);
-    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', notes: !!(f2 && f2.notes), added: add.length, removed: off, back: on2 };
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', notes: !!(f2 && f2.notes), packs: f2 ? f2.packs : [], added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 
