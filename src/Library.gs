@@ -395,7 +395,8 @@ function libUnpackImages_() {
   return out;
 }
 function syncLibrary_() {
-  var imz = libUnpackImages_(), imMsg = imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
+  var imz; try { imz = libUnpackImages_(); } catch (e) { console.error('IMAGE ZIP NOT UNPACKED: ' + e); imz = { zips: 0, err: String(e && e.message || e) }; }   // #111 never blocks the question sync
+  var imMsg = imz.err ? ' · images: a zip is waiting but could not be unpacked (' + imz.err.slice(0, 80) + ')' : imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
   if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
