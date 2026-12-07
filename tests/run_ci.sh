@@ -70,5 +70,7 @@ run node t102_e2e_test.js          # #102 browser: Path pack buttons lit + saved
 run node t111_grade_test.js        # #111 list of equations, π with a constant term, "Give your answer in terms of π.", \tfrac in equations, π + surd exact keys
 run node t111_server_test.js       # #111 image zip unpacked by the update (new / replaced → images/_old / same) or served straight from the zip when Drive is read-only, eqlist + π messages via submitTry, maps v1.0 + presets v1.2
 run node t111_e2e_test.js          # #111 browser: equation list + π decimal messages on a phone, figure full screen closes on one tap / Esc, teacher preview
+run node t116_grade_test.js        # #116 prime factors compared exactly (huge keys like 5×199⁵⁷), small ones unchanged
+run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

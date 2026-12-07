@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.25.0 (2026-12-07, #111 0580 X2 + X3 (packs 13–25, 29, 31, 34, 40, 41, 43) · lists of equations · "in terms of π" message · image zip import · tap closes a full-screen figure · maps v1.0 + presets v1.2)';
+var APP_VERSION = 'v0.26.0 (2026-12-07, #116 0580 N1 + N2 (packs 01, 03, 04, 05, 09, 30, 35–38, 44) · prime factors compared exactly · deploy retries an old-build update)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

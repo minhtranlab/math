@@ -5,7 +5,8 @@
 # Why: right after `clasp create-deployment` the old version can still answer for a while (#96: ?update=1 answered
 # "already up to date · v0.21.1" from the old code and the new columns were not added).
 set -u
-BASE="https://script.google.com/macros/s/${DEPLOY_ID:?DEPLOY_ID missing}/exec"
+BASE="${BASE_URL:-https://script.google.com/macros/s/${DEPLOY_ID:?DEPLOY_ID missing}/exec}"   # BASE_URL: tests only
+RS="${RETRY_SLEEP:-20}"   # tests only
 WANT="${WANT:?WANT (7-char commit) missing}"; WANT="${WANT:0:7}"
 WAIT_MAX="${WAIT_MAX:-180}"
 get() { curl -sSL --max-time "${2:-60}" "$BASE?$1" 2>/dev/null | head -c 400 || true; }
@@ -24,16 +25,23 @@ if [ -z "$ok" ]; then
   exit 1
 fi
 
-# 2. Sheet update on that build; an answer from another build = wait and ask again
+# 2. Sheet update on that build. #116 (BRAIN §5, #111): an answer from an OLD build (even "FAILED") = that old version ran
+#    the update → wait 20 s and call again (at most 5 more times), then fail loudly.
 if [ -z "${SKIP_UPDATE:-}" ]; then
-  done_ok=""
-  for i in 1 2 3 4 5 6; do
+  done_ok=""; old=0
+  for i in 1 2 3 4 5 6 7 8; do
     R="$(get update=1 330)"; echo "→ $(short "$R")"
+    B="$(printf '%s' "$R" | sed -n 's/.*· build \([0-9a-f]\{7\}\).*/\1/p' | head -1)"
+    if [ -n "$B" ] && [ "$B" != "$WANT" ]; then
+      old=$((old + 1))
+      if [ $old -gt 5 ]; then echo "::error::?update=1 kept answering from the old build $B (wanted $WANT) after 5 retries. Open <web app>?update=1 by hand until it says build $WANT."; exit 1; fi
+      echo "  (answered by the old build $B — again in ${RS} s, retry $old of 5)"; sleep "$RS"; continue
+    fi
     case "$R" in
-      "MSB update: FAILED"*) echo "::error::Sheet update failed: open the Apps Script editor → Executions to see which step"; exit 1 ;;
-      "MSB update: "*"· build $WANT"*)
-        case "$R" in "MSB update: busy"*) sleep 30 ;; *) done_ok=1; break ;; esac ;;
-      "MSB update: "*) echo "  (answered by another build — waiting)"; sleep 20 ;;
+      "MSB update: FAILED"*) echo "::error::Sheet update failed on build $WANT: open the Apps Script editor → Executions to see which step"; exit 1 ;;
+      "MSB update: busy"*) sleep 30 ;;
+      "MSB update: "*"· build $WANT"*) done_ok=1; break ;;
+      "MSB update: "*) echo "  (no build in the answer — waiting)"; sleep 20 ;;
       *) echo "::warning::No answer from the web app. If it says authorization is required: Minh opens the Apps Script editor, runs updateAfterNewVersion once and presses Allow"; sleep 20 ;;
     esac
   done
