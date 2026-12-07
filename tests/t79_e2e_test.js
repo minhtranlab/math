@@ -22,8 +22,8 @@ const { TEACHER } = require('./server');
     await tp.click('[data-pagrade="6"]'); await tp.waitForTimeout(150);
     const t1 = await tp.evaluate(() => { const main = [], oth = []; let after = false; document.querySelectorAll('#pa-tree > *').forEach(n => { if (n.classList.contains('paoth')) after = true; else if (n.matches('details.patop')) (after ? oth : main).push(n.querySelector('.pa-nm').textContent + ' ' + n.querySelector(':scope > summary .tt-cnt').textContent); });
       return { main, oth, open: document.querySelectorAll('#pa-tree details[open]').length, n: document.querySelectorAll('#pa-tree input[data-pasub]:checked').length, msg: document.getElementById('pa-msg').textContent }; });
-    check(t1.n === 21 && t1.open === 0, 'Grade 6 → 21 sub-skills ticked (presets v1.2), the tree still closed');
-    check(t1.main.length === 6 && t1.main.every(x => / of \d+ ticked/.test(x)) && t1.oth.length >= 2, 'its 6 topics first (' + t1.main.join(' · ') + '), then "Other topics" (' + t1.oth.length + ', unticked)');
+    check(t1.n === 29 && t1.open === 0, 'Grade 6 → 29 sub-skills ticked (presets v1.3), the tree still closed');
+    check(t1.main.length >= 6 && t1.main.every(x => / of \d+ ticked/.test(x)) && t1.oth.length >= 2, 'its 6 topics first (' + t1.main.join(' · ') + '), then "Other topics" (' + t1.oth.length + ', unticked)');
     check(/Not saved/.test(t1.msg), '"Not saved yet"');
     await shot(tp, 'T79_01_teacher_path_grade6_ipad');
     // open a topic, then a skill

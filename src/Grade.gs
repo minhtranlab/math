@@ -144,7 +144,7 @@ function msbGrade_(spec, answer) {
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r) || (!spec.r || spec.r === 'exact') && msbValEq_(x, y); }, !!spec.o); });   // #36 · #73 exact items (√, π, ×10ⁿ) by value
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_, !!spec.o); });
-  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r); });
+  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (msbParseNum_(k) === null && msbValEq_(answer, k)); });   // #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
 }
 
 /* ===== #73 (BRAIN §5 #95) answer types "exact" (surd / fraction / standard_form / expression + shapes) and "interval" ===== */
@@ -787,6 +787,15 @@ function msbPiForm_(answer, spec) {
   var x = Number(t), dp = (t.split('.')[1] || '').length, sig = String(Math.abs(x)).replace('.', '').replace(/^0+/, '').length;
   return sig >= 3 && Math.abs(x - v) <= 0.5 * Math.pow(10, -dp) + 1e-9 ? 'pi' : false;
 }
+/** #123 an answer equals one "accepted" value: same number (0.25 = .25 = 0.250) or the same text (spaces, case, − ignored). */
+function msbAccEq_(answer, acc) {
+  var n = function (v) { return String(v === undefined || v === null ? '' : v).replace(/−/g, '-').replace(/\s+/g, '').toLowerCase(); };
+  var a = n(answer), b = n(acc); if (!a) return false;
+  if (a === b) return true;
+  var x = msbParseNum_(answer), y = msbParseNum_(acc);
+  if (x !== null && y !== null) return isFinite(x.v) && isFinite(y.v) && !/\//.test(a) === !/\//.test(b) && Math.abs(x.v - y.v) <= 1e-12 * Math.max(1, Math.abs(y.v));
+  return y === null && msbValEq_(answer, acc);                                  // an accepted expression (\\sqrt{41}) by value
+}
 function msbGradeX_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
   var r;
@@ -798,12 +807,13 @@ function msbGradeX_(spec, answer) {
   else if (spec.y === 'eqlist') r = msbEqListMatch_(answer, spec.eqs, !!spec.o);           // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
   else return { ok: msbGrade_(spec, answer), form: false };
+  if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
   return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
 var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
-  msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
+  msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -825,6 +835,7 @@ function answerSpec_(q) {
     else { o.y = 'xlist'; o.xi = (a.items || []).map(item); o.k = [o.xi.map(function (x) { return x.latex; }).join(', ')]; }
     o.r = '';
   }
+  if (o.y && o.y !== 'list' && o.y !== 'pi_expr' && o.y !== 'pi_list' && (q.accepted || []).length) o.acc = q.accepted.map(String);   // #123 kept for exact / interval / xlist (o.k now holds the latex)
   if (t === 'num' && a.type === 'list' && (a.items || []).length && a.items.every(function (x) { return x && x.type === 'equation'; })) {   // #111 a list of equations
     o.y = 'eqlist'; o.eqs = a.items.map(function (x) { return { latex: String(x.latex || ''), vars: x.vars || a.vars || ['x', 'y'], form: x.form || '' }; });
     o.k = [o.eqs.map(function (x) { return x.latex; }).join(', ')]; o.r = ''; if (a.ordered === true) o.o = 1; else delete o.o;
