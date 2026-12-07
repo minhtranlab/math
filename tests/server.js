@@ -23,7 +23,7 @@ function initialTabs() {
   };
 }
 function makeGas(opts = {}) {
-  const g = createGas(APP, initialTabs(), { libDir: opts.libDir || LIB, libId: LIB_ID, skillsFile: opts.skillsFile || process.env.SKILLS_FILE || '' });
+  const g = createGas(APP, initialTabs(), { libDir: opts.libDir || LIB, libId: LIB_ID, skillsFile: opts.skillsFile || process.env.SKILLS_FILE || '', driveReadOnly: !!opts.driveReadOnly });   // #111
   if (!opts.quiet) g.ctx.console = { log() {}, warn() {}, error: console.error, info() {} };
   const r = g.admin('doUpdate');
   if (!/done/.test(r.status)) throw new Error('update failed: ' + JSON.stringify(r));

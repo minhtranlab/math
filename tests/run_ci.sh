@@ -68,7 +68,7 @@ run node t102_grade_test.js        # #102 single_fraction, column vector (displa
 run node t102_server_test.js       # #102 pack buttons limit the items (path filter …|p:46,47), GCSE = every 0580 item, Extended-only sub-skill starts at M, 12 maps, figure width
 run node t102_e2e_test.js          # #102 browser: Path pack buttons lit + saved, column vector boxes on a phone, single-fraction message, figure zoom
 run node t111_grade_test.js        # #111 list of equations, π with a constant term, "Give your answer in terms of π.", \tfrac in equations, π + surd exact keys
-run node t111_server_test.js       # #111 image zip unpacked by the update (new / replaced → images/_old / same), eqlist + π messages via submitTry, maps v1.0 + presets v1.2
+run node t111_server_test.js       # #111 image zip unpacked by the update (new / replaced → images/_old / same) or served straight from the zip when Drive is read-only, eqlist + π messages via submitTry, maps v1.0 + presets v1.2
 run node t111_e2e_test.js          # #111 browser: equation list + π decimal messages on a phone, figure full screen closes on one tap / Esc, teacher preview
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

@@ -59,4 +59,21 @@ const M = g.ctx.SKILLMAP_, Pr = g.ctx.PRESETS_;
 check(['ALG', 'SQP', 'VEC', 'PROB', 'FUN', 'DIFF', 'GEO2'].every(t => new RegExp(t + ' v1\\.0').test(M.version)) && !/0580|\(/.test([...new Set(M.rows.map(r => r.topic_name))].join()), 'the 7 new maps are v1.0; no "0580" in topic names');
 check(Pr.version === '1.2' && Pr.grades.find(x => x.grade === 9).subs.length === 121 && Pr.grades.find(x => x.grade === 10).subs.length === 107, 'presets v1.2: Grade 9 → 121 sub-skills, Grade 10 → 107');
 fs.rmSync(lib, { recursive: true, force: true });
+
+console.log('4. Drive read-only for the app: images are served straight from the zip');
+const lib2 = fs.mkdtempSync(path.join(os.tmpdir(), 'lib111z-'));
+fs.cpSync(path.join(__dirname, 'fixtures', 'library_102'), lib2, { recursive: true });
+const cf = fs.readFileSync(path.join(lib2, 'images', 'x0580', 'fx102_cf.png'));
+fs.renameSync(path.join(lib2, 'images', 'x0580', 'fx102_cf.png'), path.join(lib2, 'fx102_cf.moved'));   // only in the zip now
+fs.writeFileSync(path.join(lib2, 'images', 'FX_imgs_z.zip'), zip([['x0580/fx102_cf.png', cf], ['x0580/fx_other.png', cf]]));
+const g2 = makeGas({ libDir: lib2, driveReadOnly: true });
+g2.fresh(); const m4 = g2.ctx.syncLibrary_();
+check(/images: served from the zip\(s\) in images\//.test(m4) && fs.existsSync(path.join(lib2, 'images', 'FX_imgs_z.zip')), 'the update does not fail; "' + m4.replace(/^.*images:/, 'images:') + '"; the zip stays');
+g2.fresh(); const f4 = g2.ctx.clientQuestion_(g2.ctx.libQuestion_('FX-Q03')).figures[0];
+check(f4 && f4.src === 'data:image/png;base64,' + cf.toString('base64') && f4.width === '300px', 'FX-Q03: its figure comes out of the zip (same bytes, width 300px)');
+g2.fresh(); const ix = g2.ctx.libImageIndex_(true);
+check(/^Z:/.test(ix['x0580/fx102_cf.png']) && /^Z:/.test(ix['x0580/fx_other.png']), 'the image index lists the zip\'s files');
+fs.writeFileSync(path.join(lib2, 'images', 'x0580', 'fx102_cf.png'), cf); g2.fresh();
+check(!/^Z:/.test(g2.ctx.libImageIndex_(true)['x0580/fx102_cf.png']), 'a real file of the same name wins over the zip');
+fs.rmSync(lib2, { recursive: true, force: true });
 console.log(P + ' passed, ' + F + ' failed'); process.exit(F ? 1 : 0);

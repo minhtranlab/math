@@ -165,10 +165,35 @@ function libImageIndex_(fresh) {
     while (it.hasNext()) { var f = it.next(); if (!f.isTrashed() && /\.(png|jpe?g|gif|webp|svg)$/i.test(f.getName())) idx[pre + f.getName()] = f.getId() + '|' + f.getLastUpdated().getTime(); }
     if (depth < 3) { var fo = folder.getFolders(); while (fo.hasNext()) { var sub = fo.next(); if (!/^_/.test(sub.getName())) walk(sub, pre + sub.getName() + '/', depth + 1); } }   // #111 not _old / _done
   };
-  try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); while (fit.hasNext()) walk(fit.next(), '', 0); }
+  try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); while (fit.hasNext()) { var rt = fit.next(); walk(rt, '', 0); libZipIndex_(rt, idx); } }
   catch (err) { console.error('LIBRARY IMAGES NOT READABLE: ' + err); return idx; }
   try { cache.put('msb_img_idx', JSON.stringify(idx), 600); } catch (e) {}
   return idx;
+}
+/** #111 images may also be served straight from a zip in images/ (the app can only READ Drive): "x0580/a.png" inside
+ *  images/x0580_images_111_part1.zip is found as "x0580/a.png" (a real file of the same name wins). The names of each
+ *  zip are cached 6 h (key = zip id + last update), so the zip is opened again only when an image is not cached. */
+function libZipIndex_(root, idx) {
+  var cache = CacheService.getScriptCache(), it = root.getFiles();
+  while (it.hasNext()) {
+    var z = it.next(); if (z.isTrashed() || !/\.zip$/i.test(z.getName())) continue;
+    var id = z.getId(), t = z.getLastUpdated().getTime(), ck = 'msb_zipn_' + String(id).replace(/[^A-Za-z0-9]/g, '_').slice(-40) + '_' + t, names = null;
+    try { var hit = cacheGetBig_(ck); if (hit !== null) names = JSON.parse(hit); } catch (e) {}
+    if (!names) {
+      try { names = (_zipMemo[id] = libUnzip_(z)).names; } catch (e) { console.error('IMAGE ZIP NOT READABLE ' + z.getName() + ': ' + e); continue; }
+      try { cachePutBig_(ck, JSON.stringify(names)); } catch (e) {}
+    }
+    names.forEach(function (n) { if (!idx[n]) idx[n] = 'Z:' + id + '|' + t + '|' + n; });
+  }
+}
+var _zipMemo = {};
+function libUnzip_(file) {
+  var out = { names: [], blobs: {} };
+  Utilities.unzip(file.getBlob().setContentType('application/zip')).forEach(function (b) {
+    var n = String(b.getName() || '').replace(/^\/+/, '');
+    if (/\.(png|jpe?g|gif|webp|svg)$/i.test(n) && !/(^|\/)(\.|__MACOSX|_)/.test(n)) { out.names.push(n); out.blobs[n] = b; }
+  });
+  return out;
 }
 var IMG_MIME_ = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 /** One library image {src: data URL, w: CSS px (half the PNG width; 0 = not a PNG)}, cached in chunks for 6 h (key = the
@@ -183,7 +208,10 @@ function libImage_(file, driveId) {
   var base = 'msb_img_' + ref.replace(/[^A-Za-z0-9]/g, '_').slice(-70), hit = cacheGetBig_(base), w = 0, url;
   if (hit !== null) { var bar = hit.indexOf('|'); w = Number(hit.slice(0, bar)) || 0; url = hit.slice(bar + 1); }
   else {
-    var blob = DriveApp.getFileById(ref.split('|')[0]).getBlob(), bytes = blob.getBytes(), ext = ((/\.([a-z]+)$/i.exec(name || blob.getName() || '') || [])[1] || 'png').toLowerCase();
+    var zr = /^Z:/.test(ref) ? ref.slice(2).split('|') : null, blob;
+    if (zr) { var zm = _zipMemo[zr[0]] || (_zipMemo[zr[0]] = libUnzip_(DriveApp.getFileById(zr[0]))); blob = zm.blobs[zr.slice(2).join('|')]; if (!blob) return { src: '', w: 0 }; }   // #111 from a zip
+    else blob = DriveApp.getFileById(ref.split('|')[0]).getBlob();
+    var bytes = blob.getBytes(), ext = ((/\.([a-z]+)$/i.exec(name || blob.getName() || '') || [])[1] || 'png').toLowerCase();
     if (bytes.length > 24 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x4E && (bytes[3] & 255) === 0x47)   // PNG: width = IHDR bytes 16–19
       w = Math.round((((bytes[16] & 255) << 24 >>> 0) + ((bytes[17] & 255) << 16) + ((bytes[18] & 255) << 8) + (bytes[19] & 255)) / 2);
     url = 'data:' + (IMG_MIME_[ext] || blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(bytes);
@@ -396,7 +424,7 @@ function libUnpackImages_() {
 }
 function syncLibrary_() {
   var imz; try { imz = libUnpackImages_(); } catch (e) { console.error('IMAGE ZIP NOT UNPACKED: ' + e); imz = { zips: 0, err: String(e && e.message || e) }; }   // #111 never blocks the question sync
-  var imMsg = imz.err ? ' · images: a zip is waiting but could not be unpacked (' + imz.err.slice(0, 80) + ')' : imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
+  var imMsg = imz.err ? ' · images: served from the zip(s) in images/ (Drive is read-only for the app)' : imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
   if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
