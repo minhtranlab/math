@@ -63,8 +63,10 @@ def main(paths):
             if re.match(r'^R_[A-Z0-9_]+$', str(rb.get('id', ''))):
                 reasons[rb['id']] = str(rb.get('text') or '')[:160]
         for s in d['skills']:
+            if str(s.get('status', '')).startswith('proposed'): continue   # #123b only approved content goes into the app
             TOPIC_NAMES.setdefault(s['topic'], clean_name(s.get('topic_name') or d.get('short_name') or d.get('name', s['topic'])))   # #57: a new topic's name from its map · #92 per-skill topic_name
             for u in s['subskills']:
+                if str(u.get('status', '')).startswith('proposed'): continue   # #123b
                 for x in (s['id'], u['id']):
                     if not ID.match(x):
                         sys.exit(f'bad ID {x}')
