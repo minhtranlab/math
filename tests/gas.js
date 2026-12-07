@@ -239,14 +239,14 @@ function createGas(appDir, tabs, opts = {}) {
     getFolders: () => iter(fs.readdirSync(dir).filter(f => !f.startsWith('.') && fs.statSync(path.join(dir, f)).isDirectory()).map(f => Object.assign(folder(path.join(dir, f)), { getName: () => f }))),   // #92 images/<sub>/
     getName: () => path.basename(dir), isTrashed: () => false,
     getFilesByName: n => iter(fs.existsSync(path.join(dir, n)) && !fs.statSync(path.join(dir, n)).isDirectory() ? [driveFile(path.join(dir, n))] : []),   // #111 (zip unpack)
-    createFolder: n => { fs.mkdirSync(path.join(dir, n), { recursive: true }); return folder(path.join(dir, n)); },
-    createFile: b => { fs.writeFileSync(path.join(dir, b.getName()), Buffer.from(b.getBytes())); return driveFile(path.join(dir, b.getName())); },
+    createFolder: n => { if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); fs.mkdirSync(path.join(dir, n), { recursive: true }); return folder(path.join(dir, n)); },
+    createFile: b => { if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); fs.writeFileSync(path.join(dir, b.getName()), Buffer.from(b.getBytes())); return driveFile(path.join(dir, b.getName())); },
     _dir: dir
   });
   const driveFile = f => ({
     getName: () => path.basename(f), getId: () => 'DRV:' + path.relative(opts.libDir, f).split(path.sep).join('/'), isTrashed: () => false,
     getLastUpdated: () => new RealDate(fs.statSync(f).mtimeMs),
-    moveTo: d => { const t = path.join(d._dir, path.basename(f)); fs.renameSync(f, t); f = t; },   // #111
+    moveTo: d => { if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); const t = path.join(d._dir, path.basename(f)); fs.renameSync(f, t); f = t; },   // #111
     setName: n => { const t = path.join(path.dirname(f), n); fs.renameSync(f, t); f = t; },
     getBlob: () => ({ setContentType() { return this; }, getDataAsString: () => { dstats.reads++; return fs.readFileSync(f, 'utf8'); }, getBytes: () => { dstats.reads++; return fs.readFileSync(f); },
                       getContentType: () => /\.png$/i.test(f) ? 'image/png' : 'application/octet-stream', getName: () => path.basename(f) })
