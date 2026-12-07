@@ -294,6 +294,22 @@ function msbFactors_(n, out) {
   if (n.k === '*') { msbFactors_(n.a, out); msbFactors_(n.b, out); return out; }
   out.f.push(n); return out;
 }
+/** #116 a product of whole-number powers → its prime factorisation {p: e} (exact, no floats): 995×199^56 → {5: 1, 199: 57}.
+ *  null when it is not such a product (a sum, a decimal, a letter, a base over 10⁹, a negative). */
+function msbPfMap_(n) {
+  if (!n) return null;
+  var fs = msbFactors_(n), out = {}, ok = fs.sign === 1;
+  fs.f.forEach(function (f) {
+    if (!ok) return;
+    var g = msbUnwrap_(f), b = g, e = 1;
+    if (g && g.k === '^') { b = msbUnwrap_(g.a); e = msbIntExp_(g.b); }
+    if (!b || b.k !== 'n' || e === null || e < 0 || !/^\d+$/.test(String(b.s || b.v)) || b.v > 1e9) { ok = false; return; }
+    var v = b.v;
+    for (var d = 2; d * d <= v; d++) while (v % d === 0) { out[d] = (out[d] || 0) + e; v /= d; }
+    if (v > 1) out[v] = (out[v] || 0) + e;
+  });
+  return ok ? out : null;
+}
 /** The terms of a sum, each with its sign: [{s: ±1, n}]. */
 function msbTerms_(n, sg, out) {
   out = out || []; sg = sg || 1; n = msbUngrp_(n);
@@ -538,6 +554,11 @@ function msbExactMatch_(ans, it) {
   if (form === 'fraction') return /π|√/.test(msbMathNorm_(it.latex || '', nox)) ? (shape && shape !== 'expression' ? (msbShape_(a, shape) ? true : 'form') : true) : (msbFracOk_(t) ? true : 'form');   // #111 a π / surd key (a√b/3 π): no plain-fraction test
   if (form === 'standard_form') return msbSfOk_(a) ? true : 'form';
   if (shape === 'prime_factors' && msbUngrp_(a).k === 'n') return false;      // 360 for 2³×3²×5: no
+  if (shape === 'prime_factors') {                                              // #116 exact, not by float (5×199⁵⁷ ≈ 5.4×10¹³¹)
+    var km = msbPfMap_(k), am = msbPfMap_(a);
+    if (km && am) { var ks = Object.keys(km).concat(Object.keys(am)); if (!ks.every(function (p) { return (km[p] || 0) === (am[p] || 0); })) return false; }
+    else if (km && !am && Math.abs(msbEv_(k)) >= 9007199254740992) return false;   // a sum / decimal next to a huge key: floats cannot tell
+  }
   if (shape) return msbShape_(a, shape) ? true : 'form';
   return true;
 }
@@ -780,7 +801,7 @@ function msbGradeX_(spec, answer) {
   return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
