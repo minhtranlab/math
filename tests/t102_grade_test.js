@@ -53,7 +53,7 @@ console.log('(3f-4) the message for "form": "y=mx+c"');
 const LN = q({ type: 'equation', latex: 'y=2x-1', vars: ['x', 'y'], form: 'y=mx+c' }), LN0 = q({ type: 'equation', latex: 'y=2x-1', vars: ['x', 'y'] });
 run(LN, [['y=2x-1', R], ['2x-y=1', FM], ['y=2x+1', W]]);
 check(srv.formMsg_(LN) === 'Right line — now write it as y = mx + c.' && srv.formMsg_(LN0) === srv.FORM_MSG_ && srv.formMsg_(SF('x+1')) === 'Right value — now write it in simplest form.', 'formMsg_: y = mx + c items → "Right line — now write it as y = mx + c."; other forms keep the general message');
-const cl = fs.readFileSync(path.join(SRC, 'Client.html'), 'utf8'), fn = /function formMsgOf\(spec\) \{[^\n]+\}/.exec(cl)[0];
+const cl = fs.readFileSync(path.join(SRC, 'Client.html'), 'utf8'), fn = /function formMsgOf\(spec, gx\) \{[\s\S]*?\n\}/.exec(cl)[0];   // #111 two lines now
 const pg = {}; vm.createContext(pg); vm.runInContext('var FORM_MSG = "Right value — now write it in simplest form.";' + fn, pg);
 check(pg.formMsgOf(srv.answerSpec_(LN)) === srv.formMsg_(LN) && pg.formMsgOf(srv.answerSpec_(SF('x+1'))) === srv.FORM_MSG_, 'the page says the same (formMsgOf)');
 

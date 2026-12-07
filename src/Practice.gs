@@ -303,7 +303,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var gx = msbGradeX_(answerSpec_(q), answer);
     if (gx.form) {                                                             // #73 right value, not the asked form: the try is not used up
       dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
-      return { ok: true, form_retry: true, finished: false, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q) };
+      return { ok: true, form_retry: true, finished: false, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) };
     }
     var tm = timing_(timeSec), correct = gx.ok, tryNo = tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),

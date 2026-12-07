@@ -416,7 +416,7 @@ function check() {
   if (!ans) { $('#q-fb').innerHTML = '<div class="fb no">' + (q.type === 'mcq' ? 'Choose an answer.' : 'Type your answer.') + '</div>'; return; }
   S.busy = true;
   var gx = S.spec ? msbGradeX_(S.spec, ans) : null, tryNo = tryCount() + 1, max = S.cur.max_tries;
-  if (gx && gx.form) { formRetry(ans, tryNo); return; }              // #73 right value, not the asked form: no try used, a note to the server
+  if (gx && gx.form) { S._gx = gx; formRetry(ans, tryNo); return; }              // #73 right value, not the asked form: no try used, a note to the server
   var sec = timing(), ok = gx ? gx.ok : null;
   sec.n = tryNo;                                                     // #77: the server saves each try once (a resend after a lost reply is recognised)
   S.cur.tries = (S.cur.tries || []).concat([{ try_no: tryNo, answer: ans, correct: !!ok }]);
@@ -454,9 +454,13 @@ function check() {
 /** #73 "Right value — now write it in simplest form.": the try is not used up; the server only logs it (Attempts n_form_retry). */
 var FORM_MSG = 'Right value — now write it in simplest form.';
 /** #102 equation items with "form": "y=mx+c": "Right line — now write it as y = mx + c." (the same text as the server's formMsg_). */
-function formMsgOf(spec) { return spec && spec.y === 'equation' && spec.eq && /^[a-zA-Z]=mx\+c$/.test(String(spec.eq.form || '').replace(/\s+/g, '')) ? 'Right line — now write it as y = mx + c.' : FORM_MSG; }
+function formMsgOf(spec, gx) {   // #111 lists of lines · a decimal for an "in terms of π" question
+  if (gx && gx.pi) return 'Give your answer in terms of π.';
+  var line = function (e) { return e && /^[a-zA-Z]=mx\+c$/.test(String(e.form || '').replace(/\s+/g, '')); };
+  return spec && ((spec.y === 'equation' && line(spec.eq)) || (spec.y === 'eqlist' && (spec.eqs || []).some(line))) ? 'Right line — now write it as y = mx + c.' : FORM_MSG;
+}
 function formRetry(ans, tryNo) {
-  $('#q-fb').innerHTML = '<div class="fb form">' + formMsgOf(S.spec) + '</div>';
+  $('#q-fb').innerHTML = '<div class="fb form">' + formMsgOf(S.spec, S._gx) + '</div>';
   S.busy = false;
   var aid = S.cur.attempt_id, sec = timing(); sec.n = tryNo;
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, null, null); });

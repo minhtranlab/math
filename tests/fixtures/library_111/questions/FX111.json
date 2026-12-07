@@ -1,0 +1,117 @@
+{
+ "batch": "FX111",
+ "title": "#111 test items (made up)",
+ "source_type": "exam",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-R01",
+   "batch": "FX111",
+   "source": {
+    "set": "FX111",
+    "note": "made-up fixture"
+   },
+   "type": "list",
+   "stem_html": "<p>Made-up: find the equations of the two tangents with gradient 10.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "y=10x-40, y=10x+\\tfrac{292}{27}",
+   "accepted": [],
+   "answer": {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "type": "equation",
+      "latex": "y=10x-40",
+      "form": "y=mx+c"
+     },
+     {
+      "type": "equation",
+      "latex": "y=10x+\\tfrac{292}{27}",
+      "form": "y=mx+c"
+     }
+    ]
+   },
+   "tags": {
+    "topic": "DIFF",
+    "skill": "DIFF.TAN",
+    "subskill": "DIFF.CALC.TANGENT",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-R01",
+   "pack": "24"
+  },
+  {
+   "qid": "FX-R02",
+   "batch": "FX111",
+   "source": {
+    "set": "FX111",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: find the area. Give your answer in the form \\(a + k\\pi\\).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "25+12.5π",
+   "accepted": [],
+   "answer": {
+    "type": "pi_expr",
+    "unit": "cm²"
+   },
+   "tags": {
+    "topic": "GEO2",
+    "skill": "GEO2.SOL",
+    "subskill": "GEO2.VOL.ROUND",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-R02",
+   "pack": "34"
+  },
+  {
+   "qid": "FX-R03",
+   "batch": "FX111",
+   "source": {
+    "set": "FX111",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: calculate, in terms of \\(\\pi\\), the volume.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "70.2π",
+   "accepted": [],
+   "answer": {
+    "type": "pi_expr",
+    "unit": "cm³"
+   },
+   "tags": {
+    "topic": "GEO2",
+    "skill": "GEO2.SOL",
+    "subskill": "GEO2.VOL.ROUND",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-R03",
+   "pack": "34"
+  }
+ ]
+}

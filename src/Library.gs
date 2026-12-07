@@ -163,7 +163,7 @@ function libImageIndex_(fresh) {
   var walk = function (folder, pre, depth) {
     var it = folder.getFiles();
     while (it.hasNext()) { var f = it.next(); if (!f.isTrashed() && /\.(png|jpe?g|gif|webp|svg)$/i.test(f.getName())) idx[pre + f.getName()] = f.getId() + '|' + f.getLastUpdated().getTime(); }
-    if (depth < 3) { var fo = folder.getFolders(); while (fo.hasNext()) { var sub = fo.next(); walk(sub, pre + sub.getName() + '/', depth + 1); } }
+    if (depth < 3) { var fo = folder.getFolders(); while (fo.hasNext()) { var sub = fo.next(); if (!/^_/.test(sub.getName())) walk(sub, pre + sub.getName() + '/', depth + 1); } }   // #111 not _old / _done
   };
   try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); while (fit.hasNext()) walk(fit.next(), '', 0); }
   catch (err) { console.error('LIBRARY IMAGES NOT READABLE: ' + err); return idx; }
@@ -202,6 +202,7 @@ function atypeOf_(q) {
   var a = q.answer || {};
   if (a.type === 'list' && a.item_type === 'exact') return 'xlist';
   if (a.type === 'coordinate' && a.display === 'column') return 'colvec';     // #102 a column vector: two boxes stacked
+  if (a.type === 'list' && (a.items || []).length && a.items.every(function (x) { return x && x.type === 'equation'; })) return 'eqlist';   // #111 a list of equations
   return /^(list|pi_expr|pi_list|exact|interval|equation|coordinate)$/.test(a.type || '') ? a.type : '';   // #98 equation · coordinate
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
@@ -358,10 +359,46 @@ function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').t
 
 /** Library → Sheet (SAT rules): new qids get a row; file-owned columns follow the file; a key Minh typed stays; a qid
  *  that left its file → excluded. Status live ↔ hold follows the hint review (unreviewed hints never go live). */
+/** #111 images come as ONE zip dropped into the library's images/ folder (hundreds of crops per 0580 batch): the update unpacks
+ *  it — "x0580/a.png" → images/x0580/a.png (folders made as needed); a file of the same name with other bytes is moved to
+ *  images/_old/ (renamed …_<date>.png, never deleted), the same bytes are skipped; the zip then goes to images/_done/.
+ *  Stops after ~4 min and leaves the zip, so the next update carries on (same files are skipped). */
+function libUnpackImages_() {
+  var out = { zips: 0, added: 0, replaced: 0, same: 0, left: 0 }, t0 = Date.now(), root;
+  try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); if (!fit.hasNext()) return out; root = fit.next(); }
+  catch (e) { console.error('LIBRARY IMAGES NOT READABLE: ' + e); return out; }
+  var sub = function (dir, name) { var it = dir.getFoldersByName(name); while (it.hasNext()) { var f = it.next(); if (!f.isTrashed || !f.isTrashed()) return f; } return dir.createFolder(name); };
+  var stamp = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd-HHmm'), zs = root.getFiles();
+  while (zs.hasNext()) {
+    var z = zs.next(); if (z.isTrashed() || !/\.zip$/i.test(z.getName())) continue;
+    out.zips++;
+    var blobs = Utilities.unzip(z.getBlob().setContentType('application/zip')), done = true;
+    for (var i = 0; i < blobs.length; i++) {
+      if (Date.now() - t0 > 240000) { done = false; out.left += blobs.length - i; break; }
+      var b = blobs[i], nm = String(b.getName() || '').replace(/^\/+/, '');
+      if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(nm) || /(^|\/)(\.|__MACOSX|_)/.test(nm)) continue;
+      var parts = nm.split('/'), base = parts.pop(), dir = root;
+      parts.forEach(function (p) { dir = sub(dir, p); });
+      var ex = dir.getFilesByName(base), old = null; while (ex.hasNext()) { var f = ex.next(); if (!f.isTrashed()) { old = f; break; } }
+      var bytes = b.getBytes();
+      if (old) {
+        var ob = old.getBlob().getBytes(), same = ob.length === bytes.length;
+        for (var j = 0; same && j < ob.length; j++) if (ob[j] !== bytes[j]) same = false;
+        if (same) { out.same++; continue; }
+        old.moveTo(sub(root, '_old')); old.setName(base.replace(/(\.[A-Za-z]+)$/, '_' + stamp + '$1')); out.replaced++;
+      } else out.added++;
+      dir.createFile(Utilities.newBlob(bytes, IMG_MIME_[((/\.([a-z]+)$/i.exec(base) || [])[1] || 'png').toLowerCase()] || 'image/png', base));
+    }
+    if (done) { z.moveTo(sub(root, '_done')); z.setName(z.getName().replace(/\.zip$/i, '_' + stamp + '.zip')); }
+  }
+  if (out.zips) { try { CacheService.getScriptCache().remove('msb_img_idx'); } catch (e) {} }
+  return out;
+}
 function syncLibrary_() {
+  var imz = libUnpackImages_(), imMsg = imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
-  if (!batches.length) return 'library: no batch files on Drive yet';
+  if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
   var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0;
   qt.rows.forEach(function (r) { have[clean_(r.qid)] = r; });
   batches.forEach(function (b) {
@@ -413,7 +450,7 @@ function syncLibrary_() {
   dataAppend_(TAB.BATCHES, newB);
   _batchLive = null;
   return 'library: ' + batches.length + ' batch file(s), questions added: ' + add.length + ', rows refreshed: ' + changed +
-         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '');
+         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') + imMsg;
 }
 
 /** Skills tab = Skills.gs (SKILLMAP_). Safe to re-run: Minh's `active` and `note` are kept per sub-skill; a sub-skill that

@@ -1,0 +1,72 @@
+// #111 browser (made-up items): on a phone a list of two line equations (keys = x y ,) — one line not in y = mx + c gets
+// "Right line — now write it as y = mx + c."; a decimal for "in terms of π" gets "Give your answer in terms of π." (no try used);
+// a figure opens full screen and ONE tap closes it (Esc too); the teacher's question preview opens it the same way. Shots T111_*.
+const fs = require('fs'), os = require('os'), path = require('path');
+const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'lib111e-'));
+fs.cpSync(path.join(__dirname, 'fixtures', 'library_102'), lib, { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'fixtures', 'library_111', 'questions', 'FX111.json'), path.join(lib, 'questions', 'FX111.json'));
+process.env.LIB_DIR = lib;
+const { setup, login, check, summary, shot, sleep } = require('./h');
+const { TEACHER } = require('./server');
+(async () => {
+  const E = await setup();
+  try {
+    const gas = () => E.st.gas, srv = (fn, ...a) => { gas().fresh(); return gas().call(fn, a); };
+    const ST = 'FX-T03';
+    const begin = (qid, subs) => { const o = gas().table('Teacher_Sessions').find(x => x.student_code === ST && x.status === 'open'); if (o) srv('tsClose', TEACHER, o.session_id); srv('tsStart', TEACHER, ST, subs, 'E', '', qid, 'revise', ''); };
+    const { page: qp } = await E.newPage('phone');
+    await login(qp, E.url, ST); await qp.waitForSelector('#scr-home.on');
+    const open = async (qid, subs) => { begin(qid, subs); await qp.evaluate(() => goHome()); await qp.waitForSelector('[data-start="teacher"]'); await qp.click('[data-start="teacher"]');
+      await qp.waitForFunction(q => S.cur && S.cur.q && S.cur.q.qid === q, qid); await sleep(500); };
+    console.log('1. a list of equations');
+    await open('FX-R01', ['DIFF.CALC.TANGENT']);
+    await qp.waitForSelector('#q-card .mqans'); await sleep(300);
+    const keys = await qp.$$eval('#q-card .mqkeys .mqk', xs => xs.map(x => x.getAttribute('data-mk')));
+    check(keys.includes('eq') && keys.includes('vx') && keys.includes('comma'), 'keys: = x y , … (' + keys.join(' ') + ')');
+    await qp.evaluate(() => document.getElementById('q-num')._mf.latex('y=10x-40,27y=270x+292'));
+    await qp.click('#q-check'); await qp.waitForSelector('#q-fb .fb.form');
+    const m1 = (await qp.textContent('#q-fb')).trim(), t1 = await qp.evaluate(() => (S.cur.tries || []).length);
+    check(m1 === 'Right line — now write it as y = mx + c.' && t1 === 0, '"' + m1 + '" (tries used: ' + t1 + ')');
+    await shot(qp, 'T111_01_equation_list_form_phone');
+    await qp.evaluate(() => document.getElementById('q-num')._mf.latex('y=10x+\\frac{292}{27},y=10x-40'));
+    await qp.click('#q-check'); await qp.waitForSelector('#q-fb .fb.ok'); check(true, 'both lines (other order) → ✓ Correct');
+    console.log('2. "in terms of π": a decimal');
+    await open('FX-R03', ['GEO2.VOL.ROUND']);
+    await qp.waitForSelector('#q-card .mqans'); await sleep(300);
+    await qp.evaluate(() => document.getElementById('q-num')._mf.latex('220.5'));
+    await qp.click('#q-check'); await qp.waitForSelector('#q-fb .fb.form');
+    const m2 = (await qp.textContent('#q-fb')).trim(), t2 = await qp.evaluate(() => (S.cur.tries || []).length);
+    check(m2 === 'Give your answer in terms of π.' && t2 === 0, '"' + m2 + '" (tries used: ' + t2 + ')');
+    await shot(qp, 'T111_02_pi_decimal_message_phone');
+    await qp.evaluate(() => document.getElementById('q-num')._mf.latex('70.2\\pi'));
+    await qp.click('#q-check'); await qp.waitForSelector('#q-fb .fb.ok'); check(true, '70.2π → ✓ Correct');
+    console.log('3. a figure: full screen, one tap closes, Esc closes');
+    await open('FX-Q03', ['STAT.GRA.CUMFREQ']);
+    const on = () => qp.evaluate(() => { const b = document.getElementById('figz'); return !!b && b.classList.contains('on'); });
+    await qp.click('#q-card .fig img'); await sleep(300);
+    const nat = await qp.evaluate(() => { const i = document.getElementById('figz-img'); return { n: i.naturalWidth, same: i.src === document.querySelector('#q-card .fig img').src }; });
+    check(await on() && nat.same && nat.n === 600, 'tap → full screen with the full-size file (' + nat.n + ' px)');
+    await shot(qp, 'T111_03_figure_fullscreen_phone');
+    const box = await qp.$eval('#figz-img', i => { const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await qp.mouse.click(box.x, box.y); await sleep(200);
+    check(await on(), 'still open right after the tap (waits for a double-tap)');
+    await sleep(400);
+    check(!(await on()), 'one tap → closed');
+    await qp.click('#q-card .fig img'); await sleep(200);
+    await qp.mouse.dblclick(box.x, box.y); await sleep(600);
+    const sc = await qp.evaluate(() => FZ.s);
+    check(await on() && sc > 1, 'double-tap zooms (scale ' + sc + ') and stays open');
+    await qp.keyboard.press('Escape'); await sleep(100);
+    check(!(await on()), 'Esc closes');
+    console.log('4. the teacher\'s preview');
+    const { page: tp } = await E.newPage('ipad');
+    await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
+    await tp.evaluate(() => pvOpen('STAT.GRA.CUMFREQ'));
+    await tp.waitForSelector('.pvq .fig img', { timeout: 15000 }).catch(() => {});
+    const has = await tp.$('.pvq .fig img');
+    if (has) { await has.click(); await sleep(300); check(await tp.evaluate(() => document.getElementById('figz').classList.contains('on')), 'teacher preview: tap the figure → full screen'); await shot(tp, 'T111_04_teacher_preview_fullscreen_ipad'); }
+    else check(false, 'teacher preview with the figure not found');
+    check(E.errors.length === 0, 'no page errors' + (E.errors.length ? ': ' + E.errors.join(' | ') : ''));
+  } catch (e) { console.error(e); check(false, 'exception: ' + e.message); }
+  await E.close(); fs.rmSync(lib, { recursive: true, force: true }); process.exit(summary() ? 1 : 0);
+})();
