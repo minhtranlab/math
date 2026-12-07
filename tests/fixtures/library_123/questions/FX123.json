@@ -1,0 +1,151 @@
+{
+ "batch": "FX123",
+ "title": "#123 test items (made up)",
+ "source_type": "exam",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-S01",
+   "batch": "FX123",
+   "source": {
+    "set": "FX123",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: a fair spinner has 4 equal parts. Find the probability of red.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "\\frac{1}{4}",
+   "accepted": [
+    "0.25"
+   ],
+   "answer": {
+    "type": "exact",
+    "form": "fraction",
+    "latex": "\\frac{1}{4}",
+    "value": 0.25
+   },
+   "tags": {
+    "topic": "PROB",
+    "skill": "PROB.BASIC",
+    "subskill": "PROB.BASIC.SINGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP FX-S01",
+   "pack": "10"
+  },
+  {
+   "qid": "FX-S02",
+   "batch": "FX123",
+   "source": {
+    "set": "FX123",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: find the magnitude of the vector (4, 5).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6.40",
+   "accepted": [
+    "\\sqrt{41}"
+   ],
+   "answer": {
+    "round": "3sf",
+    "type": "num"
+   },
+   "tags": {
+    "topic": "VEC",
+    "skill": "VEC.MAG",
+    "subskill": "VEC.COL.MAG",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP FX-S02",
+   "pack": "40"
+  },
+  {
+   "qid": "FX-S03",
+   "batch": "FX123",
+   "source": {
+    "set": "FX123",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: write down the order of rotational symmetry of this shape.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "2",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "type": "num"
+   },
+   "tags": {
+    "topic": "GEO",
+    "skill": "GEO.ANG",
+    "subskill": "GEO.ANG.SYM.LR",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP FX-S03",
+   "pack": "30",
+   "figure": {
+    "type": "image",
+    "file": "x0580/fx123_small.png",
+    "alt": "Made-up shape",
+    "width": 340,
+    "height": 200
+   }
+  },
+  {
+   "qid": "FX-S04",
+   "batch": "FX123",
+   "source": {
+    "set": "FX123",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: how many minutes from 09:40 to 10:15?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "35",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "type": "num",
+    "unit": "min"
+   },
+   "tags": {
+    "topic": "RPM",
+    "skill": "RPM.TM",
+    "subskill": "RPM.TM.CLOCK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Core",
+   "paper_ref": "MADE-UP FX-S04",
+   "pack": "08"
+  }
+ ]
+}

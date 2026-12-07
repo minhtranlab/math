@@ -134,7 +134,7 @@ function clientQuestion_(q) {
     stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
     figures: figuresOf_(q).map(function (f) { var o = figOut_(f), fw = typeof f.width === 'string' && /[a-z%]\s*$/i.test(f.width) ? f.width : '';   // #102 a bare number = the crop's pixel size, not a CSS width
-      return { src: o.src, alt: f.alt || '', width: fw || (o.w ? o.w + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images
+      return { src: o.src, alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); #92 0580 items: never a source
@@ -195,6 +195,7 @@ function libUnzip_(file) {
   });
   return out;
 }
+var FIG_MIN_W_ = 260;   // #123 (Brain on #116 Q): a crop smaller than 260 px at ½ size shows at 260 px (still tap to enlarge)
 var IMG_MIME_ = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 /** One library image {src: data URL, w: CSS px (half the PNG width; 0 = not a PNG)}, cached in chunks for 6 h (key = the
  *  file's id + last update), once per call in memory. */

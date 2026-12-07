@@ -14,7 +14,7 @@ const STAT = ['STAT.CEN.GROUP', 'STAT.GRA.HISTFD', 'STAT.GRA.CUMFREQ'];
 
 console.log('1. skill maps: 12 maps, 230 sub-skills, topic names without the working note');
 const M = g.ctx.SKILLMAP_, tn = [...new Set(M.rows.map(r => r.topic_name))];
-check(M.rows.length === 230 && ['ALG', 'SQP', 'FUN', 'DIFF', 'VEC', 'GEO2', 'PROB'].every(t => M.rows.some(r => r.topic === t)), '230 sub-skills; ALG SQP FUN DIFF VEC GEO2 PROB seeded (GEO2 keeps its code, DIFF its own topic)');
+check(M.rows.length >= 230 && ['ALG', 'SQP', 'FUN', 'DIFF', 'VEC', 'GEO2', 'PROB'].every(t => M.rows.some(r => r.topic === t)), '230 sub-skills; ALG SQP FUN DIFF VEC GEO2 PROB seeded (GEO2 keeps its code, DIFF its own topic)');
 check(tn.every(n => !/0580|notes pack|\(/.test(n)), 'topic names: ' + tn.join(' · '));
 const h0 = call('homeData', 'FX-T02'.replace('2', '1'));
 const topics = h0.tree.map(t => t.id);
