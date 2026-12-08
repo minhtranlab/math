@@ -1,0 +1,216 @@
+{
+ "batch": "FX130",
+ "title": "#130 test items (made up)",
+ "source_type": "exam",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-C01",
+   "batch": "FX130",
+   "source": {
+    "set": "FX130",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: solve y = x + 1 and y = x^2 - 1 (made up). Give both points.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "(7, -3), (-\\frac{5}{3}, \\frac{17}{3})",
+   "accepted": [
+    "(7, -3), (-1.67, 5.67)"
+   ],
+   "answer": {
+    "type": "coordinate",
+    "display": "row",
+    "points": [
+     [
+      7,
+      -3
+     ],
+     [
+      -1.6666666666666667,
+      5.666666666666667
+     ]
+    ]
+   },
+   "tags": {
+    "topic": "ALG",
+    "skill": "ALG.SIM",
+    "subskill": "ALG.SIM.QUAD",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-C01",
+   "pack": "16"
+  },
+  {
+   "qid": "FX-T01",
+   "batch": "FX130",
+   "source": {
+    "set": "FX130",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: simplify \\((4x^{3})^{3}\\).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "64x^{9}",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "single_term",
+    "latex": "64x^{9}",
+    "value": 32768,
+    "vars": [
+     "x"
+    ]
+   },
+   "tags": {
+    "topic": "NUM",
+    "skill": "NUM.IND",
+    "subskill": "NUM.IND.LAWS",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-T01",
+   "pack": "16"
+  },
+  {
+   "qid": "FX-R01",
+   "batch": "FX130",
+   "source": {
+    "set": "FX130",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: made-up line through (0, 1) with gradient 2. Write its equation.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "y=2x+1",
+   "accepted": [],
+   "answer": {
+    "type": "equation",
+    "latex": "y=2x+1",
+    "vars": [
+     "x",
+     "y"
+    ]
+   },
+   "tags": {
+    "topic": "COORD",
+    "skill": "COORD.LINE",
+    "subskill": "COORD.LINE.FIND",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-R01",
+   "pack": "16"
+  },
+  {
+   "qid": "FX-L01",
+   "batch": "FX130",
+   "source": {
+    "set": "FX130",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: a made-up solid has how many faces and edges?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5 faces, 9 edges",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "",
+    "type": "list",
+    "ordered": true,
+    "items": [
+     {
+      "latex": "5",
+      "value": 5
+     },
+     {
+      "latex": "9",
+      "value": 9
+     }
+    ]
+   },
+   "tags": {
+    "topic": "GEO2",
+    "skill": "GEO2.TERMS",
+    "subskill": "GEO2.TERMS.SOLIDS",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-L01",
+   "pack": "16"
+  },
+  {
+   "qid": "FX-V01",
+   "batch": "FX130",
+   "source": {
+    "set": "FX130",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: make v the subject of E = m(v^2 + c^2) (made up).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "\\sqrt{\\frac{E}{m}-c^{2}}",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "\\sqrt{\\frac{E}{m}-c^{2}}",
+    "value": 4,
+    "vars": [
+     "E",
+     "m",
+     "c"
+    ],
+    "value_at": {
+     "E": 50,
+     "m": 2,
+     "c": 3
+    }
+   },
+   "tags": {
+    "topic": "ALG",
+    "skill": "ALG.LIN",
+    "subskill": "ALG.LIN.SUBJ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "exam": "0580",
+   "tier": "Extended",
+   "paper_ref": "MADE-UP FX-V01",
+   "pack": "16"
+  }
+ ]
+}

@@ -8,9 +8,9 @@ const { TEACHER } = require('./server');
   try {
     const sp = (await E.newPage()).page, tp = (await E.newPage()).page;
     const map = E.st.gas.ctx.SKILLMAP_;
-    check(/TRIG v1\.4/.test(map.version) && map.rows.length === 249 && map.rows.some(r => r.subskill === 'PYTH.THM.CONVERSE'), 'Skills.gs = 13 skill maps (249 sub-skills, PYTH.THM.CONVERSE)');
+    check(/TRIG v1\.6/.test(map.version) && map.rows.length === 340 && map.rows.some(r => r.subskill === 'PYTH.THM.CONVERSE'), 'Skills.gs = 14 skill maps (340 sub-skills, PYTH.THM.CONVERSE)');
     const seed = E.st.gas.table('Skills');
-    check(seed.length === 249 && seed.some(r => r.subskill === 'TRIG.RT.COMPLEMENT'), 'Skills seed: 249 rows incl. TRIG.RT.COMPLEMENT');
+    check(seed.length === 340 && seed.some(r => r.subskill === 'TRIG.RT.COMPLEMENT'), 'Skills seed: 340 rows incl. TRIG.RT.COMPLEMENT');
     await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('#scr-home.on .ptree');
     const rowK = async id => sp.$eval(`#home-list [data-psub="${id}"]`, r => { const d = r.querySelector('details.khan'); return d ? [...d.querySelectorAll('a')].map(a => a.textContent.split(':')[0]) : null; }).catch(() => 'no row');
     check(JSON.stringify(await rowK('TRIG.RT.LABEL')) === '["📄 Article"]', 'home: LABEL → "Learn on Khan" with the article only (no good video/exercise)');

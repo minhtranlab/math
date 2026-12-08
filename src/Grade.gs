@@ -270,13 +270,15 @@ function msbVars_(n, o) {
 /** Same value (|diff| ≤ 1e-9 relative). */
 function msbSame_(a, b) { return isFinite(a) && isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)); }
 /** Two expressions equal at 5 fixed points of their letters (the same points in the page and on the server). */
-function msbEquiv_(a, b, vars) {
+function msbEquiv_(a, b, vars, at) {
   var P = [1.37, -0.73, 2.19, 0.61, -1.83], Q = [0.83, 1.91, -1.27, 2.47, -0.59], R = [2.29, 0.47, -1.61, 1.13, 3.07];
   var vs = (vars || []).slice(), seen = {}; vs.forEach(function (v) { seen[v] = 1; });
   Object.keys(msbVars_(a)).concat(Object.keys(msbVars_(b))).forEach(function (v) { if (!seen[v]) { seen[v] = 1; vs.push(v); } });
-  var good = 0;
-  for (var p = 0; p < 5; p++) {
-    var env = {}; vs.forEach(function (v, j) { var L = j % 3 === 0 ? P : j % 3 === 1 ? Q : R; env[v] = L[(p + Math.floor(j / 3)) % 5] + Math.floor(j / 3) * 0.17; });
+  var good = 0, ext = [];
+  if (at && typeof at === 'object' && vs.every(function (v) { return isFinite(Number(at[v])); }))   // #130 the item's own point ("value_at", e.g. I = 50, M = 2, c = 3) + two near it:
+    [1, 1.07, 0.93].forEach(function (f, i) { var e = {}; vs.forEach(function (v, j) { e[v] = Number(at[v]) * (i ? Math.pow(f, 1 + j % 3) : 1); }); ext.push(e); });   // √(I/M − c²) is not real at the fixed points
+  for (var p = 0; p < 5 + ext.length; p++) {
+    var env = {}; if (p >= 5) env = ext[p - 5]; else vs.forEach(function (v, j) { var L = j % 3 === 0 ? P : j % 3 === 1 ? Q : R; env[v] = L[(p + Math.floor(j / 3)) % 5] + Math.floor(j / 3) * 0.17; });
     var x = msbEv_(a, env), y = msbEv_(b, env);
     if (!isFinite(y)) continue;
     if (!msbSame_(x, y)) return false;
@@ -543,7 +545,7 @@ function msbExactMatch_(ans, it) {
   if (!a) return false;
   var form = it.form || 'expression', shape = it.shape || (form === 'expression' ? '' : '');
   var same;
-  if (form === 'expression' && (vars.length || Object.keys(msbVars_(k || {})).length)) same = !!k && msbEquiv_(a, k, vars);
+  if (form === 'expression' && (vars.length || Object.keys(msbVars_(k || {})).length)) same = !!k && msbEquiv_(a, k, vars, it.at);
   else {
     if (Object.keys(msbVars_(a)).length) return false;
     var kv = k ? msbEv_(k) : NaN; if (!isFinite(kv)) kv = Number(it.value);
@@ -807,6 +809,7 @@ function msbGradeX_(spec, answer) {
   else if (spec.y === 'eqlist') r = msbEqListMatch_(answer, spec.eqs, !!spec.o);           // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
   else return { ok: msbGrade_(spec, answer), form: false };
+  if (r !== true && spec.y === 'coord' && spec.acc && spec.acc.some(function (x) { var p = msbPts_(x); return !!p && msbCoordMatch_(answer, p, 'exact', !!spec.o) === true; })) r = true;   // #130 accepted point sets (any order unless ordered)
   if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
   return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
@@ -829,11 +832,14 @@ function answerSpec_(q) {
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73
     var ra = /rationali[sz]e/i.test(String(q.stem_html || '')) ? 1 : 0;
-    var item = function (x) { return { form: x.form || 'expression', shape: x.shape || '', latex: String(x.latex || ''), value: x.value, vars: x.vars || a.vars || [], ra: ra }; };
+    var item = function (x) { var o2 = { form: x.form || 'expression', shape: x.shape || '', latex: String(x.latex || ''), value: x.value, vars: x.vars || a.vars || [], ra: ra }; if (x.value_at || a.value_at) o2.at = x.value_at || a.value_at; return o2; };   // #130 at
     if (a.type === 'exact') { o.y = 'exact'; o.x = item(a); if (!o.x.latex) o.x.latex = o.k[0] || ''; o.k = [o.x.latex]; }
     else if (a.type === 'interval') { o.y = 'interval'; o.iv = a.set || []; o.vars = a.vars || []; o.k = [String(a.latex || o.k[0] || '')]; }
     else { o.y = 'xlist'; o.xi = (a.items || []).map(item); o.k = [o.xi.map(function (x) { return x.latex; }).join(', ')]; }
     o.r = '';
+  }
+  if (o.y === 'list' && (a.items || []).length && a.items.every(function (x) { return x && x.latex !== undefined && x.type !== 'equation'; })) {   // #130 a key with words ("5 faces, 9 edges"): the items as typed also count
+    var bare = a.items.map(function (x) { return String(x.latex); }).join(', '); if (o.k.indexOf(bare) < 0) o.k.push(bare);
   }
   if (o.y && o.y !== 'list' && o.y !== 'pi_expr' && o.y !== 'pi_list' && (q.accepted || []).length) o.acc = q.accepted.map(String);   // #123 kept for exact / interval / xlist (o.k now holds the latex)
   if (t === 'num' && a.type === 'list' && (a.items || []).length && a.items.every(function (x) { return x && x.type === 'equation'; })) {   // #111 a list of equations
@@ -849,6 +855,7 @@ function answerSpec_(q) {
     o.y = 'coord'; o.pts = pts; o.r = a.round || 'exact'; if (a.ordered === true || a.display === 'column') o.o = 1;
     if (a.display === 'column') o.d = 'column';                              // #102 a column vector: two boxes stacked, graded as an ordered pair
     o.k = [pts.map(function (p) { return '(' + p.join(', ') + ')'; }).join(', ')];
+    if ((q.accepted || []).length) o.acc = q.accepted.map(String);           // #130 (#128) whole other answers, e.g. "(7, -3), (-1.67, 5.67)"
   }
   if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
     var g = rangeOf_(q);

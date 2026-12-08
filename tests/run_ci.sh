@@ -74,5 +74,6 @@ run node t116_grade_test.js        # #116 prime factors compared exactly (huge k
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page
+run node t130_server_test.js       # #130 maps / presets v1.6 (COORD), retag moves past answers, accepted point sets, single_term no brackets
 run node e2e_test.js         # browser: sign in → 3 sample questions → review → teacher Refresh; screenshots
 echo "ALL SUITES PASSED"

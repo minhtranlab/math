@@ -57,7 +57,7 @@ check(r.correct === true, piQ + ': the π answer → ✓');
 console.log('3. maps v1.0 + presets v1.2');
 const M = g.ctx.SKILLMAP_, Pr = g.ctx.PRESETS_;
 check(['ALG', 'SQP', 'VEC', 'PROB', 'FUN', 'DIFF', 'GEO2'].every(t => new RegExp(t + ' v1\\.[0-9]').test(M.version)) && !/0580|\(/.test([...new Set(M.rows.map(r => r.topic_name))].join()), 'the 7 new maps are v1.0; no "0580" in topic names');
-check(Pr.version === '1.3' && Pr.grades.find(x => x.grade === 9).subs.length === 129 && Pr.grades.find(x => x.grade === 10).subs.length === 110, 'presets v1.3 (#123): Grade 9 → 129 sub-skills, Grade 10 → 110');
+check(Pr.version === '1.6' && Pr.grades.find(x => x.grade === 9).subs.length === 151 && Pr.grades.find(x => x.grade === 10).subs.length === 138, 'presets v1.6 (#130): Grade 9 → 151 sub-skills, Grade 10 → 138');
 fs.rmSync(lib, { recursive: true, force: true });
 
 console.log('4. Drive read-only for the app: images are served straight from the zip');

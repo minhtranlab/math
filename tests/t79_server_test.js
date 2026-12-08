@@ -16,7 +16,7 @@ console.log('1. presets (Grade 6 … 12, IDs only, every ID in the skill map)');
 g.fresh(); const PR = g.ctx.PRESETS_, idx = g.ctx.skillIdx_();
 check(PR.grades.map(x => x.label).join(',') === 'Grade 6,Grade 7,Grade 8,Grade 9,Grade 10,Grade 11,Grade 12', '7 grade buttons (v' + PR.version + ')');
 check(PR.grades.every(x => x.subs.every(u => idx.sub[u] !== undefined)) && !/Su\b|Tony|reasons|basis/.test(JSON.stringify(PR)), 'every preset ID is a sub-skill; no reasons / names in the app');
-check(PR.grades.find(x => x.grade === 9).subs.length === 129, 'Grade 9 = 129 sub-skills (presets v1.3, #123)');
+check(PR.grades.find(x => x.grade === 9).subs.length === 151, 'Grade 9 = 151 sub-skills (presets v1.6, #130)');
 
 console.log('2. teacher profile: the Path section data; Save with On / Off');
 const pf = call('studentProfile', TEACHER, 'FX-T03');
