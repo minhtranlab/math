@@ -1,0 +1,201 @@
+{
+ "batch": "FX164",
+ "title": "#164 test items (made up)",
+ "source_type": "made up",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-D1",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-D1: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.UC",
+    "subskill": "TRIG.UC.EXACT",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX-D2",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-D2: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.UC",
+    "subskill": "TRIG.UC.EXACT",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX-R1",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-R1: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.UC",
+    "subskill": "TRIG.UC.EXACT",
+    "difficulty": "E",
+    "level": 1,
+    "variant": "radian"
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "variant": "radian"
+  },
+  {
+   "qid": "FX-R2",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-R2: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.UC",
+    "subskill": "TRIG.UC.EXACT",
+    "difficulty": "M",
+    "level": 1,
+    "variant": "radian"
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "variant": "radian"
+  },
+  {
+   "qid": "FX-D3",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-D3: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.UC",
+    "subskill": "TRIG.UC.ANY",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX-F1",
+   "batch": "FX164",
+   "source": {
+    "set": "FX",
+    "note": "made up"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up FX-F1: what is 1?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "1",
+   "accepted": [],
+   "answer": {
+    "type": "exact",
+    "form": "expression",
+    "shape": "expression",
+    "latex": "1",
+    "value": 1
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.GR",
+    "subskill": "TRIG.GR.PERIODIC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A",
+   "source_display": "Source: Flipped Math — AP Precalculus 3.12A Equivalent Representations of Trig Functions (made up)",
+   "calculator": "stats"
+  }
+ ]
+}

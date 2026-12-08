@@ -78,7 +78,7 @@ function studentProfile(code, student, fresh) {
   done.forEach(function (a) { addM(clean_(a.mistake_type_teacher), toMs_(a.finished_at), 'teacher'); });
   resp.forEach(function (r) { addM(clean_(r.mistake_type), toMs_(r.tagged_at || r.submitted_at), 'teacher'); });
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'),
-           student: { code: c, name: String(st.name || c), active: isYes_(st.active), classes: classes, classes_raw: clean_(st.classes), note: clean_(st.note), last: last ? dateStr_(new Date(last)) : '',
+           student: { code: c, name: String(st.name || c), active: isYes_(st.active), angles: /^rad/i.test(clean_(st.angles)) ? 'radians' : '', classes: classes, classes_raw: clean_(st.classes), note: clean_(st.note), last: last ? dateStr_(new Date(last)) : '',
                       path_n: path.length, session: ts ? clean_(ts.session_id) : '' },
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
            path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs

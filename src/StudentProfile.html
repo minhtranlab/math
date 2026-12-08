@@ -131,6 +131,7 @@ function paBody() {
   var h = '<div class="pathed"><div class="parow"><span class="palab">Path</span><div class="seg paseg" role="group" aria-label="Path on or off">' +
     '<button type="button" data-paon="1"' + (P.on ? ' class="on"' : '') + '>On</button><button type="button" data-paon="0"' + (P.on ? '' : ' class="on"') + '>Off</button></div>' +
     '<span class="muted pahint">' + (P.on ? 'The student\'s Home shows only the path.' : 'Off: the student\'s Home shows every topic.') + '</span></div>' +
+    (PF.d.student.angles === 'radians' ? '<p class="muted small paang">Trigonometry items in radians (AP Precalculus): where a sub-skill has radian questions, only those.</p>' : '') +   // #164 (Students.angles)
     '<div class="parow"><span class="palab">Suggestion</span><div class="pagrades">' + d.presets.map(function (g) {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
     paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92

@@ -63,7 +63,7 @@ function lastPracticedSub_(att) {
 }
 
 /** Browser call: the home page data. #92: with the student's path filter (GCSE 0580) — the tree, Continue and the path. */
-function homeData(code) { cachedReads_(); return withPoolF_(studentFilter_(code), function () { return homeData_(code); }); }
+function homeData(code) { cachedReads_(); return withStu_(code, studentFilter_(code), function () { return homeData_(code); }); }   // #164 angles
 function homeData_(code) {
   var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
   var pp = pathProgress_(code), att = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'done'; });
@@ -130,7 +130,7 @@ function peekNext(code, opts) {
 function nextQuestion_(code, opts) {
   var ts0 = opts && opts.teacher ? tsOpenFor_(code) : null;
   var f = ts0 ? tsFilter_(ts0) : opts && opts.review ? null : studentFilter_(code);
-  return withPoolF_(f, function () { return nextQuestionF_(code, opts); });
+  return withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
 }
 function nextQuestionF_(code, opts) {
   {

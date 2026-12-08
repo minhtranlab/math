@@ -137,8 +137,9 @@ function clientQuestion_(q) {
       return { src: o.src, alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
-    source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 80) : '',   // "Source: Corbettmaths" (#16); #92 0580 items: never a source
-    calc: noCalc_(q) ? 'off' : calcOf_((q.tags && q.tags.subskill) || q.subskill)                // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden)
+    source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 120) : '',  // "Source: Corbettmaths" (#16); #92 0580 items: never a source · #164 "Source: Flipped Math — AP Precalculus 3.12A …" (no link)
+    calc: noCalc_(q) ? 'off' : calcMax_(q.calculator, calcOf_((q.tags && q.tags.subskill) || q.subskill)),   // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden) · #164 an item's own basic / stats counts when it is more
+    variant: varOf_(q)                                                                             // #164 small "radians" next to the sub-skill
   };
 }
 /** #92 the item's figures: `figures` [...] and / or one `figure` {type: "image", file: "x0580/…png", alt} (a crop of the paper). */
@@ -235,6 +236,8 @@ function atypeOf_(q) {
   return /^(list|pi_expr|pi_list|exact|interval|equation|coordinate)$/.test(a.type || '') ? a.type : '';   // #98 equation · coordinate
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
+/** #164 the bigger of an item's own calculator (basic / stats: a graphing one for AP Part B) and its sub-skill's. */
+function calcMax_(item, sub) { var o = { '': 0, none: 0, basic: 1, stats: 2 }, a = String(item || '').toLowerCase(); return (o[a] || 0) > (o[sub] || 0) ? a : sub; }
 function calcOf_(sub) {
   var m = typeof SKILLMAP_ !== 'undefined' ? SKILLMAP_ : { rows: [] };
   for (var i = 0; i < m.rows.length; i++) if (m.rows[i].subskill === String(sub)) return m.rows[i].calc || '';
@@ -299,11 +302,25 @@ function batchLive_() {
 /** Questions a student can be served: status live (its hint reviewed), version A, batch live. #92: while a path / session
  *  filter is in force (POOL_F, see withPoolF_) only the items that match it ("only 0580 items", "only 0580 Core"). */
 function livePool_() {
-  var live = batchLive_(), f = POOL_F;
-  return questionRows_().filter(function (r) {
+  var live = batchLive_(), f = POOL_F, ang = ANG_MODE;
+  var rows = questionRows_().filter(function (r) {
     return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)] && (!f || poolMatch_(r, f));
   });
+  if (!ang) return rows;
+  var rad = {}; rows.forEach(function (r) { if (clean_(r.variant) === 'radian') rad[clean_(r.subskill)] = 1; });   // #164 sub-skills that HAVE radian items
+  return rows.filter(function (r) { var v = clean_(r.variant) === 'radian'; return ang === 'rad' ? (v || !rad[clean_(r.subskill)]) : !v; });
 }
+/* ---------------- #164 radian variants (#148 / #152, APP_PENDING): the 15 older trig sub-skills have items tagged
+   "variant": "radian". A student with Students.angles = "radians" (Rosie, AP Precalculus) gets ONLY the radian items of
+   those sub-skills (the degree ones when a sub-skill has none); every other student (Su, Tony…) never gets a radian item.
+   Set only through withStu_ (the student's own calls, a Practice with teacher for them); no student = every item (teacher
+   counts, preview). Replaces §5 #68 "radians only in RAD.*" for students in radians. */
+var ANG_MODE = null;   // null = no student · 'deg' · 'rad'
+function varOf_(q) { var v = String(q.variant || (q.tags && q.tags.variant) || '').trim().toLowerCase(); return v === 'radian' ? 'radian' : ''; }
+function angOf_(code) { var st = code ? findStudent_(code) : null; return st && /^rad/i.test(clean_(st.angles)) ? 'rad' : 'deg'; }
+function withAng_(mode, fn) { var was = ANG_MODE; ANG_MODE = mode || null; try { return fn(); } finally { ANG_MODE = was; } }
+/** The pool of a student: their angles + (when given) the path / session filter. */
+function withStu_(code, f, fn) { return withAng_(angOf_(code), function () { return withPoolF_(f, fn); }); }
 /* ---------------- #92 exam-source filter (GCSE 0580 path) ---------------- */
 /** The filter in force for this call: null = every question; {exam: '0580', tier: 'Extended' | 'Core'}. Set only through
  *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */
@@ -377,11 +394,12 @@ function questionRowFromFile_(batch, q) {
     group_id: txt_((q.group && q.group.of > 1 && q.group.id) || ''), group_order: q.group && q.group.of > 1 ? Number(q.group.order) || 1 : '',   // #51 multi-part
     group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : '',
     exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80)),   // #92 0580 source items
-    pack: txt_(packsOfItem_(q)), in_notes: txt_(String(q.in_notes || t.in_notes || '').trim().slice(0, 60))                   // #98 notes pack · in his paper notes
+    pack: txt_(packsOfItem_(q)), in_notes: txt_(String(q.in_notes || t.in_notes || '').trim().slice(0, 60)),                  // #98 notes pack · in his paper notes
+    variant: txt_(varOf_(q))                                                                       // #164 "radian" items of the 15 older trig sub-skills
   };
 }
 var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of',
-                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes'];
+                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant'];
 /** #92 an item's exam source ("0580") and tier ("Core" / "Extended"), at the top of the item or in its tags. */
 function examOf_(q) { var t = q.tags || {}; return String(q.exam || t.exam || '').trim(); }
 function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').trim().toLowerCase(); return v === 'core' ? 'Core' : v === 'extended' ? 'Extended' : ''; }

@@ -18,7 +18,7 @@ const subsOf = t => t.flatMap(x => x.skills.flatMap(k => k.subs));
 
 console.log('1. data: Skills v1.3 (components for reports, no unlock), Questions group columns');
 const sk = T('Skills'), mrt = sk.find(r => r.subskill === 'TRIG.MIX.RT');
-check(sk.length === 340 && mrt && String(mrt.rank) === '17' && /PYTH\.THM\.SIDE/.test(mrt.components) && !('unlock_core' in mrt), 'Skills: 340 rows; TRIG.MIX.RT rank 17, components kept, no unlock column');
+check(sk.length === 370 && mrt && String(mrt.rank) === '17' && /PYTH\.THM\.SIDE/.test(mrt.components) && !('unlock_core' in mrt), 'Skills: 370 rows; TRIG.MIX.RT rank 17, components kept, no unlock column');
 const q601 = T('Questions').find(r => r.qid === 'FX-601'), q606 = T('Questions').find(r => r.qid === 'FX-606');
 check(q601.group_id === 'FXG-1' && String(q601.group_order) === '1' && String(q601.group_of) === '3' && q606.group_id === '', 'Questions: group_id / order / of (a single-part item has none)');
 

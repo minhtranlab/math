@@ -7,7 +7,7 @@
 var TABS_ = [
   [TAB.README, null],
   [TAB.SETTINGS, ['key', 'value', 'meaning']],
-  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note', 'path_on', 'path_filter']],
+  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note', 'path_on', 'path_filter', 'angles']],
   [TAB.CLASSES, ['class_id', 'name', 'student_codes', 'active', 'created_in', 'note']],
   [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note', 'rank', 'components']],
   [TAB.PATHS, ['student_code', 'target_type', 'target_id', 'active', 'added_at', 'added_by', 'note']],
@@ -20,7 +20,7 @@ var TABS_ = [
   [TAB.HINTS, ['attempt_id', 'student_code', 'qid', 'subskill', 'after_tries', 'at']],
   [TAB.REVIEW, ['student_code', 'qid', 'subskill', 'attempt_id', 'reason', 'added_at', 'status', 'cleared_at', 'cleared_by', 'note']],
   [TAB.QUESTIONS, ['qid', 'batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'key', 'accepted', 'round',
-                   'unit', 'hint_status', 'template', 'code', 'status', 'added_at', 'note', 'key_file', 'accepted_file', 'group_id', 'group_order', 'group_of', 'exam', 'tier', 'paper_ref', 'pack', 'in_notes']],
+                   'unit', 'hint_status', 'template', 'code', 'status', 'added_at', 'note', 'key_file', 'accepted_file', 'group_id', 'group_order', 'group_of', 'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant']],
   [TAB.BATCHES, ['batch', 'title', 'source_type', 'n_items', 'n_live', 'uploaded_at', 'live', 'file_id', 'note']],
   [TAB.ITEM_OVERRIDES, ['qid', 'difficulty', 'status', 'set_by', 'set_at', 'note']],
   [TAB.TIME_NORMS, ['difficulty', 'qtype', 'target_sec', 'slow_above_sec', 'note']],

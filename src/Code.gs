@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.29.0 (2026-12-08, #158 Practice with teacher: topics closed, the path ticked, Find a skill, Start always in view · #158b Save path asks first)';
+var APP_VERSION = 'v0.30.0 (2026-12-08, #164 Rosie AP Precalculus Unit 3: 996 items · maps v1.7 + presets v1.7.1 (370 sub-skills) · radian items for students in radians · Flipped Math source line)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

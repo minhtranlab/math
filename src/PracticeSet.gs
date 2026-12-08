@@ -26,7 +26,7 @@ function psCard_(r, code) {
   return { pset_id: clean_(r.pset_id), n: n, done: done.length, subs: psSubs_(r).map(subskillName_), started: dateStr_(r.created_at) };
 }
 /** Browser call: start a practice set. subIds = ticked sub-skills (those with live questions), n = 5 / 10 / 20. */
-function psStart(code, subIds, n, device) { return withPoolF_(studentFilter_(code), function () { return psStart_(code, subIds, n, device); }); }   // #92
+function psStart(code, subIds, n, device) { return withStu_(code, studentFilter_(code), function () { return psStart_(code, subIds, n, device); }); }   // #164 angles   // #92
 function psStart_(code, subIds, n, device) {
   profStart_();
   var lock = scriptLock_(20000); profMark_('ps_lock');

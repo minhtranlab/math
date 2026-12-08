@@ -11,9 +11,9 @@ const ST = 'FX-T03';
 
 console.log('1. maps + presets v1.3');
 const M = g.ctx.SKILLMAP_, Pr = g.ctx.PRESETS_;
-check(M.rows.length === 340 && M.rows.some(r => r.topic === 'RPM' && r.topic_name === 'Ratio, percentages, money and time' && r.subskill === 'RPM.TM.CLOCK') && /RPM v1\.2/.test(M.version), '340 sub-skills (#130); topic RPM (RPM.TM.*), renamed "Ratio, percentages, money and time" in #129');
+check(M.rows.length === 370 && M.rows.some(r => r.topic === 'RPM' && r.topic_name === 'Ratio, percentages, money and time' && r.subskill === 'RPM.TM.CLOCK') && /RPM v1\.2/.test(M.version), '370 sub-skills (#164); topic RPM (RPM.TM.*), renamed "Ratio, percentages, money and time" in #129');
 check(['ALG.IND.EQN', 'ALG.SIM.QUAD', 'GEO2.TERMS.SOLIDS', 'TRIG.CS.CIRCLE'].every(u => M.rows.some(r => r.subskill === u)) && M.rows.find(r => r.skill === 'ALG.IND').skill_name === 'Index equations', 'new sub-skills + renamed skills (ALG.IND = "Index equations")');
-check(Pr.version === '1.6' && Pr.grades.find(x => x.grade === 6).subs.length === 41 && Pr.grades.find(x => x.grade === 9).subs.length === 151, 'presets v1.6 (#130): Grade 6 → 41, Grade 9 → 151');
+check(Pr.version === '1.7.1' && Pr.grades.find(x => x.grade === 6).subs.length === 41 && Pr.grades.find(x => x.grade === 9).subs.length === 156, 'presets v1.7.1 (#164): Grade 6 → 41, Grade 9 → 156');
 const h = call('homeData', 'FX-T01');
 check(h.tree.some(t => t.id === 'RPM'), 'Home: the RPM topic shows once it has a live item (FX-S04)');
 
