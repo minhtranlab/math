@@ -445,11 +445,13 @@ function syncLibrary_() {
       if (!have[q.qid]) { row.key_file = row.key; row.accepted_file = row.accepted; add.push(row); have[q.qid] = row; }
     });
   });
-  var changed = 0, kept = [];
+  var changed = 0, kept = [], moves = {};
   qt.rows.forEach(function (r) {
     var o = {}; qt.headers.forEach(function (h) { if (h) o[h] = r[h]; });
     var f = fileRow[clean_(r.qid)], ch = false;
     if (f) {
+      if (clean_(o.subskill) && clean_(f.subskill) && clean_(o.subskill) !== clean_(f.subskill))   // #130 the file moved the item to another sub-skill
+        moves[clean_(r.qid)] = { from: clean_(o.subskill), to: clean_(f.subskill), skill: clean_(f.skill) };
       FILE_OWNED_.forEach(function (k) { if (k in o && clean_(o[k]) !== clean_(f[k])) { o[k] = f[k]; ch = true; } });
       [['key', 'key_file'], ['accepted', 'accepted_file']].forEach(function (p) {
         var cur = clean_(o[p[0]]), was = clean_(o[p[1]]), now = clean_(f[p[0]]);
@@ -467,6 +469,7 @@ function syncLibrary_() {
   if (changed) dataRewrite_(TAB.QUESTIONS, function () { return false; }, kept.map(function (o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = keepCell_(o[k]); }); return x; }));
   dataAppend_(TAB.QUESTIONS, add);
   _qrows = null; _lqMemo = {};
+  var rt = libRetagHistory_(moves);
   var nLive = {};
   dataRows_(TAB.QUESTIONS).forEach(function (r) { if (clean_(r.status) === 'live') nLive[clean_(r.batch)] = (nLive[clean_(r.batch)] || 0) + 1; });
   var bRows = {}, newB = [];
@@ -480,7 +483,28 @@ function syncLibrary_() {
   dataAppend_(TAB.BATCHES, newB);
   _batchLive = null;
   return 'library: ' + batches.length + ' batch file(s), questions added: ' + add.length + ', rows refreshed: ' + changed +
-         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') + imMsg;
+         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') +
+         (rt ? ', retagged: ' + rt.items + ' item(s), past answers moved: ' + rt.attempts + ' attempt(s) · ' + rt.hints + ' hint(s) · ' + rt.review + ' review · ' + rt.responses + ' set answer(s) (' + rt.students + ' student(s))' : '') + imMsg;
+}
+/** #130 (Brain answer to #123): when an item's sub-skill tag changes in its file, its past answers follow the item — the rows of
+ *  Attempts / Hints / Review / Responses with that qid AND the old sub-skill get the new one (skill too where there is a column),
+ *  then the students' Skill_Status of both sub-skills is worked out again from Attempts. Returns the counts (logged), null = none. */
+function libRetagHistory_(moves) {
+  var qids = Object.keys(moves || {}); if (!qids.length) return null;
+  var n = { items: qids.length, attempts: 0, hints: 0, review: 0, responses: 0, students: 0 }, who = {};
+  [[TAB.ATTEMPTS, 'attempts'], [TAB.HINTS, 'hints'], [TAB.REVIEW, 'review'], [TAB.RESPONSES, 'responses']].forEach(function (t) {
+    var tb; try { tb = dataTable_(t[0]); } catch (e) { return; }
+    var hasSkill = tb.headers.indexOf('skill') >= 0;
+    tb.rows.forEach(function (r) {
+      var m = moves[clean_(r.qid)]; if (!m || clean_(r.subskill) !== m.from) return;
+      var f = { subskill: txt_(m.to) }; if (hasSkill && m.skill) f.skill = txt_(m.skill);
+      dataUpdate_(t[0], r._row, f); n[t[1]]++;
+      var c = normCode_(r.student_code); if (!c) return; who[c] = who[c] || {}; who[c][m.from] = 1; who[c][m.to] = 1;
+    });
+  });
+  Object.keys(who).forEach(function (c) { n.students++; try { refreshStatuses_(c, Object.keys(who[c])); } catch (e) { console.error('RETAG STATUS ' + c + ': ' + e); } });
+  console.log('RETAG #130: ' + JSON.stringify(n) + ' ' + qids.map(function (q) { return q + ' ' + moves[q].from + '→' + moves[q].to; }).join(', '));
+  return n;
 }
 
 /** Skills tab = Skills.gs (SKILLMAP_). Safe to re-run: Minh's `active` and `note` are kept per sub-skill; a sub-skill that

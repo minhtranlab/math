@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.27.0 (2026-12-07, #123 0580 N3 (packs 02, 10, 42) · maps + presets v1.3 (Money and time) · MS decimals count for exact answers · figures at least 260 px)';
+var APP_VERSION = 'v0.28.0 (2026-12-08, #130 0580 N4 + N5 (all 47 packs) · maps + presets v1.6 (Coordinate geometry) · a moved item takes its past answers · point answers take the file\'s other forms)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
