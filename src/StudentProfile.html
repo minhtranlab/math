@@ -184,7 +184,15 @@ document.addEventListener('click', function (ev) {
   var fb = ev.target.closest('[data-pafl]');
   if (fb) { PF.pa.filter = fb.getAttribute('data-pafl'); if (!PF.pa.filter) PF.pa.packs = []; paPackRedraw(); paFilterRedraw(); paRedraw(); return; }   // #102 Every question = no packs
   if (ev.target.closest('[data-paclear]')) { PF.pa.ticks = {}; PF.pa.packs = []; PF.pa.main = null; paPackRedraw(); paFilterRedraw(); $$('.pagr').forEach(function (x) { x.classList.remove('on'); }); paRedraw(); return; }
-  if (ev.target.closest('#pa-save')) {
+  if (ev.target.closest('[data-pano]')) { $('#pa-save').disabled = false; $('#pa-msg').textContent = PF.pa.dirty ? 'Not saved yet' : ''; return; }   // #158b
+  if (ev.target.closest('#pa-save')) {                                         // #158b the path changes only here, and only after "Change …'s path? 152 → 140 sub-skills"
+    paRead(); var n0 = (PF.d.path.subs || []).length, n1 = Object.keys(PF.pa.ticks).length;
+    $('#pa-save').disabled = true;
+    $('#pa-msg').innerHTML = '<span class="paconf">Change ' + esc(PF.d.student.name) + '\'s path? ' + n0 + ' → ' + n1 + ' sub-skill' + (n1 === 1 ? '' : 's') +
+      ' <button type="button" class="btn small" id="pa-yes">Yes, change</button><button type="button" class="link" data-pano>Cancel</button></span>';
+    return;
+  }
+  if (ev.target.closest('#pa-yes')) {
     paRead(); var b = $('#pa-save'), ids = Object.keys(PF.pa.ticks); b.disabled = true; $('#pa-msg').textContent = 'Saving…';
     API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, paKey()).then(function (r) {   // #98 |notes · #102 |p:46,47
       b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.d.path.filter = PF.pa.filter = r.filter || ''; PF.d.path.notes = PF.pa.notes = !!r.notes; PF.d.path.packs_on = (r.packs || []).slice(); PF.pa.packs = (r.packs || []).slice(); PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });

@@ -68,3 +68,13 @@ async function homeOpen(page, sub) {
   await page.evaluate(id => { const r = document.querySelector('[data-psub="' + id + '"]'); let d = r && r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }, sub);
 }
 module.exports.homeOpen = homeOpen;
+/** #158 Practice with teacher form: topics / skills start closed. wTick = exactly these sub-skills ticked (others unticked),
+ *  their topic + skill opened so the rows can be seen; wOpen = open the topic + skill of one sub-skill. */
+async function wOpen(page, sub) {
+  await page.evaluate(u => { const x = document.querySelector('#w-tree input[data-wsub="' + u + '"]'); if (!x) return; let d = x.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }, sub);
+}
+async function wTick(page, subs) {
+  await page.evaluate(want => { document.querySelectorAll('#w-tree input[data-wsub]').forEach(x => { const on = want.includes(x.getAttribute('data-wsub')); if (x.checked !== on && !x.disabled) { x.checked = on; x.dispatchEvent(new Event('change', { bubbles: true })); } }); }, subs);
+  for (const u of subs) await wOpen(page, u);
+}
+module.exports.wOpen = wOpen; module.exports.wTick = wTick;

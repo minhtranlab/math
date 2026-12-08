@@ -20,7 +20,7 @@ const { TEACHER } = require('./server');
     check(/0580 items of Pack 46, 47/.test(a.hint) && a.ticks.join(',') === 'STAT.CEN.GROUP,STAT.GRA.CUMFREQ,STAT.GRA.HISTFD', 'hint "' + a.hint.slice(0, 90) + '…"; 3 STAT sub-skills ticked');
     await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
     await shot(tp, 'T102_01_path_packs_46_47_ipad');
-    await tp.click('#pa-save'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
+    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     const msg = await tp.textContent('#pa-msg');
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|p:46,47' && /0580 · 46, 47 only/.test(msg), 'Save → path_filter "0580:Extended|p:46,47" · "' + msg + '"');
     await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead'); await sleep(300);

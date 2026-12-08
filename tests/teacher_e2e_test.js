@@ -4,6 +4,7 @@
 // the DOM before Show answer) + Control (phone 375 px: status, key + hint, Assign next, Close) — each only on its own
 // Refresh → Assign next from Control shows on Present after Present's Refresh → Close. Also: no E/M/H ladder on the question screen; student tools. Screenshots → SHOTS (T9_*).
 const { setup, sleep, shot, login, check, summary } = require('./h');
+const { wTick, wOpen } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 async function draw(pg, sel, x0, y0, x1, y1) {
   const bx = await (await pg.$(sel)).boundingBox();
@@ -19,7 +20,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]');
     check(!(await tp.$('[data-wpresent="FX-T03"]')) && !(await tp.$('[data-wcontrol="FX-T03"]')), 'nothing assigned yet: no Present / Control buttons');
     await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
-    await tp.check('input[data-wsub="TRIG.RT.LABEL"]'); await tp.check('input[data-wsub="TRIG.RT.ANGLE"]');
+    await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.ANGLE']);
     check(!(await tp.$('#w-begin')) && !(await tp.$('#w-cand')), '#47 Assign: no "Begin at" / "First question" — tick sub-skills + start level → Start');
     await tp.click('[data-wlv="E"]');
     await shot(tp, 'T9_01_teacher_assign');

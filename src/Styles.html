@@ -962,4 +962,22 @@ body.figz-open { overflow: hidden; }
 .ckbtn:disabled { opacity: .6; }
 .gostud.ck { background: #f0faf3; }
 .gday { white-space: nowrap; }
+/* #158 Practice with teacher: topics closed (the profile's path tree look), Find a skill…, Start always in view */
+#w-panel .wlinks { display: inline-flex; gap: 14px; margin-left: 10px; text-transform: none; letter-spacing: 0; }
+#w-panel .wnote { margin: 2px 0 10px; }
+.wfind { width: 100%; max-width: 420px; margin: 0 0 10px; }
+.wtree details > summary::before { transition: none; text-align: center; } .wtree details[open] > summary::before { content: '▾'; transform: none; }
+.wtree .pasub { cursor: default; padding-right: 8px; }
+.wtree .pasub .sr-n { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.wtree .pasub .sr-c { flex: none; font-size: 13px; white-space: nowrap; }
+.wtree .pasub .sr-eye { flex: none; min-width: 44px; display: inline-flex; justify-content: center; }
+.wtree .pasub.off .sr-n { cursor: default; opacity: .6; }
+.wtree #w-none { margin: 0; padding: 14px 16px; }
+.wbar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px -18px -16px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #fff; border-top: 1.5px solid var(--acc-faint); border-radius: 0 0 14px 14px; box-shadow: 0 -6px 16px rgba(20, 24, 40, .06); }
+.wbar .wsum { font-size: 15px; } .wbar .stamp { flex: 1 1 auto; } .wbar #w-start { margin-left: auto; min-width: 140px; }
+.wbar #w-start:disabled { opacity: .5; cursor: default; }
+@media (max-width: 600px) { .wbar { gap: 8px; } .wbar #w-start { width: 100%; } .wtree .pasub .sr-c { display: none; } }
+/* #158b Save path asks first */
+.paconf { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
 </style>

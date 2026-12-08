@@ -4,6 +4,7 @@
 // device, phone = bottom sheet), and STUDENT REVIEW from the result page (Back → the result).
 // Screenshots → SHOTS (T47_*).
 const { setup, login, check, summary, shot, sleep } = require('./h');
+const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -25,7 +26,7 @@ const { TEACHER } = require('./server');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`);
     await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
     check(!(await tp.$('#w-begin')) && !(await tp.$('#w-cand')), 'Assign: no "Begin at", no "First question"');
-    for (const s of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE']) await tp.check(`input[data-wsub="${s}"]`);
+    await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE']);
     await tp.click('[data-wlv="E"]');
     await shot(tp, 'T47_02_assign_simple');
     await tp.click('#w-start'); await tp.waitForSelector('.okline');
