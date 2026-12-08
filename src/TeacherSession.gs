@@ -56,7 +56,7 @@ function tsPlanOf_(ts) {
 }
 function tsPlanLive_(qid, ts) { var r = qid && questionRow_(qid); return !!(r && clean_(r.status) === 'live' && tsSubs_(ts).indexOf(clean_(r.subskill)) >= 0); }
 /** Smart options of a session: the scope sub-skills that have live questions, easy → hard, start = the teacher's level. */
-function tsSmartOpts_(ts) { var A = arguments; return withPoolF_(tsFilter_(ts), function () { return tsSmartOptsF_.apply(null, A); }); }   // #92 the session's filter
+function tsSmartOpts_(ts) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsSmartOptsF_.apply(null, A); }); }   // #92 the session's filter
 function tsSmartOptsF_(ts) {
   var live = liveBySub_(), subs = tsSubs_(ts).filter(function (u) { return live[u]; });
   var lv = clean_(ts.level).toUpperCase();
@@ -66,7 +66,7 @@ function tsSessionRows_(ts, mine) { var sid = clean_(ts.session_id); return mine
 /** #51 The next question by the session's rule, after these events: the next PART of a multi-part question first; then
  *  Master (one sub-skill at a time, rank order, until Solid or the teacher's "Next sub-skill"; the student's own level) or
  *  Revise (the #47 / #49 smart rotation). ex = questions not to use (open / planned), soft = done in this session. */
-function tsNext_(ts, code, mine, ev, soft, ex, o) { var A = arguments; return withPoolF_(tsFilter_(ts), function () { return tsNextF_.apply(null, A); }); }   // #92 the session's filter
+function tsNext_(ts, code, mine, ev, soft, ex, o) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsNextF_.apply(null, A); }); }   // #92 the session's filter
 function tsNextF_(ts, code, mine, ev, soft, ex, o) {
   var last = ev.length ? ev[ev.length - 1] : null, pr = last && last.qid && groupNextRow_(last.qid);
   if (pr && !ex[clean_(pr.qid)]) return { qid: clean_(pr.qid), sub: clean_(pr.subskill), level: clean_(pr.difficulty).toUpperCase(), why: 'part' };
@@ -82,7 +82,7 @@ function tsNextF_(ts, code, mine, ev, soft, ex, o) {
 function tsMode_(ts) { return clean_(ts && ts.mode).toLowerCase() === 'master' ? 'master' : 'revise'; }
 function tsMasterSkip_(ts) { return clean_(ts.master_skip).split(',').map(function (x) { return x.trim(); }).filter(String); }
 /** Master: the current sub-skill = the first (rank order) not Solid and not moved on by the teacher. {sub, i, n} or null. */
-function tsMasterCur_(ts, code, o) { var A = arguments; return withPoolF_(tsFilter_(ts), function () { return tsMasterCurF_.apply(null, A); }); }   // #92 the session's filter
+function tsMasterCur_(ts, code, o) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsMasterCurF_.apply(null, A); }); }   // #92 the session's filter
 function tsMasterCurF_(ts, code, o) {
   var skip = tsMasterSkip_(ts);
   for (var i = 0; i < o.order.length; i++) { var u = o.order[i]; if (skip.indexOf(u) < 0 && !progressOf_(code, u).solid) return { sub: u, i: i + 1, n: o.order.length }; }
@@ -96,7 +96,7 @@ function tsSlot1_(ts, used) {
   return ok && !used.some(function (a) { return clean_(a.qid) === c && clean_(a.status) === 'open'; }) ? c : '';
 }
 /** What to serve next: slot 1 (fixed) if set, else the smart pick (a question not used in this session if possible). */
-function tsPick_(ts, code, mine) { var A = arguments; return withPoolF_(tsFilter_(ts), function () { return tsPickF_.apply(null, A); }); }   // #92 the session's filter
+function tsPick_(ts, code, mine) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsPickF_.apply(null, A); }); }   // #92 the session's filter
 function tsPickF_(ts, code, mine) {
   var used = tsSessionRows_(ts, mine), forced = tsSlot1_(ts, used);
   if (forced) { var fr = questionRow_(forced); return { sub: clean_(fr.subskill), level: clean_(fr.difficulty).toUpperCase(), qid: forced }; }
@@ -124,7 +124,7 @@ function tsUsed_(ts, qid) {
 }
 /** The 5 slots as the student will get them now: [{qid, sub, level, by, why}] — slot 1 fixed, teacher slots locked, the rest
  *  planned by the same smart rule (answers not in yet = neutral). Read only. */
-function tsPlan_(ts, code, mine) { var A = arguments; return withPoolF_(tsFilter_(ts), function () { return tsPlanF_.apply(null, A); }); }   // #92 the session's filter
+function tsPlan_(ts, code, mine) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsPlanF_.apply(null, A); }); }   // #92 the session's filter
 function tsPlanF_(ts, code, mine) {
   var used = tsSessionRows_(ts, mine), pl = tsPlanOf_(ts), o = tsSmartOpts_(ts), ev = smEvents_(used), out = [];
   var soft = {}, ex = {}; used.forEach(function (a) { (clean_(a.status) === 'open' ? ex : soft)[clean_(a.qid)] = 1; });
@@ -172,7 +172,7 @@ function tsPlanEdit(code, student, i, spec) {
       if (tsSubs_(ts).indexOf(sub) < 0 || !/^[EMH]$/.test(lv)) throw new Error('FORM: Pick a sub-skill of this practice and a level.');
       var ex = {}; plan.forEach(function (y, j) { if (j !== i) ex[y.qid] = 1; }); if (spec.swap) ex[x.qid] = 1;
       tsSessionRows_(ts, mine).forEach(function (a) { ex[clean_(a.qid)] = 1; });
-      var pool = orderPool_(livePool_().filter(function (r) { return clean_(r.subskill) === sub && !(spec.swap && clean_(r.qid) === x.qid); }), mine, lv, '');
+      var pool = orderPool_(withStu_(c, tsFilter_(ts), livePool_).filter(function (r) { return clean_(r.subskill) === sub && !(spec.swap && clean_(r.qid) === x.qid); }), mine, lv, '');   // #164 the student's angles
       var at = function (r) { return clean_(r.difficulty).toUpperCase() === lv; }, fr = function (r) { return !ex[clean_(r.qid)]; };
       p = pool.filter(function (r) { return at(r) && fr(r); })[0] || pool.filter(at)[0] ||                // not planned / not done first; a small pool may repeat
           (spec.swap ? null : pool.filter(fr)[0] || pool[0]);                                              // Swap stays at the same level
@@ -444,7 +444,7 @@ function tsCandidates(code, student, sub, level) {
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student), lv = String(level || '').toUpperCase(), seen = {};
   attemptsOf_(c).forEach(function (a) { if (clean_(a.status) === 'done') seen[clean_(a.qid)] = (seen[clean_(a.qid)] || 0) + 1; });
-  var rows = livePool_().filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv); })
+  var rows = withAng_(angOf_(c), livePool_).filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv); })   // #164 angles
     .sort(function (a, b) { return (seen[clean_(a.qid)] || 0) - (seen[clean_(b.qid)] || 0) || (Number(a.level) || 1) - (Number(b.level) || 1) || (clean_(a.qid) < clean_(b.qid) ? -1 : 1); });
   var per = {}, out = [];                                                       // #46 C9: variety — at most 2 per pattern / template
   rows.forEach(function (r) {

@@ -13,7 +13,7 @@ const { TEACHER } = require('./server');
     console.log('server');
     gas().fresh(); const M = gas().ctx.SKILLMAP_;
     const tops = {}; M.rows.forEach(r => { tops[r.topic_name] = (tops[r.topic_name] || 0) + 1; });
-    check(M.rows.length === 340 && tops.Statistics === 25 && tops.Number === 24 && tops.Quadratics === 23, 'Skills: 340 sub-skills — ' + Object.keys(tops).map(k => k + ' ' + tops[k]).join(' · '));
+    check(M.rows.length === 370 && tops.Statistics === 25 && tops.Number === 24 && tops.Quadratics === 23, 'Skills: 370 sub-skills — ' + Object.keys(tops).map(k => k + ' ' + tops[k]).join(' · '));
     check(M.rows.filter(r => /^STAT\./.test(r.subskill) && r.calc === 'stats').length >= 2, 'statistics: calculator "stats" on the SD / stats sub-skills');
     check(/^[A-Z][a-z]/.test(M.mistakes.forgot_sqrt || '') && Object.keys(M.mistakes).length >= 250, 'mistake labels = the plain-English set (#69): "' + M.mistakes.forgot_sqrt + '" (' + Object.keys(M.mistakes).length + ')');
     const home = srv('homeData', 'FX-T01'), names = home.tree.map(t => t.name || t.topic_name);
