@@ -3,6 +3,7 @@
 // follows the mode), a multi-part question ("Part 1 of 3"), Assignments builder taking whole problems. Shots → SHOTS (T51_*).
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_mix');
 const { setup, login, check, summary, shot } = require('./h');
+const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -36,7 +37,7 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]'); await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
-    for (const u of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE', 'TRIG.MIX.RT']) await tp.check(`input[data-wsub="${u}"]`);
+    await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE', 'TRIG.MIX.RT']);
     check(!(await tp.$eval('input[data-wsub="TRIG.MIX.RT"]', x => x.disabled)), 'teacher: the Mixed sub-skill can be ticked');
     check(await tp.$eval('[data-wmode="revise"]', b => b.classList.contains('on')), 'Mode: Revise is the default');
     await tp.click('[data-wmode="master"]');

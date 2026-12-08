@@ -66,7 +66,7 @@ const { TEACHER } = require('./server');
     await tp.check('#pa-notes');
     await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
     await shot(tp, 'T98_06_path_packs_notes_ipad');
-    await tp.click('#pa-save'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
+    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35' && /0580 · 24, 35 only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → path_filter "0580:Extended|notes|p:24,35" (#102 the packs limit the items) · "' + await tp.textContent('#pa-msg') + '"');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam'); await tp.check('#hwb-exam'); await tp.waitForSelector('#hwb-pack');

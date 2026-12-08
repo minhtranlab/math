@@ -50,10 +50,10 @@ const { TEACHER } = require('./server');
     const still = await tp.evaluate(() => document.querySelectorAll('#pa-tree input[data-pasub]:checked').length);
     check(still > 17, 'close → the ticks are still there (' + still + ')');
     // Off + Save, then On + Save
-    await tp.click('[data-paon="0"]'); await tp.click('#pa-save'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
+    await tp.click('[data-paon="0"]'); await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     const stRow = () => gas().table('Students').find(s => s.student_code === ST);
     check(stRow().path_on === 'No' && gas().table('Paths').filter(r => r.student_code === ST && r.active === 'Yes').length >= 5, 'Off + Save → Students.path_on = No, the ticks saved in Paths');
-    await tp.click('[data-paon="1"]'); await tp.click('#pa-save'); await tp.waitForFunction(() => /Path on/.test(document.getElementById('pa-msg').textContent));
+    await tp.click('[data-paon="1"]'); await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Path on/.test(document.getElementById('pa-msg').textContent));
     check(stRow().path_on === 'Yes', 'On + Save → path_on = Yes · "' + (await tp.textContent('#pa-msg')) + '"');
     const nPath = srv('teacherSetPath', TEACHER, ST, srv('studentProfile', TEACHER, ST).path.subs, true).path.length;
 

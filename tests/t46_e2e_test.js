@@ -4,6 +4,7 @@
 // teacher sample-question panel (E / M / H, Show answer, Next sample, Examples), Present (pen over the WHOLE screen,
 // 2 × start space, Example panel on top), "Your code has changed". Screenshots → SHOTS (T46_*).
 const { setup, login, check, summary, shot, practise } = require('./h');
+const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -73,7 +74,7 @@ const { TEACHER } = require('./server');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     check(/Teacher/.test(await tp.textContent('.tbadge')), 'teacher top bar with the black "Teacher" badge (SML)');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T01"]'); await tp.click('[data-wform="FX-T01"]'); await tp.waitForSelector('#w-panel');
-    await tp.check('input[data-wsub="TRIG.RT.ANGLE"]');
+    await wTick(tp, ['TRIG.RT.ANGLE']);
     await tp.click('#w-panel [data-preview="TRIG.RT.LABEL"]'); await tp.waitForSelector('#pv-modal:not(.hidden) .pvcol .stem');
     check((await tp.$$('#pv-modal .pvcol')).length === 3 && /E/.test(await tp.textContent('.pvcol[data-pvl="E"] .pvhd')) && !(await tp.isVisible('.pvcol[data-pvl="E"] .pvans')), 'panel: one sample for E / M / H, the key hidden');
     await tp.click('.pvcol[data-pvl="E"] [data-pvans]'); check(await tp.isVisible('.pvcol[data-pvl="E"] .pvans'), 'Show answer → the key');

@@ -231,7 +231,7 @@ function tsHome(code, fresh) {
   requireTeacher_(code);
   var studs = studentList_().filter(function (s) { return s.active; }).map(function (s) {
     var sr = findStudent_(s.code), pf = sr && clean_(sr.path_on) !== 'No' && poolFilter_(sr.path_filter);
-    var ts = tsOpenFor_(s.code), o = { code: s.code, name: s.name, open: null, filter: pf ? { id: pf.key, label: pf.label, subs: pathSubskills_(s.code) } : null };   // #92 the student's GCSE path
+    var ts = tsOpenFor_(s.code), ps = pathSubskills_(s.code), o = { code: s.code, name: s.name, open: null, path: ps, filter: pf ? { id: pf.key, label: pf.label, subs: ps } : null };   // #92 the student's GCSE path · #158 path = the default ticks (read only: the form never saves it)
     if (ts) {
       var subs = tsSubs_(ts), nx = clean_(ts.next_qid) ? questionRow_(clean_(ts.next_qid)) : null;
       o.open = { session_id: clean_(ts.session_id), subs: subs.map(function (u) { return { id: u, name: subskillName_(u) }; }), level: clean_(ts.level), begin_sub: clean_(ts.begin_sub),

@@ -4,6 +4,7 @@
 const path = require('path');
 process.env.LIB_DIR = path.join(__dirname, 'fixtures', 'library_stat');
 const { setup, login, check, summary, shot } = require('./h');
+const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -36,12 +37,12 @@ const { TEACHER } = require('./server');
     const st2 = await stat.evaluate(d => ({ all: d.querySelector('summary input.tt-all').indeterminate, cnt: d.querySelector('summary .tt-cnt').textContent }));
     check(st2.all && /of \d+ ticked/.test(st2.cnt), 'un-tick one skill → the topic tick is half-ticked, "' + st2.cnt + '"');
     await shot(tp, 'T68_01_builder_topic_tick_ipad');
-    await tp.evaluate(() => { T.tab = 'with'; openTeacher(true); }); await tp.waitForSelector('[data-wform]'); await tp.click('[data-wform="FX-T01"]'); await tp.waitForSelector('#w-panel .tt-grp');
-    const wg = await tp.evaluateHandle(() => [...document.querySelectorAll('#w-panel .tt-grp')].find(g => /Statistics/.test(g.querySelector('.tt-head').textContent)));
-    await (await wg.$('.tt-head input.tt-all')).click();
-    const w1 = await wg.evaluate(g => ({ n: g.querySelectorAll('input[data-wsub]:checked').length, y: g.querySelectorAll('input[data-wsub]:not([disabled])').length, sk: [...g.querySelectorAll('input[data-wskill]')].filter(x => x.checked).length, cnt: g.querySelector('.tt-cnt').textContent }));
-    check(w1.n === w1.y && w1.n >= 3 && w1.sk >= 1 && /of \d+ ticked/.test(w1.cnt), 'Practise with teacher → Assign: the topic tick ticks ' + w1.n + ' sub-skills, the skill ticks follow, "' + w1.cnt + '"');
-    await tp.click('#w-panel [data-preview="STAT.CEN.LIST"]'); await tp.waitForSelector('#pv-modal:not(.hidden) .pvlinks');
+    await tp.evaluate(() => { T.tab = 'with'; openTeacher(true); }); await tp.waitForSelector('[data-wform]'); await tp.click('[data-wform="FX-T01"]'); await tp.waitForSelector('#w-panel .tt-grp'); await tp.click('[data-wnone]');
+    const wg = await tp.evaluateHandle(() => [...document.querySelectorAll('#w-panel details.tt-grp')].find(g => /Statistics/.test(g.querySelector('summary').textContent)));
+    await (await wg.$(':scope > summary input.tt-all')).click();
+    const w1 = await wg.evaluate(g => ({ n: g.querySelectorAll('input[data-wsub]:checked').length, y: g.querySelectorAll('input[data-wsub]:not([disabled])').length, sk: [...g.querySelectorAll('details.ts-grp > summary input.tt-all')].filter(x => x.checked).length, closed: !g.open, cnt: g.querySelector('.tt-cnt').textContent }));
+    check(w1.n === w1.y && w1.n >= 3 && w1.sk >= 1 && w1.closed && /of \d+ ticked/.test(w1.cnt), 'Practise with teacher → Assign: the topic tick ticks ' + w1.n + ' sub-skills, the skill ticks follow, "' + w1.cnt + '"');
+    await wOpen(tp, 'STAT.CEN.LIST'); await tp.click('#w-panel [data-preview="STAT.CEN.LIST"]'); await tp.waitForSelector('#pv-modal:not(.hidden) .pvlinks');
     check(/Example \(\d+\)|No examples yet/.test(await tp.textContent('.pvlinks')), 'eye panel: "' + (await tp.textContent('.pvlinks')).replace(/\s+/g, ' ').trim().slice(0, 60) + '"');
     await shot(tp, 'T68_02_eye_panel_example_khan_ipad');
     await tp.click('#pv-x');

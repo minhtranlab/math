@@ -27,7 +27,7 @@ const { TEACHER } = require('./server');
     await tp.check('#pa-notes');                                       // #98 FX-P01 / FX-P04 are in the paper notes: include them
     await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
     await shot(tp, 'T92_01_teacher_path_gcse_ipad');
-    await tp.click('#pa-save'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
+    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     const stRow = gas().table('Students').find(s => s.student_code === ST);
     check(stRow.path_filter === '0580:Extended|notes' && /GCSE 0580 · Extended only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → Students.path_filter = 0580:Extended|notes · "' + (await tp.textContent('#pa-msg')) + '"');
 
