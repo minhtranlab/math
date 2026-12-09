@@ -52,7 +52,8 @@ function teacherHomePart_(part, att, hints, names) {
 /* ======================= Assign path (spec v0.2 §2.2) ======================= */
 /** The skill-map tree with live counts: [{topic, name, skills:[{id, name, subs:[{id, name, n_live}]}]}]. */
 function skillTree_(light) {             // #79 light = no Khan / Example counts (the Path editor's "?" fetches its own)
-  var live = liveBySub_(), out = [], tIdx = {}, sIdx = {};
+  var live = liveBySub_(), out = [], tIdx = {}, sIdx = {}, lc = {};
+  livePool_().forEach(function (r) { var u = clean_(r.subskill), o = lc[u] = lc[u] || { E: 0, M: 0, H: 0, w: 0 }; o[lvIdx_(r.difficulty) === 2 ? 'H' : lvIdx_(r.difficulty) === 1 ? 'M' : 'E']++; if (clean_(r.word) === 'Yes') o.w++; });   // #172 counts per level + word problems
   dataRows_(TAB.SKILLS).filter(function (r) { return clean_(r.active || 'Yes') !== 'No' && clean_(r.subskill); })
     .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); })
     .forEach(function (r) {
@@ -60,7 +61,8 @@ function skillTree_(light) {             // #79 light = no Khan / Example counts
       if (!(t in tIdx)) { tIdx[t] = out.length; out.push({ topic: t, name: clean_(r.topic_name), skills: [] }); }
       var T = out[tIdx[t]];
       if (!(k in sIdx)) { sIdx[k] = { id: k, name: clean_(r.skill_name), subs: [] }; T.skills.push(sIdx[k]); }
-      sIdx[k].subs.push(light ? { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0 } : { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u) });
+      var cn = lc[u] || { E: 0, M: 0, H: 0, w: 0 };
+      sIdx[k].subs.push(light ? { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0 } : { id: u, name: clean_(r.subskill_name), n_live: live[u] || 0, khan: khanTeacher_(u), n_ex: nExamples_(u), n: [cn.E, cn.M, cn.H], n_w: cn.w });
     });
   return out;
 }
@@ -72,7 +74,7 @@ function studentList_() {
 /** #92 the "GCSE 0580 · Extended" / "GCSE 0580 · Core" presets: the sub-skills that have matching live items (skill-map order). */
 function examPresets_() {
   var idx = skillIdx_();
-  return Object.keys(POOL_FILTERS_).map(function (k) {
+  return Object.keys(POOL_FILTERS_).filter(function (k) { return POOL_FILTERS_[k].exam; }).map(function (k) {   // #172 not the "word" filter
     var f = poolFilter_(k + '|notes'), have = {};                                   // #98 notes questions count for "has items"
     withPoolF_(f, function () { livePool_().forEach(function (r) { have[clean_(r.subskill)] = 1; }); });
     var subs = Object.keys(have).filter(function (u) { return idx.sub[u]; }).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });

@@ -78,7 +78,9 @@ const sum = call('practiceSummary', ST, { session: sid });
 check(sum.n === 3 && sum.first_try === 0 && sum.skipped.length === 1 && sum.skipped[0] === '', 'student summary: 3 counted, first try 0/3, "Skipped (key problem)" = 1 (no code for the student)');
 check(sum.report.cells.filter(c => c.try_n === 3).length === 1, 'try badge 3 stays on the right-on-try-3 cell');
 check(call('tsLive', TEACHER, ST, 'present').ended === undefined, 'Present before Close: the question');
-call('tsClose', TEACHER, sid);
+const cl = call('tsClose', TEACHER, sid);
+check(cl.closing === true && call('tsLive', TEACHER, ST, 'control').session.closing === true, '#172 Close with a question open → "closing" (student finishes this question)');
+call('tsClose', TEACHER, sid, true);   // #172 End now
 const pe = call('tsLive', TEACHER, ST, 'present');
 check(pe.ended && pe.summary && pe.summary.n === 3 && pe.summary.skipped[0] === skQ && !pe.current, 'Present after Close → the summary (skipped code for the teacher), no question');
 check(!JSON.stringify(pe).includes('"answer"'), 'Present summary: no key fields');

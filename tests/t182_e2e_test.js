@@ -26,5 +26,5 @@ const { TEACHER } = require('./server');
     await shot(sp, 'T182_02_radian_name_phone');
     check(E.errors.length === 0, 'no page errors');
   } catch (e) { check(false, 'EXCEPTION ' + e.message); console.log(e.stack); }
-  finally { await E.close(); summary(); }
+  finally { await E.close(); process.exit(summary() ? 1 : 0); }
 })();

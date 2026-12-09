@@ -329,25 +329,29 @@ function withStu_(code, f, fn) { return withAng_(angOf_(code), function () { ret
 /** The filter in force for this call: null = every question; {exam: '0580', tier: 'Extended' | 'Core'}. Set only through
  *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */
 var POOL_F = null;
-var POOL_FILTERS_ = { '0580:Extended': { exam: '0580', tier: 'Extended', label: 'GCSE 0580 · Extended' }, '0580:Core': { exam: '0580', tier: 'Core', label: 'GCSE 0580 · Core' } };
+var POOL_FILTERS_ = { '0580:Extended': { exam: '0580', tier: 'Extended', label: 'GCSE 0580 · Extended' }, '0580:Core': { exam: '0580', tier: 'Core', label: 'GCSE 0580 · Core' },
+                      word: { exam: '', tier: '', label: 'Word problems' } };   // #172 "word" alone, or "|word" after a 0580 key
 /** #98 a key may end with "|notes": also the questions that are in Minh's paper notes (default: left out, "in_notes").
  *  #102 and with "|p:46,47": only the items of those notes packs (the pack buttons of the profile's Path). Order of the
  *  parts does not matter; the stored key is always base[|notes][|p:..]. */
 function poolFilter_(key) {
-  var parts = String(key || '').trim().split('|'), k = parts.shift(), notes = false, packs = [];
+  var parts = String(key || '').trim().split('|'), k = parts.shift(), notes = false, packs = [], word = k === 'word';
   parts.forEach(function (x) {
     x = String(x).trim();
     if (x === 'notes') notes = true;
+    else if (x === 'word') word = true;
     else if (/^p:/.test(x)) x.slice(2).split(/[,\s]+/).forEach(function (v) { var id = packId_(v); if (id && packTitle_(id) && packs.indexOf(id) < 0) packs.push(id); });
   });
   if (!POOL_FILTERS_[k]) return null;
   packs.sort();
-  return { key: k + (notes ? '|notes' : '') + (packs.length ? '|p:' + packs.join(',') : ''), base: k, notes: notes, packs: packs, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier,
-           label: (packs.length ? '0580 · ' + packs.join(', ') + (k === '0580:Core' ? ' · Core' : '') : POOL_FILTERS_[k].label) + (notes ? ' + notes questions' : '') };
+  return { key: k + (notes ? '|notes' : '') + (packs.length ? '|p:' + packs.join(',') : '') + (word && k !== 'word' ? '|word' : ''), base: k, notes: notes, packs: packs, exam: POOL_FILTERS_[k].exam, tier: POOL_FILTERS_[k].tier, word: word,
+           label: (packs.length ? '0580 · ' + packs.join(', ') + (k === '0580:Core' ? ' · Core' : '') : POOL_FILTERS_[k].label) + (notes ? ' + notes questions' : '') + (word && k !== 'word' ? ' · word problems' : '') };
 }
 /** Extended = the 0580 Core + Extended items; Core = the 0580 Core items only; #98 notes questions only with "|notes";
  *  #102 with packs: only the items whose "pack" is one of them. */
 function poolMatch_(r, f) {
+  if (f.word && clean_(r.word) !== 'Yes') return false;                     // #172 word problems only
+  if (!f.exam) return f.notes || !clean_(r.in_notes);
   if (clean_(r.exam) !== f.exam) return false;
   if (!f.notes && clean_(r.in_notes)) return false;
   if (f.packs && f.packs.length) {
@@ -399,11 +403,22 @@ function questionRowFromFile_(batch, q) {
     group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : '',
     exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80)),   // #92 0580 source items
     pack: txt_(packsOfItem_(q)), in_notes: txt_(String(q.in_notes || t.in_notes || '').trim().slice(0, 60)),                  // #98 notes pack · in his paper notes
-    variant: txt_(varOf_(q))                                                                       // #164 "radian" items of the 15 older trig sub-skills
+    variant: txt_(varOf_(q)),                                                                      // #164 "radian" items of the 15 older trig sub-skills
+    word: q.word_problem === true || q.word_problem === 'Yes' || (q.word_problem === undefined && isWordProblem_(q.stem_html)) ? 'Yes' : ''   // #172 word problem
   };
 }
+/** #172 (derived at sync, no item field yet): a WORD PROBLEM = the stem has ≥ 25 words of text outside the maths (figures,
+ *  tables and LaTeX left out) and a real-world context word (money, time, people, transport, shops…). An item field
+ *  word_problem (true / false) wins when a batch has one. Multi-part groups: every part follows the group. */
+var WP_CTX_ = /(\$\s?\d|£|€|\b(km|kg|litres?|liters?|seconds|minutes|hours|days|weeks|months|years|people|persons?|students?|pupils?|children|boys|girls|price|prices|cost|costs|sells?|sold|buys?|bought|pays?|paid|earns?|shop|store|car|cars|train|bus|boat|ship|aeroplane|airplane|ladder|tree|tower|building|school|club|team|farm|garden|water|tank|journey|bag|coins?|survey|population|temperature|ticket|tickets|wheel|road\w*|river|bridge|house|machine|company|bank|salary|wages?|recipe|flavours?|bottle|fence|park|town|city|village|island|lighthouse|cliff|kite|ball|player|match|race|runner|cyclist|plant|bacteria|investment|account|loan|sales|profit|rent|hiker|walks?|drives?|travels?|flies|swims?)\b)/i;
+function isWordProblem_(stem) {
+  var t = String(stem || '').replace(/<svg[\s\S]*?<\/svg>/gi, ' ').replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$/g, ' ')
+    .replace(/<table[\s\S]*?<\/table>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&pound;/g, '£');
+  var w = (t.match(/[A-Za-z][A-Za-z'’-]+/g) || []).length;
+  return w >= 25 && WP_CTX_.test(t);
+}
 var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of',
-                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant'];
+                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant', 'word'];
 /** #92 an item's exam source ("0580") and tier ("Core" / "Extended"), at the top of the item or in its tags. */
 function examOf_(q) { var t = q.tags || {}; return String(q.exam || t.exam || '').trim(); }
 function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').trim().toLowerCase(); return v === 'core' ? 'Core' : v === 'extended' ? 'Extended' : ''; }
@@ -451,7 +466,7 @@ function syncLibrary_() {
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
   if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
-  var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0;
+  var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0, gRows = [];
   qt.rows.forEach(function (r) { have[clean_(r.qid)] = r; });
   batches.forEach(function (b) {
     var data;
@@ -463,9 +478,11 @@ function syncLibrary_() {
       if (!q || !q.qid) return;
       counts[b].n++;
       var row = questionRowFromFile_(b, q);
-      fileRow[q.qid] = row;
+      fileRow[q.qid] = row; gRows.push(row);
       if (!have[q.qid]) { row.key_file = row.key; row.accepted_file = row.accepted; add.push(row); have[q.qid] = row; }
     });
+    var gw = {}; gRows.forEach(function (r) { if (r.group_id && r.word === 'Yes') gw[r.group_id] = 1; });   // #172 the parts follow their group
+    gRows.forEach(function (r) { if (r.group_id && gw[r.group_id]) r.word = 'Yes'; }); gRows = [];
   });
   var changed = 0, kept = [], moves = {};
   qt.rows.forEach(function (r) {

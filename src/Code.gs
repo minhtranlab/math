@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.33.0 (2026-12-09, #192 Rushed = wrong first try + < ½ norm · working time: away counts in Practice with teacher, parts 2+ use the group time · #189 follow-ups: no-E sub-skills start at their lowest level, Steady starts at the higher level)';
+var APP_VERSION = 'v0.34.0 (2026-12-09, #172 Practice with teacher after Su\'s lesson: no skill name on the student card · Close = finish this question (End now) · Assign next tree + word problems · nothing ticked by default · #172b maps 387 sub-skills, presets v1.8, SML1 335, TRIG6)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
