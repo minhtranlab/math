@@ -1,0 +1,87 @@
+// #190 in the browser (made-up FX1): Assignments → New homework = the Practice-with-teacher tree (topics closed, Find, Tick
+// the path, Word problems) + start level + questions per sub-skill (topic number, own number) + the total → Assign; the
+// student's Home card "About n questions" → one question at a time ("Homework", no skill name) → the result; the teacher's
+// list shows per sub-skill the score before → after. iPad + phone. Screenshots → SHOTS (T190_*).
+const { setup, login, check, summary, shot, sleep } = require('./h');
+const { TEACHER } = require('./server');
+(async () => {
+  const E = await setup();
+  try {
+    const gas = () => E.st.gas;
+    const key = qid => { gas().fresh(); return String(gas().ctx.answerSpec_(gas().ctx.libQuestion_(qid)).k[0]); };
+    const ST = 'FX-T03';
+
+    console.log('teacher (iPad): New homework');
+    const tp = (await E.newPage('ipad')).page;
+    await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
+    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new');
+    await tp.click('#hw-new'); await tp.waitForSelector('#hwa');
+    check((await tp.$$('#ha-tree details.patop[open]')).length === 0 && (await tp.$$('#ha-tree input[data-hasub]:checked')).length === 0, 'the tree: topics closed, nothing ticked');
+    await tp.selectOption('#ha-to', 'st:' + ST); await tp.waitForSelector('[data-hapath]');
+    const pathTxt = await tp.textContent('[data-hapath]');
+    await tp.click('[data-hapath]');
+    const nTick = (await tp.$$('#ha-tree input[data-hasub]:checked')).length;
+    check(nTick > 0 && /Tick the path \(\d+\)/.test(pathTxt), '"' + pathTxt + '" → ' + nTick + ' sub-skills ticked');
+    check(new RegExp(nTick + ' sub-skills? · ' + nTick * 5 + ' questions').test(await tp.textContent('#ha-sum')), 'the bar: "' + (await tp.textContent('#ha-sum')).trim() + '" (5 each by default)');
+    await tp.click('[data-hanone]');
+    await tp.fill('#ha-find', 'label'); await sleep(150);
+    check(await tp.evaluate(() => [...document.querySelectorAll('#ha-tree .pasub:not(.hidden)')].every(r => /label/i.test(r.textContent))), 'Find a skill… "label" → only matches');
+    await tp.fill('#ha-find', '');
+    await tp.evaluate(() => { for (const id of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM']) { const x = document.querySelector('#ha-tree input[data-hasub="' + id + '"]'); x.checked = true; x.dispatchEvent(new Event('change', { bubbles: true })); let d = x.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } } });
+    await sleep(100);
+    await tp.fill('#ha-tree input[data-hatn]:visible', '3'); await tp.dispatchEvent('#ha-tree input[data-hatn]:visible', 'change'); await sleep(100);
+    await tp.fill('#ha-tree input[data-han="TRIG.RT.SIDE_NUM"]', '2'); await tp.dispatchEvent('#ha-tree input[data-han="TRIG.RT.SIDE_NUM"]', 'change'); await sleep(100);
+    const sum = (await tp.textContent('#ha-sum')).replace(/\s+/g, ' ');
+    check(/2 sub-skills · 5 questions/.test(sum), 'topic number 3, SIDE_NUM own number 2 → "' + sum.trim() + '"');
+    await tp.click('[data-halv="M"]'); await tp.click('#ha-word'); await tp.click('#ha-word');
+    check(/start Medium/.test(await tp.textContent('#ha-sum')), 'start level Medium in the bar');
+    await tp.fill('#ha-title', 'Trig HW');
+    await shot(tp, 'T190_01_new_homework_ipad');
+    await tp.click('#ha-go'); await tp.waitForSelector('.okline');
+    check(/Assigned "Trig HW" · about 5 questions/.test(await tp.textContent('.okline')), 'Assign → "' + (await tp.textContent('.okline')) + '"');
+    const A = gas().table('Assignments').slice(-1)[0];
+    check(A.mode === 'adaptive' && A.level === 'M' && JSON.parse(A.spec).subs['TRIG.RT.SIDE_NUM'] === 2, 'Sheet: adaptive · M · LABEL 3, SIDE_NUM 2');
+
+    console.log('teacher (phone): the same form at 390 px');
+    const pp = (await E.newPage('phone')).page;
+    await login(pp, E.url, TEACHER); await pp.waitForSelector('#t-refresh');
+    await pp.click('[data-tab="hw"]'); await pp.waitForSelector('#hw-new'); await pp.click('#hw-new'); await pp.waitForSelector('#hwa');
+    await pp.selectOption('#ha-to', 'st:' + ST); await pp.waitForSelector('[data-hapath]'); await pp.click('[data-hapath]');
+    check(await pp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'phone: no sideways scroll');
+    await shot(pp, 'T190_02_new_homework_phone');
+
+    console.log('student (phone): Home card → questions one at a time');
+    const sp = (await E.newPage('phone')).page;
+    await login(sp, E.url, ST); await sp.waitForSelector('[data-hwastart]');
+    check(/About 5 questions/.test(await sp.textContent('.hasg')), 'Home card: "About 5 questions"');
+    await shot(sp, 'T190_03_student_home_phone');
+    await sp.click('[data-hwastart]'); await sp.waitForSelector('.ch, #q-num'); await sleep(300);
+    check((await sp.textContent('#q-cnt')).trim() === 'Homework' && (await sp.textContent('#q-sub')).trim() === '' && !(await sp.isVisible('#q-hint')), 'question bar: "Homework", no sub-skill name, no Hint');
+    await shot(sp, 'T190_04_student_question_phone');
+    let n = 0;
+    for (; n < 8; n++) {
+      if (await sp.$('#hw-main .sm-scores')) break;
+      const qid = await sp.evaluate(() => S.cur && S.cur.q.qid); if (!qid) break;
+      const k = key(qid);
+      if (await sp.$('.ch')) await sp.click(`.ch[data-l="${k}"]`); else await sp.fill('#q-num', k);
+      await sp.click('#q-check'); await sp.waitForSelector('#q-next, #q-res');
+      await sleep(400);
+      await sp.click('#q-next, #q-res');
+      await sp.waitForFunction(q => (S.cur && S.cur.q.qid !== q) || document.querySelector('#hw-main .sm-scores'), qid);
+    }
+    await sp.waitForSelector('#hw-main .sm-scores');
+    const res = (await sp.textContent('#hw-main')).replace(/\s+/g, ' ');
+    check(/Results by sub-skill/.test(res) && /Label hypotenuse/.test(res), 'the end → the result page with the sub-skill names (' + n + ' questions)');
+    await shot(sp, 'T190_05_student_result_phone');
+
+    console.log('teacher: the list — per sub-skill score before → after');
+    await tp.click('#t-refresh'); await tp.waitForSelector('.hasub');
+    const row = (await tp.textContent('.hasubs')).replace(/\s+/g, ' ');
+    check(/Label hypotenuse.*3\/3.*0 → /.test(row) && /reached/.test(row), 'Assignments: "' + row.slice(0, 120) + '…"');
+    await tp.evaluate(() => document.querySelector('.hasubs').scrollIntoView({ block: 'center' }));
+    await shot(tp, 'T190_06_teacher_list_ipad');
+    check(E.errors.length === 0, 'no page errors (' + E.errors.slice(0, 2).join(' | ') + ')');
+  } catch (e) { console.error(e); check(false, 'exception ' + e.message); }
+  finally { await E.close(); }
+  process.exit(summary() ? 1 : 0);
+})();

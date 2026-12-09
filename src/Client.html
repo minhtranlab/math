@@ -132,9 +132,9 @@ function renderHome(h) {
   if (!h.assigned.length) out += '<p class="hnone">No assignment right now.</p>';
   else out += h.assigned.map(function (a, i) {
     var hi = hiAsg && i === 0;
-    return '<div class="hasg' + (hi ? ' hi' : '') + '"><div><b>' + esc(a.title) + '</b><span>' + a.n + ' questions' + (a.started ? ' · ' + a.answered + '/' + a.n + ' answered' : '') +
+    return '<div class="hasg' + (hi ? ' hi' : '') + '"><div><b>' + esc(a.title) + '</b><span>' + (a.adaptive ? 'About ' : '') + a.n + ' questions' + (a.started ? ' · ' + a.answered + (a.adaptive ? '' : '/' + a.n) + ' answered' : '') +
            (a.due ? ' · due ' + esc(a.due) : '') + (a.late ? ' · <b class="late">late</b>' : '') + '</span></div>' +
-           '<button class="btn' + (hi ? ' big' : ' ghost') + '" type="button" data-hwstart="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div>';
+           '<button class="btn' + (hi ? ' big' : ' ghost') + '" type="button" ' + (a.adaptive ? 'data-hwastart' : 'data-hwstart') + '="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div>';   // #190 adaptive: one question at a time
   }).join('');
   out += '</div>';
   if (h.pset_open) {
@@ -300,6 +300,7 @@ function openQuestion(after, from, first) {
     if (shown && r.ok && r.q && r.q.qid === shown && S.cur && S.cur.pending) { preConfirm(r); return; }   // #71 the server agrees: only the key + attempt
     if (shown && r.ok && S.scope.teacher && S.typed) setTimeout(function () { msgBox('New question', 'Your teacher chose a different question.'); }, 50);
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
+    if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
     if (r.changed) msgBox(CHANGED_T, 'Here is your current question.');
@@ -308,7 +309,7 @@ function openQuestion(after, from, first) {
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
  *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
 function prePeek(after) {
-  if (!S.cur || S.cur.pending || !(S.scope.pset || S.scope.teacher)) return;
+  if (!S.cur || S.cur.pending || !(S.scope.pset || S.scope.teacher || S.scope.hw)) return;
   var aid = S.cur.attempt_id, sc = JSON.stringify(S.scope), opts = {};
   Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
   API.peekNext(S.code, opts).then(function (p) {
@@ -335,7 +336,7 @@ function renderQuestion(r) {
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.hide_skill || S.scope.teacher ? '' : (r.q.variant === 'radian' && r.q.rad_name) || (r.subskill + (r.q.variant === 'radian' ? ' · radians' : ''));   // #182 the variant's own name · #172 never in Practice with teacher
   calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
-  $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.review ? 'Review' : '';
+  $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.hw ? 'Homework' : S.scope.review ? 'Review' : '';   // #190
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = LVN[r.lv] || '';
@@ -498,6 +499,7 @@ function feedback(ok, finished, ans, r) {
     return;
   }
   $$('.ch').forEach(function (b) { b.classList.remove('sel'); });      // the last wrong choice is only crossed out, not highlighted
+  if (S.scope.hw) { fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not this time.</div><div class="fb ans muted">Your teacher will go over it with you.</div>'; finish(r); return; }   // #190 a homework never shows the correct answer
   fb.innerHTML = (r && r.shown ? '<div class="fb no">Your teacher showed the answer.</div>' : '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div>') +
     '<div class="fb ans">Answer: ' + answerHtml(r) + (r && r.review_added === false ? '' : '<br><span class="muted">Added to your review list.</span>') + '</div>';
   if (S.cur.q.type === 'mcq' && S.spec) { var rb = $('.ch[data-l="' + S.spec.k[0] + '"]'); if (rb) rb.classList.add('right'); }
@@ -516,7 +518,7 @@ function finish() {
   $$('.ch').forEach(function (b) { b.disabled = true; }); $$('#q-card select.pfsel').forEach(function (x) { x.disabled = true; });   // #57
   numBoxSet($('#q-num'), undefined, true);
   var a = $('#q-actions'), sync = $('#q-sync') ? $('#q-sync').textContent : '';
-  var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n;                // #46 the last question of a practice set → its result
+  var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n && !S.scope.hw; // #46 the last question of a practice set → its result (#190 a homework: Next shows it)
   if (!$('#q-next')) a.innerHTML = '<span class="sync" id="q-sync">' + sync + '</span>' + (last ? '<button class="btn" id="q-res" type="button">See results</button>' : '<button class="btn" id="q-next" type="button">Next</button>');
 }
 function hint() {

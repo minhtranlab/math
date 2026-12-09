@@ -261,7 +261,7 @@ function pfGo(where) {
   var c = PF.d.student.code;
   if (where === 'path') { T.student = c; T.tab = 'path'; openTeacher(false); return; }
   if (where === 'with') { T.tab = 'with'; T.then = function () { openForm(c, false); var f = $('#w-form'); if (f) f.scrollIntoView({ block: 'start' }); }; openTeacher(true); return; }
-  if (where === 'hw') { T.tab = 'hw'; T.then = function () { TB.form = null; hwBuilderOpen('st:' + c); }; openTeacher(true); }
+  if (where === 'hw') { T.tab = 'hw'; T.then = function () { TB.ha = null; hwaBuilderOpen('st:' + c); }; openTeacher(true); }   // #190 the new homework picker
 }
 function pfRename() {
   var s = PF.d.student, nc = ($('#pf-code').value || '').trim().toUpperCase(), out = $('#pf-renamed');

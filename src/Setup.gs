@@ -7,7 +7,7 @@
 var TABS_ = [
   [TAB.README, null],
   [TAB.SETTINGS, ['key', 'value', 'meaning']],
-  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note', 'path_on', 'path_filter', 'angles']],
+  [TAB.STUDENTS, ['student_code', 'name', 'active', 'classes', 'created_in', 'created_at', 'note', 'path_on', 'path_filter', 'angles', 'hidden']],
   [TAB.CLASSES, ['class_id', 'name', 'student_codes', 'active', 'created_in', 'note']],
   [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note', 'rank', 'components']],
   [TAB.PATHS, ['student_code', 'target_type', 'target_id', 'active', 'added_at', 'added_by', 'note']],
@@ -26,7 +26,7 @@ var TABS_ = [
   [TAB.TIME_NORMS, ['difficulty', 'qtype', 'target_sec', 'slow_above_sec', 'note']],
   [TAB.LEVEL_OVERRIDES, ['student_code', 'subskill', 'set_to', 'set_by', 'set_at', 'note']],
   [TAB.TEACHER_SESSIONS, ['session_id', 'student_code', 'subskills', 'level', 'begin_sub', 'begin_qid', 'next_qid', 'next_set_at', 'status', 'created_at', 'closed_at', 'note', 'plan', 'mode', 'master_skip', 'filter']],
-  [TAB.ASSIGNMENTS, ['assignment_id', 'title', 'target_type', 'target_id', 'topics', 'qids', 'available_from', 'due', 'status', 'created_at', 'created_in', 'note']],
+  [TAB.ASSIGNMENTS, ['assignment_id', 'title', 'target_type', 'target_id', 'topics', 'qids', 'available_from', 'due', 'status', 'created_at', 'created_in', 'note', 'mode', 'level', 'spec', 'filter']],
   [TAB.SETS, ['set_id', 'student_code', 'kind', 'assignment_id', 'n', 'qids', 'created_at', 'status', 'state_json', 'progress', 'last_saved_at', 'copy_token',
               'device', 'submitted_at', 'first_try', 'best_score', 'n_blank', 'time_used_min', 'note', 'post_done', 'leave_log']],
   [TAB.RESPONSES, ['set_id', 'student_code', 'qid', 'order', 'skill', 'subskill', 'difficulty', 'level', 'type', 'try1_answer', 'try1_correct', 'final_answer',

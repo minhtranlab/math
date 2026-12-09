@@ -11,15 +11,25 @@ var H = { set: null, cur: 0, ans: {}, t: {}, at: {}, lv: [], leftAt: 0, leftAns:
 function hwCardsHtml(list) {
   return (list || []).map(function (a) {
     return '<div class="card hwcard"><div><p class="eyebrow">Assigned by your teacher</p><h3>' + esc(a.title) + '</h3>' +
-           '<p class="sub">' + a.n + ' questions' + (a.started ? ' · ' + a.answered + '/' + a.n + ' answered' : '') + (a.due ? ' · due ' + esc(a.due) : '') + (a.late ? ' · <b class="late">late</b>' : '') + '</p></div>' +
-           '<button class="btn big" type="button" data-hwstart="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div><div style="height:14px"></div>';
+           '<p class="sub">' + (a.adaptive ? 'About ' : '') + a.n + ' questions' + (a.started ? ' · ' + a.answered + ' answered' : '') + (a.due ? ' · due ' + esc(a.due) : '') + (a.late ? ' · <b class="late">late</b>' : '') + '</p></div>' +
+           '<button class="btn big" type="button" ' + (a.adaptive ? 'data-hwastart' : 'data-hwstart') + '="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div><div style="height:14px"></div>';   // #190 adaptive: one question at a time
   }).join('');
 }
 $('#home-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-hwstart]'); if (b) { b.disabled = true; hwOpen(API.hwStart(S.code, b.getAttribute('data-hwstart'), deviceId())); return; }
+  b = ev.target.closest('[data-hwastart]'); if (b) { b.disabled = true; hwaOpen(b.getAttribute('data-hwastart')); return; }
 });
 document.addEventListener('click', function (ev) { var h = ev.target.closest('[data-hw]'); if (h && h.getAttribute('data-hw') === 'history') hwHistory(); });
 
+/** #190 an adaptive homework: the question screen (like a practice set); the app picks each next question. */
+function hwaOpen(aid) {
+  S.scope = { hw: '' };
+  openQuestion(null, null, API.hwStart(S.code, aid, deviceId()).then(function (r) {
+    if (!r.adaptive) { hwOpen(Promise.resolve(r)); return { ok: false, msg: '' }; }
+    S.scope = { hw: r.set_id };
+    return API.nextQuestion(S.code, { hw: r.set_id, device: deviceId() });
+  }));
+}
 /* ---------------- the set ---------------- */
 function hwOpen(p) {
   location.hash = 'set'; show('scr-set');
@@ -228,7 +238,7 @@ function hwHistory() {                                                 // #46 SM
     }), 'No sessions yet.');
     h += '<h2 class="res-h">Assignments</h2>' + tbl('<th>Date</th><th>Assignment</th><th>First Try</th><th>Best Score</th><th></th>', d.sets.map(function (s) {
       return '<tr><td class="dt">' + esc(s.date) + '</td><td>' + esc(s.title) + (s.tagged ? ' <span class="mtag" title="Your teacher tagged ' + s.tagged + ' question' + (s.tagged === 1 ? '' : 's') + '">Teacher\'s notes ' + s.tagged + '</span>' : '') + '</td>' +
-             '<td class="nn">' + s.first_try + '/' + s.n + '</td><td class="nn">' + s.best + '/' + s.n + '</td><td class="act"><button class="link" type="button" data-hwres="' + esc(s.set_id) + '">Result</button> <button class="link" type="button" data-hwopen="' + esc(s.set_id) + '">Open</button>' +
+             '<td class="nn">' + s.first_try + '/' + s.n + '</td><td class="nn">' + s.best + '/' + s.n + '</td><td class="act"><button class="link" type="button" data-hwres="' + esc(s.set_id) + '">Result</button>' + (s.adaptive ? '' : ' <button class="link" type="button" data-hwopen="' + esc(s.set_id) + '">Open</button>') +
              (s.to_fix ? ' <button class="link fix" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</td></tr>';
     }), 'No assignments submitted yet.');
     if ((d.practice || []).length) h += '<h2 class="res-h">All practice by day <span class="muted">(last 30 days)</span></h2>' + tbl('<th>Day</th><th>Questions</th><th>Right 1st try</th><th></th>', d.practice.map(function (p) {
