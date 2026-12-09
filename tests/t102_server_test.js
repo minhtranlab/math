@@ -66,16 +66,16 @@ check(ts.ok !== false && [...tq].every(q => q === 'FX-Q01' || q === 'FX-Q02') &&
 call('tsClose', TEACHER, (call('tsHome', TEACHER).students.find(s => s.code === ST).open || {}).session_id);
 call('teacherSetPath', TEACHER, ST, [], true, '');
 
-console.log('6. an Extended-only sub-skill (no E item): #189 starts at 0 (E); its first right lifts the score to that level\'s floor');
+console.log('6. an Extended-only sub-skill (no E item): #192 Q1 starts at the floor of its lowest level that has items');
 const lv = (c, u) => g.ctx.progressOf_(c, u);
-check(lv('FX-T03', 'STAT.GRA.HISTFD').position === 0 && lv('FX-T03', 'STAT.GRA.CUMFREQ').level === 'E' && g.ctx.noEasySubs_()['VEC.COL.WRITE'] === 1, '#189 HISTFD / CUMFREQ / VEC.COL.WRITE (no E items) start at 0 like every sub-skill (still listed as no-E for picking)');
+check(lv('FX-T03', 'STAT.GRA.HISTFD').position === 0 && lv('FX-T03', 'STAT.GRA.HISTFD').status === 'not started' && lv('FX-T03', 'STAT.GRA.CUMFREQ').level === 'H' && g.ctx.lowLevels_()['STAT.GRA.CUMFREQ'] === 'H' && g.ctx.noEasySubs_()['VEC.COL.WRITE'] === 1, '#192 Q1 no E items: not started = 0, served at the lowest level that has items (CUMFREQ: H)');
 check(lv('FX-T03', 'STAT.CEN.GROUP').level === 'E' && lv('FX-T03', 'TRIG.RT.LABEL').level === 'E', 'GROUP (has an E item, even outside the filter) and an empty sub-skill start at E');
 check(g.ctx.isMixedSub_('TRIG.MIX.RT') && (g.ctx.noEasySubs_()['TRIG.MIX.RT'] || 0) === 0, 'a Mixed sub-skill is not in the no-E list');
 const x1 = call('nextQuestion', 'FX-T03', { subskill: 'STAT.GRA.CUMFREQ' });
-check(x1.ok && /FX-Q0[34]/.test(x1.q.qid), 'picking at E in CUMFREQ (only H items): the nearest level (' + x1.q.qid + ')');
+check(x1.ok && /FX-Q0[34]/.test(x1.q.qid), 'picking at H in CUMFREQ (only H items) (' + x1.q.qid + ')');
 call('submitTry', 'FX-T03', x1.attempt_id, x1.q.qid === 'FX-Q03' ? '25' : '1.5<h\\le 1.6', 5, 'No', null);
 const p1 = lv('FX-T03', 'STAT.GRA.CUMFREQ');
-check(p1.level === 'H' && p1.reach === 'H' && p1.position === 6, '#189b right on the first try on an H item while E is served → the H floor (6), reached H');
+check(p1.level === 'H' && p1.reach === 'H' && p1.position === 8, '#192 Q1 CUMFREQ starts at the H floor (6); a FAST right on the first try at H → 8 (no question wasted)');
 
 console.log('7. answers through submitTry: column vector, single fraction, class interval');
 const tryQ = (sub, a1) => { const x = call('nextQuestion', 'FX-T03', { subskill: sub }); return { x, r: call('submitTry', 'FX-T03', x.attempt_id, a1, 5, 'No', null) }; };

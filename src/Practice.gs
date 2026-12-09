@@ -317,9 +317,10 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
     var screen = Math.max(0, times.reduce(function (s, x) { return s + x; }, 0) - awaySec);   // #88 time on screen − time away (rule 2)
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
-    if (inTs && result === 'right_1' && screen > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
+    var work = screen + (inTs ? awaySec : 0) + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
+    if (inTs && result === 'right_1' && work > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
     if (shown) { out.shown = true; out.answer = answerText_(q); }
-    var band = bandOfTime_(screen, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
+    var band = bandOfTime_(work, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,

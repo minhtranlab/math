@@ -3,8 +3,8 @@
  * Stretch) and by Home practice sets of ≥ 2 sub-skills. The LEVEL of every pick comes from the score (Progress.gs):
  *  a. ORDER: the ticked sub-skills easy → hard by `rank` (skill map, #48), else skill-map order; same rank → a random order
  *     that stays the same for the whole session / set (seeded by its id).
- *  b. ROUND 1 (sweep): one question per sub-skill, in that order — Steady: at the teacher's start level (a set: the level
- *     the score serves); Stretch: at the level the sub-skill has REACHED (H for Solid). Stretch probe-up: after 2 right
+ *  b. ROUND 1 (sweep): one question per sub-skill, in that order — Steady: at the HIGHER of the teacher's start level and
+ *     the level the score serves (#192 Q2: the teacher's level is a floor; a set: the score's level); Stretch: at the level the sub-skill has REACHED (H for Solid). Stretch probe-up: after 2 right
  *     first tries FAST in a row in this session, the first question of a sub-skill the student has never done is served
  *     one level up.
  *  c. ROUND 2+: rotation at the level the score serves; sub-skills in a dip (score under the floor of the level reached)
@@ -54,7 +54,7 @@ function smNext_(events, opts) {
   if (st.ptr < order.length) {                                             // b. round 1 (sweep)
     var s0 = order[st.ptr], p0 = smProg_(opts, s0), lv;
     if (stretch) lv = p0.reach === 'Solid' ? 'H' : SM_LV.indexOf(p0.reach) >= 0 ? p0.reach : p0.level;
-    else lv = opts.start && /^[EMH]$/.test(opts.start) ? opts.start : p0.level;
+    else lv = opts.start && /^[EMH]$/.test(opts.start) && SM_LV.indexOf(opts.start) > SM_LV.indexOf(p0.level) ? opts.start : p0.level;   // #192 Q2: the HIGHER of the teacher's level and the score's
     if (stretch && st.fastRun >= 2 && !p0.n && !p0.touched && lv !== 'H') return { sub: s0, level: smUp_(lv), why: 'probe' };
     return { sub: s0, level: lv, why: 'sweep' };
   }

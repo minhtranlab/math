@@ -77,7 +77,7 @@ console.log('review');
 const rq = call('nextQuestion', 'FX-T01', { review: true });
 check(rq.q.qid === 'FX-003', 'review serves the wrong-twice item');
 t = call('submitTry', 'FX-T01', rq.attempt_id, '36.87', 200, true);
-check(t.correct && t.review_cleared && t.step_credit === 3 && T('Attempts').find(r => r.attempt_id === rq.attempt_id).pace === 'slow', '#189 right on try 1 but SLOW (200 s > 180) on an M item while E is served → lift to the M floor (+3, no points), review cleared');
+check(t.correct && t.review_cleared && t.step_credit === 1 && T('Attempts').find(r => r.attempt_id === rq.attempt_id).pace === 'slow', '#189 right on try 1 but SLOW (200 s > 180) → +1 (ANGLE has only M items: #192 Q1 it started at the M floor), review cleared');
 check(T('Review')[0].status === 'cleared' && call('homeData', 'FX-T01').review.length === 0, 'review list empty again');
 
 console.log('path');

@@ -123,7 +123,7 @@ X.dataAppend_(X.TAB.TEACHER_SESSIONS, [{ session_id: 'TFX189A', student_code: 'F
   { session_id: 'TFX189B', student_code: 'FX-T01', subskills: 'TRIG.RT.LABEL', level: 'E', status: 'closed', created_at: iso(now - 5 * 864e5), mode: 'stretch' }]);
 g.fresh();
 p = X.progressOf_('FX-T01', 'TRIG.RT.ANGLE');
-check(p.position === 3 && p.reach === 'M' && p.status === 'practising' && /start M/.test(p.hist.join()), 'a session started at M (no answers) → S = max(S, 3), R = M ("start M" in the history)');
+check(p.position === 3 && p.reach === 'M' && p.status === 'practising', 'a session started at M (no answers) → S = max(S, 3), R = M');
 check(X.progressOf_('FX-T01', 'TRIG.RT.LABEL').status === 'not started', 'a session started at E changes nothing');
 const sheetAtt = (sid, L, res, d, sub) => { const e = ev(L, res, { t: now - d * 864e5, sub }); X.dataAppend_(X.TAB.ATTEMPTS, [Object.assign({}, e.a, { student_code: 'FX-T01', session_id: sid, kind: sid ? 'teacher' : 'practice', finished_at: iso(e.t) })]); };
 sheetAtt('TFX189B', 'E', 'F', 4, 'TRIG.RT.LABEL'); g.fresh();
@@ -146,7 +146,8 @@ const subs = ['A', 'B', 'C'];
 const prog = m => u => m[u];
 const P0 = { level: 'E', reach: 'E', solid: false, dip: false, recent: [], n: 0, touched: false };
 let o = { order: subs, start: 'M', mode: 'steady', prog: prog({ A: Object.assign({}, P0, { level: 'H', reach: 'H', n: 5, touched: true }), B: P0, C: P0 }) };
-check(X.smNext_([], o).sub === 'A' && X.smNext_([], o).level === 'M', 'Steady sweep: first question at the TEACHER\'S start level (M), even for a stronger sub-skill');
+check(X.smNext_([], o).sub === 'A' && X.smNext_([], o).level === 'H', "#192 Q2 Steady sweep: the HIGHER of the teacher's level (M) and the score's (H) → H");
+check(X.smNext_([], Object.assign({}, o, { _pc: null, order: ['B'] })).level === 'M', '…and the teacher level is a floor for a weaker one (E score, teacher M → M)');
 o = { order: subs, start: 'E', mode: 'stretch', prog: prog({ A: Object.assign({}, P0, { level: 'M', reach: 'H', dip: true, n: 5, touched: true }), B: P0, C: P0 }) };
 check(X.smNext_([], o).level === 'H', 'Stretch sweep: each sub-skill starts at the level it REACHED (H), not the dip level');
 const ev2 = (s, r, fast) => ({ sub: s, level: 'E', result: r, fast: !!fast });

@@ -41,8 +41,8 @@ check(ty('lucky') === 'Q' + no('FX-007') && ty('rushed_wrong') === 'Q' + no('FX-
       'Types of mistakes: lucky guess (< 5 s MCQ right), rushed and wrong, slow and wrong, slow but right, left blank');
 check(rep.types.find(x => x.kind === 'lucky').text === 'Could be a lucky guess' && rep.lucky_sec === 5, '"Could be a lucky guess" text');
 const cell = q => rep.cells.find(c => c.qid === q);
-check(cell('FX-007').time === 3 && cell('FX-007').pace === 'R' && cell('FX-007').lucky && cell('FX-005').pace === 'S' && cell('FX-003').pace === '' && cell('FX-003').time === 90 && cell('FX-002').status === 'blank',
-      'cells: time to the first answer + S / R (R under half the target, S over slow_above)');
+check(cell('FX-007').time === 3 && cell('FX-007').pace === '' && cell('FX-007').lucky && cell('FX-005').pace === 'S' && cell('FX-003').pace === '' && cell('FX-003').time === 90 && cell('FX-002').status === 'blank',
+      'cells: time + S / R (#192: R only for a WRONG first try under half the norm — FX-007 right in 3 s: no R, still "lucky guess"; S over slow_above)');
 check(rep.cells.every(c => c.try_n === 0), 'no try badge before any fix');
 check(!SECRET.test(JSON.stringify(r)), 'nothing secret in the student result (no answers, keys, notes)');
 // fix FX-005 on the 2nd try (wrong B on submit, right A now) → badge 2; FX-001: C on submit, A wrong, then B → 3
