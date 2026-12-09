@@ -348,7 +348,7 @@ function renderQuestion(r) {
     return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
   else if (q.type === 'proof') h += proofHtml(q, {});                  // #57 proof_fill
   else h += numBoxHtml(q, '', 'id="q-num"', '', false);              // #36 list / π answer types
-  h += srcLine(q) + '<div class="prev" id="q-prev"></div>';
+  h += srcLine(q, false, 'q-src', true) + '<div class="prev" id="q-prev"></div>';   // #208b hidden while answering
   h += '<div class="actions" id="q-actions"><span class="sync" id="q-sync"></span>' + (q.has_hint ? '<button class="btn ghost" id="q-hint" type="button">Hint</button>' : '') +
        '<button class="btn" id="q-check" type="button">Check</button></div>';
   h += '<div id="q-hintbox"></div><div id="q-fb"></div>';
@@ -381,8 +381,11 @@ function khanHtml(list, teacher) {
            (teacher && l.fit ? ' <span class="muted small">(' + esc(l.fit) + (l.note ? ' — ' + esc(l.note) : '') + ')</span>' : '');
   }).join('') + (teacher ? '' : '<span class="muted small">Opens Khan Academy in a new tab — no account needed.</span>') + '</div></details>';
 }
-/** "Source: Corbettmaths" under the question (#16); nothing for other items. */
-function srcLine(q) { return q && q.source_display ? '<p class="srcline">' + esc(q.source_display) + '</p>' : ''; }
+/** "Source: Corbettmaths" under the question (#16); nothing for other items. #208b students see only the source NAME
+ *  ("Source: Flipped Math", not "Source: Flipped Math — AP Precalculus 3.12A …"), and only once the question is answered
+ *  (right, or after the last try); full = the teacher's screens (Control, Go over, review) keep the whole line. */
+function srcName(q) { return q && q.source_display ? String(q.source_display).split(/\s+[—–]\s+/)[0].trim() : ''; }
+function srcLine(q, full, id, hide) { var t = full ? (q && q.source_display) || '' : srcName(q); return t ? '<p class="srcline' + (hide ? ' hidden' : '') + '"' + (id ? ' id="' + id + '"' : '') + '>' + esc(t) + '</p>' : ''; }
 function triesLeft(n) { return n + (n === 1 ? ' try' : ' tries') + ' left'; }
 function markTried(ans) {
   if (S.cur.q.type === 'proof') return;                               // #57: the blanks carry the marks
@@ -515,6 +518,7 @@ function showProgress(p) {
 function markRight() { if (S.cur.q.type === 'mcq') $$('.ch.sel').forEach(function (b) { b.classList.add('right'); }); if (S.cur.q.type === 'proof') proofSetMarks($('#q-card'), $$('#q-card select.pfsel').map(function () { return true; }), true); }
 function finish() {
   S.busy = true;
+  var sl = $('#q-src'); if (sl) sl.classList.remove('hidden');           // #208b the source name, now that the question is answered
   $$('.ch').forEach(function (b) { b.disabled = true; }); $$('#q-card select.pfsel').forEach(function (x) { x.disabled = true; });   // #57
   numBoxSet($('#q-num'), undefined, true);
   var a = $('#q-actions'), sync = $('#q-sync') ? $('#q-sync').textContent : '';

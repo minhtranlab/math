@@ -215,10 +215,11 @@ function pzApply(z) {
 function qBody(q, idp) {                       // stem + figures + choices / typed box (no key)
   var h = partHtml(q) + '<div class="stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
-  if (q.type === 'proof') return h + proofHtml(q, { ro: true }) + srcLine(q);                  // #57 the student's choices fill in (markChoices)
+  var sl = idp === 'tp' ? srcLine(q, false, 'tp-src', true) : srcLine(q, true);   // #208b Present: the source name once answered · Control: the whole line
+  if (q.type === 'proof') return h + proofHtml(q, { ro: true }) + sl;                  // #57 the student's choices fill in (markChoices)
   if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (x) { return '<div class="ch" data-tl="' + esc(x.label) + '"><span class="lt">' + esc(x.label) + '</span><span>' + x.html + '</span>' + chZoom(x) + '</div>'; }).join('') + '</div>';
   else h += '<div class="numrow"><span class="num tnum" id="' + idp + '-typed"></span>' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
-  return h + srcLine(q);
+  return h + sl;
 }
 function markChoices(box, c, idp) {            // tried = crossed out, right = green, the current choice = marked
   if (c.q.type === 'proof') {                    // #57: the current choices (or the last try) + the last try's marks
@@ -276,6 +277,7 @@ function presentQ(c, old) {
   }
   $('#tp-ans').disabled = !!old;                 // an earlier question: no key on the shared screen
   markChoices($('#tp-card'), c, 'tp');
+  var tsrc = $('#tp-src'); if (tsrc) tsrc.classList.toggle('hidden', c.status === 'open' && !(c.tries || []).some(function (t) { return t.ok; }));   // #208b only once answered
   if (old && c.result === 'right_slow') $('#tp-stamp').textContent += ' · right but very slow (+1 point)';
 }
 function presentAnswer() {

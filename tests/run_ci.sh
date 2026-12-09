@@ -72,6 +72,7 @@ run node t111_server_test.js       # #111 image zip unpacked by the update (new 
 run node t111_e2e_test.js          # #111 browser: equation list + π decimal messages on a phone, figure full screen closes on one tap / Esc, teacher preview
 run node t116_grade_test.js        # #116 prime factors compared exactly (huge keys like 5×199⁵⁷), small ones unchanged
 run node t136_grader_test.js       # #136 + #136b grader: ln / log / log_b / e / abs / nth roots, domains, equivalent forms, x ≠ a intervals, ×10ⁿ, years · g/cm³, rational_expanded, column vectors
+run node t208b_e2e_test.js         # #208b source line: only after the answer, only the source name (Practice, Present, homework); Control / Go over keep the whole line
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page
