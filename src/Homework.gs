@@ -441,11 +441,15 @@ function hwExamOk_(r, exam, pack, notes) {
   var p = packId_(pack); if (p && String(clean_(r.pack)).split(',').indexOf(p) < 0) return false;
   return !!notes || !clean_(r.in_notes);
 }
+/** #182 (Brain answer to #164 Q4): an assignment for students all in radians picks radian items as Practice does; any member in
+ *  degrees → degrees (the same questions go to everyone, and a degree student never gets a radian item). */
+function angOfMembers_(mem) { mem = (mem || []).map(function (m) { return typeof m === 'object' ? (m.code || m.student_code) : m; }).filter(String);
+  return mem.length && mem.every(function (c) { return angOf_(c) === 'rad'; }) ? 'rad' : 'deg'; }
 function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580' = count / build from the 0580 items only · #98 pack '24', notes = include notes questions
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var mem = target ? resolveTarget_(target).members : [], seen = mem.length ? seenBy_(mem) : {}, cnt = {};
-  livePool_().forEach(function (r) {
+  withAng_(mem.length ? angOfMembers_(mem) : null, livePool_).forEach(function (r) {   // #182 the target's angles
     if (exam && !hwExamOk_(r, exam, pack, notes)) return;
     var u = clean_(r.subskill), d = clean_(r.difficulty).toUpperCase(), o = cnt[u] = cnt[u] || { E: 0, M: 0, H: 0, fE: 0, fM: 0, fH: 0 };
     if (o[d] !== undefined) { o[d]++; if (!seen[clean_(r.qid)]) o['f' + d]++; }
@@ -468,7 +472,8 @@ function shuffle_(a, seed) { var s = seed; for (var i = a.length - 1; i > 0; i--
 function hwPick(code, spec) {
   cachedReads_(); requireTeacher_(code);
   spec = spec || {};
-  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = livePool_(), used = {}, seed = seedOf_(JSON.stringify(spec) + Date.now());
+  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = withAng_(angOfMembers_(T.members), livePool_), used = {},   // #182 radian items for a radians target (as Practice)
+       seed = seedOf_(JSON.stringify(spec) + Date.now());
   if (spec.exam) pool = pool.filter(function (r) { return hwExamOk_(r, spec.exam, spec.pack, spec.notes); });   // #92 "0580 only" · #98 pack + notes questions
   studentList_().forEach(function (s) { names[s.code] = String(s.name).split(/\s+/)[0]; });
   var NAME = { E: 'Easy', M: 'Medium', H: 'Hard' }, NB = { E: ['M', 'H'], M: ['E', 'H'], H: ['M', 'E'] };

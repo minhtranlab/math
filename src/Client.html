@@ -333,7 +333,8 @@ function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
-  $('#q-sub').textContent = r.subskill + (r.q.variant === 'radian' ? ' · radians' : ''); calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
+  $('#q-sub').textContent = (r.q.variant === 'radian' && r.q.rad_name) || (r.subskill + (r.q.variant === 'radian' ? ' · radians' : ''));   // #182 the variant's own name
+  calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
   $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.review ? 'Review' : '';
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }

@@ -10,7 +10,7 @@
  *         Setup.gs (tabs + columns) · Update.gs (per-deploy Sheet update) · SheetText.gs (README / Dictionary / meanings)
  *         Skills.gs (GENERATED skill map) · Index/Styles/Api/Client/TeacherPage.html (browser; Api.html = the api.js wrapper)
  * Browser → server calls (only these): login · homeData · mySkills · nextQuestion · peekNext (#71) · submitTry · useHint · reviewList ·
- *   teacherHome · teacherPathData · teacherSetPath · teacherGrid · teacherCell · teacherSetLevel ·
+ *   teacherHome · teacherPathData · teacherSetPath · teacherSetAngles · teacherGrid · teacherCell · teacherSetLevel ·
  *   Practice with teacher (#9 v2): liveTyping (student) · tsHome · tsStart · tsClose · tsLive · tsCandidates · tsAssignNext (teacher)
  * The answer key never leaves the server except the ONE open question, encoded (Grade.gs encKey_); the server re-grades
  * every try (submitTry) and that is what is stored.
@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.30.0 (2026-12-08, #164 Rosie AP Precalculus Unit 3: 996 items · maps v1.7 + presets v1.7.1 (370 sub-skills) · radian items for students in radians · Flipped Math source line)';
+var APP_VERSION = 'v0.31.0 (2026-12-09, #182 Tony counting + similarity · Rosie Units 1–2 · maps FUN 1.4.5 / TRIG 1.7.2, presets v1.7.4 · radian items show their own name · Angles switch in the profile · assignments in radians)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
