@@ -609,6 +609,7 @@ function ctlReport() {
   var me = W.ctl; if (!me) return; ctlStopPoll();
   $('#tc-close').disabled = true; $('#tc-close').textContent = 'Closed'; $('#tc-show').disabled = true; $('#tc-skip').disabled = true; $('#tc-next').disabled = true;
   $('#tc-upnext').innerHTML = ''; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = '';
+  var np = $('#tc-nextpanel'); if (np) { np.classList.add('hidden'); np.innerHTML = ''; } $('#tc-next').classList.remove('on');   // #172 live: no Assign next beside the report
   $('#tc-state').innerHTML = '<div class="spinner"></div>';
   API.tsLive(S.teacher, me.code, 'present', []).then(function (d) {
     if (W.ctl !== me) return;

@@ -735,6 +735,9 @@ body.pvopen { overflow: hidden; }
 .cthumb { width: 84px; height: 64px; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: #fff; }
 .cthumb svg, .cthumb img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
 .cthumb.none { background: #f4f5f7; }
+/* #172 live: Assign next sits in the narrow side column → thumbnail + Choose on top, the question text full width below */
+#nx-list .cand .cq { grid-column: 1 / -1; grid-row: 2; }
+#nx-list .cand .btn { grid-column: 2 / -1; grid-row: 1; justify-self: end; }
 .lvcode { font: 700 12px var(--sans); background: #1e1e1e; color: #fff; border-radius: 4px; padding: 1px 6px; }
 .cfilt { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; flex-wrap: wrap; }
 
