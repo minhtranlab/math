@@ -16,11 +16,12 @@ console.log('1. presets (Grade 6 … 12, IDs only, every ID in the skill map)');
 g.fresh(); const PR = g.ctx.PRESETS_, idx = g.ctx.skillIdx_();
 check(PR.grades.map(x => x.label).join(',') === 'Grade 6,Grade 7,Grade 8,Grade 9,Grade 10,Grade 11,Grade 12', '7 grade buttons (v' + PR.version + ')');
 check(PR.grades.every(x => x.subs.every(u => idx.sub[u] !== undefined)) && !/Su\b|Tony|reasons|basis/.test(JSON.stringify(PR)), 'every preset ID is a sub-skill; no reasons / names in the app');
+check(PR.courses.map(x => x.label).join(',') === 'G10 Further,AP Precalculus,SSIS G9 GSP,G9 Extended' && PR.courses.every(c => c.subs.length && c.subs.every(u => idx.sub[u] !== undefined)) && !/Kin|Rosie|_KIN|ROSIE|TONY|SU_/.test(JSON.stringify(PR.courses)), '#136 4 course presets, labels without student names, every ID a sub-skill');
 check(PR.grades.find(x => x.grade === 9).subs.length === 156, 'Grade 9 = 156 sub-skills (presets v1.7.1, #164)');
 
 console.log('2. teacher profile: the Path section data; Save with On / Off');
 const pf = call('studentProfile', TEACHER, 'FX-T03');
-check(pf.path.on === true && pf.path.subs.includes('TRIG.RT.LABEL') && pf.path.tree.length >= 3 && pf.path.presets.length === 7, 'profile.path: on, ticks, the whole tree, 7 presets');
+check(pf.path.on === true && pf.path.subs.includes('TRIG.RT.LABEL') && pf.path.tree.length >= 3 && pf.path.presets.length === 7 && pf.path.courses.length === 4, 'profile.path: on, ticks, the whole tree, 7 presets + 4 courses (#136)');
 check(/LOGIN/.test(err('studentProfile', 'FX-T01', 'FX-T03')), 'a student cannot read it');
 let r = call('teacherSetPath', TEACHER, 'FX-T01', ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.BR.READ', 'NOPE.X'], true);
 check(r.ok && r.on === true && r.path.join(',') === 'TRIG.RT.LABEL,TRIG.RT.SIDE_NUM,TRIG.BR.READ', 'Save (On): 3 sub-skills (unknown dropped)');

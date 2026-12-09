@@ -33,10 +33,17 @@ function msbParseNum_(s) {
     rest = m[4];
   }
   rest = String(rest || '').trim();
+  var SUPN = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };   // #136b 7.78×10⁶ = 7780000
+  var sci = /^(?:×|x|\*|·|\\times|\\cdot)\s*10\s*(?:\^\s*\{?\s*([+-]?\d+)\s*\}?|([⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))(.*)$/.exec(rest) || /^e([+-]?\d+)(.*)$/.exec(rest);
+  if (sci) {
+    var ex = sci.length === 4 ? (sci[1] !== undefined ? sci[1] : sci[2].split('').map(function (c) { return SUPN[c]; }).join('')) : sci[1];
+    ex = Number(ex); if (!isFinite(ex) || Math.abs(ex) > 300) return null;
+    v = Number((v * Math.pow(10, ex)).toPrecision(15)); dec = Math.max(0, dec - ex); rest = String(sci[sci.length - 1] || '').trim();
+  }
   // #28 (Minh 30/11, BRAIN §5 #52): ONE trailing unit word is ignored for every item — cm, m, km, mm, miles, mi, ft, m², cm², °,
   // degrees (+ the forms kept from before: º, deg, km², mm², cm^2 / cm2 …, units, square units), with or without a space, any
   // case ("65 miles" = "65", "65Miles" = "65"); #68 statistics units kg g °C km/h mph m/s and money (£ $ € in front or behind). Nothing else is stripped: "65 apples" or "65 x" is not a number.
-  if (rest && !/^(%|°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|cm³|m³|mm³|cm\^3|m\^3|mm\^3|cm3|m3|mm3|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|units?|square units|kg|g|grams?|kilograms?|°c|°f|ºc|c|km\/h|kmh|kph|mph|m\/s|£|\$|€|pounds?|dollars?)\.?$/.test(rest)) return null;   // #36: + cm³ m³ mm³, hours h, minutes min, seconds s; #63: a trailing % ("40%" = 40)
+  if (rest && !/^(%|°|º|deg|degrees?|cm|mm|m|km|miles|mi|ft|cm²|m²|km²|mm²|cm\^2|m\^2|km\^2|mm\^2|cm2|m2|cm³|m³|mm³|cm\^3|m\^3|mm\^3|cm3|m3|mm3|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|units?|square units|kg|g|grams?|kilograms?|°c|°f|ºc|c|km\/h|kmh|kph|mph|m\/s|£|\$|€|pounds?|dollars?|years?|yrs?|months?|weeks?|days?|ml|l|litres?|liters?|g\/cm³|g\/cm\^3|g\/cm3|kg\/m³|kg\/m\^3|kg\/m3|m\/s²|m\/s\^2|km²\/h)\.?$/.test(rest)) return null;   // #36: + cm³ m³ mm³, hours h, minutes min, seconds s; #63: a trailing % ("40%" = 40)
   return { v: v, dec: dec, sf: sf };
 }
 
@@ -169,7 +176,7 @@ function msbMathNorm_(s, nox) {
     var o = '', i = 0;
     while (i < x.length) {
       if (x.slice(i, i + 5) === '\\frac') { var A = grp(x, i + 5), B = grp(x, A.e); o += '⦃' + conv(A.s) + '⦄/⦃' + conv(B.s) + '⦄'; i = B.e; continue; }
-      if (x.slice(i, i + 5) === '\\sqrt') { var j = i + 5; while (x.charAt(j) === ' ') j++; if (x.charAt(j) === '[') j = x.indexOf(']', j) + 1; var C = grp(x, j); o += '√⦃' + conv(C.s) + '⦄'; i = C.e; continue; }
+      if (x.slice(i, i + 5) === '\\sqrt') { var j = i + 5, ix = ''; while (x.charAt(j) === ' ') j++; if (x.charAt(j) === '[') { var j2 = x.indexOf(']', j); ix = x.slice(j + 1, j2).replace(/\s+/g, ''); j = j2 + 1; } var C = grp(x, j); o += (ix && ix !== '2' ? '⁅' + ix + '⁆' : '') + '√⦃' + conv(C.s) + '⦄'; i = C.e; continue; }   // #136b ⁿ√ keeps its index
       if (x.charAt(i) === '{') { var D = grp(x, i); o += '⦃' + conv(D.s) + '⦄'; i = D.e; continue; }
       o += x.charAt(i); i++;
     }
@@ -177,6 +184,9 @@ function msbMathNorm_(s, nox) {
   }
   t = conv(t).replace(/\}/g, ' ').replace(/\\/g, ' ');
   t = t.replace(/[−–—]/g, '-').replace(/[·∙⋅]/g, '×').replace(/\*/g, '×').replace(/\s+/g, ' ');
+  t = t.replace(/∛/g, '⁅3⁆√').replace(/∜/g, '⁅4⁆√').replace(/[∣｜]/g, '|');                     // #136b cube / fourth root signs
+  var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+  t = t.replace(/[₀-₉]+/g, function (m) { return '_⦃' + m.split('').map(function (c) { return SUB[c]; }).join('') + '⦄'; });   // #136b log₂x
   t = t.replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/\+-|\+\/-/g, '±').replace(/sqrt\s*/gi, '√').replace(/\bpi\b/gi, 'π').replace(/\b(infinity|inf)\b/gi, '∞');
   var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
   t = t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, function (m) { return '^⦃' + m.split('').map(function (c) { return SUP[c]; }).join('') + '⦄'; });
@@ -191,8 +201,10 @@ function msbTok_(t) {
     var c = t.charAt(i);
     if (c === ' ') { i++; continue; }
     if ((m = /^(\d+\.?\d*|\.\d+)/.exec(t.slice(i)))) { out.push({ k: 'n', v: Number(m[1]), s: m[1] }); i += m[1].length; continue; }
+    if ((m = /^(ln|log|exp)/.exec(t.slice(i)))) { out.push({ k: 'fn', s: m[1] }); i += m[1].length; continue; }   // #136 ln x, log x, log_b x, exp
+    if ((m = /^⁅\s*(\d+)\s*⁆/.exec(t.slice(i)))) { out.push({ k: 'rt', v: Number(m[1]), s: m[1] }); i += m[0].length; continue; }   // #136b ⁿ√
     if (c !== 'π' && /[a-zA-Zθα-ω]/.test(c)) { out.push({ k: 'x', s: c }); i++; continue; }
-    if ('+-×÷/^()⦃⦄√π∞[],≤≥<>=∪∩±|ℝ∈'.indexOf(c) >= 0) { out.push({ k: c, s: c }); i++; continue; }
+    if ('+-×÷/^()⦃⦄√π∞[],≤≥<>=∪∩±|ℝ∈_≠'.indexOf(c) >= 0) { out.push({ k: c, s: c }); i++; continue; }
     return null;
   }
   return out;
@@ -201,11 +213,18 @@ function msbTok_(t) {
  *  + - * / ^ (a, b; * has imp = implicit) · neg · sqrt · par (brackets the student typed) · grp (a LaTeX group). null = not maths. */
 function msbParse_(s, nox) {
   var tk = typeof s === 'string' ? msbTok_(msbMathNorm_(s, nox)) : s; if (!tk || !tk.length) return null;
-  var i = 0;
+  var i = 0, absD = 0;
   function pk() { return tk[i] ? tk[i].k : ''; }
-  function startsAtom(k) { return k === 'n' || k === 'x' || k === 'π' || k === '∞' || k === '(' || k === '⦃' || k === '√'; }
+  function startsAtom(k) { return k === 'n' || k === 'x' || k === 'π' || k === '∞' || k === '(' || k === '⦃' || k === '√' || k === 'fn' || k === 'rt' || (k === '|' && !absD); }
   function atom() {
     var t = tk[i]; if (!t) return null;
+    if (t.k === 'fn') {                                                         // #136 ln x · log x (base 10) · log_b x · exp x: the argument binds like √
+      i++; var base = null;
+      if (t.s === 'log' && pk() === '_') { i++; base = atom(); if (!base) return null; }
+      var arg = pow(); return arg ? { k: 'fn', f: t.s, a: arg, b: base } : null;
+    }
+    if (t.k === 'rt') { i++; if (pk() !== '√') return null; i++; var rr = pow(); return rr ? { k: 'root', n: t.v, a: rr } : null; }   // #136b ∛x, \sqrt[n]{x}
+    if (t.k === '|' && !absD) { i++; absD++; var ab = expr(); absD--; if (!ab || pk() !== '|') return null; i++; return { k: 'abs', a: ab }; }   // #136 |x|
     if (t.k === 'n') { i++; return { k: 'n', v: t.v, s: t.s }; }
     if (t.k === 'x') { i++; return { k: 'x', n: t.s }; }
     if (t.k === 'π') { i++; return { k: 'pi' }; }
@@ -246,7 +265,16 @@ function msbEv_(n, env) {
   if (!n) return NaN;
   switch (n.k) {
     case 'n': return n.v;
-    case 'x': return env && env[n.n] !== undefined ? env[n.n] : NaN;
+    case 'x': return env && env[n.n] !== undefined ? env[n.n] : n.n === 'e' ? Math.E : NaN;   // #136 e = Euler's number unless the item names e a variable
+    case 'fn': var fv = msbEv_(n.a, env);
+      if (n.f === 'exp') return Math.exp(fv);
+      if (!(fv > 0)) return NaN;
+      if (n.f === 'ln') return Math.log(fv);
+      if (!n.b) return Math.log(fv) / Math.LN10;
+      var bv = msbEv_(n.b, env); return bv > 0 && bv !== 1 ? Math.log(fv) / Math.log(bv) : NaN;
+    case 'root': var rv = msbEv_(n.a, env), ri = n.n; if (!(ri >= 2)) return NaN;
+      if (rv < 0) return ri % 2 ? -Math.pow(-rv, 1 / ri) : NaN; return Math.pow(rv, 1 / ri);
+    case 'abs': return Math.abs(msbEv_(n.a, env));
     case 'pi': return Math.PI;
     case 'inf': return Infinity;
     case 'neg': return -msbEv_(n.a, env);
@@ -263,7 +291,7 @@ function msbEv_(n, env) {
 /** Letters used in an AST. */
 function msbVars_(n, o) {
   o = o || {}; if (!n) return o;
-  if (n.k === 'x') o[n.n] = 1;
+  if (n.k === 'x' && n.n !== 'e') o[n.n] = 1;                                   // #136 e is Euler's number (an item can still list "e" in its vars)
   if (n.a) msbVars_(n.a, o); if (n.b) msbVars_(n.b, o);
   return o;
 }
@@ -277,14 +305,17 @@ function msbEquiv_(a, b, vars, at) {
   var good = 0, ext = [];
   if (at && typeof at === 'object' && vs.every(function (v) { return isFinite(Number(at[v])); }))   // #130 the item's own point ("value_at", e.g. I = 50, M = 2, c = 3) + two near it:
     [1, 1.07, 0.93].forEach(function (f, i) { var e = {}; vs.forEach(function (v, j) { e[v] = Number(at[v]) * (i ? Math.pow(f, 1 + j % 3) : 1); }); ext.push(e); });   // √(I/M − c²) is not real at the fixed points
-  for (var p = 0; p < 5 + ext.length; p++) {
-    var env = {}; if (p >= 5) env = ext[p - 5]; else vs.forEach(function (v, j) { var L = j % 3 === 0 ? P : j % 3 === 1 ? Q : R; env[v] = L[(p + Math.floor(j / 3)) % 5] + Math.floor(j / 3) * 0.17; });
+  var POS = [[2.71, 3.43, 1.57], [1.29, 4.13, 2.37], [3.67, 1.73, 5.11], [5.21, 2.63, 3.83], [4.41, 6.07, 1.41], [7.13, 2.89, 4.67]];   // #136 more points with every letter > 1 (ln x, √(x−1), log(ab))
+  for (var p = 0; p < 5 + ext.length + POS.length; p++) {
+    if (p >= 5 + ext.length && good >= 3) break;
+    var env = {}; if (p >= 5 + ext.length) { var row = POS[p - 5 - ext.length]; vs.forEach(function (v, j) { env[v] = row[j % 3] + Math.floor(j / 3) * 0.17; }); }
+    else if (p >= 5) env = ext[p - 5]; else vs.forEach(function (v, j) { var L = j % 3 === 0 ? P : j % 3 === 1 ? Q : R; env[v] = L[(p + Math.floor(j / 3)) % 5] + Math.floor(j / 3) * 0.17; });
     var x = msbEv_(a, env), y = msbEv_(b, env);
-    if (!isFinite(y)) continue;
+    if (!isFinite(y) || !isFinite(x)) continue;                               // #136 a point outside either domain proves nothing (2 ln x vs ln x², log a + log b vs log ab)
     if (!msbSame_(x, y)) return false;
     good++;
   }
-  return good > 0;
+  return good >= (vs.length ? 2 : 1);
 }
 function msbGcd_(a, b) { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { var t = a % b; a = b; b = t; } return a; }
 function msbUnwrap_(n) { while (n && (n.k === 'par' || n.k === 'grp')) n = n.a; return n; }
@@ -399,6 +430,13 @@ function msbShape_(n, shape) {
   n = msbUngrp_(n);
   if (shape === 'single_fraction') return msbOneFrac_(n);                   // #102
   if (shape === 'single_term') return !!msbMono_(n);
+  if (shape === 'rational_expanded') {                                          // #136b P/Q with P and Q written out (expanded), one bar
+    var rn = n.k === 'neg' ? msbUngrp_(n.a) : n, top = rn, bot = null;
+    if (rn.k === '/') { top = msbUnwrap_(rn.a); bot = msbUnwrap_(rn.b); }
+    var flat = function (x) { return !!x && x.k !== '/' && (!x.a || flat(x.a)) && (!x.b || flat(x.b)); };
+    if (!flat(top) || (bot && !flat(bot))) return false;
+    return msbShape_(top, 'expanded') && (!bot || msbShape_(bot, 'expanded'));
+  }
   if (shape === 'expanded') {
     var ts = msbTerms_(n), seen = {}, ok = true;
     ts.forEach(function (t) { var m = msbMono_(t.n); if (!m) { ok = false; return; } var k = msbMonoKey_(m.pw); if (seen[k]) ok = false; seen[k] = 1; });
@@ -498,6 +536,14 @@ function msbSurdOk_(n, ra) {
       for (var d = 2; d * d <= v; d++) if (v % (d * d) === 0) ok = false;
       return;
     }
+    if (x.k === 'root') {                                                       // #136b ∛54 is not simplest (3∛2): no n-th power factor
+      if (under && ra) ok = false;
+      var ar = msbUnwrap_(x.a), neg = false; if (ar && ar.k === 'neg') { neg = true; ar = msbUnwrap_(ar.a); }
+      var w = msbEv_(ar);
+      if (neg || !ar || ar.k !== 'n' || !/^\d+$/.test(ar.s) || w < 2) { ok = false; return; }
+      for (var e = 2; Math.pow(e, x.n) <= w; e++) if (w % Math.pow(e, x.n) === 0) ok = false;
+      return;
+    }
     if (x.k === '/') { walk(x.a, under); walk(x.b, true); return; }
     if (x.a) walk(x.a, under); if (x.b) walk(x.b, under);
   }
@@ -539,8 +585,9 @@ function msbExactMatch_(ans, it) {
   if (!it) return false;
   var vars = it.vars || [], nox = vars.indexOf('x') < 0;
   var t = msbMathNorm_(String(ans === undefined || ans === null ? '' : ans).replace(/^\s*[a-zA-Z]{1,2}\s*=\s*/, ''), nox);
-  var units = ['cm', 'mm', 'km', 'm', 'kg', 'g', 'units'].filter(function (u) { return vars.indexOf(u) < 0; });
-  t = t.replace(new RegExp('\\s*(' + units.join('|') + ')(\\^⦃[23]⦄)?$'), '');
+  var lv = vars.map(function (v) { return String(v).toLowerCase(); });
+  var units = ['cm', 'mm', 'km', 'm', 'kg', 'g', 'units', 'years', 'ml'].filter(function (u) { return lv.indexOf(u) < 0; });
+  t = t.replace(new RegExp('\\s*(' + units.join('|') + ')(\\^⦃[23]⦄)?$', 'i'), '');   // #136 "√29 KM" too
   var a = msbParse_(msbMixed_(t), nox), k = msbParse_(msbMixed_(msbMathNorm_(it.latex || it.key || '', nox)), nox);
   if (!a) return false;
   var form = it.form || 'expression', shape = it.shape || (form === 'expression' ? '' : '');
@@ -600,6 +647,7 @@ function msbIvParse_(s, vars) {
   t = t.replace(/^\s*[a-zA-Z]\s*∈\s*/, '').replace(/([\d)\]∞⦄])\s*(or|and)\s*(?=[a-zA-Z(\[\-\d])/g, '$1 $2 ').replace(/\s+/g, ' ').trim();   // MathQuill: "x<-2orx>3"
   var units = ['cm', 'mm', 'km', 'm', 'kg', 'g', 's', 'ml', 'l'].filter(function (u) { return vs.indexOf(u) < 0; });
   t = t.replace(new RegExp('([\\d⦄])\\s*(' + units.join('|') + ')(\\^⦃[23]⦄)?(?![a-zA-Z])', 'g'), '$1');
+  t = t.replace(/^ℝ\s*,?\s*(?=[a-zA-Z]\s*≠)/, '').replace(/\s*,\s*(?=[a-zA-Z]\s*≠)/g, ' and ');   // #136 "x > 1, x ≠ 3", "ℝ, x ≠ 2"
   if (t === 'ℝ') return [[-Infinity, Infinity, false, false]];
   var num = function (x) { var n = msbParse_(x.trim(), true); if (!n) return NaN; var v = msbEv_(n); return Object.keys(msbVars_(n)).length ? NaN : v; };
   var parts = t.split(/\s*(?:∪|\bor\b|\bU\b|;)\s*/);
@@ -608,8 +656,15 @@ function msbIvParse_(s, vars) {
     var q = parts[p].trim(); if (!q) return null;
     var m = /^([(\[])\s*([^,]+?)\s*,\s*([^,]+?)\s*([)\]])$/.exec(q);
     if (m) { var lo = num(m[2]), hi = num(m[3]); if (isNaN(lo) || isNaN(hi) || lo > hi) return null; out.push([lo, hi, m[1] === '[' && isFinite(lo), m[4] === ']' && isFinite(hi)]); continue; }
-    var ands = q.split(/\s*(?:\band\b|∩)\s*/), cur = [-Infinity, Infinity, false, false];
+    var ands = q.split(/\s*(?:\band\b|∩)\s*/), cur = [-Infinity, Infinity, false, false], excl = [];
     for (var a = 0; a < ands.length; a++) {
+      var ne = /^(.+?)\s*≠\s*(.+)$/.exec(ands[a]);                                    // #136 "x ≠ a" (one or more values: x ≠ 1, 2 · x ≠ ±2)
+      if (ne) {
+        if (vs.indexOf(ne[1].trim()) < 0) return null;
+        var nvs = msbXSplit_(ne[2]).map(function (x) { return num(x); });
+        if (nvs.some(function (x) { return isNaN(x); })) return null;
+        excl = excl.concat(nvs); continue;
+      }
       var seg = ands[a].split(/(≤|≥|<|>)/).map(function (x) { return x.trim(); });
       if (seg.length !== 3 && seg.length !== 5) return null;
       var vi = -1; for (var z = 0; z < seg.length; z += 2) if (vs.indexOf(seg[z]) >= 0) vi = z;
@@ -627,7 +682,18 @@ function msbIvParse_(s, vars) {
       if (lims[1] < cur[1] || (lims[1] === cur[1] && !lims[3])) { cur[1] = lims[1]; cur[3] = lims[3]; }
     }
     if (cur[0] > cur[1]) return null;
-    out.push(cur);
+    var pieces = [cur];
+    excl.forEach(function (e) {                                                  // #136 cut each excluded value out
+      var nx = [];
+      pieces.forEach(function (iv) {
+        if (e < iv[0] || e > iv[1]) { nx.push(iv); return; }
+        if (e === iv[0]) { nx.push([iv[0], iv[1], false, iv[3]]); return; }
+        if (e === iv[1]) { nx.push([iv[0], iv[1], iv[2], false]); return; }
+        nx.push([iv[0], e, iv[2], false]); nx.push([e, iv[1], false, iv[3]]);
+      });
+      pieces = nx;
+    });
+    pieces.forEach(function (iv) { out.push(iv); });
   }
   out.sort(function (x, y) { return x[0] - y[0] || (x[2] ? -1 : 1); });
   var res = [];
@@ -672,8 +738,7 @@ function msbEqSame_(a, k, vars) {
   for (var p = 0; p < 8; p++) {
     var env = {}; vs.forEach(function (v, j) { var Lst = j % 2 ? Q : P; env[v] = Lst[(p + Math.floor(j / 2) * 3) % 8] + Math.floor(j / 2) * 0.11; });
     var fa = msbEv_(a.L, env) - msbEv_(a.R, env), fk = msbEv_(k.L, env) - msbEv_(k.R, env);
-    if (!isFinite(fk)) continue;
-    if (!isFinite(fa)) return false;
+    if (!isFinite(fk) || !isFinite(fa)) continue;                             // #136 outside a domain (y = ln x at x < 0): skip the point
     if (Math.abs(fk) <= 1e-9) { if (Math.abs(fa) > 1e-7) return false; continue; }
     var r = fa / fk;
     if (Math.abs(r) < 1e-12) return false;
@@ -726,7 +791,9 @@ function msbEqListMatch_(ans, eqs, ordered) {
 }
 /** Points written as "(3, −2)", "(3,-2), (1, 4)", "3, -2" (one point without brackets) → [["3","-2"], …] (texts). null = unreadable. */
 function msbPts_(s) {
-  var t = msbMathNorm_(String(s === undefined || s === null ? '' : s).replace(/\\left|\\right/g, ''), true).replace(/\)\s*(and|;)\s*\(/g, '), (').trim();
+  var t0 = String(s === undefined || s === null ? '' : s).replace(/\\left|\\right/g, '');
+  t0 = t0.replace(/\\begin\s*\{[pbv]?matrix\}([\s\S]*?)\\end\s*\{[pbv]?matrix\}/g, function (m, b) { return '(' + b.split(/\\\\|&/).map(function (x) { return x.trim(); }).join(', ') + ')'; });   // #136 column vector (4 \\ -1) = (4, -1)
+  var t = msbMathNorm_(t0, true).replace(/\)\s*(and|;)\s*\(/g, '), (').trim();
   if (!t) return null;
   var pts = [], d = 0, cur = '', inP = false, rest = '';
   for (var i = 0; i < t.length; i++) {
