@@ -65,7 +65,7 @@ var API = (function () {
     tsLiveNext: function (code, student, afterQid) { return read('tsLiveNext', [code, student, afterQid]); },   // #86 teacher-side prefetch (read only)
     tsSetSubs: function (code, student, subIds) { return run('tsSetSubs', [code, student, subIds]); },   // #85 Control → Topics ▸ Use these
     tsAnswer: function (code, student, aid) { return read('tsAnswer', [code, student, aid]); },
-    tsClose: function (code, sid) { return run('tsClose', [code, sid]); },
+    tsClose: function (code, sid, now) { return run('tsClose', [code, sid, !!now]); },   // #172 now = End now
     ping: function () { return read('ping', []); },
     perfReads: function (code, student) { return read('perfReads', [code, student]); },
     teacherPreview: function (code, sub, level, seen) { return read('teacherPreview', [code, sub, level || '', seen || []]); },
@@ -79,7 +79,7 @@ var API = (function () {
     tsSkip: function (code, student, aid) { return run('tsSkip', [code, student, aid]); },
     tsPlanEdit: function (code, student, i, spec) { return run('tsPlanEdit', [code, student, i, spec]); },
     tsLive: function (code, student, mode, have) { return read('tsLive', [code, student, mode || 'control', have || []]); },   // #86 have = the qids the screen holds
-    tsCandidates: function (code, student, sub, level) { return read('tsCandidates', [code, student, sub, level]); },
+    tsCandidates: function (code, student, sub, level, word) { return read('tsCandidates', [code, student, sub, level, !!word]); },   // #172 word problems
     tsAssignNext: function (code, student, qid) { return run('tsAssignNext', [code, student, qid]); },
     teacherSetLevel: function (code, student, sub, setTo) { return run('teacherSetLevel', [code, student, sub, setTo]); },
     hwStart: function (code, aid, device) { return run('hwStart', [code, aid, device || '']); },

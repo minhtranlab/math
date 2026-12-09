@@ -130,7 +130,7 @@ const e3 = [{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H
 const n4 = C.smNext_(e3, { order: O3, start: 'H', mode: 'steady', prog: s => PR[s] });
 check(n4.sub === 'A2' && n4.level === 'M' && n4.why === 'weak', 'a sub-skill in a dip comes next, one level lower (A2 · M, reached H)');
 console.log('8. #48 rank (skill map v1.2.1)');
-const gas_v = C.SKILLMAP_.version; check(/TRIG v1\.7/.test(gas_v) && C.SKILLMAP_.rows.length === 370 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 370 sub-skills, every one with a rank');
+const gas_v = C.SKILLMAP_.version; check(/TRIG v1\.7/.test(gas_v) && C.SKILLMAP_.rows.length === 387 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 387 sub-skills, every one with a rank');
 g.fresh(); const ord = C.smOrder_(['TRIG.RT.ANGLE', 'PYTH.THM.PROBLEM', 'TRIG.RT.LABEL', 'PYTH.THM.SIDE'], 's');
 check(ord[0] === 'PYTH.THM.SIDE' && ord[ord.length - 1] === 'TRIG.RT.ANGLE', 'smOrder_ follows rank: ' + ord.join(' → '));
 

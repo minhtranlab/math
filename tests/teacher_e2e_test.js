@@ -109,7 +109,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await tp.click('#snap-close');
     // assign next (Control)
     await cp.click('#tc-next'); await cp.waitForSelector('#nx-list .cands, #nx-list .empty');
-    check(!!(await cp.$('#nx-sub optgroup[label="Another sub-skill"] option[value="TRIG.RT.SIDE_NUM"]')), 'Control → Assign next: another sub-skill can be chosen too (SIDE_NUM listed)');
+    check(await cp.evaluate(() => !!document.querySelector('#nx-tree [data-nxsub="TRIG.RT.SIDE_NUM"]')), 'Control → Assign next (#172 tree): another sub-skill can be chosen too (SIDE_NUM in the tree)');
     await cp.click('[data-nxlv="H"]'); await cp.waitForSelector('[data-nxpick="FX-006"]');
     const cw2 = await cp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     check(cw2, 'Assign next panel at 375 px: no horizontal scroll');
@@ -140,7 +140,8 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     const at = E.st.gas.table('Attempts').filter(a => a.kind === 'teacher');
     check(at.length === 3 && at.every(a => a.session_id === ts[0].session_id), 'Sheet: 3 attempts kind "teacher" with the session id');
     check(await tp.evaluate(() => W.pres.aid) !== null && !!(await tp.$('#tp-work .blank')), 'Present before its Refresh: still the old question (no push)');
-    await tp.click('#tp-refresh'); await tp.waitForFunction(a => W.pres.aid && W.pres.aid !== a, await tp.evaluate(() => W.pres.aid));
+    const aid0 = await tp.evaluate(() => W.pres.aid);
+    await tp.click('#tp-refresh'); await tp.waitForFunction(a => W.pres.aid && W.pres.aid !== a, aid0);
     check(!(await tp.$('#tp-work .blank')) && await tp.evaluate(() => PEN.strokes.length === 0) && await tp.$eval('#tp-key', e => e.classList.contains('hidden') && !e.textContent), 'Present Refresh after a new question: the new question, clean ink / space, answer hidden again');
     check(!E.st.rpcLog.some(r => !/^(ts|teacher)/.test(r.fn) && /"key"|accepted|mistake_type/.test(r.res)), 'no key / mistake type in any student payload (' + E.st.rpcLog.length + ' calls)');
 
@@ -148,8 +149,11 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     await tp.click('#tp-back'); await tp.waitForSelector('[data-wclose]');
     await cp.click('#tc-refresh'); await cp.waitForSelector('#tc-close:not([disabled])');
     await cp.click('#tc-close'); check(/Tap again/.test(await cp.textContent('#tc-close')), 'Control Close practice: first tap asks "Tap again to close"');
-    await cp.click('#tc-close'); await cp.waitForSelector('#scr-teacher.on');
-    check(E.st.gas.table('Teacher_Sessions')[0].status === 'closed', 'second tap → the practice is closed');
+    await cp.click('#tc-close'); await cp.waitForSelector('#tc-closing');
+    check(E.st.gas.table('Teacher_Sessions')[0].status === 'closing', '#172 second tap with a question open → "closing" (the student finishes this question)');
+    await cp.click('#tc-endnow'); await cp.click('#tc-endnow'); await cp.waitForSelector('#tc-report');
+    check(E.st.gas.table('Teacher_Sessions')[0].status === 'closed', '#172 End now (tap twice) → the practice is closed, report shown');
+    await cp.click('#tc-back2'); await cp.waitForSelector('#scr-teacher.on');
     await sp.click('#scr-q .qexit'); await sp.waitForSelector('#scr-home.on .ptree');
     check(!(await sp.$('.tcard')), 'closed → the card leaves the student home');
     await sp.setViewportSize({ width: 820, height: 1180 });

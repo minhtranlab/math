@@ -19,6 +19,18 @@ function tsOpenFor_(code) {
   var c = normCode_(code), list = dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c && clean_(r.status) === 'open'; });
   return list.length ? list[list.length - 1] : null;
 }
+/** #172 the student's practice that is still running: open, or "closing" (the teacher pressed Close: the student finishes the
+ *  question on screen, then it ends). */
+function tsActiveFor_(code) {
+  var c = normCode_(code), list = dataFilter_(TAB.TEACHER_SESSIONS, function (r) { var s = clean_(r.status); return normCode_(r.student_code) === c && (s === 'open' || s === 'closing'); });
+  return list.length ? list[list.length - 1] : null;
+}
+function tsClosing_(ts) { return !!ts && clean_(ts.status) === 'closing'; }
+/** #172 a closing practice ends now (after its last question, or at once with End now). */
+function tsEnd_(ts, note) {
+  if (!ts || clean_(ts.status) === 'closed') return;
+  dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { status: 'closed', closed_at: nowIso_(), note: txt_(note || '') });
+}
 /** Scope sub-skills in skill-map order, starting at begin_sub (then the rest, then wrapping round). */
 function tsSubs_(ts) {
   var ord = skillIdx_().order, list = clean_(ts.subskills).split(',').map(function (x) { return x.trim(); }).filter(function (u) { return skillIdx_().sub[u]; });
@@ -258,13 +270,23 @@ function tsSetSubs(code, student, subIds) {
   } finally { lock.releaseLock(); }
 }
 /** Browser call: close an assignment (the card leaves the student's home; an unanswered open question stays as it is). */
-function tsClose(code, sid) {
+function tsClose(code, sid, now) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
     var r = tsRow_(sid); if (!r) throw new Error('SESSION: Not found.');
-    if (clean_(r.status) === 'open') dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_() });
-    return tsHome(code, true);
+    var st = clean_(r.status), closing = false;
+    if (st === 'open' || st === 'closing') {
+      var c = normCode_(r.student_code), open = attemptsOf_(c).filter(function (a) { return clean_(a.session_id) === clean_(r.session_id) && clean_(a.status) === 'open'; });
+      if (now) {                                                               // #172 End now: ends at once; the question on screen is not counted
+        open.forEach(function (a) { dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'skipped', result: 'ended', finished_at: nowIso_(), step_credit: 0, counted: 'No' }); });
+        tsEnd_(r, 'ended now');
+      } else if (open.length) {                                                // #172 Close = finish this question: the rest of Up next is dropped
+        dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closing', plan: '', next_qid: '' }); closing = true;
+      } else tsEnd_(r, '');
+    }
+    var h = tsHome(code, true); h.closing = closing; h.closing_sid = closing ? clean_(r.session_id) : '';
+    return h;
   } finally { lock.releaseLock(); }
 }
 
@@ -277,7 +299,7 @@ function tsLive(code, student, mode, have) {
   freshReads_(); requireTeacher_(code);
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
-  var ts = tsOpenFor_(c), sid = ts ? clean_(ts.session_id) : '';
+  var ts = tsActiveFor_(c), sid = ts ? clean_(ts.session_id) : '';                 // #172 a closing practice still shows (the last question)
   var all = attemptsOf_(c), mine = all.filter(function (a) { return clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'; }).sort(function (a, b) { return a._row - b._row; });
   var inTs = sid ? mine.filter(function (a) { return clean_(a.session_id) === sid; }) : [];
   var cur = (inTs.length ? inTs : mine).slice(-1)[0] || null;
@@ -286,12 +308,12 @@ function tsLive(code, student, mode, have) {
   if (ts) {
     var nx = clean_(ts.next_qid) ? questionRow_(clean_(ts.next_qid)) : null;
     out.session = { session_id: sid, subs: tsSubs_(ts).map(function (u) { return { id: u, name: subskillName_(u) }; }), level: clean_(ts.level),
-                    next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '', mode: tsMode_(ts) };
+                    next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '', mode: tsMode_(ts), closing: tsClosing_(ts) };
     if (mode !== 'present') out.session.scores = tsSubs_(ts).map(function (u) {        // #189 the 0–9 score of every ticked sub-skill (+ needs help)
       var p = progressOf_(c, u); return { id: u, name: subskillName_(u), score: p.position, reach: p.reach, served: p.level, solid: p.solid, help: p.help || '', dip: !!p.dip, n: p.n };
     });
   }
-  if (ts && mode !== 'present') out.upnext = tsPlanView_(tsPlan_(ts, c, all));        // #42 Up next (planned for the screen only)
+  if (ts && mode !== 'present') out.upnext = tsClosing_(ts) ? [] : tsPlanView_(tsPlan_(ts, c, all));   // #172 closing: no Up next        // #42 Up next (planned for the screen only)
   if (!ts && mode === 'present') {                                                   // #42 (SML #119): Present after Close = the summary
     var last = dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c && clean_(r.status) === 'closed'; })
       .sort(function (x, y) { return toMs_(x.closed_at) - toMs_(y.closed_at) || x._row - y._row; }).pop();
@@ -332,7 +354,7 @@ function tsLive(code, student, mode, have) {
  *  answered (question, tries, state); no key, no level, no code. Read only. */
 function tsLiveAt(code, student, attemptId) {
   cachedReads_(); requireTeacher_(code);
-  var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) return { ok: false, msg: 'This practice is closed.' };
+  var c = normCode_(student), ts = tsActiveFor_(c); if (!ts) return { ok: false, msg: 'This practice is closed.' };
   var sid = clean_(ts.session_id), inTs = attemptsOf_(c).filter(function (a) { return clean_(a.session_id) === sid && (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'); }).sort(function (a, b) { return a._row - b._row; });
   var a = inTs.filter(function (x) { return clean_(x.attempt_id) === String(attemptId); })[0]; if (!a) return { ok: false, msg: 'Not a question of this practice.' };
   var q = libQuestion_(clean_(a.qid)); if (!q) return { ok: false, msg: 'Question not found.' };
@@ -382,7 +404,7 @@ function tsSkip(code, student, attemptId) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
-    var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
+    var c = normCode_(student), ts = tsActiveFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
     var a = attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === String(attemptId || ''); })[0];
     if (!a || clean_(a.session_id) !== clean_(ts.session_id)) throw new Error('SESSION: That question is not in this practice.');
     if (clean_(a.status) !== 'open') throw new Error('FORM: This question is already finished.');
@@ -395,11 +417,11 @@ function tsSkip(code, student, attemptId) {
 }
 
 /** Browser call: questions to choose from for Assign next / the first question — one sub-skill at one level. */
-function tsCandidates(code, student, sub, level) {
+function tsCandidates(code, student, sub, level, word) {                       // #172 word = word problems only
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student), lv = String(level || '').toUpperCase(), seen = {};
   attemptsOf_(c).forEach(function (a) { if (clean_(a.status) === 'done') seen[clean_(a.qid)] = (seen[clean_(a.qid)] || 0) + 1; });
-  var rows = withAng_(angOf_(c), livePool_).filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv); })   // #164 angles
+  var rows = withAng_(angOf_(c), livePool_).filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv) && (!word || clean_(r.word) === 'Yes') && startable_(r); })   // #164 angles · #172 word · whole problems
     .sort(function (a, b) { return (seen[clean_(a.qid)] || 0) - (seen[clean_(b.qid)] || 0) || (Number(a.level) || 1) - (Number(b.level) || 1) || (clean_(a.qid) < clean_(b.qid) ? -1 : 1); });
   var per = {}, out = [];                                                       // #46 C9: variety — at most 2 per pattern / template
   rows.forEach(function (r) {
@@ -407,9 +429,9 @@ function tsCandidates(code, student, sub, level) {
     var q = libQuestion_(clean_(r.qid)), k = previewPat_(q) || clean_(r.qid);
     if ((per[k] || 0) >= 2) return; per[k] = (per[k] || 0) + 1; out.push([r, q]);
   });
-  return { ok: true, level: lv, items: out.map(function (x) {
+  return { ok: true, level: lv, word: !!word, n: rows.length, items: out.map(function (x) {
     var r = x[0], q = x[1], txt = q ? String(q.stem_html || '').replace(/<svg[\s\S]*?<\/svg>/g, ' [figure] ').replace(/<[^>]+>/g, ' ').replace(/\\[()]/g, '').replace(/\s+/g, ' ').trim() : '';
-    return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), level: Number(r.level) || 1, seen: seen[clean_(r.qid)] || 0, preview: txt.slice(0, 110), thumb: previewThumb_(q) };
+    return { qid: clean_(r.qid), difficulty: clean_(r.difficulty), level: Number(r.level) || 1, seen: seen[clean_(r.qid)] || 0, preview: txt.slice(0, 110), thumb: previewThumb_(q), word: clean_(r.word) === 'Yes' };
   }) };
 }
 /** Browser call: Assign next — the student's NEXT question is this one (once); then the app picks again. */

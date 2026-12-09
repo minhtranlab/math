@@ -43,26 +43,28 @@ function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
   if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'stretch' ? 'stretch' : 'steady',
                                                     filter: s.open ? (s.open.filter ? s.open.filter.id : '') : (s.filter ? s.filter.id : '') };   // #92 the student's GCSE path → its items by default
+  if (W.form.filter && /(^|\|)word$/.test(W.form.filter)) { W.form.word = true; W.form.filter = W.form.filter.replace(/\|?word$/, ''); }   // #172
   var fx = s.filter || (s.open && s.open.filter) || null, ps = wPathSubs(s);
-  var on = {}; (s.open ? s.open.subs.map(function (u) { return u.id; }) : ps).forEach(function (u) { on[u] = 1; });
+  var on = {}; (s.open ? s.open.subs.map(function (u) { return u.id; }) : []).forEach(function (u) { on[u] = 1; });   // #172 (5): nothing ticked when no practice is running; "Tick the path (N)" ticks the path
   var h = '<div class="panel" id="w-panel"><h3>Practice with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
           '<p class="eyebrow">1 · Sub-skills <span class="wlinks">' + (ps.length ? '<button type="button" class="link" data-wpath="' + esc(s.code) + '">Tick the path (' + ps.length + ')</button>' : '') +
           '<button type="button" class="link" data-wnone>Clear</button></span></p>' +
-          '<p class="muted small wnote">' + (s.open ? 'Ticked: the practice now.' : ps.length ? 'Ticked: ' + esc(s.name) + '\'s path.' : '') + ' Ticks here are for this practice only — they never change the path.</p>' +
+          '<p class="muted small wnote">' + (s.open ? 'Ticked: the practice now.' : 'Nothing ticked yet.') + ' Ticks here are for this practice only — they never change the path.</p>' +
           '<input type="search" class="field wfind" id="w-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
-          '<div class="tree patree wtree" id="w-tree">' + W.d.tree.map(function (t) {
+          '<div class="tree patree wtree' + (W.form.word ? ' wordon' : '') + '" id="w-tree">' + W.d.tree.map(function (t) {
     return '<details class="patop tt-grp" data-wt="' + esc(t.topic || t.name) + '"><summary>' + tickAllHtml(t.name) + '<span class="pa-nm">' + esc(t.name) + '</span>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
       return '<details class="pask ts-grp" data-wk="' + esc(k.id) + '"><summary>' + tickAllHtml(k.name) + '<span class="pa-nm">' + esc(k.name) + '</span>' + TT_CNT + '</summary>' +
-        k.subs.map(function (u) { return '<div class="pasub wrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] && u.n_live ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '><span class="pa-nm">' + esc(u.name) + (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span></label><span class="sr-c muted">' + u.n_live + ' live</span><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span></div>'; }).join('') + '</details>';
+        k.subs.map(function (u) { return '<div class="pasub wrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] && u.n_live ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '><span class="pa-nm">' + esc(u.name) + (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span></label><span class="sr-c muted">' + u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span></span><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span></div>'; }).join('') + '</details>';
     }).join('') + '</details>';
   }).join('') + '<p class="empty hidden" id="w-none">No skill matches.</p></div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
   '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['steady', 'Steady'], ['stretch', 'Stretch']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
   '<p class="muted small" id="w-modehint">' + wModeHint(W.form.mode) + ' You can change the next 5 on Control.</p>' +
-  (fx ? '<p class="eyebrow">4 · Questions</p><div class="seg" id="w-fl">' + [['', 'Every question'], [fx.id, fx.label + ' only']].map(function (o) {   // #92
+  '<p class="eyebrow">4 · Questions</p>' + (fx ? '<div class="seg" id="w-fl">' + [['', 'Every question'], [fx.id, fx.label + ' only']].map(function (o) {   // #92
       return '<button type="button" class="mini' + (W.form.filter === o[0] ? ' on' : '') + '" data-wfl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
     '<p class="muted small">' + esc(fx.label) + ' only: the app picks only those past-paper items (the student\'s path filter).</p>' : '') +
+  '<label class="nxword"><input type="checkbox" id="w-word"' + (W.form.word ? ' checked' : '') + '> Word problems only</label> <span class="muted small">— the app picks only word problems in the ticked sub-skills (the tree shows how many each has).</span>' +   // #172
   '<div class="wbar" id="w-bar"><span class="wsum" id="w-sum"></span><span class="stamp" id="w-msg"></span><button class="btn big" type="button" id="w-start">Start</button></div></div>';
   $('#w-form').innerHTML = h;
   tickSync($('#w-panel')); wSum();   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
@@ -72,7 +74,7 @@ function openForm(code, keep) {
 function wSum() {
   var e = $('#w-sum'); if (!e || !W.form) return; var n = wTicked().length, s = W.d.students.filter(function (x) { return x.code === W.form.code; })[0] || {};
   var fx = s.filter || (s.open && s.open.filter) || null;
-  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '');
+  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '') + (W.form.word ? ' · word problems' : '');
   var b = $('#w-start'); if (b && !b.getAttribute('data-busy')) b.disabled = !n;
 }
 /** #158 "Find a skill…": only the matching sub-skills show, their topics / skills open; empty = everything back, closed. */
@@ -234,16 +236,19 @@ function markChoices(box, c, idp) {            // tried = crossed out, right = g
   } else { var tn = document.getElementById(idp + '-typed'), tv = c.status === 'open' ? (c.typed || '') : (c.tries.length ? c.tries[c.tries.length - 1].a : '');
     if (tn && tn._v !== tv) { tn._v = tv; tn.innerHTML = ansM(tv); typeset(tn); } }   // #73 in maths (Present + Control)
 }
+/** The session summary (Present after Close · #172 Control after Close). */
+function tsSumHtml(sm, code) {
+  return sm ? '<h1 class="rh1">Practice with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
+      '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
+      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') +
+      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: code }) : '') : '<p class="empty">This practice is closed.</p>';
+}
 function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
   var c = d.current, tx = $('#tp-ex');
   if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
     W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = 'Practice with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
-    var sm = d.summary;
-    $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practice with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
-      '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
-      (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') +
-      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
+    $('#tp-card').innerHTML = tsSumHtml(d.summary, W.pres.code);
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
@@ -313,8 +318,14 @@ function renderControl(d) {
   W.ctl.d = d;
   var se = d.session, c = d.current, pr = $('#tc-present'), cl = $('#tc-close');
   pr.href = se ? PAGES_URL + '#present=' + encodeURIComponent(se.session_id) : '#'; pr.classList.toggle('disabled', !se);
-  cl.disabled = !se; cl.textContent = 'Close practice'; cl.classList.remove('arm'); $('#tc-next').disabled = !se;
+  cl.disabled = !se || !!se.closing; cl.textContent = se && se.closing ? 'Closing…' : 'Close practice'; cl.classList.remove('arm'); $('#tc-next').disabled = !se || !!se.closing;
+  if (W.ctl.closing && !se) { ctlStopPoll(); ctlReport(); return; }                 // #172 the student finished the last question → the report
   var h = '<div class="cname"><b>' + stuLink(d.student.code, d.student.name) + '</b> <span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
+  if (se && se.closing) {                                                             // #172 Close = finish this question
+    W.ctl.closing = se.session_id; ctlStartPoll();
+    h += '<div class="closingbar" id="tc-closing"><span class="spin-s"></span><b>Closing — waiting for ' + esc(d.student.name) + ' to finish this question…</b>' +
+         '<button type="button" class="btn small ghost" id="tc-endnow">End now</button><span class="muted small">End now: ends at once; this question is not counted (e.g. the student is offline).</span></div>';
+  }
   h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +   // #85: the list = Topics ▸
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>' + modeLine(se)
           : '<div class="cline"><b>No open "Practice with teacher"</b> · the last question</div>';
@@ -388,7 +399,7 @@ function modeLine(se) {
 }
 function upNext(d) {
   var box = $('#tc-upnext'), u = d.upnext || [], se = d.session;
-  if (!se) { box.innerHTML = ''; return; }
+  if (!se || se.closing) { box.innerHTML = ''; return; }                            // #172 closing: no Up next
   box.innerHTML = '<h2 class="h2">Up next <span class="muted small">5 questions · 1 is fixed · 2–5 change after each answer</span></h2>' + (u.length ? '<ol class="upn">' + u.map(function (x) {
     var tag = x.i === 0 ? '<span class="chip upfix">Next · fixed</span>' : x.locked ? '<span class="chip uplock">Locked by you</span>' : '';
     return '<li data-upi="' + x.i + '"><div class="upl">' + (x.thumb ? '<span class="cthumb upth">' + x.thumb + '</span>' : '') +
@@ -414,27 +425,51 @@ function upNextSend(i, spec, btn) {
   API.tsPlanEdit(S.teacher, W.ctl.code, i, spec).then(function (d) { renderControl(d); }).catch(function (e) { if (btn) btn.disabled = false; $('#upn-msg').textContent = API.msg(e); });
 }
 function secText(s) { return s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s'; }
+/** #172 Assign next: a tree like the Start picker (topics closed ▸, "Find a skill…"), numbered in map order (3.2.1), with the
+ *  live questions per level (E · M · H); a level filter, a "Word problems" filter; pick a sub-skill → its questions (preview,
+ *  Choose). "In this practice" first. */
+function nxNum(tree) { var m = {}; tree.forEach(function (t, ti) { t.skills.forEach(function (k, ki) { k.subs.forEach(function (u, si) { m[u.id] = (ti + 1) + '.' + (ki + 1) + '.' + (si + 1); }); }); }); return m; }
 function nextPanel() {
   var p = $('#tc-nextpanel'), d = W.ctl && W.ctl.d;
   if (!p.classList.contains('hidden')) { p.classList.add('hidden'); $('#tc-next').classList.remove('on'); return; }
   if (!d || !d.session) return;
   var subs = d.session.subs.slice(), cur = d.current, curSub = cur ? cur.sub_id : '';
   if (subs.every(function (u) { return u.id !== curSub; })) curSub = '';
-  W.cands = { sub: curSub || subs[0].id, level: cur ? cur.difficulty : (d.session.level || 'E') };
-  var inScope = {}; subs.forEach(function (u) { inScope[u.id] = 1; });
-  var other = []; ((W.d && W.d.tree) || []).forEach(function (t) { t.skills.forEach(function (k) { k.subs.forEach(function (u) { if (u.n_live && !inScope[u.id]) other.push(u); }); }); });
-  var opt = function (u) { return '<option value="' + esc(u.id) + '"' + (u.id === W.cands.sub ? ' selected' : '') + '>' + esc(u.name) + '</option>'; };
-  p.innerHTML = '<div class="nxhead"><b>Next question for ' + esc(d.student.name) + '</b><select id="nx-sub" class="field sel"><optgroup label="In this practice">' + subs.map(opt).join('') + '</optgroup>' +
-    (other.length ? '<optgroup label="Another sub-skill">' + other.map(opt).join('') + '</optgroup>' : '') + '</select>' + pvBtn(' ').replace('data-preview=" "', 'data-preview=""') +
-    '<span class="seg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.cands.level === L ? ' on' : '') + '" data-nxlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</span>' +
-    '<span class="stamp" id="nx-msg"></span></div><div id="nx-list"><div class="spinner"></div></div><p class="muted small">Only the NEXT question — after it the app picks again. Present shows it after its Refresh.</p>';
+  W.cands = { sub: curSub || subs[0].id, level: cur ? cur.difficulty : (d.session.level || 'E'), word: false, find: '' };
+  p.innerHTML = '<div class="nxhead"><b>Next question for ' + esc(d.student.name) + '</b>' +
+    '<span class="seg">' + ['E', 'M', 'H', ''].map(function (L) { return '<button type="button" class="mini' + (W.cands.level === L ? ' on' : '') + '" data-nxlv="' + L + '">' + (L ? LVW[L] : 'Any level') + '</button>'; }).join('') + '</span>' +
+    '<label class="nxword"><input type="checkbox" id="nx-word"> Word problems</label><span class="stamp" id="nx-msg"></span></div>' +
+    '<div class="nxgrid"><div class="nxpick"><input type="search" class="field wfind" id="nx-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off"><div id="nx-tree"></div></div>' +
+    '<div class="nxres"><div class="nxsel" id="nx-sel"></div><div id="nx-list"><div class="spinner"></div></div></div></div>' +
+    '<p class="muted small">Only the NEXT question — after it the app picks again. Present shows it after its Refresh.</p>';
   p.classList.remove('hidden'); $('#tc-next').classList.add('on');
-  nextList();
+  nxTree(); nextList();
+}
+function nxTree() {
+  var d = W.ctl.d, tree = (W.d && W.d.tree) || [], num = nxNum(tree), C = W.cands, q = String(C.find || '').trim().toLowerCase();
+  var inScope = {}; d.session.subs.forEach(function (u) { inScope[u.id] = 1; });
+  var cnt = function (u) { var n = u.n || [0, 0, 0]; return C.word ? (u.n_w || 0) : C.level === 'E' ? n[0] : C.level === 'M' ? n[1] : C.level === 'H' ? n[2] : u.n_live || 0; };
+  var ok = function (u) { return u.n_live && (!C.word || u.n_w) && (!q || String(u.name).toLowerCase().indexOf(q) >= 0 || (num[u.id] || '').indexOf(q) === 0); };
+  var row = function (u) {
+    var n = u.n || [0, 0, 0];
+    return '<button type="button" class="nxrow' + (u.id === C.sub ? ' on' : '') + (cnt(u) ? '' : ' none') + '" data-nxsub="' + esc(u.id) + '"><span class="nxn">' + esc(num[u.id] || '') + '</span><span class="nxnm">' + esc(u.name) + '</span>' +
+      '<span class="nxc">' + (C.word ? '<b>' + (u.n_w || 0) + '</b> word' : 'E ' + n[0] + ' · M ' + n[1] + ' · H ' + n[2]) + '</span></button>';
+  };
+  var all = []; tree.forEach(function (t) { t.skills.forEach(function (k) { k.subs.forEach(function (u) { all.push(u); }); }); });
+  var mine = all.filter(function (u) { return inScope[u.id] && ok(u); });
+  var h = mine.length ? '<div class="nxgrp"><div class="nxgh">In this practice</div>' + mine.map(row).join('') + '</div>' : '';
+  h += tree.map(function (t, ti) {
+    var ks = t.skills.map(function (k, ki) { var us = k.subs.filter(ok); return us.length ? '<details class="nxk"' + (q ? ' open' : '') + '><summary><span class="nxn">' + (ti + 1) + '.' + (ki + 1) + '</span> ' + esc(k.name) + ' <span class="muted small">' + us.length + '</span></summary>' + us.map(row).join('') + '</details>' : ''; }).join('');
+    return ks ? '<details class="nxt"' + (q ? ' open' : '') + '><summary><span class="nxn">' + (ti + 1) + '</span> ' + esc(t.name) + '</summary>' + ks + '</details>' : '';
+  }).join('');
+  $('#nx-tree').innerHTML = h || '<p class="empty">No skill matches.</p>';
+  var su = all.filter(function (u) { return u.id === C.sub; })[0];
+  $('#nx-sel').innerHTML = su ? '<b>' + esc(num[su.id] || '') + ' ' + esc(su.name) + '</b> <span class="muted small">' + (C.level ? LVW[C.level] : 'any level') + (C.word ? ' · word problems' : '') + '</span>' : '';
 }
 function nextList() {
   var my = W.cands.req = (W.cands.req || 0) + 1, el = function () { return my === W.cands.req && $('#nx-list'); };   // only the latest answer is shown
   $('#nx-list').innerHTML = '<div class="spinner"></div>';
-  API.tsCandidates(S.teacher, W.ctl.code, W.cands.sub, W.cands.level).then(function (r) { var l = el(); if (l) l.innerHTML = candHtml(r.items, 'data-nxpick'); })
+  API.tsCandidates(S.teacher, W.ctl.code, W.cands.sub, W.cands.level, W.cands.word).then(function (r) { var l = el(); if (l) l.innerHTML = candHtml(r.items, 'data-nxpick'); })
     .catch(function (e) { var l = el(); if (l) l.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
 /* a link "…/math/#present=<session id>" (Open Present on another tab / device): after the teacher signs in there, open it */
@@ -465,6 +500,7 @@ $('#t-main').addEventListener('click', function (ev) {
     return;
   }
   if ((t = ev.target.closest('[data-wmode]'))) { W.form.mode = t.getAttribute('data-wmode'); $$('[data-wmode]').forEach(function (b) { b.classList.toggle('on', b === t); }); $('#w-modehint').textContent = wModeHint(W.form.mode) + ' You can change the next 5 on Control.'; wSum(); return; }
+  if (ev.target.matches && ev.target.matches('#w-word')) { W.form.word = ev.target.checked; $('#w-tree').classList.toggle('wordon', W.form.word); wSum(); return; }   // #172
   if ((t = ev.target.closest('[data-wfl]'))) { W.form.filter = t.getAttribute('data-wfl'); $$('[data-wfl]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #92
   if ((t = ev.target.closest('[data-wpath]'))) {                                       // #92 tick the student's path sub-skills (that have questions) · #158 any path
     var ws = W.d.students.filter(function (x) { return x.code === t.getAttribute('data-wpath'); })[0], want = {}; wPathSubs(ws).forEach(function (u) { want[u] = 1; });
@@ -490,7 +526,8 @@ $('#t-main').addEventListener('click', function (ev) {
     if (!ids.length) { $('#w-msg').textContent = 'Tick at least one sub-skill.'; return; }
     t.disabled = true; t.setAttribute('data-busy', '1'); $('#w-msg').textContent = 'Saving…';
     var code = W.form.code;
-    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, W.form.filter || '').then(function (d) {
+    var flt = W.form.word ? (W.form.filter ? W.form.filter + '|word' : 'word') : (W.form.filter || '');   // #172 word problems only
+    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, flt).then(function (d) {
       W.form = null; renderWith(d);
       $('#w-form').innerHTML = '<p class="okline">Assigned. The card is now at the top of the student\'s home. <button type="button" class="btn small" data-wpresent="' + esc(code) + '">Present</button> <button type="button" class="btn small" data-wcontrol="' + esc(code) + '">Control</button></p>';
     }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#w-msg').textContent = API.msg(e); });
@@ -530,7 +567,7 @@ $('#tp-expanel').addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-tpx]'); if (t) { TPX.i = Number(t.getAttribute('data-tpx')); tpExRender(); }
 });
 $('#tc-refresh').addEventListener('click', function () { if (W.ctl) controlLoad(); });
-$('#tc-back').addEventListener('click', function () { W.ctl = null; T.tab = 'with'; openTeacher(true); });
+$('#tc-back').addEventListener('click', function () { ctlStopPoll(); W.ctl = null; T.tab = 'with'; openTeacher(true); });
 $('#tc-next').addEventListener('click', nextPanel);
 $('#tc-show').addEventListener('click', function () { ctlShow(this); });                                   // #85
 $('#tc-topics').addEventListener('click', function (ev) { var t = ev.target.closest('#tc-subsave'); if (t) ctlSubsSave(t); });
@@ -555,12 +592,46 @@ $('#tc-close').addEventListener('click', function () {      // tap twice: closin
   var b = this, d = W.ctl && W.ctl.d; if (!d || !d.session) return;
   if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Tap again to close'; setTimeout(function () { if (b.classList.contains('arm')) { b.classList.remove('arm'); b.textContent = 'Close practice'; } }, 4000); return; }
   b.disabled = true; b.classList.remove('arm');
-  API.tsClose(S.teacher, d.session.session_id).then(function (r) { W.ctl = null; W.d = r; T.tab = 'with'; openTeacher(true); }).catch(function (e) { b.disabled = false; b.textContent = 'Close practice'; $('#tc-state').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(API.msg(e)) + '</p>'); });
+  var sid = d.session.session_id;
+  API.tsClose(S.teacher, sid).then(function (r) {                                   // #172 Close = the student finishes the question on screen
+    W.d = r; W.ctl.closing = sid;
+    if (r.closing) controlLoad(); else ctlReport();
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Close practice'; $('#tc-state').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(API.msg(e)) + '</p>'); });
 });
-$('#tc-nextpanel').addEventListener('change', function (ev) { if (ev.target.matches('#nx-sub')) { W.cands.sub = ev.target.value; nextList(); } });
+/** #172 while closing: Control refreshes itself every class_poll_sec (3 s) until the student's last answer is in. */
+function ctlStartPoll() {
+  if (W.ctl.poll) return; var me = W.ctl;
+  me.poll = setInterval(function () { if (W.ctl !== me || document.hidden) return; liveGet(me, 'control').then(function (d) { if (W.ctl === me) renderControl(d); }).catch(function () {}); }, 3000);
+}
+function ctlStopPoll() { if (W.ctl && W.ctl.poll) { clearInterval(W.ctl.poll); W.ctl.poll = null; } }
+/** #172 the practice is closed: its report opens on Control by itself (no Refresh). */
+function ctlReport() {
+  var me = W.ctl; if (!me) return; ctlStopPoll();
+  $('#tc-close').disabled = true; $('#tc-close').textContent = 'Closed'; $('#tc-show').disabled = true; $('#tc-skip').disabled = true; $('#tc-next').disabled = true;
+  $('#tc-upnext').innerHTML = ''; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = '';
+  $('#tc-state').innerHTML = '<div class="spinner"></div>';
+  API.tsLive(S.teacher, me.code, 'present', []).then(function (d) {
+    if (W.ctl !== me) return;
+    $('#tc-state').innerHTML = '<div class="cname"><b>' + stuLink(d.student && d.student.name ? me.code : me.code, (d.student && d.student.name) || me.code) + '</b> <span class="stamp">Closed ' + esc(d.read_at || '') + '</span></div>' +
+      '<div class="tcreport" id="tc-report">' + tsSumHtml(d.summary, me.code) + '</div><div class="cbtns"><button type="button" class="btn ghost" id="tc-back2">Back to Practice with teacher</button></div>';
+    typeset($('#tc-state'));
+  }).catch(function (e) { $('#tc-state').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+}
+$('#tc-state').addEventListener('click', function (ev) {
+  var t = ev.target.closest('#tc-endnow');
+  if (t && W.ctl && W.ctl.d && W.ctl.d.session) {                                  // #172 End now (tap twice)
+    if (!t.classList.contains('arm')) { t.classList.add('arm'); t.textContent = 'Tap again to end now'; setTimeout(function () { if (t.classList.contains('arm')) { t.classList.remove('arm'); t.textContent = 'End now'; } }, 4000); return; }
+    t.disabled = true; API.tsClose(S.teacher, W.ctl.d.session.session_id, true).then(function () { ctlReport(); }).catch(function (e) { t.disabled = false; $('#tc-state').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(API.msg(e)) + '</p>'); });
+    return;
+  }
+  if (ev.target.closest('#tc-back2')) { ctlStopPoll(); W.ctl = null; T.tab = 'with'; openTeacher(true); }
+});
+$('#tc-nextpanel').addEventListener('change', function (ev) { if (ev.target.matches('#nx-word')) { W.cands.word = ev.target.checked; nxTree(); nextList(); } });
+$('#tc-nextpanel').addEventListener('input', function (ev) { if (ev.target.matches('#nx-find')) { W.cands.find = ev.target.value; nxTree(); } });
 $('#tc-nextpanel').addEventListener('click', function (ev) {
   var t;
-  if ((t = ev.target.closest('[data-nxlv]'))) { W.cands.level = t.getAttribute('data-nxlv'); $$('[data-nxlv]').forEach(function (b) { b.classList.toggle('on', b === t); }); nextList(); return; }
+  if ((t = ev.target.closest('[data-nxlv]'))) { W.cands.level = t.getAttribute('data-nxlv'); $$('[data-nxlv]').forEach(function (b) { b.classList.toggle('on', b === t); }); nxTree(); nextList(); return; }
+  if ((t = ev.target.closest('[data-nxsub]'))) { W.cands.sub = t.getAttribute('data-nxsub'); nxTree(); nextList(); return; }
   if ((t = ev.target.closest('[data-nxpick]'))) {
     t.disabled = true; $('#nx-msg').textContent = 'Saving…';
     API.tsAssignNext(S.teacher, W.ctl.code, t.getAttribute('data-nxpick')).then(function (d) {

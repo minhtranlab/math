@@ -94,8 +94,19 @@ function maxTries_(a) {
   return Math.max(1, Number(st.max_tries) || 2);
 }
 
+/** #172 (Minh 08/12) Practice with teacher: the student's question card never names the topic / skill / sub-skill (it is
+ *  almost a hint) — no sub-skill line, no radian variant name, no Example / Learn on Khan (their titles name the skill). */
+function hideSkill_(p) {
+  p.subskill = ''; p.khan = []; p.n_ex = 0; p.sub_id = ''; p.hide_skill = true;
+  if (p.q) { delete p.q.rad_name; }
+  return p;
+}
 /** The open question payload (also used to resume after a reload). */
 function questionPayload_(a, q, scope) {
+  if (clean_(a.kind) === 'teacher') return hideSkill_(questionPayload0_(a, q, scope));
+  return questionPayload0_(a, q, scope);
+}
+function questionPayload0_(a, q, scope) {
   var tries = triesOf_(a.attempt_id).map(function (t) { return { try_no: Number(t.try_no), answer: clean_(t.answer), correct: isYes_(t.correct) }; });
   return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)),
            k: encKey_(answerSpec_(q), clean_(a.attempt_id) + '|' + q.qid), max_tries: maxTries_(a), tries: tries,
@@ -128,14 +139,14 @@ function peekNext(code, opts) {
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save.
  *  #92 the pool: a Practice with teacher → the session's filter; review → every question; else the student's path filter. */
 function nextQuestion_(code, opts) {
-  var ts0 = opts && opts.teacher ? tsOpenFor_(code) : null;
+  var ts0 = opts && opts.teacher ? tsActiveFor_(code) : null;
   var f = ts0 ? tsFilter_(ts0) : opts && opts.review ? null : studentFilter_(code);
   return withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
 }
 function nextQuestionF_(code, opts) {
   {
     requireStudent_(code);
-    var ts = opts.teacher ? tsOpenFor_(code) : null;
+    var ts = opts.teacher ? tsActiveFor_(code) : null;                       // #172 a closing practice: only the question on screen
     if (opts.teacher && (!ts || clean_(ts.session_id) !== String(opts.teacher))) return { ok: false, empty: true, msg: 'Your teacher has closed this practice.' };
     var ps = !ts && opts.pset ? psRow_(code, opts.pset) : null;                    // #46 a practice set from Home
     if (opts.pset && !ts && !ps) return { ok: false, empty: true, msg: 'This practice was not found. Go back to Home.' };
@@ -149,6 +160,7 @@ function nextQuestionF_(code, opts) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
+    if (ts && !open && tsClosing_(ts)) { if (!opts.dry) tsEnd_(ts, ''); return { ok: false, empty: true, ended: true, msg: 'Your teacher has closed this practice.' }; }   // #172 the last question is done
     if (ps && !open && clean_(ps.status) !== 'open') return { ok: false, empty: true, set_done: true, pset_id: clean_(ps.pset_id), msg: 'This practice is finished.' };
     if (open) { var oq = libQuestion_(clean_(open.qid)); if (oq) { var op = questionPayload_(open, oq, scope);
       if (ps) { op.n = Number(ps.n) || 5; op.pos = psDone_(code, clean_(ps.pset_id)).length + 1; op.pset_id = clean_(ps.pset_id); }
@@ -196,6 +208,7 @@ function nextQuestionF_(code, opts) {
       var pv = { ok: true, scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(pick.subskill)), max_tries: maxTries_({ kind: kind }), tries: [],
                  hint_used: false, hint_html: '', khan: khanStudent_(clean_(pick.subskill)), sub_id: clean_(pick.subskill), n_ex: nExamples_(clean_(pick.subskill)), lv: clean_(pick.difficulty).toUpperCase() };
       if (ps) { pv.n = Number(ps.n) || 5; pv.pos = pp.pos; pv.pset_id = clean_(ps.pset_id); }
+      if (kind === 'teacher') hideSkill_(pv);                                  // #172
       return peekOut_(pv);
     }
     var a = { attempt_id: newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, subskill: txt_(clean_(pick.subskill)),
@@ -307,7 +320,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
                               time_answer_sec: tm.answer }]);
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
     var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)
-    var closed = inTs && (function () { var t = tsRow_(clean_(a.session_id)); return !t || clean_(t.status) !== 'open'; })();   // the teacher closed it: this Check ends the question
+    var tsr = inTs ? tsRow_(clean_(a.session_id)) : null;
+    var closed = inTs && (!tsr || clean_(tsr.status) === 'closed');            // End now / an old close: this Check ends the question (#172: "closing" = the student finishes it)
     var finished = correct || shown || closed || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
                mismatch: clientSaid !== undefined && clientSaid !== null && !!clientSaid !== correct };
     if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(answer, answerSpec_(q).k[0]);   // #57 which blanks were right
@@ -329,6 +343,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       away_n: awayN, away_sec: awaySec, counted: '' });
     out.result = result; out.slow = slow;
     profMark_('save'); var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
+    if (tsr && tsClosing_(tsr)) { tsEnd_(tsr, 'closed after the last question'); out.ts_ended = true; }   // #172 Close = finish this question
     if (track) {
       var p = refreshStatus_(code, clean_(a.subskill)), gain = Math.round((p.position - before.position) * 100) / 100;
       dataUpdate_(TAB.ATTEMPTS, a._row, { step_credit: gain, counted: gain > 0 ? 'Yes' : 'No' });   // #189 the points this answer added (or took)

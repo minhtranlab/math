@@ -1,6 +1,6 @@
 // #158 / #158b browser (made-up library, Apps Script mock): Practice with teacher → every topic closed (▸ name · "k of n ticked"),
-// the student's path ticked by default, one topic opens alone, "Find a skill…", Start always in view (iPad + phone) with
-// "N sub-skills · Easy · Revise"; starting a practice never changes the path; the profile's Save path asks
+// #172: nothing ticked by default ("Tick the path (N)"), one topic opens alone, "Find a skill…", Start always in view (iPad + phone) with
+// "N sub-skills · Easy · Steady"; starting a practice never changes the path; the profile's Save path asks
 // "Change …'s path? a → b sub-skills" first (Cancel = nothing saved). Shots T158_*.
 const { setup, login, check, summary, shot, SHOTS } = require('./h');
 const view = (p, n) => p.screenshot({ path: require('path').join(SHOTS, n + '.png') });   // what the teacher sees (the bar is stuck to the bottom)
@@ -25,9 +25,11 @@ const { TEACHER } = require('./server');
         cnt: [...document.querySelectorAll('#w-tree > details.patop > summary')].map(s => s.textContent.replace(/\s+/g, ' ').trim()).filter(t => /ticked/.test(t)),
         sum: document.getElementById('w-sum').textContent, note: document.querySelector('.wnote').textContent }));
       check(f.tops >= 3 && f.open === 0, dev + ': ' + f.tops + ' topics, all closed');
-      check(f.ticked.join(',') === LIVE.slice().sort().join(','), dev + ': the path is ticked by default (' + f.ticked.length + ' with questions)');
-      check(f.cnt.length === 1 && f.cnt.every(t => /3 of 3 ticked/.test(t)), dev + ': topic rows say "' + f.cnt.join('" / "') + '"');
-      check(f.sum === '3 sub-skills · Easy · Revise' && /never change the path/.test(f.note), dev + ': bar "' + f.sum + '"; note "…never change the path"');
+      check(f.ticked.length === 0, dev + ': #172 nothing is ticked when no practice is running (' + f.ticked.length + ')');
+      check(f.cnt.length === 0, dev + ': no topic row says "ticked" yet');
+      check(f.sum === '0 sub-skills · Easy · Steady' && /Nothing ticked yet/.test(f.note) && /never change the path/.test(f.note), dev + ': bar "' + f.sum + '"; note "' + f.note.trim() + '"');
+      await tp.click('[data-wpath]');
+      check(await tp.evaluate(() => [...document.querySelectorAll('#w-tree input[data-wsub]:checked')].map(x => x.getAttribute('data-wsub')).sort().join()) === LIVE.slice().sort().join() && (await tp.textContent('#w-sum')) === '3 sub-skills · Easy · Steady', dev + ': "Tick the path (4)" → the 3 path sub-skills with questions');
       check(await inView(tp), dev + ': Start is on screen without scrolling');
       await view(tp, dev === 'ipad' ? 'T158_01_with_closed_ipad' : 'T158_03_with_closed_phone');
       await tp.click('#w-tree > details.patop:first-child > summary .pa-nm');
@@ -37,9 +39,9 @@ const { TEACHER } = require('./server');
       check(await tp.evaluate(() => document.querySelector('#w-tree > details.patop:first-child details.pask').open), dev + ': tap a skill → its sub-skills');
       check(await inView(tp), dev + ': Start still on screen with a topic open');
       if (dev === 'phone') await view(tp, 'T158_05_with_open_phone');
-      await tp.fill('#w-find', 'hypot');
+      await tp.fill('#w-find', 'hypoten');
       const fd = await tp.evaluate(() => ({ vis: [...document.querySelectorAll('#w-tree .pasub')].filter(r => !r.classList.contains('hidden')).map(r => r.querySelector('[data-wsub]').getAttribute('data-wsub')), open: document.querySelectorAll('#w-tree details[open]:not(.hidden)').length }));
-      check(fd.vis.length >= 1 && fd.vis.every(u => /PYTH|TRIG/.test(u)) && fd.open >= 2, dev + ': "Find a skill…" hypot → ' + fd.vis.join(', ') + ' (opened)');
+      check(fd.vis.length >= 1 && fd.vis.every(u => /PYTH|TRIG/.test(u)) && fd.open >= 2, dev + ': "Find a skill…" hypoten → ' + fd.vis.join(', ') + ' (opened)');
       if (dev === 'ipad') await view(tp, 'T158_02_with_find_ipad');
       await tp.fill('#w-find', 'zzzz'); check(await tp.isVisible('#w-none'), dev + ': no match → "No skill matches."');
       await tp.fill('#w-find', ''); check(await tp.evaluate(() => document.querySelectorAll('#w-tree details[open]').length === 0 && !document.querySelector('#w-tree .hidden:not(#w-none)')), dev + ': empty → everything back, closed');
@@ -48,8 +50,8 @@ const { TEACHER } = require('./server');
       await tp.click('[data-wpath]'); check(await tp.evaluate(() => document.querySelectorAll('#w-tree input[data-wsub]:checked').length === 3), dev + ': Tick the path → 3 again');
       if (dev === 'phone') {
         await tp.evaluate(() => { const x = document.querySelector('#w-tree input[data-wsub="TRIG.RT.ANGLE"]'); x.checked = false; x.dispatchEvent(new Event('change', { bubbles: true })); });
-        await tp.click('[data-wlv="M"]'); await tp.click('[data-wmode="master"]');
-        check((await tp.textContent('#w-sum')) === '2 sub-skills · Medium · Master', 'phone: bar follows → "' + (await tp.textContent('#w-sum')) + '"');
+        await tp.click('[data-wlv="M"]'); await tp.click('[data-wmode="stretch"]');
+        check((await tp.textContent('#w-sum')) === '2 sub-skills · Medium · Stretch', 'phone: bar follows → "' + (await tp.textContent('#w-sum')) + '"');
         await tp.click('#w-start'); await tp.waitForSelector('.okline');
         const ts = gas().table('Teacher_Sessions').filter(r => r.student_code === ST && r.status === 'open')[0];
         check(ts && String(ts.subskills || ts.subs || '').split(/[,|]/).length === 2, 'Sheet: the practice has the 2 ticked sub-skills');
@@ -75,5 +77,5 @@ const { TEACHER } = require('./server');
     check(!after.includes('PYTH.THM.SIDE') && after.length >= 1, 'Yes, change → saved (PYTH.THM.SIDE off)');
     check(E.errors.length === 0, 'no page errors');
   } catch (e) { check(false, 'EXCEPTION ' + e.message); console.log(e.stack); }
-  finally { await E.close(); summary(); }
+  finally { await E.close(); process.exit(summary() ? 1 : 0); }
 })();

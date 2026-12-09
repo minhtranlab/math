@@ -78,6 +78,8 @@ run node t182_server_test.js       # #182 variant name, teacherSetAngles, assign
 run node t182_e2e_test.js          # #182 profile Angles switch, radian name on the page
 run node t189_server_test.js       # #189 the 0–9 score (every rule line), Steady / Stretch, Master gone, needs help, sim4 port
 run node t192_server_test.js       # #192 R = wrong first try + < ½ norm, group time for parts 2+, away counts in Practice with teacher
+run node t172_server_test.js       # #172 no skill name on the student card, Close = finish this question / End now, Assign next any level + word problems, word filter
+run node t172_e2e_test.js          # #172 browser: student card, Close waiting → report by itself, Assign next tree (shots T172_*)
 run node t164_server_test.js       # #164 radian variants by student angles, FM source line, item calculator, maps v1.7
 run node t158_e2e_test.js          # #158 Practice with teacher: topics closed, path ticked, Find, Start in view · #158b Save path confirm
 run node t130_server_test.js       # #130 maps / presets v1.6 (COORD), retag moves past answers, accepted point sets, single_term no brackets
