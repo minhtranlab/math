@@ -139,7 +139,8 @@ function clientQuestion_(q) {
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 120) : '',  // "Source: Corbettmaths" (#16); #92 0580 items: never a source · #164 "Source: Flipped Math — AP Precalculus 3.12A …" (no link)
     calc: noCalc_(q) ? 'off' : calcMax_(q.calculator, calcOf_((q.tags && q.tags.subskill) || q.subskill)),   // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden) · #164 an item's own basic / stats counts when it is more
-    variant: varOf_(q)                                                                             // #164 small "radians" next to the sub-skill
+    variant: varOf_(q),                                                                            // #164
+    rad_name: varOf_(q) ? radName_((q.tags && q.tags.subskill) || q.subskill) : ''                   // #182 a radian item shows its variant's own name ("… in radians")
   };
 }
 /** #92 the item's figures: `figures` [...] and / or one `figure` {type: "image", file: "x0580/…png", alt} (a crop of the paper). */
@@ -316,6 +317,9 @@ function livePool_() {
    Set only through withStu_ (the student's own calls, a Practice with teacher for them); no student = every item (teacher
    counts, preview). Replaces §5 #68 "radians only in RAD.*" for students in radians. */
 var ANG_MODE = null;   // null = no student · 'deg' · 'rad'
+/** #182 the radian variant's own name from the map (build_skills.py rad_name), '' if none. */
+var _radNames = null;
+function radName_(u) { if (!_radNames) { _radNames = {}; (SKILLMAP_.rows || []).forEach(function (r) { if (r.rad_name) _radNames[r.subskill] = String(r.rad_name); }); } return _radNames[String(u || '')] || ''; }
 function varOf_(q) { var v = String(q.variant || (q.tags && q.tags.variant) || '').trim().toLowerCase(); return v === 'radian' ? 'radian' : ''; }
 function angOf_(code) { var st = code ? findStudent_(code) : null; return st && /^rad/i.test(clean_(st.angles)) ? 'rad' : 'deg'; }
 function withAng_(mode, fn) { var was = ANG_MODE; ANG_MODE = mode || null; try { return fn(); } finally { ANG_MODE = was; } }

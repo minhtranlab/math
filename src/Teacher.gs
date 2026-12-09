@@ -102,6 +102,18 @@ function teacherPathData(code, fresh) {
 }
 /** Browser call: save one student's ticks (sub-skill IDs). A fully ticked skill is stored as ONE skill row (new sub-skills
  *  of that skill join the path later); otherwise one row per sub-skill. Removed ticks: row kept, active = No. */
+/** #182 (Brain answer to #164 Q3): a student's angles — 'radians' (AP Precalculus: radian items of the trig sub-skills that have
+ *  them) or '' (degrees: never a radian item). Students.angles; the path is not touched. */
+function teacherSetAngles(code, student, angles) {
+  var lock = scriptLock_(20000);
+  try {
+    freshReads_(); requireTeacher_(code);
+    var st = findStudent_(normCode_(student)); if (!st) throw new Error('SESSION: Student not found.');
+    var want = /^rad/i.test(String(angles || '')) ? 'radians' : '';
+    if (clean_(st.angles) !== want) dataUpdate_(TAB.STUDENTS, st._row, { angles: want });
+    return { ok: true, angles: want };
+  } finally { lock.releaseLock(); }
+}
 function teacherSetPath(code, student, subIds, on, filter) {
   var lock = scriptLock_(20000);
   try {

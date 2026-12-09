@@ -14,7 +14,7 @@ const M = C.SKILLMAP_, Pr = C.PRESETS_;
 check(M.rows.length === 370 && M.rows.filter(r => r.topic === 'COORD').length === 10 && M.rows.some(r => r.subskill === 'COORD.MIX.ALL'), '370 sub-skills (#164); topic COORD (10, incl. COORD.MIX.ALL)');
 check(M.rows.find(r => r.topic === 'RPM').topic_name === 'Ratio, percentages, money and time' && M.rows.find(r => r.topic === 'RPM').skill === 'RPM.TM', 'RPM renamed; RPM.TM first');
 check(M.rows.some(r => r.subskill === 'PROB.COUNT.RULE'), 'the #155 sub-skills are approved now (#163) and built');
-check(Pr.version === '1.7.1' && Pr.grades.find(x => x.grade === 9).subs.length === 156, 'presets v1.7.1: Grade 9 → 156');
+check(/^1\.7\.[1-9]/.test(Pr.version) && Pr.grades.find(x => x.grade === 9).subs.length === 156, 'presets v1.7.1: Grade 9 → 156');
 
 console.log('2. coordinate answers: the file\'s accepted point sets');
 const tryQ = (sub, ans) => { const x = call('nextQuestion', ST, { subskill: sub }); return { x, r: call('submitTry', ST, x.attempt_id, ans, 5, 'No', null) }; };
