@@ -195,6 +195,8 @@ function paBody() {
     '<button type="button" data-paon="1"' + (P.on ? ' class="on"' : '') + '>On</button><button type="button" data-paon="0"' + (P.on ? '' : ' class="on"') + '>Off</button></div>' +
     '<span class="muted pahint">' + (P.on ? 'The student\'s Home shows only the path.' : 'Off: the student\'s Home shows every topic.') + '</span></div>' +
     paAngRow() +   // #164 / #182 Angles: degrees / radians
+    ((d.courses || []).length ? '<div class="parow" id="pa-corow"><span class="palab">Course</span><div class="pagrades">' + d.courses.map(function (c) {   // #136 course presets (same as the Grade buttons: tap = tick, merges)
+      return '<button type="button" class="btn ghost small pagr pacr" data-pacourse="' + esc(c.id) + '" title="Tick the ' + esc(c.label) + ' sub-skills (' + c.subs.length + ')">' + esc(c.label) + '</button>'; }).join('') + '</div></div>' : '') +
     '<div class="parow"><span class="palab">Suggestion</span><div class="pagrades">' + d.presets.map(function (g) {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
     paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
@@ -241,6 +243,10 @@ document.addEventListener('click', function (ev) {
   if (g) { paRead(); var pr = PF.d.path.presets.filter(function (x) { return String(x.grade) === g.getAttribute('data-pagrade'); })[0]; if (!pr) return;
     pr.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });                      // merges with what is already ticked
     PF.pa.main = null; paRedraw(); g.classList.add('on'); return; }
+  var cr = ev.target.closest('[data-pacourse]');
+  if (cr) { paRead(); var co = (PF.d.path.courses || []).filter(function (x) { return x.id === cr.getAttribute('data-pacourse'); })[0]; if (!co) return;   // #136
+    co.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });                      // merges with what is already ticked, like a Grade button
+    PF.pa.main = null; paRedraw(); cr.classList.add('on'); return; }
   var x = ev.target.closest('[data-paexam]');
   if (x) { paRead(); var ex = (PF.d.path.exam || []).filter(function (e) { return e.id === x.getAttribute('data-paexam'); })[0]; if (!ex) return;   // #92 GCSE preset: ticks + filter
     ex.subs.forEach(function (u) { PF.pa.ticks[u] = 1; }); PF.pa.filter = ex.id; PF.pa.packs = []; PF.pa.main = null;   // #102 GCSE button = every 0580 item (no pack limit)

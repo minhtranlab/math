@@ -378,7 +378,7 @@ function openGo(i) {
     var q = g.q, h = '<div class="stem">' + q.stem_html + '</div>';
     q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"></div>'; });
     if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (c) { return '<div class="ch" data-gl="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</div>'; }).join('') + '</div>';
-    h += srcLine(q) + '<div class="tkey hidden" id="go-key"><span class="lab">Answer</span> ' + (g.answer.label ? '<b>' + esc(g.answer.label) + '</b> ' : '') + g.answer.html + (g.hint_html ? '<div class="hint"><span class="lab">Hint</span>' + g.hint_html + '</div>' : '') + '</div>';
+    h += srcLine(q, true) + '<div class="tkey hidden" id="go-key"><span class="lab">Answer</span> ' + (g.answer.label ? '<b>' + esc(g.answer.label) + '</b> ' : '') + g.answer.html + (g.hint_html ? '<div class="hint"><span class="lab">Hint</span>' + g.hint_html + '</div>' : '') + '</div>';
     $('#go-card').innerHTML = h; toolsHost('go-work', 'G:' + r.qid); typeset($('#go-card')); $('#go-khan').innerHTML = khanHtml(g.khan, true);
   };
   if (TB.gq[r.qid]) draw(TB.gq[r.qid]);

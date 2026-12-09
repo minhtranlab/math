@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.35.0 (2026-12-09, batch A #207: #190 homework = the Practice-with-teacher picker, questions adapt as the student works · #191 home = student cards, student page = controls + numbers + recent sets + skills vs week / month, hidden test accounts · #207b Present without skill names, Rosie path v1.8)';
+var APP_VERSION = 'v0.36.0 (2026-12-09, batch B #208: #136 + #136b grader — ln / log / log_b / e / |x| / nth roots, domains, x ≠ a, ×10ⁿ, rational_expanded, Course presets in Path · #144 Kin G10 Further items (KIN_U12, KIN_U034) + maps · #208b source name only after the answer)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
