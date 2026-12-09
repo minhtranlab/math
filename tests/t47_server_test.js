@@ -42,7 +42,7 @@ const r2 = ev.slice(10), cnt = s => r2.filter(e => e.sub === s).length;
 check(cnt('S04') + cnt('S08') > cnt('S02') + cnt('S03'), `round 2: weak sub-skills (a wrong in the last 3 / a dip) come back more often (S04 ${cnt('S04')} · S08 ${cnt('S08')} vs S02 ${cnt('S02')} · S03 ${cnt('S03')})`);
 check(r2.filter(e => e.sub === 'S04' || e.sub === 'S08').every(e => e.level !== 'H'), 'the weak ones never get past M (wrong above E)');
 check(prog('S01').reach !== 'E' && prog('S01').position >= 3 && prog('S04').position < prog('S01').position, 'the score climbs for a strong sub-skill (S01 ' + prog('S01').position + ', reached ' + prog('S01').reach + ') and not for a weak one (S04 ' + prog('S04').position + ')');
-check(C.smNext_([], { order: ORDER, start: 'M', teacher: true, mode: 'steady', prog }).level === 'M', 'start level M → Q1 at M');
+check(C.smNext_([], { order: ['Z1'], start: 'M', teacher: true, mode: 'steady', prog }).level === 'M', 'start level M → Q1 at M (a new sub-skill at E: the teacher level is the floor)');
 
 console.log('2. order: rank, else skill-map order; same rank → a fixed random order');
 const o1 = C.smOrder_(['TRIG.RT.ANGLE', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.LABEL'], 'seed1');

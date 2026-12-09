@@ -105,15 +105,16 @@ console.log('#13 → #189: Steady starts each sub-skill at the teacher level, th
 {
   const g2 = makeGas(), c2 = (fn, ...a) => { g2.fresh(); return g2.call(fn, a); }, T2 = n => g2.table(n);
   c2('teacherSetLevel', TEACHER, 'FX-T01', 'TRIG.RT.LABEL', 'M');
+  { const ov = g2.ctx.dataRows_('Level_Overrides').slice(-1)[0]; g2.ctx.dataUpdate_('Level_Overrides', ov._row, { set_at: g2.ctx.fmtDate_(new Date(Date.now() - 60000), 'yyyy-MM-dd HH:mm:ss') }); }   // the override a minute before the session
   const h2 = c2('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', ''), s2 = h2.students.find(s => s.code === 'FX-T01').open.session_id;
   const seen = [];
   for (let i = 0; i < 3; i++) {
     const q2 = c2('nextQuestion', 'FX-T01', { teacher: s2 }); seen.push(q2.q.qid + ':' + T2('Attempts').slice(-1)[0].difficulty);
     c2('submitTry', 'FX-T01', q2.attempt_id, KEY[q2.q.qid], fast, true);
   }
-  check(/:E$/.test(seen[0]), 'student at M, teacher chose Easy → the first question is Easy, as asked (' + seen[0] + ')');
-  check(seen.slice(1).some(x => /:[MH]$/.test(x)), 'then the score serves its level (M) — ' + seen.join(' '));
-  check(g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').reach !== 'E' && g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position >= 3, 'the Easy answer gave 0 (below the band); score ' + g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position);
+  check(/:[MH]$/.test(seen[0]), "#192 Q2 student at M, teacher chose Easy → the first question at the HIGHER level (M), never easy items again (" + seen[0] + ')');
+  check(seen.every(x => /:[MH]$/.test(x)), 'then the score serves its level — ' + seen.join(' '));
+  check(g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').reach !== 'E' && g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position > 3, 'the M answers count; score ' + g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position);
   const h3 = c2('tsStart', TEACHER, 'FX-T03', ['TRIG.RT.LABEL'], 'H', '', ''), s3 = h3.students.find(s => s.code === 'FX-T03').open.session_id;
   check(c2('nextQuestion', 'FX-T03', { teacher: s3 }).q.qid === 'FX-006', 'teacher chose Hard → the Hard item first (FX-006)');
 }

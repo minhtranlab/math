@@ -66,7 +66,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await page.click('#scr-home .hlinks [data-go="skills"]'); await page.waitForSelector('.lad');
     const lad = await page.$$eval('.row.ms', rs => rs.map(r => r.querySelectorAll('b.f').length));
     check(lad[0] === 3 && /of 12 solid/.test(await page.textContent('#ms-list')), 'My skills: LABEL ladder 3 blocks (Medium), "0 of 12 solid"');
-    check(/\+3 this week/.test(await page.textContent('#ms-list .rmeta')), 'My skills: "+3 this week"');
+    check(/\+6 this week/.test(await page.textContent('#ms-list .rmeta')), 'My skills: "+6 this week" (LABEL +3 · #192 Q1: ANGLE has only M items, so its first answer starts at the M floor +3)');
     await shot(page, '07_my_skills');
     const tr = E.st.gas.table('Tries'), at = E.st.gas.table('Attempts');
     check(tr.every(t => t.client_said === t.correct) && tr.every(t => t.time_answer_sec !== ''), 'every instant ✓/✗ = server; every try has time to the final answer (' + tr.length + ')');

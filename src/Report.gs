@@ -20,9 +20,9 @@ function buildReport_(items) {
   var lucky = Math.max(0, Number(getSettings_().lucky_guess_sec) || 5), tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
   var sk = {}, skOrder = [], types = { rushed_wrong: [], slow_wrong: [], slow_right: [], blank: [], lucky: [] }, auto = {}, tnotes = {}, cells = [], mixWrong = [];
   items.forEach(function (it) {
-    var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, -1).join('.'), T = normTarget_(it.difficulty, it.type);
-    var slowAt = Number(it.slow_above) > 0 ? Number(it.slow_above) : slowAbove_(it.difficulty, it.type), t = Number(it.time) || 0;
-    var pace = it.blank ? '' : t > slowAt ? 'S' : t < T / 2 ? 'R' : '';
+    var u = it.subskill, skill = skillIdx_().subOf[u] || u.split('.').slice(0, -1).join('.'), T = normTarget_(it.difficulty, it.qtype || it.type, u);
+    var slowAt = Number(it.slow_above) > 0 ? Number(it.slow_above) : slowAbove_(it.difficulty, it.qtype || it.type, u), t = Number(it.time) || 0;
+    var pace = it.blank ? '' : t > slowAt ? 'S' : !it.first && t < T / 2 ? 'R' : '';   // #192 (Minh 09/12) R = WRONG on the first try and < ½ the norm; a right answer is never R
     var isLucky = !!it.first && it.type === 'mcq' && t < lucky;                // 0 s = under a second
     if (!sk[skill]) { sk[skill] = { skill: skill, name: skillName_(skill), n: 0, right: 0, subs: {}, order: [] }; skOrder.push(skill); }
     var S = sk[skill], o = S.subs[u];
@@ -82,24 +82,25 @@ function openAskIdx_() {
 }
 /** Assignment → report items (Responses rows). */
 function hwReportItems_(rows) {
-  var asks = openAskIdx_();
+  var asks = openAskIdx_(), gp = groupPrior_(rows, null, true);              // #192 parts 2+: the group's time so far
   return rows.map(function (r) {
     var ans = clean_(r.try1_answer), first = Number(r.try1_correct) === 1, right = Number(r.best_correct) === 1;
     return { ask: !!asks['s|' + clean_(r.set_id) + '|' + clean_(r.qid)], ck: !!clean_(r.checked_at), no: Number(r.order), qid: clean_(r.qid), subskill: clean_(r.subskill), type: clean_(r.type) === 'mcq' ? 'mcq' : 'num', difficulty: clean_(r.difficulty),
              first: first, right: right, try_n: right && !first ? Number(r.n_tries) || 2 : 0, blank: ans === '', open: !right && !isYes_(r.locked) && ans !== '',
-             time: timeOf_(r), slow_above: Number(r.slow_above_sec) || 0, auto: clean_(r.mistake_auto), teacher: clean_(r.mistake_type),   // #88 time on screen (rule 2)
+             time: timeOf_(r) + (gp[clean_(r.qid)] || 0), qtype: clean_((questionRow_(clean_(r.qid)) || {}).type), slow_above: Number(r.slow_above_sec) || 0, auto: clean_(r.mistake_auto), teacher: clean_(r.mistake_type),   // #88 time on screen (rule 2) · #192 group time
              comps: isMixedSub_(clean_(r.subskill)) ? mixComps_(libQuestion_(clean_(r.qid)), clean_(r.subskill)) : [] };   // #51
   });
 }
 /** Practice → report items (finished Attempts of practice / review / Practice with teacher, oldest first). */
 function practiceReportItems_(attempts, plainSlow) {
-  var asks = openAskIdx_();
+  var asks = openAskIdx_(), codes = {}; attempts.forEach(function (a) { codes[normCode_(a.student_code)] = 1; });
+  var all = dataRows_(TAB.ATTEMPTS).filter(function (a) { return codes[normCode_(a.student_code)] && clean_(a.status) === 'done'; }), gp = groupPrior_(all);   // #192 group time
   return attempts.map(function (a, i) {
     var res = clean_(a.result); if (plainSlow && res === 'right_slow') res = 'right_1';   // #90 (SML v0.25.1) the student sees a slow-right as a plain Right
     var mixed = isMixedSub_(clean_(a.subskill)), q = mixed ? (libQuestion_(clean_(a.qid)) || {}) : {}, qr = questionRow_(clean_(a.qid)) || {};   // #79: the type from the Questions row; the whole question only for Mixed (a cache miss loaded whole batch files: ~16 s)
     return { ask: !!asks['a|' + clean_(a.attempt_id)], ck: !!clean_(a.checked_at), no: i + 1, qid: clean_(a.qid), subskill: clean_(a.subskill), type: (clean_(qr.type) || q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', difficulty: clean_(a.difficulty),
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
-             time: timeOf_(a), slow_above: Number(a.slow_above_sec) || 0,     // #88 time on screen − away (rule 2); older rows: time to the first answer
+             time: workTime_(a, gp), qtype: clean_(qr.type), slow_above: Number(a.slow_above_sec) || 0,     // #88 time on screen − away (rule 2) · #192 working time (away in a session + group)
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
              teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)) };   // #47 aid: tap the cell → review · #51 comps
   });

@@ -59,8 +59,45 @@ function bandOfTime_(sec, difficulty, qtype, sub, cfg) {
   return sec <= n * cfg.fast ? 'F' : sec <= n * cfg.normal ? 'N' : 'S';
 }
 function paceWord_(b) { return b === 'F' ? 'fast' : b === 'N' ? 'normal' : b === 'S' ? 'slow' : ''; }
+/** #192 (Minh 09/12) the WORKING time of one answer: time on screen (time_rule 2: minus time away) — in Practice with
+ *  teacher the time away counts too (the student works on paper; the iPad locks). Practice and homework: unchanged. */
+function ownWork_(a) {
+  var t = timeOf_(a);
+  if (clean_(a.kind) === 'teacher' && Number(a.time_rule) === 2) t += Number(a.away_sec) || 0;
+  return t;
+}
+/** #192 parts 2, 3… of a multi-part question use the time of the whole group so far: {key → seconds of the EARLIER parts}.
+ *  rows = Attempts (key attempt_id; a chain = student + session / scope + group, in start order) or Responses of one set
+ *  (key qid; chain = the set, in question order). A part 1 starts a new chain. look(qid) → the Questions row. */
+function groupPrior_(rows, look, responses) {
+  look = look || questionRow_;
+  var chains = {}, out = {};
+  rows.forEach(function (r) {
+    var q = look(clean_(r.qid)), gid = q ? clean_(q.group_id) : ''; if (!gid) return;
+    var k = responses ? clean_(r.set_id) + '|' + gid : normCode_(r.student_code) + '|' + (clean_(r.session_id) || clean_(r.scope)) + '|' + gid;
+    (chains[k] = chains[k] || []).push({ r: r, o: Number(q.group_order) || 1 });
+  });
+  Object.keys(chains).forEach(function (k) {
+    var c = chains[k].sort(function (x, y) { return responses ? Number(x.r.order) - Number(y.r.order) : toMs_(x.r.started_at) - toMs_(y.r.started_at) || (x.r._row || 0) - (y.r._row || 0); }), sum = 0, last = 0;
+    c.forEach(function (x) {
+      if (x.o <= last || x.o === 1) sum = 0;                                // a new copy of the problem
+      var id = responses ? clean_(x.r.qid) : clean_(x.r.attempt_id);
+      if (x.o > 1 && sum) out[id] = sum;
+      sum += responses ? timeOf_(x.r) : ownWork_(x.r); last = x.o;
+    });
+  });
+  return out;
+}
+/** #192 seconds of the earlier parts of an attempt's group (this student, same session / scope); 0 when it is not part 2+. */
+function groupPriorFor_(code, a) {
+  var q = questionRow_(clean_(a.qid)); if (!q || !clean_(q.group_id) || (Number(q.group_order) || 1) < 2) return 0;
+  var rows = attemptsOf_(code).filter(function (x) { return clean_(x.status) === 'done' || clean_(x.attempt_id) === clean_(a.attempt_id); });
+  return groupPrior_(rows)[clean_(a.attempt_id)] || 0;
+}
+/** #192 working time of one attempt with its group's earlier parts (prior = groupPrior_ map, optional). */
+function workTime_(a, prior) { return ownWork_(a) + ((prior && prior[clean_(a.attempt_id)]) || 0); }
 /** What a finished attempt says for the score: {k: 'right' | 'zero' | 'wrong' | 'skip', band}. */
-function ansKind_(a, cfg, look) {
+function ansKind_(a, cfg, look, wt) {
   var res = clean_(a.result);
   if (res === 'key_skip' || clean_(a.kind) === 'sample') return { k: 'skip' };
   if (res === 'revealed' || res === 'blank') return { k: 'skip', weak: true };          // skipped / "I don't know": 0, weak for the rotation
@@ -70,7 +107,7 @@ function ansKind_(a, cfg, look) {
   if (isYes_(a.hint_used)) return { k: 'zero' };                         // a hint opened, then right → 0 (like a 2nd try)
   if (res === 'right_slow') return { k: 'right', band: 'S' };            // a session's "right but > 2 × norm" = SLOW
   var q = (look || questionRow_)(clean_(a.qid));                         // the band is always read from the time on screen and today's norms
-  return { k: 'right', band: bandOfTime_(timeOf_(a), a.difficulty, q ? clean_(q.type) : '', clean_(a.subskill), cfg) };
+  return { k: 'right', band: bandOfTime_(wt === undefined ? ownWork_(a) : wt, a.difficulty, q ? clean_(q.type) : '', clean_(a.subskill), cfg) };   // #192 working time
 }
 
 /** Events of every student × sub-skill, grouped once per call: {"CODE|SUB": [ev…]} (session starts, then attempts, on equal times). */
@@ -86,33 +123,36 @@ function progressEvents_() {
       add(normCode_(s.student_code) + '|' + u, { t: toMs_(s.created_at), k: 0, row: s._row, floor: lv, sid: sid });
     });
   });
-  dataRows_(TAB.ATTEMPTS).forEach(function (a) {
-    if (clean_(a.status) !== 'done') return;
-    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady' });
+  var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done'; }), prior = groupPrior_(done);   // #192 group time
+  done.forEach(function (a) {
+    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', wt: workTime_(a, prior) });
   });
   dataRows_(TAB.LEVEL_OVERRIDES).forEach(function (o) {
     var to = clean_(o.set_to).toUpperCase();
     if (!/^(E|M|H|SOLID)$/.test(to)) return;
     add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 2, row: o._row, set: to, by: clean_(o.set_by) });
   });
-  Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || x.k - y.k || x.row - y.row; }); });
+  var ord = { 0: 0, 1: 1, 2: 2 };                                          // same second: session start, answers, then a teacher override
+  Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || ord[x.k] - ord[y.k] || x.row - y.row; }); });
   return (_progEv = by);
 }
 function progressReset_() { _progEv = null; }
 /** A Teacher_Sessions row's mode: 'stretch', else 'steady' (#189: old 'revise' and 'master' sessions read as Steady). */
 function tsModeOf_(ts) { return clean_(ts && ts.mode).toLowerCase() === 'stretch' ? 'stretch' : 'steady'; }
 
-/** #102 sub-skills whose live items have no E item (still used by picking: the nearest level is served). */
-var _noE = null, _noEOf = null, _noEB = null;
-function noEasySubs_() {
+/** #102 / #192 (Q1, Brain) the LOWEST level that has live items, per sub-skill: {sub: 'M' | 'H'} (E is the default and is
+ *  not listed). A sub-skill with no E item starts at the floor of that level (no E → S 3, R M), so no question is wasted.
+ *  Read on the whole live library (no path filter), so the teacher and the student see the same replay. */
+var _lowL = null, _lowOf = null, _lowB = null;
+function lowLevels_() {
   var rows = questionRows_(), bl = batchLive_();
-  if (_noE && _noEOf === rows && _noEB === bl) return _noE;
-  var any = {}, easy = {};
-  withPoolF_(null, function () { livePool_().forEach(function (r) { var u = clean_(r.subskill); any[u] = 1; if (lvIdx_(r.difficulty) === 0) easy[u] = 1; }); });
-  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u] && !isMixedSub_(u)) _noE[u] = 1; });
-  _noEOf = rows; _noEB = bl; return _noE;
+  if (_lowL && _lowOf === rows && _lowB === bl) return _lowL;
+  var lo = {};
+  withPoolF_(null, function () { livePool_().forEach(function (r) { var u = clean_(r.subskill), i = lvIdx_(r.difficulty); lo[u] = lo[u] === undefined ? i : Math.min(lo[u], i); }); });
+  _lowL = {}; Object.keys(lo).forEach(function (u) { if (lo[u] > 0) _lowL[u] = LV_[lo[u]]; });
+  _lowOf = rows; _lowB = bl; return _lowL;
 }
-
+function noEasySubs_() { var o = {}; Object.keys(lowLevels_()).forEach(function (u) { o[u] = 1; }); return o; }
 /** The level served by the rule for a score S and reached level R. */
 function servedLevel_(R, S) {
   if (R === 'Solid') return 'H';
@@ -124,12 +164,13 @@ var P189_MON_ = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 function p189Lbl_(ms) { var d = new Date(ms + 7 * 3600e3); return ('0' + d.getUTCDate()).slice(-2) + ' ' + P189_MON_[d.getUTCMonth()]; }   // "05 Dec" (history)
 /** Replay one student × sub-skill up to untilMs (default now). */
 function progressOf_(code, sub, untilMs) {
-  return p189Run_(progressEvents_()[normCode_(code) + '|' + String(sub)] || [], untilMs, p189Cfg_(), function (qid) { return questionRow_(qid); });
+  return p189Run_(progressEvents_()[normCode_(code) + '|' + String(sub)] || [], untilMs, p189Cfg_(), function (qid) { return questionRow_(qid); }, lowLevels_()[String(sub)]);
 }
 /** The replay itself (pure: events in, state out — the #189 tests and the simulation port call it directly).
  *  evs = [{t, k: 0 floor | 1 attempt | 2 override, …}] oldest first · look(qid) → the Questions row (type, group_id) or null. */
-function p189Run_(evs, untilMs, cfg, look) {
-  var st = { S: 0, R: 'E', n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false, help: '', recent: [] };
+function p189Run_(evs, untilMs, cfg, look, start) {
+  start = start === 'M' || start === 'H' ? start : 'E';                    // #192 Q1: no E items → start at the floor of the lowest level
+  var st = { S: 3 * lvIdx_(start), R: start, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false, help: '', recent: [] };
   var hq = {}, nH = 0, lost = {}, wrongs = {}, win = { E: [], M: [], H: [] }, grp = {};
   var until = untilMs || Infinity;
   function clampR() {
@@ -158,7 +199,7 @@ function p189Run_(evs, untilMs, cfg, look) {
       else { st.R = e.set; st.S = 3 * lvIdx_(e.set); st.hist.push('set ' + e.set + ' ' + day); st.override = e.set; }
       return;
     }
-    var a = e.a, ak = ansKind_(a, cfg, look);
+    var a = e.a, ak = ansKind_(a, cfg, look, e.wt);
     st.touched = true; st.n++; st.last = Math.max(st.last, e.t);
     if (isYes_(a.try1_correct)) st.right1++;
     if (clean_(a.result) === 'wrong_2' || clean_(a.result) === 'wrong_1') st.wrong2++;
@@ -190,7 +231,8 @@ function p189Run_(evs, untilMs, cfg, look) {
     }
     clampR(); climb(day);
   });
-  var S = Math.round(st.S * 100) / 100, T = servedLevel_(st.R, S);
+  if (!st.touched) { st.S = 0; st.R = 'E'; }                               // nothing yet: shown as 0 / not started (served: the start level)
+  var S = Math.round(st.S * 100) / 100, T = st.touched ? servedLevel_(st.R, S) : start;
   st.S = S; st.score = S; st.reach = st.R; st.level = T; st.nH = nH;
   st.solid = st.R === 'Solid' && S >= 8.5;
   st.dip = st.R !== 'Solid' ? S < 3 * RI_[st.R] : S < 8.5;

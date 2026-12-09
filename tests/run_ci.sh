@@ -77,6 +77,7 @@ run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a p
 run node t182_server_test.js       # #182 variant name, teacherSetAngles, assignments in radians
 run node t182_e2e_test.js          # #182 profile Angles switch, radian name on the page
 run node t189_server_test.js       # #189 the 0–9 score (every rule line), Steady / Stretch, Master gone, needs help, sim4 port
+run node t192_server_test.js       # #192 R = wrong first try + < ½ norm, group time for parts 2+, away counts in Practice with teacher
 run node t164_server_test.js       # #164 radian variants by student angles, FM source line, item calculator, maps v1.7
 run node t158_e2e_test.js          # #158 Practice with teacher: topics closed, path ticked, Find, Start in view · #158b Save path confirm
 run node t130_server_test.js       # #130 maps / presets v1.6 (COORD), retag moves past answers, accepted point sets, single_term no brackets

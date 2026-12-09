@@ -55,7 +55,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     const rt = await sp.textContent('#hw-main');
     check(/Report HW/.test(rt) && /First Try/i.test(rt) && (await sp.$$('#hw-main .res-legend')).length === 1, 'assignment result: the same report, one legend');
     const cellsH = await sp.$$eval('#hw-main .rcell', cs => cs.map(c => ({ b: (c.querySelector('.trybadge') || {}).textContent || '', p: c.getAttribute('data-pace') || '', mid: !!c.querySelector('.rs .bdg') === !!c.getAttribute('data-pace'), top: !c.querySelector('.qbadges .bdg'), t: c.querySelector('.rtm').textContent })));
-    check(cellsH[1].b === '3' && cellsH[2].b === '2' && cellsH[0].b === '' && cellsH[0].p === 'R' && cellsH[2].p === '' && cellsH.every(c => c.mid && c.top), '#46 cells: Q2 fixed on try 3 → "3", Q3 on try 2 → "2", R on Q1 (3 s) — #71: R in the CENTRE of the cell, try badge top-right; no S for the student');
+    check(cellsH[1].b === '3' && cellsH[2].b === '2' && cellsH[0].b === '' && cellsH[0].p === '' && cellsH[2].p === '' && cellsH.every(c => c.mid && c.top), '#46 cells: Q2 fixed on try 3 → "3", Q3 on try 2 → "2", Q1 right in 3 s: no R (#192) — #71: badges in the CENTRE of the cell, try badge top-right; no S for the student');
     check(/Rushed and wrong\s*1\s*Q2/.test(rt) && !/Slow and wrong/.test(rt) && /Could be a lucky guess\s*1\s*Q1/.test(rt), '#46 Types of mistakes (student): rushed and wrong, lucky guess; no "slow" row');
     const nTips = (await sp.$$('#hw-main .tip')).length;
     check(nTips >= 2 && nTips <= 4, 'What to practise first: ' + nTips + ' tips');

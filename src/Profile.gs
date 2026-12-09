@@ -27,11 +27,12 @@ function studentProfile(code, student, fresh) {
   Object.keys(progressEvents_()).forEach(function (k) { var i = k.indexOf('|'); if (k.slice(0, i) === c && subs.indexOf(k.slice(i + 1)) < 0 && skillIdx_().sub[k.slice(i + 1)]) subs.push(k.slice(i + 1)); });   // #189 a start level (floor) counts too
   var qt = {}, qtype = function (q) { if (!(q in qt)) { var x = questionRow_(q) || {}; qt[q] = (clean_(x.type) || 'mcq') === 'mcq' ? 'mcq' : 'num'; } return qt[q]; };   // #79 the type from the Questions row (was one cache read per question: ~25 s)
   var ord = skillIdx_().order; subs.sort(function (a, b) { return (ord[a] || 999) - (ord[b] || 999); });
+  var gpr = groupPrior_(done);                                                  // #192 group time
   var skills = subs.map(function (u) {
     var p = progressOf_(c, u), as = done.filter(function (a) { return clean_(a.subskill) === u; }), t1 = as.filter(function (a) { return !noCount_(a); });   // #88 slow-right counts nowhere
     var slow = 0, rushed = 0;
-    t1.forEach(function (a) { var t = timeOf_(a), ty = qtype(clean_(a.qid)), sa = Number(a.slow_above_sec) || slowAbove_(clean_(a.difficulty), ty);
-      if (t && sa && t > sa) slow++; else if (t && t < normTarget_(clean_(a.difficulty), ty) / 2) rushed++; });
+    t1.forEach(function (a) { var t = workTime_(a, gpr), ty = clean_((questionRow_(clean_(a.qid)) || {}).type) || qtype(clean_(a.qid)), sa = Number(a.slow_above_sec) || slowAbove_(clean_(a.difficulty), ty, u);
+      if (t && sa && t > sa) slow++; else if (t && !isYes_(a.try1_correct) && t < normTarget_(clean_(a.difficulty), ty, u) / 2) rushed++; });   // #192 rushed = wrong first try + < ½ norm
     return { id: u, name: subskillName_(u), skill: skillName_(skillIdx_().subOf[u] || ''), topic: topicNameOf_(u), on_path: path.indexOf(u) >= 0, mix_wrong: mixW[u] || 0, level: p.level, steps: p.steps, need: p.need, solid: p.solid,
              position: p.position, reach: p.reach, help: p.help || '', started: !!(p.touched || p.n), n: t1.length, first_pc: t1.length ? Math.round(100 * t1.filter(function (a) { return clean_(a.result) === 'right_1'; }).length / t1.length) : null,
              hints: as.filter(function (a) { return isYes_(a.hint_used); }).length, wrong2: as.filter(function (a) { return clean_(a.result) === 'wrong_2'; }).length,
