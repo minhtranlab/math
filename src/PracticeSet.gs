@@ -59,9 +59,8 @@ function psPick_(code, r, mine) {
   var subs = psSubs_(r).filter(function (u) { return live[u]; });
   if (!subs.length) return { empty: true };
   if (subs.length >= 2) {                                                       // #47 smart picking (Smart.gs): easy → hard, sweep, rotate
-    var own = {}; subs.forEach(function (u) { own[u] = progressOf_(code, u).level; });
-    var rows = mine.filter(function (a) { return clean_(a.scope) === scope && clean_(a.status) !== 'skipped'; });
-    var nx = smNext_(smEvents_(rows), { order: smOrder_(subs, id), start: own[smOrder_(subs, id)[0]], own: own, need: Number(getSettings_().steps_to_move_up) || 3 });
+    var rows = mine.filter(function (a) { return clean_(a.scope) === scope && clean_(a.status) !== 'skipped'; });   // #189 levels from the 0–9 score
+    var nx = smNext_(smEvents_(rows), { order: smOrder_(subs, id), start: '', mode: 'steady', prog: function (u) { return progressOf_(code, u); } });
     return { sub: nx.sub, level: nx.level, n: n, pos: inSet.length + 1, why: nx.why };
   }
   var ord = skillIdx_().order, last = inSet.length ? clean_(inSet[inSet.length - 1].subskill) : '';
@@ -88,7 +87,7 @@ function practiceTree_(code, only) {          // #79 only = the active path's su
     var s = idx.subOf[u], t = idx.topicOf[s] || '', p = progressOf_(code, u);
     var T = byT[t]; if (!T) { T = byT[t] = { id: t, name: idx.topic[t] || t, n: 0, solid: 0, skills: [] }; topics.push(T); }
     var S = byS[s]; if (!S) { S = byS[s] = { id: s, name: idx.skill[s] || s, n: 0, solid: 0, subs: [] }; T.skills.push(S); }
-    S.subs.push({ id: u, name: subskillName_(u), n_live: live[u] || 0, from_teacher: !!path[u], level: p.level, solid: p.solid, status: p.status, steps: p.steps, need: p.need,
+    S.subs.push({ id: u, name: subskillName_(u), n_live: live[u] || 0, from_teacher: !!path[u], level: p.level, solid: p.solid, status: p.status, steps: p.steps, need: p.need, position: p.position,
                   n_done: p.n, khan: khanStudent_(u), n_ex: nExamples_(u), mixed: isMixedSub_(u) });   // #51 a "Mixed" tag, no lock
     S.n++; T.n++; if (p.solid) { S.solid++; T.solid++; }
   });

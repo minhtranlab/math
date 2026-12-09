@@ -177,11 +177,11 @@ function hwSubmit(code, setId, payload) {
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
       var screen = Math.max(0, Math.round((tSec - lq.reduce(function (t, x) { return t + x.s; }, 0)) * 10) / 10);   // #88 time on screen − away inside its visits (rule 2)
-      var slowAt = slowAbove_(diff, q.type), slow = screen > slowAt;
+      var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
       if (ok) right++; if (!ans) blank++;
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
                   type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
-                  n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? (slow ? 'slow' : 'in_time') : '',
+                  n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
                   mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
                   left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
                   left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 2, time_screen_sec: screen });
@@ -207,7 +207,7 @@ function hwPostOne_(s) {
   var tries = [], atts = [];
   rows.forEach(function (r) {
     var sub = clean_(r.subskill), diff = clean_(r.difficulty), ans = clean_(r.try1_answer), ok = Number(r.try1_correct) === 1, at = toMs_(r.submitted_at) ? new Date(toMs_(r.submitted_at)).toISOString() : now;   // #45: ISO, not the Date's toString()
-    var slow = clean_(r.pace) === 'slow', credit = ok ? stepCredit_('right_1', slow) : 0, lvl = sub ? progressOf_(c, sub).level : '';
+    var lvl = sub ? progressOf_(c, sub).level : '';                                       // #189 the points come from the replay (Progress.gs)
     if (sub) subs[sub] = 1;
     if (ans && !haveT[clean_(r.qid)]) tries.push({ attempt_id: '', student_code: c, qid: clean_(r.qid), try_no: 1, answer: txt_(ans), correct: ok ? 'Yes' : 'No', mistake_type: txt_(clean_(r.mistake_auto)),
                                                  time_sec: Number(r.time_total_sec) || 0, client_said: '', at: at, time_answer_sec: Number(r.time_try1_sec) || 0, set_id: txt_(sid) });
@@ -216,7 +216,7 @@ function hwPostOne_(s) {
                   correct: ok ? 'Yes' : 'No', result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0,
                   time_try1_sec: Number(r.time_try1_sec) || 0, time_total_sec: Number(r.time_total_sec) || 0, slow_above_sec: Number(r.slow_above_sec) || '', pace: clean_(r.pace),
                   time_rule: clean_(r.time_rule), time_screen_sec: clean_(r.time_screen_sec),
-                  step_credit: credit, device: txt_(clean_(s.device)), note: '', level_at_start: lvl, counted: credit > 0 && creditCounts_(diff, lvl) ? 'Yes' : 'No',
+                  step_credit: '', device: txt_(clean_(s.device)), note: '', level_at_start: lvl, counted: '',
                   time_answer_sec: Number(r.time_try1_sec) || 0, session_id: '', away_n: Number(r.left_n) || '', away_sec: Number(r.left_sec) || '' });
   });
   dataAppend_(TAB.TRIES, tries);

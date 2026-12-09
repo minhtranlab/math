@@ -19,7 +19,7 @@ function renderWith(d) {
     ['Practice now', function (s) {                                       // #47 compact: "12 sub-skills · Trigonometry · since 19:05"; the list on tap
       if (!s.open) return '<span class="muted">—</span>';
       var o = s.open;
-      return '<details class="wsubs"><summary>' + o.subs.length + ' sub-skill' + (o.subs.length === 1 ? '' : 's') + (o.topics.length ? ' · ' + esc(o.topics.join(', ')) : '') + ' · since ' + esc(o.since_time) + (o.mode === 'master' ? ' · Master' : '') +
+      return '<details class="wsubs"><summary>' + o.subs.length + ' sub-skill' + (o.subs.length === 1 ? '' : 's') + (o.topics.length ? ' · ' + esc(o.topics.join(', ')) : '') + ' · since ' + esc(o.since_time) + (o.mode === 'stretch' ? ' · Stretch' : ' · Steady') +
              '</summary><p class="wsublist">' + esc(o.subs.map(function (u) { return u.name; }).join(' · ')) + ' <span class="muted">· start ' + esc(o.level) + ' · ' + o.done + ' done</span></p></details>';
     }],
     ['', function (s) {
@@ -36,12 +36,12 @@ function renderWith(d) {
 /* ---------------- Assign form ---------------- */
 /* #158 (Minh 08/12): every topic starts CLOSED (▸ name · "k of n ticked", tap to open; skills inside open the same way, one at a time),
    the default ticks = the open practice's sub-skills, else the student's path (sub-skills with questions); "Find a skill…" opens only
-   the matches; Start sits in a bar stuck to the bottom of the screen with "N sub-skills · Easy · Revise". The ticks here are for this
+   the matches; Start sits in a bar stuck to the bottom of the screen with "N sub-skills · Easy · Steady". The ticks here are for this
    practice ONLY: nothing here writes the path (#158b) — the path changes only with Save path in the profile. Look = the profile's path tree. */
 function wPathSubs(s) { return (s && (s.path || (s.filter && s.filter.subs))) || []; }
 function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
-  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'master' ? 'master' : 'revise',
+  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'stretch' ? 'stretch' : 'steady',
                                                     filter: s.open ? (s.open.filter ? s.open.filter.id : '') : (s.filter ? s.filter.id : '') };   // #92 the student's GCSE path → its items by default
   var fx = s.filter || (s.open && s.open.filter) || null, ps = wPathSubs(s);
   var on = {}; (s.open ? s.open.subs.map(function (u) { return u.id; }) : ps).forEach(function (u) { on[u] = 1; });
@@ -58,7 +58,7 @@ function openForm(code, keep) {
     }).join('') + '</details>';
   }).join('') + '<p class="empty hidden" id="w-none">No skill matches.</p></div>' +
   '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
-  '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['revise', 'Revise'], ['master', 'Master']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+  '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['steady', 'Steady'], ['stretch', 'Stretch']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
   '<p class="muted small" id="w-modehint">' + wModeHint(W.form.mode) + ' You can change the next 5 on Control.</p>' +
   (fx ? '<p class="eyebrow">4 · Questions</p><div class="seg" id="w-fl">' + [['', 'Every question'], [fx.id, fx.label + ' only']].map(function (o) {   // #92
       return '<button type="button" class="mini' + (W.form.filter === o[0] ? ' on' : '') + '" data-wfl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
@@ -68,11 +68,11 @@ function openForm(code, keep) {
   tickSync($('#w-panel')); wSum();   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
   if (!keep) $('#w-panel').scrollIntoView({ block: 'start' });
 }
-/** #158 the line in the sticky bar: "12 sub-skills · Easy · Revise" (· 0580 Extended only). */
+/** #158 the line in the sticky bar: "12 sub-skills · Easy · Steady" (· 0580 Extended only). */
 function wSum() {
   var e = $('#w-sum'); if (!e || !W.form) return; var n = wTicked().length, s = W.d.students.filter(function (x) { return x.code === W.form.code; })[0] || {};
   var fx = s.filter || (s.open && s.open.filter) || null;
-  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'master' ? 'Master' : 'Revise') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '');
+  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '');
   var b = $('#w-start'); if (b && !b.getAttribute('data-busy')) b.disabled = !n;
 }
 /** #158 "Find a skill…": only the matching sub-skills show, their topics / skills open; empty = everything back, closed. */
@@ -83,9 +83,9 @@ function wFind(q) {
   $$('#w-tree details.patop').forEach(function (d) { var any = !!d.querySelector('.pasub:not(.hidden)'); d.classList.toggle('hidden', !!q && !any); d.open = !!q && any; });
   $('#w-none').classList.toggle('hidden', !q || hit > 0);
 }
-function wModeHint(m) {                    // #51 (BRAIN §5 #78): Revise = the rotation; Master = one sub-skill at a time
-  return m === 'master' ? 'Master: one sub-skill at a time, easiest first; it stays on it (levels move as in Practice) until it is Solid or you press Next sub-skill on Control.'
-    : 'Revise: from the easiest sub-skill to the hardest — one question each first, one level up after a right first try, one level down after a wrong one; then it keeps rotating (weak ones more often).';
+function wModeHint(m) {                    // #189 (BRAIN §5 #183): Steady · Stretch — both write the same 0–9 score
+  return m === 'stretch' ? 'Stretch: every sub-skill starts at the level it has reached; points are bigger (fast right +3, normal +2, slow +1.5), so one fast right moves a level up. After 2 fast rights in a row, a new sub-skill is tried one level up.'
+    : 'Steady: one question per sub-skill first (at the start level), then it keeps rotating at the level each score serves (fast right +2, normal +1.5, slow +1, wrong −0.5). Sub-skills in a dip or with a recent wrong come back more often.';
 }
 function wTicked() { return $$('input[data-wsub]').filter(function (x) { return x.checked; }); }
 function wSyncSkill(box) {
@@ -243,7 +243,7 @@ function renderPresent(d) {
     $('#tp-card').innerHTML = sm ? '<h1 class="rh1">Practice with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
       '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
       (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') +
-      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right (slow — not counted): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
+      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: W.pres.code }) : '') : '<p class="empty">This practice is closed.</p>';
     typeset($('#tp-card')); return;
   }
   if (!c) { W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
@@ -271,7 +271,7 @@ function presentQ(c, old) {
   }
   $('#tp-ans').disabled = !!old;                 // an earlier question: no key on the shared screen
   markChoices($('#tp-card'), c, 'tp');
-  if (old && c.result === 'right_slow') $('#tp-stamp').textContent += ' · right (slow — not counted)';
+  if (old && c.result === 'right_slow') $('#tp-stamp').textContent += ' · right but very slow (+1 point)';
 }
 function presentAnswer() {
   var k = $('#tp-key'), btn = $('#tp-ans'), P = W.pres; if (!k || !P || !P.aid) return;
@@ -374,13 +374,17 @@ function ctlShow(btn) {                                   // #85 Show answer fro
 /** #47 Up next = 5 (BRAIN §5 #76): sub-skill + level code + the start of the question (+ figure). Slot 1 is fixed (it comes
  *  next whatever the answer); 2–5 are re-planned after every answer unless the teacher set them (locked until used).
  *  Change (sub-skill + level) · Swap · Pick a question in the preview · Unlock. */
-/** #51 the mode on Control: Revise, or Master "Sub-skill 2 of 5: <name> · ★★" + Next sub-skill. */
+/** #189 the mode on Control (Steady / Stretch) + the 0–9 score of every ticked sub-skill ("needs help" first). */
 function modeLine(se) {
-  if (se.mode !== 'master') return '<div class="mline"><span class="chip">Revise</span><span class="muted small">rotating through the ticked sub-skills</span></div>';
-  var m = se.master || {};
-  if (m.done) return '<div class="mline" id="tc-master"><span class="chip pr">Master</span><b>All solid — now revising</b><span class="muted small">all ' + m.n + ' sub-skills Solid (or moved on)</span></div>';   // #54
-  return '<div class="mline" id="tc-master"><span class="chip pr">Master</span><b>Sub-skill ' + m.i + ' of ' + m.n + ':</b> ' + esc(m.name) + ' <span class="lvcode">' + esc(m.level) + '</span>' +
-    '<button type="button" class="btn ghost small" id="tc-mnext">Next sub-skill</button></div>';
+  var h = '<div class="mline"><span class="chip' + (se.mode === 'stretch' ? ' pr' : '') + '">' + (se.mode === 'stretch' ? 'Stretch' : 'Steady') + '</span><span class="muted small">' +
+    (se.mode === 'stretch' ? 'bigger points · each sub-skill starts at the level it reached' : 'rotating through the ticked sub-skills at the level each score serves') + '</span></div>';
+  var sc = (se.scores || []).slice().sort(function (a, b) { return (b.help ? 1 : 0) - (a.help ? 1 : 0); }), help = sc.filter(function (x) { return x.help; });
+  if (!sc.length) return h;
+  return h + '<details class="scores" id="tc-scores"' + (help.length ? ' open' : '') + '><summary>Scores' + (help.length ? ' · <span class="chip help">' + help.length + ' needs help</span>' : '') + '</summary><div class="sclist">' +
+    sc.map(function (x) {
+      return '<div class="scrow' + (x.help ? ' needhelp' : '') + '"><div class="scnm">' + esc(x.name) + (x.help ? ' <span class="chip help">Needs help</span>' : '') + '</div>' +
+        '<div class="scval">' + ladder(x.score, true) + '<span class="scnum"><b>' + half(x.score) + '</b> / 9</span><span class="muted small">' + (x.solid ? 'Solid ✓' : 'reached ' + esc(x.reach) + (x.dip ? ' · dip, serving ' + esc(x.served) : '')) + '</span></div></div>';
+    }).join('') + '</div></details>';
 }
 function upNext(d) {
   var box = $('#tc-upnext'), u = d.upnext || [], se = d.session;
@@ -526,10 +530,6 @@ $('#tp-expanel').addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-tpx]'); if (t) { TPX.i = Number(t.getAttribute('data-tpx')); tpExRender(); }
 });
 $('#tc-refresh').addEventListener('click', function () { if (W.ctl) controlLoad(); });
-$('#tc-state').addEventListener('click', function (ev) {                    // #51 Master: Next sub-skill
-  var t = ev.target.closest('#tc-mnext'); if (!t || !W.ctl) return;
-  t.disabled = true; API.tsMasterNext(S.teacher, W.ctl.code).then(renderControl).catch(function (e) { t.disabled = false; var m = $('#upn-msg'); if (m) m.textContent = API.msg(e); });
-});
 $('#tc-back').addEventListener('click', function () { W.ctl = null; T.tab = 'with'; openTeacher(true); });
 $('#tc-next').addEventListener('click', nextPanel);
 $('#tc-show').addEventListener('click', function () { ctlShow(this); });                                   // #85

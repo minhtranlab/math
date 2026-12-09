@@ -42,25 +42,25 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(/Continue your practice/.test(await page.textContent('#home-list')) && (await page.$$('#home-list .fromt')).length === 0, '#71 home: "Continue your practice", no "From your teacher"');
     await shot(page, '04_home_path');
     await practise(page, 'TRIG.RT.LABEL', 20);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {                         // #189: 2 FAST rights (+2 each) reach M
       await page.waitForSelector('.ch'); await sleep(150);
       const qid = await page.evaluate(() => S.cur.q.qid);
       check(qid === 'FX-007' || qid === 'FX-001', `path Q${i + 1}: Easy item ${qid}`);
       await page.click(`.ch[data-l="${KEY[qid]}"]`); await page.click('#q-check');
       await page.waitForSelector('#q-prog');
-      if (i < 2) { check(new RegExp('★ · ' + (i + 1) + ' of 3').test(await page.textContent('#q-prog')), `progress line "★ · ${i + 1} of 3"`); await page.click('#q-next'); }
+      if (i < 1) { check(/★ · 2 of 9/.test(await page.textContent('#q-prog')), 'progress line "★ · 2 of 9" (the 0–9 score)'); await page.click('#q-next'); }
     }
-    check(/Level up: ★★/.test(await page.textContent('#q-prog')), '3rd right → "Level up: ★★"');
+    check(/Level up: ★★/.test(await page.textContent('#q-prog')) && /★★ · 3 of 9/.test(await page.textContent('#q-prog')), '2nd FAST right → "Level up: ★★", ★★ · 3 of 9');
     await sleep(300); await shot(page, '05_level_up');
     await page.click('#scr-q .qexit'); await page.waitForSelector('#scr-home.on .ptree');
-    check(/★★ · 0\/3/.test(await page.textContent('#home-list [data-psub="TRIG.RT.LABEL"]')) && !/Easy|Medium|Hard/.test(await page.textContent('#home-list')), 'home chip: ★★ · 0/3 (no Easy / Medium / Hard)');
+    check(/★★ · 3\/9/.test(await page.textContent('#home-list [data-psub="TRIG.RT.LABEL"]')) && !/Easy|Medium|Hard/.test(await page.textContent('#home-list')), 'home chip: ★★ · 3/9 (no Easy / Medium / Hard)');
     await practise(page, 'TRIG.RT.SIDE_NUM', 5); await page.waitForSelector('#q-num');
     await page.click('#q-hint'); await page.waitForSelector('.hint');
     await page.fill('#q-num', '8.66'); await page.press('#q-num', 'Enter'); await page.waitForSelector('.fb.no');
     await page.waitForFunction(() => /Saved/.test(document.querySelector('#q-sync').textContent));
     await page.fill('#q-num', '9'); await page.click('#q-check'); await page.waitForSelector('.fb.ans');
     await page.waitForSelector('#q-prog');
-    check(/Answer: 5\.00 cm/.test(await page.textContent('#q-fb')) && /★ · 0 of 3/.test(await page.textContent('#q-prog')), 'wrong twice → "Answer: 5.00 cm" + review; ★ · 0 of 3');
+    check(/Answer: 5\.00 cm/.test(await page.textContent('#q-fb')) && /★ · 0 of 9/.test(await page.textContent('#q-prog')), 'wrong twice → "Answer: 5.00 cm" + review; ★ · 0 of 9');
     await sleep(300); await shot(page, '06_wrong_twice_hint');
     await page.click('#scr-q .qexit'); await page.waitForSelector('#scr-home.on .ptree');
     await page.click('#scr-home .hlinks [data-go="skills"]'); await page.waitForSelector('.lad');
@@ -74,9 +74,9 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 
     console.log('teacher: Status grid');
     await tp.click('[data-tab="grid"]'); await tp.waitForSelector('table.grid');
-    check(/M 0\/3/.test(await tp.textContent('table.grid')) && !/Not started/.test(await tp.textContent('table.grid')) && /Trigonometry/.test(await tp.textContent('table.grid tr.tp')), '#71 grid: only worked sub-skills (topic → skill), LABEL "M 0/3"');
+    check(/M 3\/9/.test(await tp.textContent('table.grid')) && !/Not started/.test(await tp.textContent('table.grid')) && /Trigonometry/.test(await tp.textContent('table.grid tr.tp')), '#71 grid: only worked sub-skills (topic → skill), LABEL "M 3/9"');
     await tp.click('[data-cell="FX-T01|TRIG.RT.LABEL"]'); await tp.waitForSelector('.panel table');
-    check((await tp.$$('.panel tbody tr')).length === 3 && /E→M/.test(await tp.textContent('.panel')), 'cell → 3 answers + history "E→M" (#46: the first practice was another sub-skill)');
+    check((await tp.$$('.panel tbody tr')).length === 2 && /→M/.test(await tp.textContent('.panel')), 'cell → 2 answers + history "→M" (#46: the first practice was another sub-skill)');
     await shot(tp, '08_teacher_grid_cell');
     await tp.click('[data-set="SOLID"]'); await tp.waitForFunction(() => /Solid/.test((document.querySelector('[data-cell="FX-T01|TRIG.RT.LABEL"]') || {}).textContent || ''));
     check(/set Solid/.test(await tp.textContent('.panel')), 'Set Solid → grid cell Solid, history "set Solid"');

@@ -237,11 +237,8 @@ function orderPool_(pool, mine, level, after) {
 }
 
 /* ---------------- timing + step (pilot progression, spec §5) ---------------- */
-function slowAbove_(difficulty, type) {
-  var d = String(difficulty || '').toUpperCase(), t = type === 'mcq' ? 'mcq' : 'num', st = getSettings_();
-  var row = dataFind_(TAB.TIME_NORMS, function (r) { return clean_(r.difficulty).toUpperCase() === d && clean_(r.qtype).toLowerCase() === t; });
-  if (row && Number(row.slow_above_sec) > 0) return Number(row.slow_above_sec);
-  return Math.round((Number(st.fallback_target_sec) || 90) * (Number(st.slow_ratio) || 1.5));
+function slowAbove_(difficulty, type, sub) {                                 // #189 SLOW = above norm × time_normal_ratio
+  return Math.round(normTarget_(difficulty, type, sub) * p189Cfg_().normal);
 }
 /** Step credit of a finished attempt: right on try 1 in time = right_fast_credit (1), slow = right_slow_credit (½),
  *  right on try 2 = right_try2_credit (0), wrong twice = wrong_credit (0 — never down). A hint does not change it. */
@@ -249,11 +246,9 @@ function slowAbove_(difficulty, type) {
  *  rows keep the time to the first answer). Rushed / Slow / lucky guess read this. */
 function timeOf_(r) { return Number(r.time_rule) === 2 ? Number(r.time_screen_sec) || 0 : Number(r.time_try1_sec) || Number(r.time_answer_sec) || 0; }
 /** #88 (SML v0.25.0 #130) Practice with teacher: right on the FIRST try but slower than 2 × the question's time norm (no norm →
- *  240 s) = "Right (slow — not counted)": result right_slow, no credit, the question stays not mastered. */
-function slowHelpAbove_(difficulty, type) {
-  var d = String(difficulty || '').toUpperCase(), t = type === 'mcq' ? 'mcq' : 'num';
-  var row = dataFind_(TAB.TIME_NORMS, function (r) { return clean_(r.difficulty).toUpperCase() === d && clean_(r.qtype).toLowerCase() === t; });
-  return row && Number(row.target_sec) > 0 ? 2 * Number(row.target_sec) : 240;
+ *  240 s) = result right_slow (#189: counts as SLOW, +1 Steady / +1.5 Stretch). */
+function slowHelpAbove_(difficulty, type, sub) {                             // #189: the norm of Progress.gs (Mixed / proof_fill rows too)
+  return 2 * normTarget_(difficulty, type, sub);
 }
 /** #88 answers that count nowhere: the teacher's key-problem skip, and a session's slow-right. */
 function noCount_(a) { var r = clean_(a.result); return r === 'key_skip' || r === 'right_slow'; }
@@ -319,25 +314,27 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
-    var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
+    var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
     var screen = Math.max(0, times.reduce(function (s, x) { return s + x; }, 0) - awaySec);   // #88 time on screen − time away (rule 2)
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
-    if (inTs && result === 'right_1' && screen > slowHelpAbove_(a.difficulty, q.type)) result = 'right_slow';   // #88 slow-right: not counted
+    if (inTs && result === 'right_1' && screen > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
     if (shown) { out.shown = true; out.answer = answerText_(q); }
-    var slow = screen > slowAt, credit = result === 'right_slow' ? 0 : stepCredit_(result, slow);   // Practice with teacher counts exactly like Practice (BRAIN #31)
+    var band = bandOfTime_(screen, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
-      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (slow ? 'slow' : 'in_time') : '', time_rule: 2, time_screen_sec: screen,
-      step_credit: credit, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
-      away_n: awayN, away_sec: awaySec, counted: a.level_at_start ? (credit > 0 && creditCounts_(a.difficulty, a.level_at_start) ? 'Yes' : 'No') : '' });
-    out.result = result; out.step_credit = credit; out.slow = slow;
+      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (result === 'right_slow' ? 'slow' : paceWord_(band)) : '', time_rule: 2, time_screen_sec: screen,
+      step_credit: 0, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
+      away_n: awayN, away_sec: awaySec, counted: '' });
+    out.result = result; out.slow = slow;
     profMark_('save'); var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
     if (track) {
-      var p = refreshStatus_(code, clean_(a.subskill));
-      out.progress = { label: progressLabel_(p), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position,
-                       moved: p.solid !== before.solid || p.level !== before.level ? (p.solid ? 'Solid' : p.level) : '' };
-    }
+      var p = refreshStatus_(code, clean_(a.subskill)), gain = Math.round((p.position - before.position) * 100) / 100;
+      dataUpdate_(TAB.ATTEMPTS, a._row, { step_credit: gain, counted: gain > 0 ? 'Yes' : 'No' });   // #189 the points this answer added (or took)
+      out.step_credit = gain;
+      out.progress = { label: progressLabel_(p), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, reach: p.reach, gain: gain,
+                       moved: p.solid !== before.solid || p.reach !== before.reach ? (p.solid ? 'Solid' : p.reach) : '' };
+    } else out.step_credit = 0;
     if (!correct) {
       out.answer = answerText_(q);
       var have = openReview_(code).some(function (r) { return clean_(r.qid) === q.qid; });

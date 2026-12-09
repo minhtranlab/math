@@ -11,7 +11,7 @@ var TABS_ = [
   [TAB.CLASSES, ['class_id', 'name', 'student_codes', 'active', 'created_in', 'note']],
   [TAB.SKILLS, ['topic', 'topic_name', 'skill', 'skill_name', 'subskill', 'subskill_name', 'prereq', 'order', 'active', 'map_version', 'note', 'rank', 'components']],
   [TAB.PATHS, ['student_code', 'target_type', 'target_id', 'active', 'added_at', 'added_by', 'note']],
-  [TAB.SKILL_STATUS, ['student_code', 'subskill', 'level', 'steps', 'status', 'n_attempts', 'n_right1', 'n_wrong2', 'n_hints', 'last_at', 'updated_at', 'position', 'history', 'override']],
+  [TAB.SKILL_STATUS, ['student_code', 'subskill', 'level', 'steps', 'status', 'n_attempts', 'n_right1', 'n_wrong2', 'n_hints', 'last_at', 'updated_at', 'position', 'history', 'override', 'reached', 'needs_help']],
   [TAB.ATTEMPTS, ['attempt_id', 'student_code', 'kind', 'scope', 'qid', 'subskill', 'skill', 'difficulty', 'started_at', 'finished_at', 'status',
                   'n_tries', 'try1_correct', 'correct', 'result', 'answer_shown', 'hint_used', 'n_hints', 'time_try1_sec', 'time_total_sec',
                   'slow_above_sec', 'pace', 'step_credit', 'device', 'note', 'level_at_start', 'counted', 'time_answer_sec', 'away_n', 'away_sec', 'session_id', 'helped',
@@ -73,12 +73,15 @@ function ensureSettingsRows_() {
 
 /** Default time norms (spec §5, open question Q1): only rows that are missing are added; Minh's numbers stay. */
 var TIME_NORMS_DEFAULT_ = [
-  ['E', 'mcq', 45, 70], ['E', 'num', 60, 90], ['M', 'mcq', 90, 135], ['M', 'num', 120, 180], ['H', 'mcq', 150, 225], ['H', 'num', 180, 270]
+  ['E', 'mcq', 45, 70], ['E', 'num', 60, 90], ['M', 'mcq', 90, 135], ['M', 'num', 120, 180], ['H', 'mcq', 150, 225], ['H', 'num', 180, 270],
+  // #189b (Minh 09/12): proof_fill = 2 × the num norm, Mixed sub-skills (…MIX.*) = 1.5 × num — edit in the Sheet, refine with real data
+  ['E', 'proof_fill', 120, 180, '#189b 2 × num'], ['M', 'proof_fill', 240, 360, '#189b 2 × num'], ['H', 'proof_fill', 360, 540, '#189b 2 × num'],
+  ['E', 'mixed', 90, 135, '#189b 1.5 × num (Mixed sub-skills)'], ['M', 'mixed', 180, 270, '#189b 1.5 × num (Mixed sub-skills)'], ['H', 'mixed', 270, 405, '#189b 1.5 × num (Mixed sub-skills)']
 ];
 function ensureTimeNorms_() {
   var have = {}; dataRows_(TAB.TIME_NORMS).forEach(function (r) { have[clean_(r.difficulty).toUpperCase() + '|' + clean_(r.qtype).toLowerCase()] = 1; });
   var add = TIME_NORMS_DEFAULT_.filter(function (n) { return !have[n[0] + '|' + n[1]]; }).map(function (n) {
-    return { difficulty: n[0], qtype: n[1], target_sec: n[2], slow_above_sec: n[3], note: 'default (spec v0.1)' };
+    return { difficulty: n[0], qtype: n[1], target_sec: n[2], slow_above_sec: n[3], note: n[4] || 'default (spec v0.1)' };
   });
   dataAppend_(TAB.TIME_NORMS, add);
   return 'time norms: ' + (add.length ? add.length + ' rows added' : 'all there');

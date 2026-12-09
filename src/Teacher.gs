@@ -153,7 +153,7 @@ function teacherSetPath(code, student, subIds, on, filter) {
 /* ======================= Status grid (spec v0.2 §2.2) ======================= */
 function cellOf_(c, u, onPath) {
   var p = progressOf_(c, u);
-  return { on: onPath, status: p.status, level: p.level, steps: p.steps, need: p.need, solid: p.solid, n: p.n, right1: p.right1, wrong2: p.wrong2, hints: p.hints,
+  return { on: onPath, status: p.status, level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, reach: p.reach, help: p.help || '', n: p.n, right1: p.right1, wrong2: p.wrong2, hints: p.hints,
            override: p.override, last: p.last ? dateStr_(new Date(p.last)) : '' };
 }
 /** Browser call: students × the sub-skills of their paths (union, skill-map order). */

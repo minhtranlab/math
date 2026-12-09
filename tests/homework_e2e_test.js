@@ -96,7 +96,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     check(/First Try 1\/4 · Best 2\/4/.test(await tp.textContent('.hwrow')), 'Assignments: Tess · First Try 1/4 · Best 2/4');
     await tp.click('[data-hwgo]'); await tp.waitForSelector('[data-gorow]');
     const nRows = (await tp.$$('#t-main tbody tr')).length;
-    check(nRows === 5 && /wrong/.test(await tp.textContent('#t-main tbody tr')), 'Go over: 4 questions, wrong first + #88 the open Practice Ask (every open Ask shows)');
+    check(nRows === 4 && /wrong/.test(await tp.textContent('#t-main tbody tr')), 'Go over: 4 questions, wrong first + #88 the open Practice Ask (#189: the homework lifted LABEL to M, so Practice served FX-005 again — its Ask joins that row)');
     await shot(tp, 'T8_09_goover_list');
     const askedQ = order[1], idx = await tp.evaluate(q => TB.go.rows.findIndex(r => r.qid === q), askedQ);
     await tp.click(`[data-gorow="${idx}"]`); await tp.waitForSelector('#go-card .stem'); await tp.waitForSelector('.gostud .msel');

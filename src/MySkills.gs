@@ -1,7 +1,7 @@
 /**
  * MSB — My skills (idea copied from SAT Math Lib My skills v3, satmath@ee1484a MySkills.gs; per SUB-SKILL here).
  * The student always sees how good they are now: for every sub-skill of their path a 9-block ladder
- *   E E E · M M M · H H H  then Solid  — position = Progress.gs replay (3 × level + steps; ½ step = half block; Solid = 9)
+ *   E E E · M M M · H H H  then Solid  — position = the #189 0–9 score (Progress.gs replay; ½ point = half block; Solid = 9)
  * + first-try % over the last `ms_window_days` (all kinds of practice, n answers) + this week's gain = position now − position
  * at the end of the day 7 days ago (same replay, cut there; shown only when > 0). Grouped by skill with "x of y solid".
  * Only this student's rows go into the payload (no keys, no codes, nobody else).
@@ -21,6 +21,7 @@ function mySkillsOf_(c) {
   var idx = skillIdx_(), live = liveBySub_(), onPath = {}, want = {};
   pathSubskills_(c).forEach(function (u) { onPath[u] = 1; want[u] = 1; });
   att.forEach(function (a) { var u = clean_(a.subskill); if (u && idx.sub[u] && clean_(a.result) !== 'key_skip') want[u] = 1; });
+  Object.keys(progressEvents_()).forEach(function (k) { var i = k.indexOf('|'), u = k.slice(i + 1); if (k.slice(0, i) === c && idx.sub[u]) want[u] = 1; });   // #189 a teacher start level (floor) counts too
   var subs = Object.keys(want).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
   var skills = [], byId = {};
   subs.forEach(function (u) {

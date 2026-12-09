@@ -66,16 +66,16 @@ check(ts.ok !== false && [...tq].every(q => q === 'FX-Q01' || q === 'FX-Q02') &&
 call('tsClose', TEACHER, (call('tsHome', TEACHER).students.find(s => s.code === ST).open || {}).session_id);
 call('teacherSetPath', TEACHER, ST, [], true, '');
 
-console.log('6. an Extended-only sub-skill (no E item) starts at M (d)');
+console.log('6. an Extended-only sub-skill (no E item): #189 starts at 0 (E); its first right lifts the score to that level\'s floor');
 const lv = (c, u) => g.ctx.progressOf_(c, u);
-check(lv('FX-T03', 'STAT.GRA.HISTFD').level === 'M' && lv('FX-T03', 'STAT.GRA.CUMFREQ').level === 'M' && lv('FX-T03', 'VEC.COL.WRITE').level === 'M', 'HISTFD / CUMFREQ / VEC.COL.WRITE (no E items) start at M');
+check(lv('FX-T03', 'STAT.GRA.HISTFD').position === 0 && lv('FX-T03', 'STAT.GRA.CUMFREQ').level === 'E' && g.ctx.noEasySubs_()['VEC.COL.WRITE'] === 1, '#189 HISTFD / CUMFREQ / VEC.COL.WRITE (no E items) start at 0 like every sub-skill (still listed as no-E for picking)');
 check(lv('FX-T03', 'STAT.CEN.GROUP').level === 'E' && lv('FX-T03', 'TRIG.RT.LABEL').level === 'E', 'GROUP (has an E item, even outside the filter) and an empty sub-skill start at E');
-check(g.ctx.isMixedSub_('TRIG.MIX.RT') && g.ctx.startLevel_('TRIG.MIX.RT') === 'E' && (g.ctx.noEasySubs_()['TRIG.MIX.RT'] || 0) === 0, 'a Mixed sub-skill keeps E (no ladder jump for what students did; question for Brain)');
+check(g.ctx.isMixedSub_('TRIG.MIX.RT') && (g.ctx.noEasySubs_()['TRIG.MIX.RT'] || 0) === 0, 'a Mixed sub-skill is not in the no-E list');
 const x1 = call('nextQuestion', 'FX-T03', { subskill: 'STAT.GRA.CUMFREQ' });
-check(x1.ok && /FX-Q0[34]/.test(x1.q.qid), 'picking at M in CUMFREQ (only H items): the nearest level (' + x1.q.qid + ')');
+check(x1.ok && /FX-Q0[34]/.test(x1.q.qid), 'picking at E in CUMFREQ (only H items): the nearest level (' + x1.q.qid + ')');
 call('submitTry', 'FX-T03', x1.attempt_id, x1.q.qid === 'FX-Q03' ? '25' : '1.5<h\\le 1.6', 5, 'No', null);
 const p1 = lv('FX-T03', 'STAT.GRA.CUMFREQ');
-check(p1.level === 'M' && p1.steps === 1 && p1.position === 4, 'right on the first try: M, 1 step (position 4 on the ladder)');
+check(p1.level === 'H' && p1.reach === 'H' && p1.position === 6, '#189b right on the first try on an H item while E is served → the H floor (6), reached H');
 
 console.log('7. answers through submitTry: column vector, single fraction, class interval');
 const tryQ = (sub, a1) => { const x = call('nextQuestion', 'FX-T03', { subskill: sub }); return { x, r: call('submitTry', 'FX-T03', x.attempt_id, a1, 5, 'No', null) }; };

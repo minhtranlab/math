@@ -75,6 +75,15 @@ h2.h2:first-child { margin-top: 4px; }
 .chip.ns { background: var(--bg-2); color: var(--muted); }
 .chip.pr { background: #fff4d6; color: var(--warn); }
 .chip.so { background: var(--green-soft); color: var(--green); }
+.chip.help { background: #fde8e8; color: #b42318; font-weight: 600; }            /* #189 needs help (light only) */
+details.scores { margin: 6px 0 2px; } details.scores summary { cursor: pointer; font-weight: 600; }
+.sclist { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.scrow { border: 1px solid var(--line, #e5e7eb); border-radius: 10px; padding: 6px 10px; }
+.scrow.needhelp { background: #fff5f5; border-color: #f5c2c0; }
+.scnm { font-size: 14px; line-height: 1.3; margin-bottom: 4px; }
+.scval { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.scnum { white-space: nowrap; }
+.pfsc { margin-left: 4px; }
 .muted { color: var(--muted); }
 .empty { color: var(--muted); padding: 18px 0; }
 

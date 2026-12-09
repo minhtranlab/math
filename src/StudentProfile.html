@@ -40,19 +40,20 @@ function renderProfile(d) {
   var on = d.skills.filter(function (u) { return u.on_path; }).length;
   var sk = '', lastSk = '';
   if (d.skills.length) {
-    sk = '<div class="tscroll"><table class="tbl pfsk"><thead><tr><th>Sub-skill</th><th>Level</th><th class="r">1st try</th><th class="r">Done</th><th class="r">Hints</th><th class="r">Wrong twice</th><th class="r">Slow / rushed</th><th>Last</th></tr></thead><tbody>';
+    sk = '<div class="tscroll"><table class="tbl pfsk"><thead><tr><th>Sub-skill</th><th>Score (0–9)</th><th class="r">1st try</th><th class="r">Done</th><th class="r">Hints</th><th class="r">Wrong twice</th><th class="r">Slow / rushed</th><th>Last</th></tr></thead><tbody>';
     var lastTp = '';
     d.skills.forEach(function (u) {
       if (u.topic && u.topic !== lastTp) { lastTp = u.topic; lastSk = ''; sk += '<tr class="tp"><td colspan="8">' + esc(u.topic) + '</td></tr>'; }   // #71 C topic → skill
       if (u.skill !== lastSk) { lastSk = u.skill; sk += '<tr class="sk"><td colspan="8">' + esc(u.skill) + '</td></tr>'; }
       sk += '<tr data-sub="' + esc(u.id) + '"><td><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + ' <span class="muted pfid">' + esc(u.id) + '</span>' +
           (u.mix_wrong ? ' <span class="qchip mixq" title="wrong in a mixed problem">✗ ' + u.mix_wrong + ' in a mixed problem</span>' : '') + '</td>' +   // #51
-        '<td>' + (u.started || u.n ? ladder(u.position, true, true) : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
+        '<td>' + (u.started || u.n ? ladder(u.position, true, true) + ' <b class="pfsc">' + half(u.position) + '</b><span class="muted">/9</span>' + (u.help ? ' <span class="chip help">Needs help</span>' : '') : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
         '<td class="r">' + (u.hints || '') + '</td><td class="r">' + (u.wrong2 || '') + '</td><td class="r">' + (u.slow || u.rushed ? u.slow + ' / ' + u.rushed : '') + '</td><td class="pfwhen">' + esc(u.last) + '</td></tr>';
     });
     sk += '</tbody></table></div>';
   } else sk = '<p class="empty">No answers yet.</p>';
-  h += pfSec('skills', 'Skills <span class="muted">' + d.skills.length + ' sub-skill' + (d.skills.length === 1 ? '' : 's') + '</span>', function () { return sk + '<div id="t-panel"></div>'; });
+  var nHelp = d.skills.filter(function (u) { return u.help; }).length;                       // #189 needs help (3+ wrongs in a day)
+  h += pfSec('skills', 'Skills <span class="muted">' + d.skills.length + ' sub-skill' + (d.skills.length === 1 ? '' : 's') + '</span>' + (nHelp ? ' <span class="chip help">' + nHelp + ' needs help</span>' : ''), function () { return sk + '<div id="t-panel"></div>'; });
   // What to go over
   var go = '';
   go += '<h3 class="h3">What to practice first <span class="muted">(practice, last 30 days)</span></h3>' + (d.tips.length ? '<ul class="tips">' + d.tips.map(function (t) {
@@ -251,7 +252,7 @@ function pfSummary(kind, id) {
     box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + (r.session ? 'Practice with teacher — summary' : 'Practice summary') + ' · ' + esc(r.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
       '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
       (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
-      (r.slow_right && r.slow_right.length ? '<p class="skipline">Right (slow — not counted): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
+      (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
       (r.n ? reportHtml(r.report, true, { stu: PF.d.student.code }) : '<p class="empty">No questions finished here.</p>') + '</div>';
     box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });

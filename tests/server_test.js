@@ -14,7 +14,7 @@ const tabs = ['Level_Overrides', 'README', 'Settings', 'Students', 'Classes', 'S
 check(tabs.every(t => g.order.map(k => g.sheets[k].name).includes(t)), 'all 17 tabs exist (' + tabs.length + ')');
 check(T('Skills').length === 370, 'Skills seeded from the skill map: ' + T('Skills').length + ' sub-skills');
 check(T('Skills').every(r => /^(PYTH|TRIG|STAT|NUM|RPM|QUAD|ALG|COORD|SQP|FUN|DIFF|VEC|GEO2|PROB)\.[A-Z0-9]+\.[A-Z0-9_]+$|^GEO\.ANG\.[A-Z0-9]+\.[A-Z0-9_]+$/.test(r.subskill)), 'sub-skill IDs look like TRIG.RT.SIDE_NUM or GEO.ANG.PAR.ANGLES (#61, #68 + STAT / NUM / QUAD)');
-check(T('Time_Norms').length === 6, 'Time_Norms: 6 default rows');
+check(T('Time_Norms').length === 12, 'Time_Norms: 12 default rows (#189b: + proof_fill and mixed for E / M / H)');
 const qs = T('Questions');
 check(qs.length === 7 && qs.filter(q => q.status === 'live').length === 6 && qs.find(q => q.qid === 'FX-004').status === 'hold', 'library: 7 questions, 6 live, draft-hint item on hold');
 check(T('Batches')[0].live === 'Yes', 'fixture batch live from the start (live_default)');
@@ -25,7 +25,7 @@ g.fresh(); g.ctx.APP_BUILD = 'b2'; const r2 = g.admin('doUpdate');
 check(/done/.test(r2.status), 'second update runs: ' + r2.status);
 const sk = T('Skills');
 check(sk.length === 370 && sk.find(r => r.subskill === 'TRIG.GR.TRANSF').active === 'No', 'seed re-run: 370 rows (trig + geometry + statistics + number + quadratics), removed ID kept with active = No');
-check(T('Questions').length === 7 && T('Time_Norms').length === 6, 'update twice: no duplicate rows');
+check(T('Questions').length === 7 && T('Time_Norms').length === 12, 'update twice: no duplicate rows');
 check(T('Settings').filter(r => r.key === 'max_tries').length === 1, 'Settings rows not doubled');
 
 console.log('login');
@@ -61,7 +61,7 @@ const hint = call('useHint', 'FX-T01', q2.attempt_id);
 check(hint.ok && /Made-up hint/.test(hint.hint_html) && T('Hints').length === 1, 'Hint: text returned + logged in Hints');
 t = call('submitTry', 'FX-T01', q2.attempt_id, '5.000 cm', 20, true);
 const a2 = T('Attempts').find(r => r.attempt_id === q2.attempt_id);
-check(t.correct && t.result === 'right_1' && t.step_credit === 1 && a2.hint_used === 'Yes' && a2.pace === 'in_time', 'right on try 1 in time → step 1 (hint used, step unchanged)');
+check(t.correct && t.result === 'right_1' && t.step_credit === 0 && a2.hint_used === 'Yes' && a2.pace === 'fast', '#189 right on try 1, FAST, but a hint was opened → 0 points (like a 2nd try)');
 
 const q3 = call('nextQuestion', 'FX-T01', { subskill: 'TRIG.RT.ANGLE' });
 check(q3.q.qid === 'FX-003', 'next: FX-003');
@@ -77,7 +77,7 @@ console.log('review');
 const rq = call('nextQuestion', 'FX-T01', { review: true });
 check(rq.q.qid === 'FX-003', 'review serves the wrong-twice item');
 t = call('submitTry', 'FX-T01', rq.attempt_id, '36.87', 200, true);
-check(t.correct && t.review_cleared && t.step_credit === 0.5, 'right on try 1 but slow (200 s > 180) → ½ step, review cleared');
+check(t.correct && t.review_cleared && t.step_credit === 3 && T('Attempts').find(r => r.attempt_id === rq.attempt_id).pace === 'slow', '#189 right on try 1 but SLOW (200 s > 180) on an M item while E is served → lift to the M floor (+3, no points), review cleared');
 check(T('Review')[0].status === 'cleared' && call('homeData', 'FX-T01').review.length === 0, 'review list empty again');
 
 console.log('path');

@@ -66,8 +66,8 @@ call('homeData', 'FX-T01');                                          // any late
 check(T('Tries').filter(t => t.set_id === sid).length === 4 && T('Sets')[0].post_done !== '', 'post work done by the next call: Tries 4 first tries (set_id), post_done set');
 check(call('hwSubmitPost', 'FX-T01', sid).done === true && T('Attempts').filter(a => a.kind === 'assignment').length === 4, 'hwSubmitPost again: nothing doubled');
 const atts = T('Attempts').filter(a => a.kind === 'assignment');
-check(atts.length === 4 && Number(atts.find(a => a.qid === 'FX-007').step_credit) === 1 && atts.find(a => a.qid === 'FX-007').result === 'right_1', 'step credit like Practice: FX-007 right in time = 1 step (Attempts kind assignment)');
-check(g.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').steps === 1, 'path progress: LABEL 1 step from the assignment');
+check(atts.length === 4 && /^(fast|normal|slow)$/.test(atts.find(a => a.qid === 'FX-007').pace) && atts.find(a => a.qid === 'FX-007').result === 'right_1', '#189 FX-007 right on the 1st try → Attempts kind assignment with its time band (' + atts.find(a => a.qid === 'FX-007').pace + ')');
+check([2, 1.5, 1].indexOf(g.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position) >= 0, '#189 the same score as Practice: LABEL ' + g.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position + ' from the assignment');
 check(T('Review').filter(r => r.reason === 'assignment' && r.status === 'open').length === 3, 'Review: the 3 wrong first tries');
 check(call('hwSubmit', 'FX-T01', sid, {}).first_try === 1 && T('Responses').length === 4, 'Submit again = the stored result (no second grading)');
 check(call('homeData', 'FX-T01').assigned.length === 0, 'home card gone after Submit');

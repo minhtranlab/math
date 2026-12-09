@@ -15,37 +15,34 @@ const wrongOf = qid => { const k = key(qid); return /^[A-D]$/.test(k) ? ['A', 'B
 const fast = { sec: 15, answer_sec: 10 };
 const C = g.ctx;
 
-console.log('1. simulated session: 10 sub-skills, start E');
-// a made-up student: S04 and S08 are weak (wrong above E), S06 is slow at H, the rest right first try
+console.log('1. simulated session: 10 sub-skills, start E (#189: levels from the 0–9 score of each sub-skill)');
+// a made-up student: S04 and S08 are weak (right at E, wrong above E), S06 is slow at H, the rest right first try (FAST)
 const ORDER = Array.from({ length: 10 }, (_, i) => 'S' + String(i + 1).padStart(2, '0'));
 const answer = (s, L) => (s === 'S04' || s === 'S08') ? (L === 'E' ? { result: 'right_1' } : { result: 'wrong_2' })
   : s === 'S06' && L === 'H' ? { result: 'right_1', slow: true } : { result: 'right_1' };
-const ev = [], log = [];
+const NRM = { E: 60, M: 120, H: 180 }, cfg = C.p189Cfg_(), pev = {}, t0 = Date.parse('2026-12-01T08:00:00+07:00');
+const prog = s => C.p189Run_(pev[s] || [], 0, cfg, () => null);
+const ev = [], log = [], seen = [];
 for (let i = 0; i < 40; i++) {
-  const n = C.smNext_(ev, { order: ORDER, start: 'E', teacher: true, need: 3 });
+  const n = C.smNext_(ev, { order: ORDER, start: 'E', teacher: true, mode: 'steady', prog });
   const a = answer(n.sub, n.level);
-  ev.push({ sub: n.sub, level: n.level, result: a.result, slow: !!a.slow });
+  ev.push({ sub: n.sub, level: n.level, result: a.result, fast: a.result === 'right_1' && !a.slow });
+  (pev[n.sub] = pev[n.sub] || []).push({ t: t0 + i * 60000, k: 1, row: i, mode: 'steady', a: { qid: n.sub + '-' + n.level + i, subskill: n.sub, difficulty: n.level, status: 'done', result: a.result,
+    try1_correct: a.result === 'right_1' ? 'Yes' : 'No', time_rule: 2, time_screen_sec: a.slow ? 2 * NRM[n.level] : 0.5 * NRM[n.level] } });
   log.push(`${i + 1}:${n.sub}·${n.level}${a.result === 'right_1' ? (a.slow ? '(slow)' : '✓') : '✗'}${n.why === 'sweep' ? '' : '[' + n.why + ']'}`);
 }
 console.log('    ' + log.slice(0, 14).join('  '));
 console.log('    ' + log.slice(14).join('  '));
-check(ev[0].sub === 'S01' && ev[0].level === 'E', 'Q1 = the first sub-skill at the teacher\'s start level (S01 · E)');
-check(ev[1].sub === 'S02' && ev[1].level === 'M' && ev[2].sub === 'S03' && ev[2].level === 'H', 'right first try, not slow → the NEXT sub-skill one level higher: S02 · M, S03 · H');
-check(ev[3].sub === 'S04' && ev[3].level === 'H' && ev[4].sub === 'S04' && ev[4].level === 'M', 'S04 wrong at H → the SAME sub-skill one level lower (S04 · M), once');
-check(ev[5].sub === 'S05' && ev[5].level === 'M', 'then the sweep goes on at the level of the last question (S05 · M)');
-const sweep = ev.slice(0, 13).map(e => e.sub), firstIdx = ORDER.map(s => sweep.indexOf(s));
-check(firstIdx.every(x => x >= 0) && firstIdx.every((x, i) => !i || x > firstIdx[i - 1]), 'round 1: every sub-skill once, easy → hard (+ the retests)');
-check(ev.every(e => ['E', 'M', 'H'].includes(e.level)) && !ev.some((e, i) => i && Math.abs('EMH'.indexOf(e.level) - 'EMH'.indexOf(ev[i - 1].level)) > 1 && ev[i - 1].sub === e.sub),
-  'levels stay E…H (min E, max H); never two levels down at once on the same sub-skill');
+check(ev[0].sub === 'S01' && ev[0].level === 'E', "Q1 = the first sub-skill at the teacher's start level (S01 · E)");
+check(ev.slice(0, 10).map(e => e.sub).join() === ORDER.join() && ev.slice(0, 10).every(e => e.level === 'E'), 'round 1 (Steady): every sub-skill once, easy → hard, at the start level E');
 let three = false; for (let i = 2; i < ev.length; i++) if (ev[i].sub === ev[i - 1].sub && ev[i].sub === ev[i - 2].sub) three = true;
 check(!three, 'never the same sub-skill 3 times in a row');
-const r2 = ev.slice(13), cnt = s => r2.filter(e => e.sub === s).length;
-check(cnt('S04') + cnt('S08') > (cnt('S02') + cnt('S03')) * 1.5, `round 2: weak sub-skills come back more often (S04 ${cnt('S04')} · S08 ${cnt('S08')} vs S02 ${cnt('S02')} · S03 ${cnt('S03')})`);
-const strong = ORDER.filter(s => ev.filter(e => e.sub === s && e.level === 'H' && e.result === 'right_1' && !e.slow).length >= 2);
-const firstStrong = s => { let k = 0; for (let i = 0; i < ev.length; i++) if (ev[i].sub === s && ev[i].level === 'H' && ev[i].result === 'right_1' && !ev[i].slow && ++k === 2) return i; return 99; };
-const after = s => ev.slice(firstStrong(s) + 1).filter(e => e.sub === s).length, afterN = s => ev.length - firstStrong(s) - 1;
-check(strong.length >= 1 && strong.every(s => after(s) <= Math.ceil(afterN(s) / 10)), `right at H twice = strong → rare afterwards (${strong.map(s => s + ': ' + after(s) + ' in ' + afterN(s)).join(', ')})`);
-check(C.smNext_([], { order: ORDER, start: 'M', teacher: true }).level === 'M', 'start level M → Q1 at M');
+check(ev.slice(10).every((e, i) => ['E', 'M', 'H'].includes(e.level)), 'levels stay E…H');
+const r2 = ev.slice(10), cnt = s => r2.filter(e => e.sub === s).length;
+check(cnt('S04') + cnt('S08') > cnt('S02') + cnt('S03'), `round 2: weak sub-skills (a wrong in the last 3 / a dip) come back more often (S04 ${cnt('S04')} · S08 ${cnt('S08')} vs S02 ${cnt('S02')} · S03 ${cnt('S03')})`);
+check(r2.filter(e => e.sub === 'S04' || e.sub === 'S08').every(e => e.level !== 'H'), 'the weak ones never get past M (wrong above E)');
+check(prog('S01').reach !== 'E' && prog('S01').position >= 3 && prog('S04').position < prog('S01').position, 'the score climbs for a strong sub-skill (S01 ' + prog('S01').position + ', reached ' + prog('S01').reach + ') and not for a weak one (S04 ' + prog('S04').position + ')');
+check(C.smNext_([], { order: ORDER, start: 'M', teacher: true, mode: 'steady', prog }).level === 'M', 'start level M → Q1 at M');
 
 console.log('2. order: rank, else skill-map order; same rank → a fixed random order');
 const o1 = C.smOrder_(['TRIG.RT.ANGLE', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.LABEL'], 'seed1');
@@ -127,22 +124,11 @@ const asgAtt = T('Attempts').find(a => a.kind === 'assignment' && a.qid === 'FX-
 if (asgAtt) check(call('reviewQuestion', 'FX-T01', { attempt_id: asgAtt.attempt_id }).q.key === null, 'an assignment question opened by its attempt id: still no key');
 check(/not found/i.test(err('reviewQuestion', 'FX-T01', { set_id: setId, qid: 'FX-999' })), 'a question not in the set → not found');
 
-console.log('7. #49 add-on: slow-right keeps the level; round 2 drops one level per wrong (min E), a right first try brings it back up');
-const O3 = ['A1', 'A2', 'A3'], nx = (e, o) => C.smNext_(e, Object.assign({ order: O3, start: 'M', teacher: true, need: 3 }, o || {}));
-let e3 = [{ sub: 'A1', level: 'M', result: 'right_1', slow: true }];
-let n3 = nx(e3);
-check(n3.sub === 'A2' && n3.level === 'M' && n3.why === 'sweep', 'right first try but SLOW → the next sub-skill at the SAME level (A2 · M), no retest');
-e3 = [{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'right_1' }, { sub: 'A3', level: 'H', result: 'right_1' }];
-const lvOf = (ev, s) => C.smState_(ev, { order: O3, start: 'H', need: 3 }).lvl[s];
-check(lvOf(e3, 'A2') === 'H', 'round 1 done, A2 at H');
-e3.push({ sub: 'A2', level: 'H', result: 'wrong_2' }); check(lvOf(e3, 'A2') === 'M', 'round 2: wrong → A2 one level lower (M)');
-e3.push({ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'M', result: 'wrong_2' }); check(lvOf(e3, 'A2') === 'E', 'another wrong → one more level (E)');
-e3.push({ sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'E', result: 'right_later' }); check(lvOf(e3, 'A2') === 'E', 'and stays at E (min E)');
-e3.push({ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'E', result: 'right_1' }); check(lvOf(e3, 'A2') === 'M', 'right on the first try → back up one level (M)');
-const n4 = nx(e3, { start: 'H' }); check(['A1', 'A2', 'A3'].includes(n4.sub) && (n4.sub !== 'A2' || n4.level === 'M'), 'the next pick uses that level (' + n4.sub + ' · ' + n4.level + ')');
-const own = C.smNext_([{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'right_1' }, { sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'wrong_2' }, { sub: 'A3', level: 'H', result: 'right_1' }, { sub: 'A1', level: 'H', result: 'right_1' }],
-  { order: O3, own: { A1: 'H', A2: 'H', A3: 'H' }, need: 3 });
-check(own.sub === 'A2' && own.level === 'M', 'a practice set: the drop goes below the student\'s own level too (A2 · M, own H)');
+console.log('7. #49 rules replaced by #189: the level of every pick comes from the 0–9 score (t189_server_test has every rule line)');
+const O3 = ['A1', 'A2', 'A3'], PR = { A1: { level: 'H', reach: 'H', recent: [], n: 3, touched: true }, A2: { level: 'M', reach: 'H', dip: true, recent: ['W', 'W'], n: 3, touched: true }, A3: { level: 'H', reach: 'Solid', solid: true, recent: [], n: 3, touched: true } };
+const e3 = [{ sub: 'A1', level: 'H', result: 'right_1' }, { sub: 'A2', level: 'H', result: 'wrong_2' }, { sub: 'A3', level: 'H', result: 'right_1' }];
+const n4 = C.smNext_(e3, { order: O3, start: 'H', mode: 'steady', prog: s => PR[s] });
+check(n4.sub === 'A2' && n4.level === 'M' && n4.why === 'weak', 'a sub-skill in a dip comes next, one level lower (A2 · M, reached H)');
 console.log('8. #48 rank (skill map v1.2.1)');
 const gas_v = C.SKILLMAP_.version; check(/TRIG v1\.7/.test(gas_v) && C.SKILLMAP_.rows.length === 370 && C.SKILLMAP_.rows.every(r => typeof r.rank === 'number'), 'Skills.gs = ' + gas_v + ': 370 sub-skills, every one with a rank');
 g.fresh(); const ord = C.smOrder_(['TRIG.RT.ANGLE', 'PYTH.THM.PROBLEM', 'TRIG.RT.LABEL', 'PYTH.THM.SIDE'], 's');
