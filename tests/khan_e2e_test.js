@@ -38,7 +38,7 @@ const { TEACHER } = require('./server');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
     check(!(await tp.$('[data-tab="path"]')), '#71 C: no Assign path tab (its "Khan links" went with it; Go over still has them)');
     E.st.gas.call('hwPick', [TEACHER, { target: 'st:FX-T01', topics: [{ code: 'TRIG.RT.LABEL', n: 2, diffs: 'H' }] }]);
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
+    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForFunction(() => /new\)/.test((document.querySelector('#hwb') || {}).textContent || ''));
     await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.RT.LABEL'); await tp.check('[data-sub="TRIG.RT.LABEL"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.RT.LABEL"] .nin', '2');
     await tp.uncheck('[data-sub="TRIG.RT.LABEL"] [data-d="E"]'); await tp.uncheck('[data-sub="TRIG.RT.LABEL"] [data-d="M"]'); await tp.check('[data-sub="TRIG.RT.LABEL"] [data-d="H"]');

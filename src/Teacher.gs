@@ -26,7 +26,7 @@ function teacherHome(code, fresh, part) {
              last: lastMs ? dateStr_(new Date(lastMs)) : '' };
   });
   var hintKeys = {}; hints.forEach(function (h) { hintKeys[normCode_(h.student_code) + '|' + clean_(h.subskill)] = 1; });
-  return { ok: true, version: APP_VERSION, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: students,
+  return { ok: true, version: APP_VERSION, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: students, cards: teacherCards_(),   // #191 the home = one card per student
            counts: { recent: Math.min(30, att.length), wrong2: dataRows_(TAB.REVIEW).filter(function (r) { return clean_(r.status) === 'open'; }).length, hints: Object.keys(hintKeys).length },
            n_live: livePool_().length, n_subskills: Object.keys(skillIdx_().sub).length };
 }
@@ -68,7 +68,8 @@ function skillTree_(light) {             // #79 light = no Khan / Example counts
 }
 function studentList_() {
   return dataRows_(TAB.STUDENTS).filter(function (s) { return clean_(s.student_code); })
-    .map(function (s) { return { code: normCode_(s.student_code), name: String(s.name || s.student_code), active: isYes_(s.active) }; });
+    .map(function (s) { var h = clean_(s.hidden).toLowerCase();                  // #191 hidden: "Yes" = every teacher list · "home" = the home list only (the live-check student)
+      return { code: normCode_(s.student_code), name: String(s.name || s.student_code), active: isYes_(s.active), hide: h === 'yes' ? 'all' : h === 'home' ? 'home' : '' }; });
 }
 /** Browser call: everything the Assign path tab needs. */
 /** #92 the "GCSE 0580 · Extended" / "GCSE 0580 · Core" presets: the sub-skills that have matching live items (skill-map order). */
@@ -163,7 +164,7 @@ function teacherGrid(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
   // #71 C (Minh 02/12: Assign path removed): every sub-skill each student has WORKED ON (a finished question), topic → skill → sub-skill
-  var idx = skillIdx_(), studs = studentList_().filter(function (s) { return s.active; }), union = {}, worked = {};
+  var idx = skillIdx_(), studs = studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }), union = {}, worked = {};   // #191 hidden test accounts
   studs.forEach(function (s) { worked[s.code] = {}; });
   dataFilter_(TAB.ATTEMPTS, function (a) { return clean_(a.status) === 'done'; }).forEach(function (a) {
     var c = normCode_(a.student_code), u = clean_(a.subskill); if (!worked[c] || !u) return; worked[c][u] = 1; union[u] = 1; });

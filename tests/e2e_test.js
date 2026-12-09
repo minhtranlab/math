@@ -84,7 +84,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await tp.click('[data-tab="overview"]'); await tp.waitForSelector('#t-refresh');
     const before = await tp.textContent('.stamp'); await sleep(1100); await tp.click('#t-refresh');
     await tp.waitForFunction(b => document.querySelector('.stamp') && document.querySelector('.stamp').textContent !== b, before);
-    check(/Wrong twice/.test(await tp.textContent('#t-main')), 'Overview Refresh works');
+    check((await tp.$$('#t-main .tcard2')).length >= 1, 'Students (home) Refresh works: one card per student (#191)');
     await shot(tp, '10_teacher_overview');
 
     console.log('phone');

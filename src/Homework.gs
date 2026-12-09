@@ -430,7 +430,7 @@ function askTeacher(code, ref, on, note) {
 
 /* =========================== teacher =========================== */
 function targetsList_() {
-  return { students: studentList_().filter(function (s) { return s.active; }).map(function (s) { return { id: 'st:' + s.code, name: s.name }; }),
+  return { students: studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) { return { id: 'st:' + s.code, name: s.name }; }),
            classes: classRows_().map(function (c) { return { id: clean_(c.class_id), name: String(c.name || c.class_id), n: codesOf_(c.student_codes).length }; }) };
 }
 /** qids any of these students has met (practice or assignments). */
@@ -678,7 +678,7 @@ function goOver(code, target, scope, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
   target = String(target || 'all');
-  var T = target === 'all' ? { kind: 'all', id: 'all', title: 'All students', members: studentList_().filter(function (s) { return s.active; }).map(function (s) { return s.code; }) } : resolveTarget_(target);
+  var T = target === 'all' ? { kind: 'all', id: 'all', title: 'All students', members: studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) { return s.code; }) } : resolveTarget_(target);
   var mem = {}, names = {}; T.members.forEach(function (c) { mem[c] = 1; }); studentList_().forEach(function (s) { names[s.code] = s.name; });
   var asg = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.status) !== 'deleted' && targetMembers_(a).some(function (c) { return mem[c]; }); });
   scope = String(scope || (asg.length ? 'a:' + clean_(asg[asg.length - 1].assignment_id) : 'd7'));

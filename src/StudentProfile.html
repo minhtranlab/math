@@ -3,12 +3,12 @@
    Click a student's name anywhere on the teacher pages → one page, one server call (studentProfile): header + buttons ·
    Skills · What to go over · Activity · Answers log · Mistakes · Edit. Sections fold (state kept while the page is open). */
 var PF_ALL = { path: 1, skills: 1, go: 1, act: 1, log: 1, mist: 1, edit: 1 };   // #71 A2: every section folded when a profile opens
-var PF = { d: null, fold: Object.assign({}, PF_ALL), body: {}, f: { sub: '', res: '', day: '' }, more: 0, back: 'overview' };
+var PF = { d: null, fold: Object.assign({}, PF_ALL), body: {}, f: { sub: '', res: '', day: '' }, more: 0, back: 'overview', vs: 'w', nsets: 5 };
 function stuLink(code, name) { return code ? '<button type="button" class="link stulink" data-profile="' + esc(code) + '">' + esc(name || code) + '</button>' : esc(name || ''); }
 function openProfile(code, fresh) {
   if (!code) return;
   if (T.tab !== 'profile') PF.back = T.tab;
-  if (!PF.d || PF.d.student.code !== code) { PF.f = { sub: '', res: '', day: '' }; PF.more = 0; PF.fold = Object.assign({}, PF_ALL); }
+  if (!PF.d || PF.d.student.code !== code) { PF.f = { sub: '', res: '', day: '' }; PF.more = 0; PF.fold = Object.assign({}, PF_ALL); PF.nsets = 5; }
   T.tab = 'profile'; T.prof = code; T.cell = null;
   if (typeof hwLeave === 'function' && $('#scr-hw.on')) hwLeave();
   show('scr-teacher'); window.scrollTo(0, 0);
@@ -30,8 +30,12 @@ function renderProfile(d) {
   h += '<p class="pfmeta"><span>Code <b class="mono">' + esc(s.code) + '</b></span><span>Classes ' + (s.classes.length ? esc(s.classes.join(', ')) : '<span class="muted">none</span>') + '</span>' +
     '<span>Last active ' + (s.last ? esc(s.last) : '<span class="muted">never</span>') + '</span>' +
     '<span>' + d.totals.done + ' done · ' + d.totals.right1 + ' right 1st try · ' + d.totals.min + ' min</span></p>';
+  // #191 the controls at the top + the key numbers (this week / this month) + one motivation line
   h += '<div class="actions pfbtns"><button class="btn" type="button" data-pfgo="with">' + (s.session ? 'Practice with teacher (open)' : 'Practice with teacher') + '</button>' +
-    '<button class="btn" type="button" data-pfgo="hw">New assignment for ' + esc(s.name.split(' ')[0]) + '</button></div>';
+    '<button class="btn" type="button" data-pfgo="hw">Assign homework</button>' +
+    '<button class="btn ghost" type="button" data-pfopen="go">What to go over</button><button class="btn ghost" type="button" data-pfopen="asks">Asked' + (d.asks.length ? ' (' + d.asks.length + ')' : '') + '</button>' +
+    '<button class="btn ghost" type="button" data-pfopen="path">Path / Angles</button><button class="btn ghost" type="button" data-pfopen="edit">Edit</button></div>';
+  h += pfKeyNums(d);
   // #79 Path (near the top): grade buttons → topic → skill → sub-skill ticks, "?" samples on every line, On / Off, Save
   PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false, filter: d.path.filter || '', notes: !!d.path.notes, packs: (d.path.packs_on || []).slice() };   // #102 packs = the ticked pack buttons (items of those packs only)   // #98 notes = include the notes questions   // #92 filter = '' / 0580:Extended / 0580:Core
   d.path.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });
@@ -47,20 +51,22 @@ function renderProfile(d) {
       if (u.skill !== lastSk) { lastSk = u.skill; sk += '<tr class="sk"><td colspan="8">' + esc(u.skill) + '</td></tr>'; }
       sk += '<tr data-sub="' + esc(u.id) + '"><td><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + ' <span class="muted pfid">' + esc(u.id) + '</span>' +
           (u.mix_wrong ? ' <span class="qchip mixq" title="wrong in a mixed problem">✗ ' + u.mix_wrong + ' in a mixed problem</span>' : '') + '</td>' +   // #51
-        '<td>' + (u.started || u.n ? ladder(u.position, true, true) + ' <b class="pfsc">' + half(u.position) + '</b><span class="muted">/9</span>' + (u.help ? ' <span class="chip help">Needs help</span>' : '') : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
+        '<td>' + (u.started || u.n ? pfBar(u) + ' <b class="pfsc">' + half(u.position) + '</b><span class="muted">/9</span>' + (u.help ? ' <span class="chip help">Needs help</span>' : '') : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
         '<td class="r">' + (u.hints || '') + '</td><td class="r">' + (u.wrong2 || '') + '</td><td class="r">' + (u.slow || u.rushed ? u.slow + ' / ' + u.rushed : '') + '</td><td class="pfwhen">' + esc(u.last) + '</td></tr>';
     });
     sk += '</tbody></table></div>';
   } else sk = '<p class="empty">No answers yet.</p>';
   var nHelp = d.skills.filter(function (u) { return u.help; }).length;                       // #189 needs help (3+ wrongs in a day)
-  h += pfSec('skills', 'Skills <span class="muted">' + d.skills.length + ' sub-skill' + (d.skills.length === 1 ? '' : 's') + '</span>' + (nHelp ? ' <span class="chip help">' + nHelp + ' needs help</span>' : ''), function () { return sk + '<div id="t-panel"></div>'; });
+  var skH = '<section class="pfskills" id="pf-skills"><div class="tbar"><h2 class="h2" style="margin:0">Skills <span class="muted">' + d.skills.length + ' sub-skill' + (d.skills.length === 1 ? '' : 's') + '</span>' + (nHelp ? ' <span class="chip help">' + nHelp + ' needs help</span>' : '') + '</h2>' +
+    '<div class="seg pfvs" role="group" aria-label="Compare with">' + [['w', 'vs last week'], ['m', 'vs last month']].map(function (o) { return '<button type="button" class="mini' + (PF.vs === o[0] ? ' on' : '') + '" data-pfvs="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
+    '<p class="pflegend"><span class="pfb-k base"></span> before <span class="pfb-k gain"></span> gained ' + (PF.vs === 'm' ? 'in the last 30 days' : 'in the last 7 days') + ' <span class="pfb-k new"></span> started in that time</p>' + sk + '<div id="t-panel"></div></section>';   // #191 always shown, at the bottom
   // What to go over
   var go = '';
   go += '<h3 class="h3">What to practice first <span class="muted">(practice, last 30 days)</span></h3>' + (d.tips.length ? '<ul class="tips">' + d.tips.map(function (t) {
     return '<li class="tip tip-' + esc(t.kind) + '"><b>' + esc(t.label) + ':</b> ' + (t.subskill ? '<button type="button" class="link pftip" data-pftip="' + esc(t.subskill) + '"><b>' + esc(t.name) + '</b></button> — ' : '') + esc(t.text) + '</li>'; }).join('') + '</ul>' : '<p class="empty">No practice in the last 30 days.</p>');
   go += '<h3 class="h3">Review (open) · ' + d.review.length + '</h3>' + (d.review.length ? '<div class="pfchips">' + d.review.map(function (r) {
     return '<button type="button" class="chip pr" data-pfq="' + esc(r.qid) + '" title="' + esc(r.subskill) + ' · added ' + esc(r.added) + '">' + esc(r.qid) + '</button>'; }).join('') + '</div>' : '<p class="empty">Nothing in Review.</p>');
-  go += '<h3 class="h3">Asked (open) · ' + d.asks.length + '</h3>' + tTable([
+  go += '<h3 class="h3" id="pf-asks">Asked (open) · ' + d.asks.length + '</h3>' + tTable([
     ['Asked', function (a) { return esc(a.when); }], ['Where', function (a) { return esc(a.where) + (a.key_problem ? ' <span class="chip ns">key problem</span>' : ''); }],
     ['Question', function (a) { return '<button type="button" class="link" data-pfq="' + esc(a.qid) + '">' + esc(a.qid) + '</button>'; }], ['Note', function (a) { return esc(a.note); }]
   ], d.asks, 'No open questions from ' + esc(s.name.split(' ')[0]) + '.');
@@ -80,8 +86,7 @@ function renderProfile(d) {
     ['First Try', function (a) { return a.first_try + '/' + a.n; }, 1], ['Best Score', function (a) { return a.best + '/' + a.n; }, 1], ['Time', function (a) { return a.min ? a.min + ' min' : ''; }, 1],
     ['', function (a) { return '<button type="button" class="btn ghost small" data-pfgoover="' + esc(a.assignment_id) + '">Go over</button>'; }]
   ], d.assignments, 'No assignments yet.');
-  act += '<div id="pf-sum"></div>';
-  h += pfSec('act', 'Activity', function () { return act; });
+  h += '<!--PF-EDIT-->' + pfRecentHtml(d);                                        // #191 recent sets (all kinds) instead of Activity
   // Answers log
   h += pfSec('log', 'Answers log <span class="muted">' + d.log.length + (d.log.length >= 200 ? ' newest' : '') + '</span>', function () { return '<div id="pf-log">' + pfLogHtml() + '</div>'; });
   // Mistakes
@@ -92,14 +97,64 @@ function renderProfile(d) {
   ], d.mistakes, '') : '<p class="empty">No mistake types yet.</p>'; });
   // Edit
   var cls = d.all_classes.map(function (k) { return '<label class="pfcls"><input type="checkbox" data-pfcls="' + esc(k.id) + '"' + (s.classes.indexOf(k.name) >= 0 ? ' checked' : '') + '> ' + esc(k.name) + '</label>'; }).join('');
-  h += pfSec('edit', 'Edit', function () { return '<div class="hwform pfedit"><label>Name <input class="field sel" id="pf-name" maxlength="60" value="' + esc(s.name) + '"></label>' +
+  var editH = pfSec('edit', 'Edit', function () { return '<div class="hwform pfedit"><label>Name <input class="field sel" id="pf-name" maxlength="60" value="' + esc(s.name) + '"></label>' +
     '<div><b>Classes</b><div class="pfchips">' + (cls || '<span class="muted">No classes yet.</span>') + '</div></div>' +
     '<label class="pfcls"><input type="checkbox" id="pf-active"' + (s.active ? ' checked' : '') + '> Active (can log in)</label>' +
     '<div class="actions" style="margin-top:4px"><button class="btn" type="button" id="pf-save">Save</button><span class="stamp" id="pf-saved"></span></div>' +
     '<hr class="pfhr"><label>Change code <input class="field sel mono" id="pf-code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="' + esc(s.code) + '"></label>' +
     '<p class="muted" style="margin:0">Every answer, assignment, path and level moves to the new code. ' + esc(s.name.split(' ')[0]) + ' logs in with the new code after this.</p>' +
     '<div class="actions" style="margin-top:4px"><button class="btn ghost" type="button" id="pf-rename">Change code…</button><span class="stamp" id="pf-renamed"></span></div></div>'; });
+  h = h.replace('<!--PF-EDIT-->', editH) + skH;
   $('#t-main').innerHTML = h;
+}
+/* ---------- #191 key numbers · recent sets · skill bars vs last week / month ---------- */
+function pfKeyNums(d) {
+  var w = d.week || {}, m = d.month || {}, pc = function (x) { return x.pct === null || x.pct === undefined ? '—' : x.pct + '%'; };
+  var row = function (lab, f) { return '<tr><th>' + lab + '</th><td>' + f(w) + '</td><td>' + f(m) + '</td></tr>'; };
+  var mot = w.q ? '<p class="pfmot">This week: ' + (w.bars ? '<b>+' + half(w.bars) + ' bars</b> · ' : '') + w.q + ' question' + (w.q === 1 ? '' : 's') + ' · ' + pc(w) + ' right first try' + (w.solid_new ? ' · ' + w.solid_new + ' new Solid' : '') + '</p>' : '<p class="pfmot muted">No questions this week yet.</p>';
+  return mot + '<div class="tscroll"><table class="tbl pfnums"><thead><tr><th></th><th>This week</th><th>This month</th></tr></thead><tbody>' +
+    row('Questions', function (x) { return x.q || 0; }) + row('Right first try', pc) + row('Bars gained', function (x) { return x.bars ? '+' + half(x.bars) : '0'; }) +
+    row('Solid', function (x) { return (x.solid || 0) + (x.solid_new ? ' <span class="haup">(+' + x.solid_new + ' new)</span>' : ''); }) +
+    row('Needs help', function (x) { return x.help ? '<span class="chip help">' + x.help + ' sub-skill' + (x.help === 1 ? '' : 's') + '</span>' : '0'; }) + '</tbody></table></div>';
+}
+var PF_KIND = { homework: 'Homework', teacher: 'Practice with teacher', set: 'Practice set', own: 'Own practice', placement: 'Placement' };
+function pfRecentHtml(d) {
+  var list = (d.sets || []).slice(0, PF.nsets);
+  var h = '<section class="pfrecent" id="pf-recent"><h2 class="h2">Recent sets <span class="muted">' + (d.sets || []).length + '</span></h2>';
+  if (!list.length) return h + '<p class="empty">Nothing yet.</p><div id="pf-sum"></div></section>';
+  h += '<div class="pfsets">' + list.map(function (x, i) {
+    return '<div class="pfset"><div class="pfset-a"><b>' + esc(PF_KIND[x.kind] || x.kind) + '</b>' + (x.status !== 'done' ? ' <span class="chip pr">' + esc(x.status) + '</span>' : '') + '<span class="muted pfset-d">' + esc(x.date) + '</span></div>' +
+      '<div class="pfset-t">' + esc(x.title || '') + '</div><div class="pfset-n"><span>' + x.n + ' question' + (x.n === 1 ? '' : 's') + '</span><span>' + x.right1 + '/' + x.n + ' right 1st try</span><span>' + (x.min ? x.min + ' min' : '<1 min') + '</span>' +
+      (x.view && x.n ? '<button type="button" class="btn ghost small" data-pfview="' + i + '">View result</button>' : '') + '</div></div>';
+  }).join('') + '</div>' + ((d.sets || []).length > PF.nsets ? '<div class="actions"><button type="button" class="btn ghost" id="pf-setmore">View more</button></div>' : '') + '<div id="pf-sum"></div></section>';
+  return h;
+}
+/** The score bar 0–9 (the levels at 3 and 6): the part before the period teal, the rise in the period orange; a sub-skill
+ *  started in the period all in the "new" colour (SML's profile idea). */
+function pfBar(u) {
+  var now = Math.max(0, Math.min(9, u.position || 0)), then = PF.vs === 'm' ? u.pos_m : u.pos_w, span = (PF.vs === 'm' ? 30 : 7) * 864e5;
+  var isNew = (then === null || then === undefined) && u.first_ms && PF.d && PF.d.now_ms - u.first_ms <= span;
+  var base = isNew ? 0 : Math.min(now, then === null || then === undefined ? now : then), gain = isNew ? 0 : Math.max(0, now - base), pc = function (x) { return (100 * x / 9).toFixed(1) + '%'; };
+  return '<span class="pfbar" title="' + half(now) + ' of 9' + (gain ? ' · +' + half(gain) : '') + (isNew ? ' · new' : '') + '">' +
+    (isNew ? '<i class="new" style="width:' + pc(now) + '"></i>' : '<i class="base" style="width:' + pc(base) + '"></i><i class="gain" style="left:' + pc(base) + ';width:' + pc(gain) + '"></i>') + '<s style="left:33.3%"></s><s style="left:66.6%"></s></span>';
+}
+function pfView(i) {
+  var x = PF.d.sets[i]; if (!x || !x.view) return;
+  var box = $('#pf-sum'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
+  API.studentSummary(S.teacher, PF.d.student.code, x.view).then(function (r) {
+    box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + esc(PF_KIND[x.kind] || 'Result') + ' · ' + esc(r.title && x.kind === 'homework' ? r.title : x.title || '') + ' · ' + esc(r.date || x.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
+      '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
+      (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
+      (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
+      (r.n ? reportHtml(r.report, true, { stu: PF.d.student.code, set_id: r.kind === 'assignment' ? r.set_id : '' }) : '<p class="empty">No questions finished here.</p>') +
+      (x.kind === 'homework' ? '<div class="actions"><button type="button" class="btn ghost small" data-pfgoover="' + esc((PF.d.assignments.filter(function (a) { return a.set_id === x.id; })[0] || {}).assignment_id || '') + '">Go over this homework</button></div>' : '') + '</div>';
+    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+}
+function pfOpen(id) {
+  var sec = id === 'asks' ? 'go' : id, det = document.querySelector('details[data-pf="' + sec + '"]'); if (!det) return;
+  PF.fold[sec] = 0; det.open = true; pfFill(sec); if (sec === 'path') tickSync($('#pa-tree'));
+  var el = id === 'asks' ? $('#pf-asks') || det : det; el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 /* ---------- #79 Path v2 editor (teacher) ---------- */
 function paSumText() { var n = Object.keys(PF.pa.ticks).length, fl = paFilter(); return (PF.pa.on ? 'On' : 'Off') + ' · ' + (n ? n + ' sub-skill' + (n === 1 ? '' : 's') : 'nothing ticked') + (fl ? ' · ' + (paPackLabel() || fl.label) + ' only' + (PF.pa.notes ? ' + notes questions' : '') : ''); }
@@ -296,6 +351,10 @@ $('#t-main').addEventListener('click', function (ev) {
   if (ev.target.closest('#pf-sumx')) { $('#pf-sum').innerHTML = ''; return; }
   if ((t = ev.target.closest('[data-pfgoover]'))) { TB.target = 'st:' + c; TB.scope = 'a:' + t.getAttribute('data-pfgoover'); T.tab = 'go'; openTeacher(true); return; }
   if (ev.target.closest('#pf-more')) { PF.more += 40; $('#pf-log').innerHTML = pfLogHtml(); return; }
+  if ((t = ev.target.closest('[data-pfopen]'))) { pfOpen(t.getAttribute('data-pfopen')); return; }                                   // #191
+  if ((t = ev.target.closest('[data-pfview]'))) { pfView(Number(t.getAttribute('data-pfview'))); return; }
+  if (ev.target.closest('#pf-setmore')) { PF.nsets += 10; var rs = $('#pf-recent'); if (rs) rs.outerHTML = pfRecentHtml(PF.d); return; }
+  if ((t = ev.target.closest('[data-pfvs]'))) { PF.vs = t.getAttribute('data-pfvs'); renderProfile(PF.d); var sk = $('#pf-skills'); if (sk) sk.scrollIntoView({ block: 'start' }); return; }
   if (ev.target.closest('#pf-save')) { pfSave(); return; }
   if (ev.target.closest('#pf-rename')) { pfRename(); return; }
 });
@@ -310,8 +369,6 @@ $('#t-main').addEventListener('toggle', function (ev) {
 }, true);
 /** #71 A3: a tip's sub-skill name → open Skills, scroll to that row and light it up. */
 function pfToRow(sub) {
-  var det = document.querySelector('details[data-pf="skills"]'); if (!det) return;
-  PF.fold.skills = 0; det.open = true; pfFill('skills');
   var tr = document.querySelector('.pfsk tr[data-sub="' + (window.CSS && CSS.escape ? CSS.escape(sub) : sub) + '"]'); if (!tr) return;
   $$('.pfsk tr.pfhl').forEach(function (x) { x.classList.remove('pfhl'); });
   tr.classList.add('pfhl'); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });

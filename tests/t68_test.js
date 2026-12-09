@@ -24,7 +24,7 @@ const { TEACHER } = require('./server');
     console.log('teacher (iPad): builder topic tick, Practise with teacher topic tick, eye → Example + Khan');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
+    await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb details.bt-t');
     const stat = await tp.evaluateHandle(() => [...document.querySelectorAll('#hwb details.bt-t')].find(d => /Statistics/.test(d.querySelector('summary').textContent)));
     const nOn = await stat.evaluate(d => d.querySelectorAll('input.tt-sub:not([disabled])').length);

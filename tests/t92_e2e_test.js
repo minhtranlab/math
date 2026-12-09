@@ -90,7 +90,7 @@ const { TEACHER } = require('./server');
 
     console.log('4. Assignments: "0580 only"');
     await tp.evaluate(() => document.getElementById('snap').classList.add('hidden'));
-    await tp.click('#tp-back'); await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
+    await tp.click('#tp-back'); await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam');
     const cnt = () => tp.evaluate(() => { const r = document.querySelector('.hwsub[data-sub="TRIG.RT.LABEL"]'); return r ? r.querySelector('.cnts').textContent.replace(/\s+/g, ' ') : 'gone'; });
     const c0 = await cnt();

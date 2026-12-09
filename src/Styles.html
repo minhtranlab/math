@@ -1018,4 +1018,33 @@ body.figz-open { overflow: hidden; }
 .haup { color: #b45309; font-weight: 600; }
 .hadn { color: #b91c1c; }
 @media (min-width: 700px) { .hasub { grid-template-columns: minmax(0, 1fr) auto auto auto; } .hasub .halv { grid-column: auto; } }
+/* #191 result marks: fast / hint (teacher) */
+.rcell .rfast, .rcell .rhint { position: absolute; bottom: -7px; width: 18px; height: 18px; border-radius: 50%; color: #fff; font: 700 11px/18px var(--body, inherit); text-align: center; }
+.rcell .rfast { right: -7px; background: #0f766e; } .rcell .rhint { left: -7px; background: #a16207; }
+.lgm.lgf { background: #0f766e; color: #fff; } .lgm.lgh { background: #a16207; color: #fff; }
+/* #191 teacher home cards */
+.tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.tcard2 { display: grid; gap: 6px; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; }
+.tcard2:hover { border-color: #0f766e; }
+.tcard2 .tc-n { font: 700 19px var(--disp); }
+.tcard2 .tc-l { font-size: 13px; }
+.tcard2 .tc-x { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.tc-bars { color: #b45309; font-weight: 700; }
+.tc-ask { background: #dbeafe; color: #1d4ed8; border-radius: 999px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
+/* #191 student page: key numbers, recent sets, skill bars */
+.pfmot { margin: 8px 0 6px; font-size: 16px; }
+.pfnums { max-width: 520px; } .pfnums th:first-child { text-align: left; font-weight: 600; } .pfnums td, .pfnums thead th { text-align: right; }
+.pfrecent { margin-top: 18px; }
+.pfsets { display: grid; gap: 8px; }
+.pfset { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; }
+.pfset-a { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .pfset-d { margin-left: auto; font-size: 13px; }
+.pfset-t { font-size: 14px; color: var(--muted); }
+.pfset-n { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 14px; } .pfset-n .btn { margin-left: auto; }
+.pfskills { margin-top: 22px; } .pfskills .tbar { flex-wrap: wrap; } .pfvs { margin-left: auto; }
+.pflegend { font-size: 13px; color: var(--muted); margin: 4px 0 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pfb-k { display: inline-block; width: 14px; height: 10px; border-radius: 3px; } .pfb-k.base { background: #0f766e; } .pfb-k.gain { background: #f59e0b; } .pfb-k.new { background: #6366f1; }
+.pfbar { position: relative; display: inline-block; width: 120px; height: 12px; border-radius: 6px; background: #e5e7eb; vertical-align: middle; overflow: hidden; }
+.pfbar i { position: absolute; top: 0; bottom: 0; left: 0; } .pfbar i.base { background: #0f766e; } .pfbar i.gain { background: #f59e0b; } .pfbar i.new { background: #6366f1; }
+.pfbar s { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+@media (max-width: 600px) { .pfbar { width: 84px; } }
 </style>

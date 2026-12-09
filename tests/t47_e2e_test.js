@@ -16,13 +16,9 @@ const { TEACHER } = require('./server');
 
     console.log('teacher: Overview + Assign');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
-    await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh'); await tp.waitForSelector('#t-main .tbl');
-    const parts = await tp.$$eval('details.tpart', d => d.map(x => x.getAttribute('data-tpart') + ':' + (x.open ? 'open' : 'closed')));
-    check(parts.length === 3 && parts.every(p => /closed/.test(p)), 'Overview: only the Students table; ' + parts.join(', ') + ' folded');
-    check(!(await tp.$('#tp-recent .tbl')), 'Recent answers not loaded until opened');
+    await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh'); await tp.waitForSelector('#t-main .tcard2');
+    check(!(await tp.$('details.tpart')) && (await tp.$$('#t-main .tcard2')).length >= 2, '#191 home = only the students (one card each; the old folded lists are gone)');
     await shot(tp, 'T47_01_overview_collapsed');
-    await tp.click('details[data-tpart="recent"] > summary'); await tp.waitForFunction(() => { const b = document.querySelector('#tp-recent'); return b && b.innerHTML && !b.querySelector('.spinner'); });
-    check(true, 'open "Recent answers" → it loads then');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`);
     await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
     check(!(await tp.$('#w-begin')) && !(await tp.$('#w-cand')), 'Assign: no "Begin at", no "First question"');

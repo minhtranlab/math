@@ -60,7 +60,7 @@ const { TEACHER } = require('./server');
     await shot(cp, 'T189_02_control_scores_phone');
 
     console.log('Assignments: whole problems');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
+    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T03' && /new/.test((document.querySelector('#hwb') || {}).textContent || ''));
     await tp.fill('#hwb-title', 'Mixed problems');
     await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.MIX.RT'); await tp.check('[data-sub="TRIG.MIX.RT"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.MIX.RT"] .nin', '2');
