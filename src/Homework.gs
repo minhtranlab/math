@@ -84,9 +84,10 @@ function hwCards_(code) {
     .map(function (a) {
       var s = sets.filter(function (x) { return clean_(x.assignment_id) === clean_(a.assignment_id); })[0];
       if (s && isSubmitted_(s)) return null;
-      var st = s ? parseState_(s) || {} : {}, ans = st.ans || {}, n = setQids_(a).length, due = fmtDay_(a.due);
-      return { assignment_id: clean_(a.assignment_id), title: String(a.title), n: n, answered: Object.keys(ans).filter(function (k) { return ans[k] !== ''; }).length,
-               started: !!s, due: due ? dayStr_(due) : '', late: !!due && due < t };
+      var st = s ? parseState_(s) || {} : {}, ans = st.ans || {}, n = setQids_(a).length, due = fmtDay_(a.due), ad = hwaIs_(a);
+      if (ad) n = hwaSpec_(a).total;                                            // #190 adaptive: "about n questions", the app picks as you go
+      return { assignment_id: clean_(a.assignment_id), title: String(a.title), n: n, answered: ad ? (s ? parseInt(clean_(s.progress), 10) || 0 : 0) : Object.keys(ans).filter(function (k) { return ans[k] !== ''; }).length,
+               started: !!s, due: due ? dayStr_(due) : '', late: !!due && due < t, adaptive: ad, set_id: s ? clean_(s.set_id) : '' };
     }).filter(Boolean).reverse();
 }
 
@@ -98,6 +99,7 @@ function hwStart(code, aid, device) {
     freshReads_();
     var st = requireStudent_(code), c = normCode_(st.student_code), a = asgRow_(aid);
     if (!a || clean_(a.status) !== 'published' || targetMembers_(a).indexOf(c) < 0 || fmtDay_(a.available_from) > today_()) throw new Error('SESSION: This assignment is not available.');
+    if (hwaIs_(a)) return hwaStart_(c, a, device);                               // #190 adaptive: one question at a time on the question screen
     var have = dataFind_(TAB.SETS, function (s) { return normCode_(s.student_code) === c && clean_(s.assignment_id) === String(aid); });
     if (have) setId = clean_(have.set_id);
     else {
@@ -236,14 +238,14 @@ function hwPostOne_(s) {
 function hwPostPending_(codes) {
   var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
   var n = 0;
-  dataRows_(TAB.SETS).filter(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && (!m || m[normCode_(s.student_code)]); })
+  dataRows_(TAB.SETS).filter(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && (!m || m[normCode_(s.student_code)]); })
     .forEach(function (s) { if (hwPostOne_(s)) n++; });
   return n;
 }
 /** Same, for read calls that hold no lock: only when something is pending (one cheap check on the snapshot). */
 function hwPostIfPending_(codes) {
   var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
-  var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && (!m || m[normCode_(s.student_code)]); });
+  var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && (!m || m[normCode_(s.student_code)]); });   // #190 an adaptive set has nothing to post
   if (!any) return 0;
   var lock = scriptLock_(30000);
   try { var mode = _readMode; freshReads_(); var n = hwPostPending_(codes); if (mode === 'cached') cachedReads_(); return n; } finally { lock.releaseLock(); }
@@ -279,7 +281,9 @@ function hwResultView_(s, rowsIn) {
 /** Browser call: a submitted set's result (My history → Open, or after Submit). */
 function hwResult(code, setId) {
   cachedReads_();
-  var s = requireSet_(code, setId); hwPostIfPending_([s.student_code]); s = setRow_(setId);
+  var s = requireSet_(code, setId);
+  if (clean_(s.kind) === 'adaptive') return practiceSummaryCore_(normCode_(s.student_code), { hw: clean_(s.set_id) }, false);   // #190
+  hwPostIfPending_([s.student_code]); s = setRow_(setId);
   if (!isSubmitted_(s)) return { ok: false, msg: 'This set has not been submitted yet.' };
   return hwResultView_(s);
 }
@@ -360,9 +364,9 @@ function hwHistory(code) {
   var c = normCode_(requireStudent_(code).student_code); hwPostIfPending_([c]);
   return { ok: true, sets: dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c && isSubmitted_(s); })
     .sort(function (a, b) { return toMs_(b.submitted_at) - toMs_(a.submitted_at); }).map(function (s) {
-      var rows = responsesOf_(s.set_id);
-      return { set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: rows.length || Number(s.n) || 0, first_try: Number(s.first_try) || 0,
-               best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length,
+      var rows = responsesOf_(s.set_id), ad = clean_(s.kind) === 'adaptive';
+      return { set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: ad ? parseInt(clean_(s.progress), 10) || 0 : rows.length || Number(s.n) || 0, first_try: Number(s.first_try) || 0,
+               best: ad ? Number(s.best_score) || 0 : rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, adaptive: ad,
                to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
                tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
     }), practice: practiceDays_(c), psets: psHistory_(c), sessions: tsHistory_(c) };
@@ -426,7 +430,7 @@ function askTeacher(code, ref, on, note) {
 
 /* =========================== teacher =========================== */
 function targetsList_() {
-  return { students: studentList_().filter(function (s) { return s.active; }).map(function (s) { return { id: 'st:' + s.code, name: s.name }; }),
+  return { students: studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) { return { id: 'st:' + s.code, name: s.name }; }),
            classes: classRows_().map(function (c) { return { id: clean_(c.class_id), name: String(c.name || c.class_id), n: codesOf_(c.student_codes).length }; }) };
 }
 /** qids any of these students has met (practice or assignments). */
@@ -463,7 +467,9 @@ function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580
   });
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), targets: targetsList_(), tree: tree, members: mem.length, today: today_(), exam: exam ? String(exam) : '',
            has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }), pack: packId_(pack), notes: !!notes,
-           packs: exam ? packPresets_().map(function (p) { return { id: p.id, title: p.title, n: p.n }; }) : [] };   // #98
+           packs: exam ? packPresets_().map(function (p) { return { id: p.id, title: p.title, n: p.n }; }) : [],   // #98
+           tree2: skillTree_(), path: target && String(target).indexOf('st:') === 0 && mem.length ? pathSubskills_(mem[0]) : [],   // #190 the Practice-with-teacher picker
+           filters: examPresets_().map(function (x) { return { id: x.id, label: x.label }; }) };
 }
 function spread_(n, diffs) { var o = {}; diffs.forEach(function (d, i) { o[d] = Math.floor(n / diffs.length) + (i < n % diffs.length ? 1 : 0); }); return o; }
 function seedOf_(str) { var h = 7; String(str).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 2147483646; }); return h + 1; }
@@ -520,6 +526,7 @@ function hwPublish(code, a) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
+    if (a.mode === 'adaptive') return hwaPublish_(a);                           // #190
     var T = resolveTarget_(a.target), live = {}; livePool_().forEach(function (r) { live[clean_(r.qid)] = 1; });
     var qids = (a.qids || []).map(String).filter(function (q, i, arr) { return live[q] && arr.indexOf(q) === i; });
     if (!qids.length) throw new Error('SESSION: Pick the questions first.');
@@ -546,13 +553,15 @@ function hwListCore_() {
     return leaveSummary_(lv, right, fin);
   };
   var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted'; }).map(function (a) {
-    var aid = clean_(a.assignment_id), mine = sets.filter(function (s) { return clean_(s.assignment_id) === aid; });
+    var aid = clean_(a.assignment_id), mine = sets.filter(function (s) { return clean_(s.assignment_id) === aid; }), ad = hwaIs_(a), sp = ad ? hwaSpec_(a) : null;
     var studs = targetMembers_(a).map(function (c) {
       var s = mine.filter(function (x) { return normCode_(x.student_code) === c; })[0], done = s && isSubmitted_(s);
-      return { code: c, name: names[c] || c, state: !s ? 'not started' : done ? 'done' : 'in progress', progress: s ? clean_(s.progress) : '',
-               first_try: done ? Number(s.first_try) || 0 : null, best: done ? Number(s.best_score) || 0 : null, set_id: s ? clean_(s.set_id) : '', left: leftOf(s) };
+      var o = { code: c, name: names[c] || c, state: !s ? 'not started' : done ? 'done' : 'in progress', progress: s ? clean_(s.progress) : '',
+               first_try: done ? Number(s.first_try) || 0 : null, best: done ? Number(s.best_score) || 0 : null, set_id: s ? clean_(s.set_id) : '', left: ad ? null : leftOf(s) };
+      if (ad && s) { o.n = parseInt(clean_(s.progress), 10) || 0; o.subs = hwaTeacherRows_(s); }   // #190 per sub-skill: level reached, score before → after
+      return o;
     });
-    return { assignment_id: aid, title: String(a.title), n: setQids_(a).length, who: clean_(a.target_type) === 'student' ? names[normCode_(a.target_id)] || clean_(a.target_id) : cls[clean_(a.target_id)] || clean_(a.target_id),
+    return { assignment_id: aid, title: String(a.title), n: ad ? sp.total : setQids_(a).length, adaptive: ad, level: ad ? sp.level : '', word: ad && /(^|\|)word$/.test(sp.filter), who: clean_(a.target_type) === 'student' ? names[normCode_(a.target_id)] || clean_(a.target_id) : cls[clean_(a.target_id)] || clean_(a.target_id),
              from: fmtDay_(a.available_from), due: fmtDay_(a.due), status: clean_(a.status), started: mine.length, students: studs,
              done: studs.filter(function (x) { return x.state === 'done'; }).length };
   }).reverse();
@@ -669,13 +678,13 @@ function goOver(code, target, scope, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
   target = String(target || 'all');
-  var T = target === 'all' ? { kind: 'all', id: 'all', title: 'All students', members: studentList_().filter(function (s) { return s.active; }).map(function (s) { return s.code; }) } : resolveTarget_(target);
+  var T = target === 'all' ? { kind: 'all', id: 'all', title: 'All students', members: studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) { return s.code; }) } : resolveTarget_(target);
   var mem = {}, names = {}; T.members.forEach(function (c) { mem[c] = 1; }); studentList_().forEach(function (s) { names[s.code] = s.name; });
   var asg = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.status) !== 'deleted' && targetMembers_(a).some(function (c) { return mem[c]; }); });
   scope = String(scope || (asg.length ? 'a:' + clean_(asg[asg.length - 1].assignment_id) : 'd7'));
   var now = Date.now(), days = scope === 'all' ? 1e6 : Number(scope.replace(/\D/g, '')) || 7, inDays = function (ms) { return now - ms <= days * 86400000; };
   var byA = scope.indexOf('a:') === 0 ? scope.slice(2) : '';
-  var sets = {}; dataRows_(TAB.SETS).forEach(function (s) { if (mem[normCode_(s.student_code)] && isSubmitted_(s) && (byA ? clean_(s.assignment_id) === byA : inDays(toMs_(s.submitted_at)))) sets[clean_(s.set_id)] = s; });
+  var sets = {}; dataRows_(TAB.SETS).forEach(function (s) { if (mem[normCode_(s.student_code)] && (isSubmitted_(s) || (byA && clean_(s.kind) === 'adaptive')) && (byA ? clean_(s.assignment_id) === byA : inDays(toMs_(s.submitted_at)))) sets[clean_(s.set_id)] = s; });
   var asks = {}; dataRows_(TAB.ASKS).forEach(function (a) { if (clean_(a.status) === 'open') asks[clean_(a.set_id) ? 's|' + clean_(a.set_id) + '|' + clean_(a.qid) : 'a|' + clean_(a.attempt_id)] = a; });
   var tries = {}; dataRows_(TAB.TRIES).forEach(function (t) { var k = clean_(t.set_id) ? 's|' + clean_(t.set_id) + '|' + clean_(t.qid) : 'a|' + clean_(t.attempt_id); (tries[k] = tries[k] || []).push(t); });
   var byQ = {}, add = function (qid, st) {
@@ -700,12 +709,16 @@ function goOver(code, target, scope, fresh) {
   dataRows_(TAB.RESPONSES).forEach(function (r) { var s = sets[clean_(r.set_id)]; if (s) addResp(r, s); });
   var addAtt = function (a) {
     var k = 'a|' + clean_(a.attempt_id), ask = asks[k], res = clean_(a.result), open = clean_(a.status) === 'open';
-    add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practice with teacher' : 'Practice') + (open ? ' · still working' : ''),
+    add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practice with teacher' : clean_(a.kind) === 'homework' ? 'Homework' : 'Practice') + (open ? ' · still working' : ''),
                          date: dateStr_(open ? a.started_at : a.finished_at), date_ms: toMs_(open ? a.started_at : a.finished_at), day: shortDay_(open ? a.started_at : a.finished_at), ref: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid) }, tries: tl(k), right1: res === 'right_1' || res === 'right_slow', best: res !== 'wrong_2', open: open,
                          n_tries: Number(a.n_tries) || 0, locked: res === 'wrong_2', time_s: Math.round(timeOf_(a)), pace: clean_(a.pace),
                          ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: (tl(k).filter(function (t) { return !t.ok; })[0] || {}).tag || '',
                          mistake_type: clean_(a.mistake_type_teacher), mistake_note: clean_(a.mistake_note) });
   };
+  if (byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {                       // #190 an adaptive homework: its answers are Attempts
+    var m = /^hw:(.+)$/.exec(clean_(a.scope));
+    if (m && sets[m[1]] && clean_(a.kind) === 'homework' && clean_(a.status) === 'done') addAtt(a);
+  });
   if (!byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
     var ask = asks['a|' + clean_(a.attempt_id)], res = clean_(a.result), open = clean_(a.status) === 'open';
     if (!mem[normCode_(a.student_code)] || clean_(a.kind) === 'assignment' || (open ? !ask : clean_(a.status) !== 'done') || !inDays(toMs_(open ? a.started_at : a.finished_at))) return;

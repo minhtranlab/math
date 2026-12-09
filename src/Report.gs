@@ -38,7 +38,8 @@ function buildReport_(items) {
     if (!it.first && it.comps && it.comps.length) mixWrong.push({ Q: Q, comps: it.comps });   // #51: also against its components
     var tt = clean_(it.teacher); if (tt && tt !== 'Not A Mistake') { var b = tnotes[tt] = tnotes[tt] || []; b.push(Q); }
     cells.push({ no: it.no, qid: it.qid, subskill: subskillName_(u), status: it.first ? 'right' : it.right ? 'later' : it.blank ? 'blank' : it.open ? 'open' : 'wrong',
-                 try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher), aid: it.aid || '', ask: !!it.ask, ck: !!it.ck });   // #88 "A" = an open Ask · ck = Checked ✓ (teacher)
+                 try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher), aid: it.aid || '', ask: !!it.ask, ck: !!it.ck,
+                 hint: !!it.hint, fast: !!it.fast });   // #191 View result: hint / fast marks (teacher)   // #88 "A" = an open Ask · ck = Checked ✓ (teacher)
   });
   mixWrong.forEach(function (m) {                                               // #51 a wrong Mixed item counts against each component ("in a mixed problem")
     m.comps.forEach(function (u) {
@@ -102,7 +103,7 @@ function practiceReportItems_(attempts, plainSlow) {
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: workTime_(a, gp), qtype: clean_(qr.type), slow_above: Number(a.slow_above_sec) || 0,     // #88 time on screen − away (rule 2) · #192 working time (away in a session + group)
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
-             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)) };   // #47 aid: tap the cell → review · #51 comps
+             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)), hint: isYes_(a.hint_used), fast: clean_(a.pace) === 'fast' };   // #47 aid: tap the cell → review · #51 comps
   });
 }
 function practiceKinds_(a) { var k = clean_(a.kind); return k === 'practice' || k === 'review' || k === 'teacher' || k === ''; }
@@ -124,8 +125,13 @@ function practiceSummary(code, opts) {
 function practiceSummaryCore_(c, opts, teacher) {
   var pset = String(opts.pset || ''), psr = pset ? dataFind_(TAB.PRACTICE_SETS, function (r) { return clean_(r.pset_id) === pset && normCode_(r.student_code) === c; }) : null;   // #46 one practice set
   var sess = String(opts.session || ''), day = /^\d{4}-\d\d-\d\d$/.test(String(opts.day || '')) ? String(opts.day) : fmtDate_(new Date(), 'yyyy-MM-dd');
+  var hw = String(opts.hw || ''), hws = hw ? dataFind_(TAB.SETS, function (r) { return clean_(r.set_id) === hw && normCode_(r.student_code) === c; }) : null;   // #190 an adaptive homework
+  var own = !!opts.own;                                                         // #191 own practice of a day (no set, no session)
   var list = dataFilter_(TAB.ATTEMPTS, function (a) {
-    if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done' || !practiceKinds_(a)) return false;
+    if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done') return false;
+    if (hw) return clean_(a.kind) === 'homework' && clean_(a.scope) === 'hw:' + hw;
+    if (!practiceKinds_(a)) return false;
+    if (own && (clean_(a.session_id) || /^ps:/.test(clean_(a.scope)))) return false;
     return pset ? clean_(a.scope) === 'ps:' + pset : sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
   }).sort(function (a, b) { return toMs_(a.started_at) - toMs_(b.started_at) || a._row - b._row; });
   // #88 "Right but very slow" (#189: +1 point on the score): out of the report counts — #90 (SML v0.25.1) for the TEACHER only; the student's own summary shows
@@ -133,8 +139,10 @@ function practiceSummaryCore_(c, opts, teacher) {
   var slowR = teacher ? list.filter(function (a) { return clean_(a.result) === 'right_slow'; }) : [];
   var items = teacher ? practiceReportItems_(list.filter(function (a) { return clean_(a.result) !== 'right_slow'; })) : practiceReportItems_(list, true);
   if (psr) day = fmtDate_(new Date(toMs_(psr.created_at)), 'yyyy-MM-dd');
-  return { ok: true, kind: 'practice', title: sess ? 'Practice with teacher' : psr ? 'Practice · ' + psSubs_(psr).map(subskillName_).join(', ') : 'Practice', day: day, session: sess, pset: pset,
-           date: psr ? dateStr_(psr.created_at) : fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length, planned: psr ? Number(psr.n) || 0 : 0,
+  if (hws) day = fmtDate_(new Date(toMs_(hws.created_at)), 'yyyy-MM-dd');
+  return { ok: true, kind: 'practice', title: sess ? 'Practice with teacher' : psr ? 'Practice · ' + psSubs_(psr).map(subskillName_).join(', ') : hws ? hwTitle_(hws) : 'Practice', day: day, session: sess, pset: pset, hw: hw,
+           date: psr ? dateStr_(psr.created_at) : hws ? dateStr_(hws.created_at) : fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length, planned: psr ? Number(psr.n) || 0 : hws ? Number(hws.n) || 0 : 0,
+           hw_done: hws ? isSubmitted_(hws) : undefined,
            first_try: items.filter(function (x) { return x.first; }).length, best: items.filter(function (x) { return x.right; }).length,
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
@@ -173,7 +181,7 @@ function reviewQuestion_(code, ref, teacher) {
     var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
     if (clean_(a.status) !== 'done') throw new Error('SESSION: This question is not finished yet.');
     q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
-    kind = clean_(a.kind) === 'assignment' ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';
+    kind = clean_(a.kind) === 'assignment' || clean_(a.kind) === 'homework' ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';   // #190 a homework never shows the key to the student
     tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
     status = res === 'right_1' ? 'right' : res === 'right_slow' ? (teacher ? 'slow' : 'right') : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)" — #90 the teacher only; the student: "Right on the first try"
     tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);

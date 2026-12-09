@@ -987,8 +987,8 @@ body.figz-open { overflow: hidden; }
 .gostud.ck { background: #f0faf3; }
 .gday { white-space: nowrap; }
 /* #158 Practice with teacher: topics closed (the profile's path tree look), Find a skill…, Start always in view */
-#w-panel .wlinks { display: inline-flex; gap: 14px; margin-left: 10px; text-transform: none; letter-spacing: 0; }
-#w-panel .wnote { margin: 2px 0 10px; }
+#w-panel .wlinks, #hwa .wlinks { display: inline-flex; gap: 14px; margin-left: 10px; text-transform: none; letter-spacing: 0; }
+#w-panel .wnote, #hwa .wnote { margin: 2px 0 10px; }
 .wfind { width: 100%; max-width: 420px; margin: 0 0 10px; }
 .wtree details > summary::before { transition: none; text-align: center; } .wtree details[open] > summary::before { content: '▾'; transform: none; }
 .wtree .pasub { cursor: default; padding-right: 8px; }
@@ -996,12 +996,55 @@ body.figz-open { overflow: hidden; }
 .wtree .pasub .sr-c { flex: none; font-size: 13px; white-space: nowrap; }
 .wtree .pasub .sr-eye { flex: none; min-width: 44px; display: inline-flex; justify-content: center; }
 .wtree .pasub.off .sr-n { cursor: default; opacity: .6; }
-.wtree #w-none { margin: 0; padding: 14px 16px; }
+.wtree #w-none, .wtree #ha-none { margin: 0; padding: 14px 16px; }
 .wbar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px -18px -16px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
   background: #fff; border-top: 1.5px solid var(--acc-faint); border-radius: 0 0 14px 14px; box-shadow: 0 -6px 16px rgba(20, 24, 40, .06); }
-.wbar .wsum { font-size: 15px; } .wbar .stamp { flex: 1 1 auto; } .wbar #w-start { margin-left: auto; min-width: 140px; }
-.wbar #w-start:disabled { opacity: .5; cursor: default; }
-@media (max-width: 600px) { .wbar { gap: 8px; } .wbar #w-start { width: 100%; } .wtree .pasub .sr-c { display: none; } }
+.wbar .wsum { font-size: 15px; } .wbar .stamp { flex: 1 1 auto; } .wbar #w-start, .wbar #ha-go { margin-left: auto; min-width: 140px; }
+.wbar #ha-go:disabled, .wbar #w-start:disabled { opacity: .5; cursor: default; }
+@media (max-width: 600px) { .wbar { gap: 8px; } .wbar #w-start, .wbar #ha-go { width: 100%; } .wtree .pasub .sr-c { display: none; } }
 /* #158b Save path asks first */
 .paconf { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+/* #190 New homework (adaptive) */
+.hatree .hatn { padding: 6px 10px 8px; font-size: 14px; color: var(--muted); }
+.hatree .hatn .nin { width: 64px; margin-left: 6px; }
+.hatree .sr-o .nin { width: 56px; }
+.hatq { font-size: 13px; margin-left: 6px; white-space: nowrap; }
+@media (max-width: 600px) { .hatq { display: none; } }
+.hastud { flex-basis: 100%; }
+.hastud .stud { display: inline-block; }
+.hasubs { display: grid; gap: 4px; margin: 6px 0 4px 10px; font-size: 14px; }
+.hasub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: baseline; }
+.hasub .halv { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.haup { color: #b45309; font-weight: 600; }
+.hadn { color: #b91c1c; }
+@media (min-width: 700px) { .hasub { grid-template-columns: minmax(0, 1fr) auto auto auto; } .hasub .halv { grid-column: auto; } }
+/* #191 result marks: fast / hint (teacher) */
+.rcell .rfast, .rcell .rhint { position: absolute; bottom: -7px; width: 18px; height: 18px; border-radius: 50%; color: #fff; font: 700 11px/18px var(--body, inherit); text-align: center; }
+.rcell .rfast { right: -7px; background: #0f766e; } .rcell .rhint { left: -7px; background: #a16207; }
+.lgm.lgf { background: #0f766e; color: #fff; } .lgm.lgh { background: #a16207; color: #fff; }
+/* #191 teacher home cards */
+.tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.tcard2 { display: grid; gap: 6px; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; }
+.tcard2:hover { border-color: #0f766e; }
+.tcard2 .tc-n { font: 700 19px var(--disp); }
+.tcard2 .tc-l { font-size: 13px; }
+.tcard2 .tc-x { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.tc-bars { color: #b45309; font-weight: 700; }
+.tc-ask { background: #dbeafe; color: #1d4ed8; border-radius: 999px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
+/* #191 student page: key numbers, recent sets, skill bars */
+.pfmot { margin: 8px 0 6px; font-size: 16px; }
+.pfnums { max-width: 520px; } .pfnums th:first-child { text-align: left; font-weight: 600; } .pfnums td, .pfnums thead th { text-align: right; }
+.pfrecent { margin-top: 18px; }
+.pfsets { display: grid; gap: 8px; }
+.pfset { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; }
+.pfset-a { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .pfset-d { margin-left: auto; font-size: 13px; }
+.pfset-t { font-size: 14px; color: var(--muted); }
+.pfset-n { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 14px; } .pfset-n .btn { margin-left: auto; }
+.pfskills { margin-top: 22px; } .pfskills .tbar { flex-wrap: wrap; } .pfvs { margin-left: auto; }
+.pflegend { font-size: 13px; color: var(--muted); margin: 4px 0 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pfb-k { display: inline-block; width: 14px; height: 10px; border-radius: 3px; } .pfb-k.base { background: #0f766e; } .pfb-k.gain { background: #f59e0b; } .pfb-k.new { background: #6366f1; }
+.pfbar { position: relative; display: inline-block; width: 120px; height: 12px; border-radius: 6px; background: #e5e7eb; vertical-align: middle; overflow: hidden; }
+.pfbar i { position: absolute; top: 0; bottom: 0; left: 0; } .pfbar i.base { background: #0f766e; } .pfbar i.gain { background: #f59e0b; } .pfbar i.new { background: #6366f1; }
+.pfbar s { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+@media (max-width: 600px) { .pfbar { width: 84px; } }
 </style>

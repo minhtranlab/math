@@ -12,7 +12,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     console.log('teacher: build + publish');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
     await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new');
-    await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
+    await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.fill('#hwb-title', 'Labels homework');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T01' && /new/.test(document.querySelector('#hwb').textContent));
     await tp.fill('#hwb-title', 'Labels homework');

@@ -16,16 +16,17 @@ var LVL = { E: 'Easy', M: 'Medium', H: 'Hard' };
 /* ---------------- Assignments ---------------- */
 function renderHw(l) {
   TB.list = l;
-  var h = tbar('Assignments', 'Updated ' + esc(l.read_at)) + '<div class="actions" style="margin-top:0"><button class="btn" type="button" id="hw-new">New assignment</button></div><div id="hw-builder"></div>';
+  var h = tbar('Assignments', 'Updated ' + esc(l.read_at)) + '<div class="actions" style="margin-top:0"><button class="btn" type="button" id="hw-new">New homework</button><button class="link" type="button" id="hw-newfix">Fixed list (old)</button></div><div id="hw-builder"></div>';   // #190
   var rowsOf = function (list, past) {
     if (!list.length) return '<p class="empty">' + (past ? 'Nothing here.' : 'No assignments yet.') + '</p>';
     return list.map(function (a) {
-      return '<div class="panel hwrow"><div class="tbar"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.who) + ' · ' + a.n + ' questions · from ' + esc(a.from) + (a.due ? ' · due ' + esc(a.due) : '') +
+      return '<div class="panel hwrow"><div class="tbar"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.who) + ' · ' + (a.adaptive ? 'about ' : '') + a.n + ' questions' + (a.adaptive ? ' · start ' + esc(LVL[a.level] || a.level) + (a.word ? ' · word problems' : '') : '') + ' · from ' + esc(a.from) + (a.due ? ' · due ' + esc(a.due) : '') +
         ' · done ' + a.done + '/' + a.students.length + '</span><span class="wbtns" style="margin-left:auto">' +
         '<button class="btn ghost small" type="button" data-hwgo="' + esc(a.assignment_id) + '">Go over</button>' +
         (past ? '<button class="link" type="button" data-hwact="reopen" data-aid="' + esc(a.assignment_id) + '">Reopen</button>' : '<button class="link" type="button" data-hwact="close" data-aid="' + esc(a.assignment_id) + '">Close</button>') +
         (a.started ? '' : '<button class="link" type="button" data-hwact="delete" data-aid="' + esc(a.assignment_id) + '">Delete</button>') + '</span></div>' +
         '<div class="studs">' + a.students.map(function (s) {
+          if (a.adaptive) return hwaStudHtml(a, s);                                   // #190
           return '<span class="stud st-' + s.state.replace(' ', '-') + '">' + stuLink(s.code, s.name) + ' · ' + (s.state === 'done' ? 'First Try ' + s.first_try + '/' + a.n + ' · Best ' + s.best + '/' + a.n : s.state === 'in progress' ? esc(s.progress || 'in progress') : 'not started') + leftHtml(s.left) + '</span>';
         }).join('') + '</div></div>';
     }).join('');
@@ -109,7 +110,9 @@ function hwPickRender() {
 }
 $('#t-main').addEventListener('click', function (ev) {
   var t;
-  if (ev.target.closest('#hw-new')) { TB.form = null; hwBuilderOpen(''); return; }
+  if (ev.target.closest('#hw-new')) { TB.ha = null; hwaBuilderOpen(''); return; }                  // #190 adaptive (the picker of Practice with teacher)
+  if (ev.target.closest('#hw-newfix')) { TB.form = null; hwBuilderOpen(''); return; }
+  if (hwaClick(ev)) return;
   if ((t = ev.target.closest('[data-hwact]'))) {
     t.disabled = true;
     API.hwSetStatus(S.teacher, t.getAttribute('data-aid'), t.getAttribute('data-hwact')).then(renderHw).catch(function (e) { t.disabled = false; alertLine(API.msg(e)); });
@@ -152,6 +155,7 @@ $('#t-main').addEventListener('click', function (ev) {
 $('#t-main').addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.matches('#hwb-to')) { hwForm(); hwBuilderOpen(t.value); return; }
+  if (hwaChange(ev)) return;                                                                         // #190
   if (t.matches('#hwb-exam')) { hwForm(); TB.exam = t.checked ? '0580' : ''; hwBuilderOpen($('#hwb-to').value); return; }   // #92 counts + picking from 0580 items only
   if (t.matches('#hwb-pack')) { hwForm(); TB.pack = t.value; hwBuilderOpen($('#hwb-to').value); return; }                    // #98
   if (t.matches('#hwb-notes')) { hwForm(); TB.notes = t.checked; hwBuilderOpen($('#hwb-to').value); return; }
@@ -160,6 +164,122 @@ $('#t-main').addEventListener('change', function (ev) {
   if (t.matches('#go-target')) { TB.target = t.value; TB.scope = ''; openTeacher(true); return; }
   if (t.matches('#go-scope')) { TB.scope = t.value; openTeacher(true); return; }
 });
+
+/* ---------------- #190 New homework: the Practice-with-teacher picker + start level + questions per sub-skill ----------------
+   Topics start closed (▸ · "k of n ticked"); a topic's "Questions per sub-skill" (default 5) fills its ticked sub-skills, and each
+   ticked sub-skill can change its own number. Nothing is picked now: the app chooses each next question while the student works
+   (Steady rule, start level = a floor). The bar shows the total before Assign. */
+var HA_N = 5;
+function hwaStudHtml(a, s) {
+  var h = '<span class="stud st-' + s.state.replace(' ', '-') + '">' + stuLink(s.code, s.name) + ' · ' + (s.state === 'done' ? 'done · ' + s.first_try + '/' + (s.n || 0) + ' right 1st try' : s.state === 'in progress' ? esc(s.progress || 'in progress') : 'not started') + '</span>';
+  if (!s.subs || !s.subs.length) return '<div class="hastud">' + h + '</div>';
+  return '<div class="hastud">' + h + '<div class="hasubs">' + s.subs.map(function (u) {
+    var up = u.after - u.before;
+    return '<div class="hasub"><span class="hasn">' + esc(u.name) + '</span><span class="muted">' + u.done + '/' + u.want + '</span><span class="hasc">' + half(u.before) + ' → <b>' + half(u.after) + '</b>' +
+      (up > 0 ? ' <span class="haup">+' + half(up) + '</span>' : up < 0 ? ' <span class="hadn">−' + half(-up) + '</span>' : '') + '</span><span class="halv">' + esc(u.reach === 'Solid' ? 'Solid' : 'reached ' + (LVL[u.reach] || u.reach)) + (u.help ? ' · <span class="chip help">needs help</span>' : '') + '</span></div>';
+  }).join('') + '</div></div>';
+}
+function hwaBuilderOpen(target) {
+  var box = $('#hw-builder'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
+  API.hwBuilder(S.teacher, target || '', true, '', '', false).then(function (b) {
+    TB.hb = b; if (!TB.ha) TB.ha = { target: target || '', level: 'E', filter: '', word: false, tn: {}, n: {}, on: {} };
+    TB.ha.target = target || ''; hwaRender();
+  }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+}
+function hwaRender() {
+  var b = TB.hb, F = TB.ha, path = b.path || [];
+  var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (F.target === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+  var h = '<div class="panel" id="hwa"><h3>New homework</h3><div class="hwform">' +
+    '<label>Title <input class="field sel" id="ha-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(F.title || '') + '"></label>' +
+    '<label>To <select class="field sel" id="ha-to"><option value="">Choose a student or a class</option><optgroup label="Students">' + b.targets.students.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' +
+    (b.targets.classes.length ? '<optgroup label="Classes">' + b.targets.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '') + '</select></label>' +
+    '<label>Available from <input class="field sel" type="date" id="ha-from" value="' + esc(F.from || b.today) + '"></label>' +
+    '<label>Due <input class="field sel" type="date" id="ha-due" value="' + esc(F.due || '') + '"></label></div>' +
+    '<p class="eyebrow">1 · Sub-skills · questions per sub-skill <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
+    '<p class="muted small wnote">Open a topic to change its number of questions per sub-skill (default ' + HA_N + '), or one sub-skill\'s own number.</p>' +
+    '<input type="search" class="field wfind" id="ha-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
+    '<div class="tree patree wtree hatree' + (F.word ? ' wordon' : '') + '" id="ha-tree">' + b.tree2.map(function (t) {
+      var tid = t.topic || t.name, tn = F.tn[tid] || HA_N;
+      return '<details class="patop tt-grp" data-hat="' + esc(tid) + '"><summary>' + tickAllHtml(t.name) + '<span class="pa-nm">' + esc(t.name) + '</span>' + TT_CNT + '<span class="hatq muted" data-hatq="' + esc(tid) + '"></span></summary>' +
+        '<div class="hatn"><label>Questions per sub-skill <input type="number" min="1" max="30" class="nin" data-hatn="' + esc(tid) + '" value="' + tn + '"></label></div>' + t.skills.map(function (k) {
+        return '<details class="pask ts-grp"><summary>' + tickAllHtml(k.name) + '<span class="pa-nm">' + esc(k.name) + '</span>' + TT_CNT + '</summary>' + k.subs.map(function (u) {
+          var on = !!F.on[u.id] && u.n_live, n = F.n[u.id] || tn;
+          return '<div class="pasub wrow hasubrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-hasub="' + esc(u.id) + '" data-hatof="' + esc(tid) + '"' + (on ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '><span class="pa-nm">' + esc(u.name) + (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span></label>' +
+            '<span class="sr-c muted">' + u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span></span><span class="sr-o"><input type="number" min="1" max="30" class="nin' + (on ? '' : ' hidden') + '" data-han="' + esc(u.id) + '" value="' + n + '" aria-label="Questions for ' + esc(u.name) + '"></span></div>';
+        }).join('') + '</details>';
+      }).join('') + '</details>';
+    }).join('') + '<p class="empty hidden" id="ha-none">No skill matches.</p></div>' +
+    '<p class="eyebrow">2 · Start level</p><div class="seg" id="ha-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (F.level === L ? ' on' : '') + '" data-halv="' + L + '">' + LVL[L] + '</button>'; }).join('') + '</div>' +
+    '<p class="muted small">The first question of each sub-skill comes at this level (or the student\'s own level if higher). Then the app picks each next question while the student works: right answers climb, wrong ones step back by the score rule. Medium / Hard is also a floor for the score.</p>' +
+    '<p class="eyebrow">3 · Questions</p>' + (b.filters.length ? '<div class="seg" id="ha-fl">' + [['', 'Every question']].concat(b.filters.map(function (x) { return [x.id, x.label + ' only']; })).map(function (o) {
+      return '<button type="button" class="mini' + (F.filter === o[0] ? ' on' : '') + '" data-hafl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' : '') +
+    '<label class="nxword"><input type="checkbox" id="ha-word"' + (F.word ? ' checked' : '') + '> Word problems only</label>' +
+    '<div class="wbar" id="ha-bar"><span class="wsum" id="ha-sum"></span><span class="stamp" id="ha-msg"></span><button class="btn big" type="button" id="ha-go">Assign</button></div></div>';
+  $('#hw-builder').innerHTML = h; tickSync($('#hwa')); hwaSum();
+  $('#hwa').scrollIntoView({ block: 'start' });
+}
+function hwaRead() {
+  var F = TB.ha; F.on = {}; F.n = F.n || {};
+  $$('#ha-tree input[data-hasub]').forEach(function (x) {
+    var u = x.getAttribute('data-hasub'), inp = $('#ha-tree input[data-han="' + u + '"]');
+    if (inp) inp.classList.toggle('hidden', !x.checked);
+    if (x.checked && !x.disabled) { F.on[u] = 1; F.n[u] = Math.max(1, Math.min(30, Math.round(Number(inp && inp.value) || HA_N))); }
+  });
+  F.title = ($('#ha-title') || {}).value || ''; F.from = ($('#ha-from') || {}).value || ''; F.due = ($('#ha-due') || {}).value || '';
+  return F;
+}
+function hwaSum() {
+  var F = hwaRead(), ids = Object.keys(F.on), tot = ids.reduce(function (t, u) { return t + F.n[u]; }, 0);
+  $$('#ha-tree [data-hatq]').forEach(function (e) {
+    var t = e.getAttribute('data-hatq'), q = $$('#ha-tree input[data-hatof="' + t + '"]').filter(function (x) { return x.checked && !x.disabled; }).reduce(function (s, x) { return s + F.n[x.getAttribute('data-hasub')]; }, 0);
+    e.textContent = q ? '· ' + q + ' questions' : '';
+  });
+  var fl = F.filter ? (TB.hb.filters.filter(function (x) { return x.id === F.filter; })[0] || {}).label : '';
+  $('#ha-sum').innerHTML = '<b>' + ids.length + ' sub-skill' + (ids.length === 1 ? '' : 's') + ' · ' + tot + ' questions</b> · start ' + LVL[F.level] + (fl ? ' · ' + esc(fl) + ' only' : '') + (F.word ? ' · word problems' : '');
+  var b = $('#ha-go'); if (b && !b.getAttribute('data-busy')) b.disabled = !ids.length;
+}
+function hwaFind(q) {
+  q = String(q || '').trim().toLowerCase(); var hit = 0;
+  $$('#ha-tree .pasub').forEach(function (r) { var ok = !q || r.getAttribute('data-wn').indexOf(q) >= 0; r.classList.toggle('hidden', !ok); if (q && ok) hit++; });
+  $$('#ha-tree details').forEach(function (d) { var any = !!d.querySelector('.pasub:not(.hidden)'); d.classList.toggle('hidden', !!q && !any); d.open = !!q && any; });
+  $('#ha-none').classList.toggle('hidden', !q || hit > 0);
+}
+function hwaClick(ev) {
+  var t;
+  if (!$('#hwa')) return false;
+  if (ev.target.closest('[data-hapath]')) { var want = {}; (TB.hb.path || []).forEach(function (u) { want[u] = 1; });
+    $$('#ha-tree input[data-hasub]').forEach(function (x) { if (!x.disabled) x.checked = !!want[x.getAttribute('data-hasub')]; }); tickSync($('#hwa')); hwaSum(); return true; }
+  if (ev.target.closest('[data-hanone]')) { $$('#ha-tree input[data-hasub]').forEach(function (x) { x.checked = false; }); tickSync($('#hwa')); hwaSum(); return true; }
+  if ((t = ev.target.closest('[data-halv]'))) { TB.ha.level = t.getAttribute('data-halv'); $$('[data-halv]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }
+  if ((t = ev.target.closest('[data-hafl]'))) { TB.ha.filter = t.getAttribute('data-hafl'); $$('[data-hafl]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }
+  if ((t = ev.target.closest('#ha-go'))) {
+    var F = hwaRead(), target = $('#ha-to').value, ids = Object.keys(F.on);
+    if (!target) { $('#ha-msg').textContent = 'Choose a student or a class.'; return true; }
+    if (!ids.length) { $('#ha-msg').textContent = 'Tick at least one sub-skill.'; return true; }
+    var subs = {}; ids.forEach(function (u) { subs[u] = F.n[u]; });
+    t.disabled = true; t.setAttribute('data-busy', '1'); $('#ha-msg').textContent = 'Assigning…';
+    API.hwPublish(S.teacher, { mode: 'adaptive', title: F.title, target: target, subs: subs, level: F.level, filter: F.filter ? F.filter + (F.word ? '|word' : '') : (F.word ? 'word' : ''), available_from: F.from, due: F.due }).then(function (r) {
+      TB.ha = null; r.list.read_at = 'now'; renderHw(r.list);
+      $('#hw-builder').innerHTML = '<p class="okline">Assigned "' + esc(r.title) + '" · about ' + r.n + ' questions. It is on the student\'s home page now.</p>';
+    }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#ha-msg').textContent = API.msg(e); });
+    return true;
+  }
+  return false;
+}
+function hwaChange(ev) {
+  var t = ev.target; if (!$('#hwa') || !t.closest('#hwa')) return false;
+  if (t.matches('#ha-to')) { hwaRead(); TB.ha.target = t.value; hwaBuilderOpen(t.value); return true; }
+  if (t.matches('#ha-word')) { TB.ha.word = t.checked; $('#ha-tree').classList.toggle('wordon', t.checked); hwaSum(); return true; }
+  if (t.matches('[data-hatn]')) {                                       // a topic's number fills its sub-skills
+    var tid = t.getAttribute('data-hatn'), v = Math.max(1, Math.min(30, Math.round(Number(t.value) || HA_N))); t.value = v; TB.ha.tn[tid] = v;
+    $$('#ha-tree input[data-hatof="' + tid + '"]').forEach(function (x) { var u = x.getAttribute('data-hasub'), inp = $('#ha-tree input[data-han="' + u + '"]'); if (inp) inp.value = v; TB.ha.n[u] = v; });
+    hwaSum(); return true;
+  }
+  if (t.matches('[data-han]')) { var u = t.getAttribute('data-han'), w = Math.max(1, Math.min(30, Math.round(Number(t.value) || HA_N))); t.value = w; TB.ha.n[u] = w; hwaSum(); return true; }
+  if (t.matches('input[data-hasub], .tt-all')) { setTimeout(hwaSum, 0); return false; }
+  return false;
+}
+$('#t-main').addEventListener('input', function (ev) { if (ev.target.id === 'ha-find') hwaFind(ev.target.value); });
 
 /* ---------------- Go over ---------------- */
 function renderGo(d) {

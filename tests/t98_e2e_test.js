@@ -68,7 +68,7 @@ const { TEACHER } = require('./server');
     await shot(tp, 'T98_06_path_packs_notes_ipad');
     await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35' && /0580 · 24, 35 only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → path_filter "0580:Extended|notes|p:24,35" (#102 the packs limit the items) · "' + await tp.textContent('#pa-msg') + '"');
-    await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb');
+    await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam'); await tp.check('#hwb-exam'); await tp.waitForSelector('#hwb-pack');
     await tp.selectOption('#hwb-pack', '26'); await tp.waitForFunction(() => document.querySelector('#hwb-pack') && document.querySelector('#hwb-pack').value === '26' && !document.querySelector('#hw-builder .spinner'));
     const off = await tp.evaluate(() => document.querySelector('.hwsub[data-sub="TRIG.RT.ANGLE"]').classList.contains('off'));

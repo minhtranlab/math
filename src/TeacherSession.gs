@@ -215,7 +215,7 @@ function tsTypDel_(code) {
 function tsHome(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
-  var studs = studentList_().filter(function (s) { return s.active; }).map(function (s) {
+  var studs = studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) {   // #191 hidden test accounts
     var sr = findStudent_(s.code), pf = sr && clean_(sr.path_on) !== 'No' && poolFilter_(sr.path_filter);
     var ts = tsOpenFor_(s.code), ps = pathSubskills_(s.code), o = { code: s.code, name: s.name, open: null, path: ps, filter: pf ? { id: pf.key, label: pf.label, subs: ps } : null };   // #92 the student's GCSE path · #158 path = the default ticks (read only: the form never saves it)
     if (ts) {
@@ -342,8 +342,9 @@ function tsLive(code, student, mode, have) {
   }
   if (mode === 'present') {
     var k = out.current;
-    out.current = { attempt_id: k.attempt_id, qid: k.qid, no: k.no, same: k.same, q: k.q, subskill: k.subskill, sub_id: k.sub_id, n_ex: k.n_ex, status: k.status,
-                    tries: k.tries, typed: k.typed };                                       // #86 (SML #118): no key, no level, no code
+    out.current = { attempt_id: k.attempt_id, qid: k.qid, no: k.no, same: k.same, q: k.q, subskill: '', sub_id: k.sub_id, n_ex: k.n_ex, status: k.status,   // #207b-1 the shared screen never names the topic / skill / sub-skill / pack (the Example button stays: its panel shows no name)
+                    tries: k.tries, typed: k.typed, hide_skill: true };                     // #86 (SML #118): no key, no level, no code
+    if (out.current.q) delete out.current.q.rad_name;
     out.student = { name: out.student.name };
     out.mode = 'present'; if (out.session) out.session = { session_id: out.session.session_id, items: inTs.map(function (a) { return clean_(a.attempt_id); }) };   // #88 Back / Forward
   } else out.mode = 'control';
@@ -359,11 +360,12 @@ function tsLiveAt(code, student, attemptId) {
   var a = inTs.filter(function (x) { return clean_(x.attempt_id) === String(attemptId); })[0]; if (!a) return { ok: false, msg: 'Not a question of this practice.' };
   var q = libQuestion_(clean_(a.qid)); if (!q) return { ok: false, msg: 'Question not found.' };
   var res = clean_(a.result);
-  return { ok: true, current: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid), no: inTs.indexOf(a) + 1, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)), sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)),
+  return { ok: true, current: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid), no: inTs.indexOf(a) + 1, q: hideRad_(clientQuestion_(q)), subskill: '', sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), hide_skill: true,   // #207b-1 Present: no skill names (Example stays)
            status: res === 'key_skip' ? 'key_skip' : clean_(a.status), result: res === 'right_slow' ? 'right_slow' : '', typed: '',
            tries: triesOf_(a.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct), txt: ansShow_(clean_(a.qid), clean_(x.answer)),
              marks: q.type === 'proof_fill' && !isYes_(x.correct) ? msbProofMarks_(clean_(x.answer), answerSpec_(q).k[0]) : null }; }) } };
 }
+function hideRad_(q) { if (q) delete q.rad_name; return q; }
 /** Browser call (#86, SML #126 pwtLiveNext): the question the student's next Next will open (Assign next first, else Up next
  *  #1 — the same pick as the student's own peek), with its key + hint for the TEACHER's screen (kept hidden there until Show
  *  answer). Read only: nothing is written, no lock. */

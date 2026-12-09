@@ -4,7 +4,7 @@
    (SAT lesson #4: snapshots make teacher views stale). Assign path + status grid come in the next ticket. */
 var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', key_skip: 'Skipped — key problem', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
 var T = { tab: 'overview', student: '', path: null, cell: null, prof: '', then: null, tpOpen: {} };
-var TABS = [['overview', 'Overview'], ['with', 'Practice with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['grid', 'Status grid']];   // #71 C: no Assign path tab (Minh 02/12; Paths data kept, hidden)
+var TABS = [['overview', 'Students'], ['with', 'Practice with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['grid', 'Status grid']];   // #71 C: no Assign path tab (Minh 02/12; Paths data kept, hidden)
 function tabsBar() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
 function tbar(title, stamp) { return tabsBar() + '<div class="tbar"><h2 class="h2" style="margin:0">' + title + '</h2><button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">' + stamp + '</span></div>'; }
 function openTeacher(fresh) {
@@ -29,7 +29,20 @@ function tTable(cols, rows, empty) {
   return '<div class="tscroll"><table class="tbl"><thead><tr>' + cols.map(function (c) { return '<th' + (c[2] ? ' class="r"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
     rows.map(function (r) { return '<tr>' + cols.map(function (c) { return '<td' + (c[2] ? ' class="r"' : '') + '>' + c[1](r) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
 }
+/** #191 the teacher home = only the students: one card each (name · last active · this week: questions, bars gained · open
+ *  asks · needs help); tap → the student page. Hidden test accounts never show here. */
 function renderTeacher(d) {
+  if (d.cards) {
+    var h0 = tbar('Students', 'Updated ' + esc(d.read_at)) + (d.cards.length ? '<div class="tcards">' + d.cards.map(function (c) {
+      var w = c.week || {};
+      return '<button type="button" class="tcard2" data-profile="' + esc(c.code) + '"><span class="tc-n">' + esc(c.name) + (c.active ? '' : ' <span class="muted">(locked)</span>') + (c.open_ts ? ' <span class="chip pr">practice now</span>' : '') + '</span>' +
+        '<span class="tc-l muted">' + (c.last ? 'Last active ' + esc(c.last) : 'Not started yet') + '</span>' +
+        '<span class="tc-w"><b>' + (w.q || 0) + '</b> question' + (w.q === 1 ? '' : 's') + ' this week' + (w.q ? ' · ' + w.pct + '% right 1st try' : '') + '</span>' +
+        '<span class="tc-x">' + (w.bars ? '<span class="tc-bars">+' + half(w.bars) + ' bars</span>' : '<span class="muted">no new bars</span>') +
+        (c.asks ? '<span class="tc-ask">' + c.asks + ' asked</span>' : '') + (w.help ? '<span class="chip help">' + w.help + ' needs help</span>' : '') + '</span></button>';
+    }).join('') + '</div>' : '<p class="empty">No students yet — add rows to the Students tab.</p>');
+    $('#t-main').innerHTML = h0; return;
+  }
   var h = tbar('Overview', 'Updated ' + esc(d.read_at) + ' · ' + d.n_live + ' live questions · ' + d.n_subskills + ' sub-skills');
   h += '<h2 class="h2">Students</h2>' + tTable([
     ['Name', function (s) { return stuLink(s.code, s.name) + (s.active ? '' : ' <span class="muted">(locked)</span>'); }],

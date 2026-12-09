@@ -86,7 +86,7 @@ const { TEACHER } = require('./server');
     await tp.click('#pv-x');
     check(await tp.$eval('input[data-wsub="TRIG.RT.ANGLE"]', x => x.checked) && await tp.$eval('#pv-modal', m => m.classList.contains('hidden')), 'Close → back to the ticks, unchanged');
     check((await tp.$$('[data-preview]')).length >= 3, 'the eye next to every sub-skill with questions');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
+    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb [data-preview]', { state: 'attached' });
     check(true, 'the eye also in the Assignments builder');
 

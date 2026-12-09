@@ -33,7 +33,10 @@ function studentProfile(code, student, fresh) {
     var slow = 0, rushed = 0;
     t1.forEach(function (a) { var t = workTime_(a, gpr), ty = clean_((questionRow_(clean_(a.qid)) || {}).type) || qtype(clean_(a.qid)), sa = Number(a.slow_above_sec) || slowAbove_(clean_(a.difficulty), ty, u);
       if (t && sa && t > sa) slow++; else if (t && !isYes_(a.try1_correct) && t < normTarget_(clean_(a.difficulty), ty, u) / 2) rushed++; });   // #192 rushed = wrong first try + < ½ norm
+    var ev0 = ((progressEvents_()[c + '|' + u] || [])[0] || {}).t || 0, tw = Date.now() - 7 * 864e5, tm = Date.now() - 30 * 864e5;   // #191 vs last week / month
+    var pw = ev0 && ev0 < tw ? progressOf_(c, u, tw) : null, pm = ev0 && ev0 < tm ? progressOf_(c, u, tm) : null;
     return { id: u, name: subskillName_(u), skill: skillName_(skillIdx_().subOf[u] || ''), topic: topicNameOf_(u), on_path: path.indexOf(u) >= 0, mix_wrong: mixW[u] || 0, level: p.level, steps: p.steps, need: p.need, solid: p.solid,
+             pos_w: pw ? pw.position : null, pos_m: pm ? pm.position : null, first_ms: ev0,
              position: p.position, reach: p.reach, help: p.help || '', started: !!(p.touched || p.n), n: t1.length, first_pc: t1.length ? Math.round(100 * t1.filter(function (a) { return clean_(a.result) === 'right_1'; }).length / t1.length) : null,
              hints: as.filter(function (a) { return isYes_(a.hint_used); }).length, wrong2: as.filter(function (a) { return clean_(a.result) === 'wrong_2'; }).length,
              slow: slow, rushed: rushed, last: p.last ? dateStr_(new Date(p.last)) : '' };
@@ -86,6 +89,7 @@ function studentProfile(code, student, fresh) {
            path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, log: log,
+           week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
            mistakes: Object.keys(mt).map(function (k) { return mt[k]; }).sort(function (a, b) { return b.n - a.n; }),
            totals: { done: done.length, right1: done.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(done.reduce(function (s, a) { return s + (Number(a.time_total_sec) || 0); }, 0) / 60) } };
 }
@@ -129,5 +133,80 @@ function studentRenameCode(code, oldCode, newCode) {
 function studentSummary(code, student, opts) {
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student); if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
+  if (opts && opts.set) {                                                        // #191 View result of a fixed homework: its result view
+    var hs = setRow_(String(opts.set)); if (!hs || normCode_(hs.student_code) !== c) throw new Error('SESSION: This set was not found.');
+    if (clean_(hs.kind) === 'adaptive') return practiceSummaryCore_(c, { hw: clean_(hs.set_id) }, true);
+    var v = hwResultView_(hs); v.set_id = clean_(hs.set_id); return v;
+  }
   return practiceSummaryCore_(c, opts || {}, true);
+}
+
+/* ======================= #191 teacher home cards · key numbers · recent sets · skills vs last week / month ======================= */
+/** The sub-skills with a score event for this student (answers, start floors, overrides), skill-map order. */
+function scoredSubs_(c) {
+  var idx = skillIdx_(), out = [];
+  Object.keys(progressEvents_()).forEach(function (k) { var i = k.indexOf('|'); if (k.slice(0, i) === c && idx.sub[k.slice(i + 1)]) out.push(k.slice(i + 1)); });
+  return out.sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
+}
+/** Numbers of the last `days` days (rolling, now − days): questions, right first try (count + %), bars gained (the 0–9 score:
+ *  the sum of the rises, a sub-skill started in the period from 0), Solid now / new, needs-help sub-skills now. */
+function periodStats_(c, days, done) {
+  var t0 = Date.now() - days * 864e5, ev = progressEvents_();
+  var mine = (done || dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'done'; }))
+    .filter(function (a) { return toMs_(a.finished_at) >= t0 && clean_(a.kind) !== 'sample' && clean_(a.result) !== 'key_skip'; });
+  var r1 = mine.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, bars = 0, solidNow = 0, solidNew = 0, help = 0;
+  scoredSubs_(c).forEach(function (u) {
+    var now = progressOf_(c, u), first = ((ev[c + '|' + u] || [])[0] || {}).t || 0, then = first && first < t0 ? progressOf_(c, u, t0) : null;
+    var was = then ? then.position : 0; if (now.position > was) bars += now.position - was;
+    if (now.solid) { solidNow++; if (!(then && then.solid)) solidNew++; }
+    if (now.help) help++;
+  });
+  return { days: days, q: mine.length, right1: r1, pct: mine.length ? Math.round(100 * r1 / mine.length) : null, bars: Math.round(bars * 2) / 2, solid: solidNow, solid_new: solidNew, help: help };
+}
+/** Browser call (teacher home, #191): one card per student (hidden test accounts left out). */
+function teacherCards_() {
+  var asks = {}; dataRows_(TAB.ASKS).forEach(function (a) { if (clean_(a.status) === 'open' && clean_(a.kind) !== 'key_skip') asks[normCode_(a.student_code)] = (asks[normCode_(a.student_code)] || 0) + 1; });
+  var att = dataRows_(TAB.ATTEMPTS), sets = dataRows_(TAB.SETS);
+  return studentList_().filter(function (s) { return !s.hide; }).map(function (s) {
+    var c = s.code, done = att.filter(function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'done'; }), last = 0;
+    att.forEach(function (a) { if (normCode_(a.student_code) === c) last = Math.max(last, toMs_(a.finished_at) || toMs_(a.started_at)); });
+    sets.forEach(function (x) { if (normCode_(x.student_code) === c) last = Math.max(last, toMs_(x.last_saved_at) || toMs_(x.submitted_at)); });
+    var w = periodStats_(c, 7, done);
+    return { code: c, name: s.name, active: s.active, last: last ? dateStr_(new Date(last)) : '', last_ms: last, week: w, asks: asks[c] || 0, open_ts: !!tsOpenFor_(c) };
+  });
+}
+/** #191 every set of a student, newest first: homework (fixed / adaptive), Practice with teacher, practice sets, own practice by day. */
+function recentSets_(c, done, sets) {
+  var out = [];
+  sets.forEach(function (s) {
+    var ad = clean_(s.kind) === 'adaptive', rows = ad ? done.filter(function (a) { return clean_(a.scope) === 'hw:' + clean_(s.set_id) && clean_(a.kind) === 'homework'; }) : [];
+    var resp = ad ? [] : responsesOf_(clean_(s.set_id)), sub = isSubmitted_(s);
+    var n = ad ? rows.length : resp.length || 0, r1 = ad ? rows.filter(function (a) { return clean_(a.result) === 'right_1'; }).length : Number(s.first_try) || resp.filter(function (r) { return Number(r.try1_correct) === 1; }).length;
+    var sec = ad ? rows.reduce(function (t, a) { return t + timeOf_(a); }, 0) : resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
+    if (!n && !sub && !clean_(s.progress)) return;
+    out.push({ kind: 'homework', id: clean_(s.set_id), ms: toMs_(s.submitted_at) || toMs_(s.last_saved_at) || toMs_(s.created_at), title: hwTitle_(s), n: n || Number(s.n) || 0, right1: r1, min: Math.round(sec / 60),
+               status: sub ? 'done' : 'in progress', view: ad ? { hw: clean_(s.set_id) } : sub ? { set: clean_(s.set_id) } : null, adaptive: ad });
+  });
+  dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c; }).forEach(function (r) {
+    var sid = clean_(r.session_id), as = done.filter(function (a) { return clean_(a.session_id) === sid && clean_(a.result) !== 'key_skip'; });
+    if (!as.length && clean_(r.status) === 'closed') return;
+    out.push({ kind: 'teacher', id: sid, ms: as.reduce(function (m, a) { return Math.max(m, toMs_(a.finished_at)); }, toMs_(r.created_at)), title: tsSubs_(r).map(subskillName_).slice(0, 3).join(', ') + (tsSubs_(r).length > 3 ? ' …' : ''),
+               n: as.length, right1: as.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(as.reduce(function (t, a) { return t + timeOf_(a); }, 0) / 60),
+               status: clean_(r.status) === 'closed' ? 'done' : 'now', view: { session: sid } });
+  });
+  dataFilter_(TAB.PRACTICE_SETS, function (r) { return normCode_(r.student_code) === c; }).forEach(function (r) {
+    var id = clean_(r.pset_id), as = done.filter(function (a) { return clean_(a.scope) === 'ps:' + id; }); if (!as.length) return;
+    out.push({ kind: 'set', id: id, ms: as.reduce(function (m, a) { return Math.max(m, toMs_(a.finished_at)); }, 0), title: psSubs_(r).map(subskillName_).join(', '), n: as.length,
+               right1: as.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(as.reduce(function (t, a) { return t + timeOf_(a); }, 0) / 60),
+               status: clean_(r.status) === 'open' ? 'in progress' : 'done', view: { pset: id } });
+  });
+  var byDay = {};
+  done.forEach(function (a) {
+    var k = clean_(a.kind); if (!(k === 'practice' || k === 'review' || k === '') || clean_(a.session_id) || /^ps:/.test(clean_(a.scope))) return;
+    var d = fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'), o = byDay[d] = byDay[d] || { kind: 'own', id: d, ms: 0, n: 0, right1: 0, sec: 0, subs: {} };
+    o.ms = Math.max(o.ms, toMs_(a.finished_at)); o.n++; if (clean_(a.result) === 'right_1') o.right1++; o.sec += timeOf_(a); o.subs[clean_(a.subskill)] = 1;
+  });
+  Object.keys(byDay).forEach(function (d) { var o = byDay[d], u = Object.keys(o.subs).filter(String);
+    out.push({ kind: 'own', id: d, ms: o.ms, title: u.slice(0, 3).map(subskillName_).join(', ') + (u.length > 3 ? ' …' : ''), n: o.n, right1: o.right1, min: Math.round(o.sec / 60), status: 'done', view: { day: d, own: true } }); });
+  return out.sort(function (a, b) { return b.ms - a.ms; }).map(function (x) { x.date = x.ms ? dateStr_(new Date(x.ms)) : ''; return x; });
 }
