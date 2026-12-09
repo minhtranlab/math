@@ -58,11 +58,11 @@ check(L.session.next_qid === 'FX-006', 'Assign next stored (FX-006)');
 q = call('nextQuestion', 'FX-T01', { teacher: sid });
 check(q.q.qid === 'FX-006' && T('Teacher_Sessions')[0].next_qid === '', 'next question = the assigned one, then Assign next is used up');
 r = call('submitTry', 'FX-T01', q.attempt_id, 'C', fast, true);
-check(r.correct && r.step_credit === 1 && r.progress && r.progress.level === 'E' && r.progress.steps === 1, 'right 1st try on the assigned H item (LABEL, student at E) → LABEL E 1 of 3');
+check(r.correct && r.step_credit === 6 && r.progress && r.progress.level === 'H' && r.progress.reach === 'H' && r.progress.position === 6, '#189b right 1st try on the assigned H item (LABEL, student at E) → lift to the H floor: 6, reached H (no points yet)');
 q = call('nextQuestion', 'FX-T01', { teacher: sid });
-check(q.q.qid === 'FX-002', 'after it the app picks again: back to SIDE_NUM (first not-solid sub-skill in the scope)');
-r = call('submitTry', 'FX-T01', q.attempt_id, '5.00', fast, true);
-check(r.correct && r.step_credit === 1 && r.progress.steps === 1, 'right 1st try in time → step 1 (counts like Practice)');
+check(q.q.qid !== 'FX-006' && ['FX-002', 'FX-003', 'FX-001', 'FX-005', 'FX-007'].includes(q.q.qid), 'after it the app picks again by the rotation (' + q.q.qid + ')');
+r = call('submitTry', 'FX-T01', q.attempt_id, KEY[q.q.qid], fast, true);
+check(r.correct && r.step_credit > 0 && r.progress.position > 0, '#189 right 1st try → points on the score like Practice (+' + r.step_credit + ')');
 e = ''; try { call('tsAssignNext', TEACHER, 'FX-T01', 'FX-004'); } catch (x) { e = x.message; } check(/not live/.test(e), 'Assign next refuses a question that is not live (hint on hold)');
 
 console.log('level + begin question');
@@ -101,7 +101,7 @@ e = ''; try { call('liveTyping', 'FX-T03', T('Attempts').find(a => a.student_cod
 check(!/"key"|accepted|mistake_type/.test(JSON.stringify(call('nextQuestion', 'FX-T03', { teacher: sid3b }))), 'student payload: no key / mistake types');
 const sp = call('homeData', 'FX-T01'); check(sp.path !== undefined, 'Practice still works after (home loads)');
 
-console.log('#13: start at EXACTLY the teacher level, level up inside the assignment');
+console.log('#13 → #189: Steady starts each sub-skill at the teacher level, then the score serves the level');
 {
   const g2 = makeGas(), c2 = (fn, ...a) => { g2.fresh(); return g2.call(fn, a); }, T2 = n => g2.table(n);
   c2('teacherSetLevel', TEACHER, 'FX-T01', 'TRIG.RT.LABEL', 'M');
@@ -111,13 +111,9 @@ console.log('#13: start at EXACTLY the teacher level, level up inside the assign
     const q2 = c2('nextQuestion', 'FX-T01', { teacher: s2 }); seen.push(q2.q.qid + ':' + T2('Attempts').slice(-1)[0].difficulty);
     c2('submitTry', 'FX-T01', q2.attempt_id, KEY[q2.q.qid], fast, true);
   }
-  check(seen.every(x => /:E$/.test(x)), 'student at M, teacher chose Easy → Easy items (' + seen.join(' ') + ')');
-  const q4 = c2('nextQuestion', 'FX-T01', { teacher: s2 });
-  check(T2('Attempts').slice(-1)[0].difficulty === 'E', '#47 the 4th is still Easy: Up next slot 1 was fixed before the 3rd answer (' + q4.q.qid + ')');
-  c2('submitTry', 'FX-T01', q4.attempt_id, KEY[q4.q.qid], fast, true);
-  const q5 = c2('nextQuestion', 'FX-T01', { teacher: s2 });
-  check(q5.q.qid === 'FX-005' && T2('Attempts').slice(-1)[0].difficulty === 'M', 'after 3 right in time at Easy → Medium inside the assignment (FX-005, one question later)');
-  check(g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').level === 'M' && g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').steps === 0, 'mastery unchanged by the easier items (still M · 0 steps, like Practice)');
+  check(/:E$/.test(seen[0]), 'student at M, teacher chose Easy → the first question is Easy, as asked (' + seen[0] + ')');
+  check(seen.slice(1).some(x => /:[MH]$/.test(x)), 'then the score serves its level (M) — ' + seen.join(' '));
+  check(g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').reach !== 'E' && g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position >= 3, 'the Easy answer gave 0 (below the band); score ' + g2.ctx.progressOf_('FX-T01', 'TRIG.RT.LABEL').position);
   const h3 = c2('tsStart', TEACHER, 'FX-T03', ['TRIG.RT.LABEL'], 'H', '', ''), s3 = h3.students.find(s => s.code === 'FX-T03').open.session_id;
   check(c2('nextQuestion', 'FX-T03', { teacher: s3 }).q.qid === 'FX-006', 'teacher chose Hard → the Hard item first (FX-006)');
 }

@@ -23,7 +23,7 @@ const diff = att(q.attempt_id).difficulty, type = (T('Questions').find(r => r.qi
 const norm = T('Time_Norms').find(r => r.difficulty === diff && r.qtype === type), lim = 2 * Number(norm.target_sec);
 let r = call('submitTry', 'FX-T01', q.attempt_id, key(q.q.qid), { sec: lim + 30, answer_sec: 20, away_n: 0, away_sec: 0 }, true);
 let a = att(q.attempt_id);
-check(a.result === 'right_slow' && Number(a.step_credit) === 0 && a.try1_correct === 'Yes', 'right on the 1st try after ' + (lim + 30) + ' s > 2 × ' + norm.target_sec + ' s → right_slow, no credit');
+check(a.result === 'right_slow' && Number(a.step_credit) === 1 && a.pace === 'slow' && a.try1_correct === 'Yes', 'right on the 1st try after ' + (lim + 30) + ' s > 2 × ' + norm.target_sec + ' s → right_slow = SLOW, +1 point (#189b answer 4)');
 const aid1 = q.attempt_id, qid1 = q.q.qid;
 q = call('nextQuestion', 'FX-T01', { teacher: sid, after: qid1, from: aid1 });
 r = call('submitTry', 'FX-T01', q.attempt_id, key(q.q.qid), { sec: lim + 60, answer_sec: 30, away_n: 1, away_sec: 70 }, true);
@@ -34,12 +34,12 @@ check(lab && lab.ft_n === T('Attempts').filter(x => x.student_code === 'FX-T01' 
 const sm = call('practiceSummary', 'FX-T01', { session: sid });
 check(sm.slow_right.length === 0 && sm.n === 2 && sm.first_try === 2, '#90 (SML v0.25.1) the STUDENT\'s summary: a plain Right — no "slow" line, both questions counted (Right 2 / 2)');
 const tsum = g.ctx.practiceSummaryCore_('FX-T01', { session: sid }, true);
-check(tsum.slow_right[0] === qid1 && tsum.n === 1 && tsum.first_try === 1, 'the TEACHER\'s summary: "Right (slow — not counted)" ' + qid1 + ', Right / Wrong count only the other question');
+check(tsum.slow_right[0] === qid1 && tsum.n === 1 && tsum.first_try === 1, 'the TEACHER\'s summary: "Right but very slow" ' + qid1 + ', Right / Wrong count only the other question');
 const rv = call('reviewQuestion', 'FX-T01', { attempt_id: aid1 });
 check(rv.q.status === 'right', '#90 the student\'s review: "Right on the first try"');
 const trv = call('teacherReviewQuestion', 'TEACH-FX-9', 'FX-T01', { attempt_id: aid1 });
-check(trv.q.status === 'slow', 'the teacher\'s review: status "slow" (Right — slow, not counted)');
-check(att(aid1).result === 'right_slow' && Number(att(aid1).step_credit) === 0, 'the data is unchanged: right_slow, no credit');
+check(trv.q.status === 'slow', 'the teacher\'s review: status "slow" (right but very slow)');
+check(att(aid1).result === 'right_slow' && Number(att(aid1).step_credit) === 1, 'the data is unchanged: right_slow, +1 (SLOW)');
 const pr = call('nextQuestion', 'FX-T01', { subskill: 'TRIG.RT.ANGLE' });
 call('submitTry', 'FX-T01', pr.attempt_id, key(pr.q.qid), { sec: 900, answer_sec: 10, away_n: 0, away_sec: 0 }, true);
 check(att(pr.attempt_id).result === 'right_1' && att(pr.attempt_id).pace === 'slow', 'normal Practice unchanged: 900 s → right_1 (slow)');
@@ -59,7 +59,7 @@ const set = call('hwStart', 'FX-T01', pub, 'd88');
 call('askTeacher', 'FX-T01', { set_id: set.set_id, qid: 'FX-007' }, true, 'why?');
 call('hwSubmit', 'FX-T01', set.set_id, { copy: set.copy, state: { ans: { 'FX-001': key('FX-001'), 'FX-007': wrongOf('FX-007'), 'FX-005': key('FX-005') }, t: { 'FX-001': 300, 'FX-007': 40, 'FX-005': 20 }, at: { 'FX-001': 10 }, lv: [{ q: 1, s: 250, a: '' }] } });
 const r1 = T('Responses').find(x => x.set_id === set.set_id && x.qid === 'FX-001');
-check(Number(r1.time_rule) === 2 && Number(r1.time_screen_sec) === 50 && r1.pace === 'in_time' && Number(r1.time_try1_sec) === 10, 'FX-001: 300 s on screen − 250 s away = 50 s (in time); time to the final answer kept (10 s)');
+check(Number(r1.time_rule) === 2 && Number(r1.time_screen_sec) === 50 && r1.pace === 'normal' && Number(r1.time_try1_sec) === 10, 'FX-001: 300 s on screen − 250 s away = 50 s (#189 NORMAL: > 45 s norm, ≤ 67.5 s); time to the final answer kept (10 s)');
 call('hwSubmitPost', 'FX-T01', set.set_id);
 
 console.log('4. Go over: every OPEN Ask; dates; Checked ✓');

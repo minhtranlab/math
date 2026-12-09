@@ -32,7 +32,7 @@ const { TEACHER } = require('./server');
     await tp.click('#w-start'); await tp.waitForSelector('.okline');
     await tp.waitForSelector(`[data-wcontrol="${ST}"]`);
     const row = (await tp.textContent('details.wsubs > summary')).replace(/\s+/g, ' ').trim();
-    check(/^3 sub-skills · Trigonometry · since \d\d:\d\d$/.test(row) && !(await tp.$eval('details.wsubs', d => d.open)), 'compact row: "' + row + '" (the list on tap)');
+    check(/^3 sub-skills · Trigonometry · since \d\d:\d\d · Steady$/.test(row) && !(await tp.$eval('details.wsubs', d => d.open)), 'compact row: "' + row + '" (the list on tap)');
     check(!!(await tp.$(`[data-wpresent="${ST}"]`)) && !!(await tp.$(`[data-wcontrol="${ST}"]`)), 'row buttons: Present · Control · Change · Close');
     await shot(tp, 'T47_03_compact_row');
     await tp.click('details.wsubs > summary');

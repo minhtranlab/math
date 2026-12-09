@@ -72,7 +72,7 @@ function half(n) { var w = Math.floor(n), h = n - w >= 0.5; return (w || !h ? w 
 function chipOf(p) {
   if (p.solid) return '<span class="chip so">Solid ✓</span>';
   if (p.status === 'not started') return '<span class="chip ns">Not started</span>';
-  return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.steps) + '/' + p.need + '</span>';
+  return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.position) + '/9</span>';                  // #189 the 0–9 score
 }
 /** #68 "tick the whole topic": a topic (.tt-grp) or skill (.ts-grp) line has a tick (.tt-all / .ts-all) that ticks every
  *  sub-skill tick (.tt-sub, not disabled) inside it, and shows "x of y ticked" (.tt-cnt). Each changed sub-skill tick fires its
@@ -114,7 +114,7 @@ function psOpenSet(k, on) { try { localStorage.setItem('msb_open_' + k, on ? '1'
 function lvChip(p) {
   if (p.solid) return '<span class="chip so">Solid ✓</span>';
   if (!p.n_done && p.status === 'not started') return '<span class="chip ns">Not started</span>';
-  return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.steps) + '/' + p.need + '</span>';
+  return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.position) + '/9</span>';                  // #189 the 0–9 score
 }
 function renderHome(h) {
   if (!h) { goHome(); return; }
@@ -508,7 +508,7 @@ function feedback(ok, finished, ans, r) {
 function showProgress(p) {
   var el = $('#q-prog'); if (!el) { el = document.createElement('div'); el.id = 'q-prog'; $('#q-fb').appendChild(el); }
   el.className = 'prog' + (p.moved ? ' up' : '');
-  el.innerHTML = (p.moved ? '<b>' + (p.solid ? 'Solid!' : 'Level up: ' + LVN[p.level]) + '</b> ' : '') + (p.solid ? '' : '<span class="muted">' + LVN[p.level] + ' · ' + half(p.steps) + ' of ' + p.need + '</span>');
+  el.innerHTML = (p.moved ? '<b>' + (p.solid ? 'Solid!' : 'Level up: ' + LVN[p.reach || p.level]) + '</b> ' : '') + (p.solid ? '' : '<span class="muted">' + LVN[p.level] + ' · ' + half(p.position) + ' of 9</span>');   // #189 the 0–9 score
 }
 function markRight() { if (S.cur.q.type === 'mcq') $$('.ch.sel').forEach(function (b) { b.classList.add('right'); }); if (S.cur.q.type === 'proof') proofSetMarks($('#q-card'), $$('#q-card select.pfsel').map(function () { return true; }), true); }
 function finish() {

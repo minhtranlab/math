@@ -146,7 +146,7 @@ function hwShowResult(r) {
     (ses ? '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (r.n - r.first_try) + '<small>/' + r.n + '</small></div><div class="s">wrong on the first try</div></div>'
          : '<div class="sm-score best" id="score-best"><div class="k">' + (pr ? 'In the end' : 'Best Score') + '</div><div class="v">' + r.best + '<small>/' + r.n + '</small></div><div class="s">' + (pr ? 'right after a 2nd try too' : 'first try + fixed later') + '</div></div>') + '</div>' +
     (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + (r.skipped.join('') ? esc(r.skipped.join(', ')) : r.skipped.length + (r.skipped.length === 1 ? ' question' : ' questions') + ' — not counted') + '</p>' : '') +
-    (r.slow_right && r.slow_right.length ? '<p class="skipline">Right (slow — not counted): ' + (r.slow_right.join('') ? esc(r.slow_right.join(', ')) : r.slow_right.length + (r.slow_right.length === 1 ? ' question' : ' questions')) + '</p>' : '') +   // #88
+    (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + (r.slow_right.join('') ? esc(r.slow_right.join(', ')) : r.slow_right.length + (r.slow_right.length === 1 ? ' question' : ' questions')) + '</p>' : '') +   // #88
     (!pr && r.to_fix ? '<div class="sm-fix"><button class="btn" type="button" data-hwfix="' + esc(r.set_id) + '">Fix wrong answers (' + r.to_fix + ')</button><span>Correct answers are never shown.</span></div>' : '') +
     (pr ? '' : '<div class="actions"><button class="btn ghost" type="button" data-hwopen="' + esc(r.set_id) + '">Open your answers</button></div>');
   h += r.n ? reportHtml(r.report) : '<p class="empty">No questions finished ' + (pr && !ses ? 'here' : 'here') + ' yet.</p>';
@@ -158,7 +158,7 @@ function hwShowResult(r) {
 /** #71 one review page body (student result page AND the teacher's review panel). who: 'Your' / the student's first name. */
 function rvHtml(q, no, back, who) {
     var last = q.tries.length ? q.tries[q.tries.length - 1].a : '';
-  var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'], slow: ['ok', 'Right (slow — not counted)'] };   // #88
+  var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'], slow: ['ok', 'Right but very slow (+1 point)'] };   // #88
   var st = ST[q.status] || ST.wrong;
   var h = '<div class="rpage rvpage"><div class="rvtop">' + (back || '<button class="btn ghost" type="button" id="rv-back">← Back to results</button>') + '' +
     '<span class="rvmeta">Question ' + esc(no) + ' · ' + esc(q.subskill) + (q.level ? ' · ' + (LVN[q.level] || esc(q.level)) : '') + '</span></div>' +

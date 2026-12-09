@@ -57,40 +57,19 @@ check(got.join() === 'FX-604,FX-605' && pk.topics[0].picked[1].part.k === 2, 'As
 check(pk.topics[0].queue.every(x => !x.part || x.part.k === 1), 'swap queue: whole problems only (part 1 heads)');
 call('tsClose', TEACHER, T('Teacher_Sessions').slice(-1)[0].session_id);
 
-console.log('6. Practise with teacher — Master mode');
+console.log('6. Practise with teacher — #189: Master is gone (old pages / rows read as Steady)');
 const MS = ['TRIG.RT.SIDE_NUM', 'TRIG.RT.LABEL', 'TRIG.RT.ANGLE'];
 call('tsStart', TEACHER, 'FX-T03', MS, 'E', '', '', 'master');
 const ts = T('Teacher_Sessions').slice(-1)[0], sid = ts.session_id;
-check(ts.mode === 'master', 'Teacher_Sessions.mode = master');
+check(ts.mode === 'steady', "an old page's 'master' → Teacher_Sessions.mode = steady");
 let L = call('tsLive', TEACHER, 'FX-T03', 'control');
-check(L.session.mode === 'master' && L.session.master.i === 1 && L.session.master.n === 3 && L.session.master.sub === 'TRIG.RT.LABEL', 'Control: "Sub-skill 1 of 3" = the easiest by rank (LABEL)');
-check(L.upnext.length >= 1 && L.upnext.every(x => x.sub === 'TRIG.RT.LABEL'), 'Up next follows the mode: all LABEL (' + L.upnext.map(x => x.qid).join(', ') + ')');
+check(L.session.mode === 'steady' && !L.session.master && L.session.scores.length === 3, 'Control: Steady, no "Sub-skill 1 of 3" line, the 3 scores');
+check(new Set(L.upnext.map(x => x.sub)).size >= 2, 'Up next rotates through the sub-skills (' + L.upnext.map(x => x.sub.split('.').pop()).join(', ') + ')');
 const homeT = call('tsHome', TEACHER, true).students.find(s => s.code === 'FX-T03');
-check(homeT.open.mode === 'master', 'compact row knows the mode (· Master)');
-let mq = call('nextQuestion', 'FX-T03', { teacher: sid });
-check(mq.sub_id === 'TRIG.RT.LABEL', 'student Q1 in LABEL');
-call('submitTry', 'FX-T03', mq.attempt_id, key(mq.q.qid), fast, true);
-mq = call('nextQuestion', 'FX-T03', { teacher: sid, after: mq.q.qid });
-check(mq.sub_id === 'TRIG.RT.LABEL', 'right → still LABEL (stays until Solid)');
-call('submitTry', 'FX-T03', mq.attempt_id, key(mq.q.qid), fast, true);
-L = call('tsMasterNext', TEACHER, 'FX-T03');
-check(L.session.master.i === 2 && L.session.master.sub === 'TRIG.RT.SIDE_NUM' && JSON.parse(T('Teacher_Sessions').slice(-1)[0].master_skip ? '["' + T('Teacher_Sessions').slice(-1)[0].master_skip + '"]' : '[]')[0] === 'TRIG.RT.LABEL',
-  'Next sub-skill → "Sub-skill 2 of 3" (SIDE_NUM); master_skip = LABEL');
-check(L.upnext[0].sub === 'TRIG.RT.SIDE_NUM', 'Up next re-planned: slot 1 = SIDE_NUM');
-mq = call('nextQuestion', 'FX-T03', { teacher: sid, after: mq.q.qid });
-check(mq.sub_id === 'TRIG.RT.SIDE_NUM', 'student gets SIDE_NUM next');
-call('submitTry', 'FX-T03', mq.attempt_id, key(mq.q.qid), fast, true);
-call('teacherSetLevel', TEACHER, 'FX-T03', 'TRIG.RT.SIDE_NUM', 'SOLID');
-L = call('tsLive', TEACHER, 'FX-T03', 'control');
-check(L.session.master.i === 3 && L.session.master.sub === 'TRIG.RT.ANGLE', 'SIDE_NUM Solid → "Sub-skill 3 of 3" (ANGLE)');
-call('tsMasterNext', TEACHER, 'FX-T03');
-L = call('tsLive', TEACHER, 'FX-T03', 'control');
-check(L.session.master.done && L.upnext.length >= 1, 'after the last one: master.done ("All solid — now revising") and Up next still planned');
-const mx = call('nextQuestion', 'FX-T03', { teacher: sid });
-check(mx.ok && MS.includes(mx.sub_id), '#54 all Solid → the student keeps getting questions by Revise (' + mx.sub_id + ')');
-check(/^FORM: Next sub-skill is for Master/.test(err('tsMasterNext', TEACHER, 'FX-T01')) || /closed/.test(err('tsMasterNext', TEACHER, 'FX-T01')), 'Next sub-skill only in an open Master session');
+check(homeT.open.mode === 'steady', 'compact row knows the mode (· Steady)');
+check(typeof g.ctx.tsMasterNext === 'undefined', 'no Next sub-skill call any more');
 call('tsStart', TEACHER, 'FX-T01', MS, 'E', '', '');
-check(T('Teacher_Sessions').slice(-1)[0].mode === 'revise' && call('tsLive', TEACHER, 'FX-T01', 'control').session.mode === 'revise', 'default mode = Revise (the #47 / #49 rotation)');
+check(T('Teacher_Sessions').slice(-1)[0].mode === 'steady' && call('tsLive', TEACHER, 'FX-T01', 'control').session.mode === 'steady', 'default mode = Steady');
 
 console.log('7. practice set with a Mixed sub-skill: whole problems, never cut at the end');
 const ps = call('psStart', ST, ['TRIG.MIX.RT'], 5, 'dev');

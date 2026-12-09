@@ -12,11 +12,7 @@
  *     and the try badge (#20, BRAIN §5 #42): right on the 2nd / 3rd try = orange circle "2" / "3".
  * No score estimate (SAT only).
  */
-function normTarget_(difficulty, type) {
-  var d = String(difficulty || '').toUpperCase(), t = type === 'mcq' ? 'mcq' : 'num';
-  var row = dataFind_(TAB.TIME_NORMS, function (r) { return clean_(r.difficulty).toUpperCase() === d && clean_(r.qtype).toLowerCase() === t; });
-  return row && Number(row.target_sec) > 0 ? Number(row.target_sec) : (Number(getSettings_().fallback_target_sec) || 90);
-}
+// normTarget_(difficulty, type, sub) lives in Progress.gs (#189: also proof_fill and Mixed rows)
 /** items: [{no, qid, subskill, type ('mcq'|'num'), difficulty, first (true/false), right (true/false), try_n (try of the right
  *  answer; 0 = never right), blank, open (fix not finished), time (s to the first answer), slow_above, auto (skill-map tag),
  *  teacher (raw teacher tag)}] */
@@ -131,7 +127,7 @@ function practiceSummaryCore_(c, opts, teacher) {
     if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done' || !practiceKinds_(a)) return false;
     return pset ? clean_(a.scope) === 'ps:' + pset : sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
   }).sort(function (a, b) { return toMs_(a.started_at) - toMs_(b.started_at) || a._row - b._row; });
-  // #88 "Right (slow — not counted)": out of the counts — #90 (SML v0.25.1) for the TEACHER only; the student's own summary shows
+  // #88 "Right but very slow" (#189: +1 point on the score): out of the report counts — #90 (SML v0.25.1) for the TEACHER only; the student's own summary shows
   // a plain Right and counts it (no line under the scores). The data is unchanged: right_slow still counts nothing for skills / levels.
   var slowR = teacher ? list.filter(function (a) { return clean_(a.result) === 'right_slow'; }) : [];
   var items = teacher ? practiceReportItems_(list.filter(function (a) { return clean_(a.result) !== 'right_slow'; })) : practiceReportItems_(list, true);

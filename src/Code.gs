@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.31.0 (2026-12-09, #182 Tony counting + similarity · Rosie Units 1–2 · maps FUN 1.4.5 / TRIG 1.7.2, presets v1.7.4 · radian items show their own name · Angles switch in the profile · assignments in radians)';
+var APP_VERSION = 'v0.32.0 (2026-12-09, #189 the 0–9 score per sub-skill: one ladder for profile and every practice · Steady / Stretch (Master removed) · needs help · Time_Norms proof_fill + mixed)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -83,6 +83,13 @@ var SETTINGS_DEFAULTS_ = {
   mcq_max_tries: 3,                     // assignments (#8, SAT rules): MCQ tries in total incl. the first; typed answers unlimited
   ask_note_max: 200,                    // Ask teacher: note length
   autosave_sec: 20,                     // assignments: autosave at least this often (plus on every change, debounced)
+  // #189 the 0–9 score (Progress.gs): time bands, points, accuracy check, needs help
+  time_fast_ratio: 1, time_normal_ratio: 1.5,
+  pts_steady_fast: 2, pts_steady_normal: 1.5, pts_steady_slow: 1,
+  pts_stretch_fast: 3, pts_stretch_normal: 2, pts_stretch_slow: 1.5,
+  pts_wrong: 0.5, max_loss_per_day: 1, group_max_points: 3,
+  accuracy_last_n: 6, accuracy_ratio: '2/3', accuracy_min_steady: 2, accuracy_min_stretch: 1,
+  help_wrongs_per_day: 3,
   mistake_types: "Concept Gap; Didn't Understand The Question; Misread A Detail; Careless Calculation; Wrong Input/Format; Others; Not A Mistake"
 };
 var _settings = null;

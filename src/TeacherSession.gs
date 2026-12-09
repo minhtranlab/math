@@ -26,21 +26,6 @@ function tsSubs_(ts) {
   var i = list.indexOf(clean_(ts.begin_sub));
   return i > 0 ? list.slice(i).concat(list.slice(0, i)) : list;
 }
-/** Level to serve in a sub-skill (#13, BRAIN §5 #32): starts at EXACTLY the teacher's level; inside this assignment the
- *  same rule as Practice moves it up (step credit of this assignment's answers at ≥ that level; steps_to_move_up → next
- *  level; H is the top). The student's own progress (mastery) is not changed by this — it follows the normal replay. */
-function tsLevel_(ts, code, sub, mine) {
-  var t = clean_(ts.level).toUpperCase(); if (!/^[EMH]$/.test(t)) return progressOf_(code, sub).level;
-  var sid = clean_(ts.session_id), need = Number(getSettings_().steps_to_move_up) || 3, lv = lvIdx_(t), steps = 0;
-  (mine || attemptsOf_(code)).filter(function (a) { return clean_(a.session_id) === sid && clean_(a.subskill) === String(sub) && clean_(a.status) === 'done'; })
-    .sort(function (a, b) { return toMs_(a.finished_at) - toMs_(b.finished_at) || a._row - b._row; })
-    .forEach(function (a) {
-      if (lv >= 2 || lvIdx_(a.difficulty) < lv) return;
-      steps += stepCredit_(clean_(a.result), clean_(a.pace) === 'slow');
-      if (steps >= need) { lv++; steps = 0; }
-    });
-  return LV_[lv];
-}
 /* ---------- #47 smart picking (Smart.gs) + "Up next" = 5 (BRAIN §5 #76).
    Teacher_Sessions.plan = JSON [slot1 … slot5]: null (the app picks) or {qid, by: 'app' | 'teacher'}.
    Slot 1 is FIXED: it is stored when the previous question is served, so it comes next whatever the result.
@@ -59,35 +44,24 @@ function tsPlanLive_(qid, ts) { var r = qid && questionRow_(qid); return !!(r &&
 function tsSmartOpts_(ts) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsSmartOptsF_.apply(null, A); }); }   // #92 the session's filter
 function tsSmartOptsF_(ts) {
   var live = liveBySub_(), subs = tsSubs_(ts).filter(function (u) { return live[u]; });
-  var lv = clean_(ts.level).toUpperCase();
-  return { order: smOrder_(subs, clean_(ts.session_id)), start: /^[EMH]$/.test(lv) ? lv : 'E', teacher: true, need: Number(getSettings_().steps_to_move_up) || 3 };
+  var lv = clean_(ts.level).toUpperCase(), code = clean_(ts.student_code);
+  return { order: smOrder_(subs, clean_(ts.session_id)), start: /^[EMH]$/.test(lv) ? lv : 'E', teacher: true, mode: tsMode_(ts),   // #189 Steady / Stretch
+           prog: function (u) { return progressOf_(code, u); } };
 }
 function tsSessionRows_(ts, mine) { var sid = clean_(ts.session_id); return mine.filter(function (a) { return clean_(a.session_id) === sid && (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'); }); }
 /** #51 The next question by the session's rule, after these events: the next PART of a multi-part question first; then
- *  Master (one sub-skill at a time, rank order, until Solid or the teacher's "Next sub-skill"; the student's own level) or
- *  Revise (the #47 / #49 smart rotation). ex = questions not to use (open / planned), soft = done in this session. */
+ *  the #189 rotation (Smart.gs: Steady / Stretch, levels from the 0–9 score). ex = questions not to use (open / planned),
+ *  soft = done in this session. */
 function tsNext_(ts, code, mine, ev, soft, ex, o) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsNextF_.apply(null, A); }); }   // #92 the session's filter
 function tsNextF_(ts, code, mine, ev, soft, ex, o) {
   var last = ev.length ? ev[ev.length - 1] : null, pr = last && last.qid && groupNextRow_(last.qid);
   if (pr && !ex[clean_(pr.qid)]) return { qid: clean_(pr.qid), sub: clean_(pr.subskill), level: clean_(pr.difficulty).toUpperCase(), why: 'part' };
   if (!o.order.length) return null;
-  if (tsMode_(ts) === 'master') {
-    var m = tsMasterCur_(ts, code, o);
-    if (m) { var lv = progressOf_(code, m.sub).level, mq = smQuestion_(m.sub, lv, mine, soft, ex); return mq ? { qid: mq.qid, sub: mq.sub, level: mq.level, why: 'master' } : null; }
-    // #54 (BRAIN §5 #81): every ticked sub-skill Solid (or moved on) → Revise from here on
-  }
   var nx = smNext_(ev, o), q = nx && smQuestion_(nx.sub, nx.level, mine, soft, ex);
   return q ? { qid: q.qid, sub: q.sub, level: q.level, why: nx.why } : null;
 }
-function tsMode_(ts) { return clean_(ts && ts.mode).toLowerCase() === 'master' ? 'master' : 'revise'; }
-function tsMasterSkip_(ts) { return clean_(ts.master_skip).split(',').map(function (x) { return x.trim(); }).filter(String); }
-/** Master: the current sub-skill = the first (rank order) not Solid and not moved on by the teacher. {sub, i, n} or null. */
-function tsMasterCur_(ts, code, o) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsMasterCurF_.apply(null, A); }); }   // #92 the session's filter
-function tsMasterCurF_(ts, code, o) {
-  var skip = tsMasterSkip_(ts);
-  for (var i = 0; i < o.order.length; i++) { var u = o.order[i]; if (skip.indexOf(u) < 0 && !progressOf_(code, u).solid) return { sub: u, i: i + 1, n: o.order.length }; }
-  return null;
-}
+/** #189 the mode of a session: 'stretch' or 'steady' (older 'revise' / 'master' rows = Steady; Master is gone). */
+function tsMode_(ts) { return tsModeOf_(ts); }
 /** The teacher's / stored slot 1 if it can still be served, else ''. */
 function tsSlot1_(ts, used) {
   var pl = tsPlanOf_(ts), nx = clean_(ts.next_qid), c = nx || (pl[0] && pl[0].qid) || '';
@@ -261,33 +235,12 @@ function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter)
       .forEach(function (r) { dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_(), note: 'replaced' }); });
     dataAppend_(TAB.TEACHER_SESSIONS, [{ session_id: newId_('T'), student_code: c, subskills: txt_(subs.join(',')), level: lv, begin_sub: txt_(b), begin_qid: txt_(bq),
                                          next_qid: '', next_set_at: '', status: 'open', created_at: nowIso_(), closed_at: '', note: '',
-                                         mode: String(mode || '').toLowerCase() === 'master' ? 'master' : 'revise', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '' }]);
+                                         mode: String(mode || '').toLowerCase() === 'stretch' ? 'stretch' : 'steady', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '' }]);
     return tsHome(code, false);                                                   // #51 speed: this call's own (patched) copy + snapshots
   } finally { lock.releaseLock(); }
 }
-/** #51 Browser call (Control, Master mode): move on to the next ticked sub-skill now (the current one is left as it is). The
- *  app's planned slot 1 is re-planned; a teacher's slot stays. */
-function tsMasterNext(code, student) {
-  var lock = scriptLock_(20000);
-  try {
-    freshReads_(); requireTeacher_(code);
-    var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
-    if (tsMode_(ts) !== 'master') throw new Error('FORM: Next sub-skill is for Master mode.');
-    var cur = tsMasterCur_(ts, c, tsSmartOpts_(ts)); if (!cur) throw new Error('FORM: Every sub-skill here is done.');
-    var skip = tsMasterSkip_(ts); skip.push(cur.sub);
-    var pl = tsPlanOf_(ts); pl = pl.map(function (x) { return x && x.by === 'teacher' ? x : null; });
-    ts.master_skip = skip.join(','); ts.plan = JSON.stringify(pl);
-    var f = { master_skip: txt_(ts.master_skip), plan: txt_(ts.plan) };
-    if (!pl[0]) {                                                              // slot 1 now = the next sub-skill
-      var mine = attemptsOf_(c), used = tsSessionRows_(ts, mine), soft = {}, hard = {}; used.forEach(function (a) { (clean_(a.status) === 'open' ? hard : soft)[clean_(a.qid)] = 1; });
-      var q = tsNext_(ts, c, mine, [], soft, hard, tsSmartOpts_(ts)); if (q) { pl[0] = { qid: q.qid, by: 'app' }; f.plan = txt_(JSON.stringify(pl)); }
-    }
-    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
-    return tsLive(code, c);
-  } finally { lock.releaseLock(); }
-}
 /** #85 Browser call (Control → Topics ▸ Use these): the open practice's sub-skills change. Teacher-set Up next slots that are
- *  still in the new scope stay; the app's slots are planned again; Master moves on past sub-skills that left. */
+ *  still in the new scope stay; the app's slots are planned again. */
 function tsSetSubs(code, student, subIds) {
   var lock = scriptLock_(20000);
   try {
@@ -298,7 +251,7 @@ function tsSetSubs(code, student, subIds) {
     var keep = function (x) { if (!x || x.by !== 'teacher') return null; var r = questionRow_(x.qid); return r && subs.indexOf(clean_(r.subskill)) >= 0 ? x : null; };
     var pl = tsPlanOf_(ts).map(keep);
     var f = { subskills: txt_(subs.join(',')), plan: txt_(JSON.stringify(pl)), begin_sub: subs.indexOf(clean_(ts.begin_sub)) >= 0 ? clean_(ts.begin_sub) : '',
-              master_skip: txt_(tsMasterSkip_(ts).filter(function (u) { return subs.indexOf(u) >= 0; }).join(',')) };
+            };
     if (clean_(ts.next_qid)) { var nr = questionRow_(clean_(ts.next_qid)); if (!nr || subs.indexOf(clean_(nr.subskill)) < 0) f.next_qid = ''; }
     dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
     return tsLive(code, c);
@@ -334,7 +287,9 @@ function tsLive(code, student, mode, have) {
     var nx = clean_(ts.next_qid) ? questionRow_(clean_(ts.next_qid)) : null;
     out.session = { session_id: sid, subs: tsSubs_(ts).map(function (u) { return { id: u, name: subskillName_(u) }; }), level: clean_(ts.level),
                     next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '', mode: tsMode_(ts) };
-    if (tsMode_(ts) === 'master') { var mc = tsMasterCur_(ts, c, tsSmartOpts_(ts)); out.session.master = mc ? { i: mc.i, n: mc.n, sub: mc.sub, name: subskillName_(mc.sub), level: progressOf_(c, mc.sub).level } : { done: true, n: tsSmartOpts_(ts).order.length }; }   // #51
+    if (mode !== 'present') out.session.scores = tsSubs_(ts).map(function (u) {        // #189 the 0–9 score of every ticked sub-skill (+ needs help)
+      var p = progressOf_(c, u); return { id: u, name: subskillName_(u), score: p.position, reach: p.reach, served: p.level, solid: p.solid, help: p.help || '', dip: !!p.dip, n: p.n };
+    });
   }
   if (ts && mode !== 'present') out.upnext = tsPlanView_(tsPlan_(ts, c, all));        // #42 Up next (planned for the screen only)
   if (!ts && mode === 'present') {                                                   // #42 (SML #119): Present after Close = the summary

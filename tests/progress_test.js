@@ -10,38 +10,36 @@ const T = n => g.table(n);
 const DAY = 86400000, iso = ms => X.fmtDate_(new Date(ms), 'yyyy-MM-dd HH:mm:ss');
 const now = Date.now();
 
-console.log('replay rules (synthetic attempts, FX-T01 × TRIG.RT.SIDE_NUM)');
+console.log('replay rules — #189 the 0–9 score (synthetic attempts, FX-T01 × TRIG.RT.SIDE_NUM; every rule line: t189_server_test)');
 let n = 0;
-function att(daysAgo, diff, credit, extra) {
-  const t = now - daysAgo * DAY + (n++) * 1000;
-  X.dataAppend_(X.TAB.ATTEMPTS, [Object.assign({ attempt_id: 'AX' + n, student_code: 'FX-T01', kind: 'practice', qid: 'FX-002', subskill: 'TRIG.RT.SIDE_NUM', difficulty: diff,
-    status: 'done', finished_at: iso(t), try1_correct: credit > 0 ? 'Yes' : 'No', result: credit > 0 ? 'right_1' : 'wrong_2', step_credit: credit }, extra || {})]);
+const SECS = { E: { F: 30, N: 80, S: 100 }, M: { F: 60, N: 150, S: 200 }, H: { F: 90, N: 250, S: 300 } };   // num norms 60 / 120 / 180
+function att(daysAgo, diff, res, extra) {
+  const t = now - daysAgo * DAY + (n++) * 1000, right = /^[FNS]$/.test(res);
+  X.dataAppend_(X.TAB.ATTEMPTS, [Object.assign({ attempt_id: 'AX' + n, student_code: 'FX-T01', kind: 'practice', qid: 'FX-P' + n, subskill: 'TRIG.RT.SIDE_NUM', difficulty: diff,
+    status: 'done', finished_at: iso(t), try1_correct: right ? 'Yes' : 'No', result: right ? 'right_1' : res === 'R2' ? 'right_2' : 'wrong_2', time_rule: 2, time_screen_sec: right ? SECS[diff][res] : 40 }, extra || {})]);
 }
 function ov(daysAgo, to) { X.dataAppend_(X.TAB.LEVEL_OVERRIDES, [{ student_code: 'FX-T01', subskill: 'TRIG.RT.SIDE_NUM', set_to: to, set_by: 'teacher', set_at: iso(now - daysAgo * DAY + (n++) * 1000) }]); }
 const P1 = () => { g.fresh(); return X.progressOf_('FX-T01', 'TRIG.RT.SIDE_NUM'); };
 check(P1().status === 'not started' && P1().level === 'E' && P1().position === 0, 'no answers → not started, E, position 0');
-att(10, 'E', 1); att(10, 'E', 1); att(9, 'E', 0.5);
-check(P1().level === 'E' && P1().steps === 2.5 && P1().position === 2.5, 'E: 1 + 1 + ½ (slow) = 2.5 steps, still E');
-att(8, 'E', 1);
-check(P1().level === 'M' && P1().steps === 0 && /E→M/.test(P1().hist.join()), '3 steps at E → M (steps 0, history "E→M")');
-att(2, 'E', 1);
-check(P1().level === 'M' && P1().steps === 0, 'an EASY item at level M gives no credit');
-att(1, 'M', 1); att(1, 'H', 1); att(1, 'M', 0, { result: 'wrong_2' }); att(1, 'M', 0, { result: 'right_2', try1_correct: 'No' });
+att(10, 'E', 'F'); att(9, 'E', 'S');
+check(P1().level === 'M' && P1().position === 3 && P1().reach === 'M' && /→M/.test(P1().hist.join()), 'E: FAST +2, SLOW +1 = 3 → M (history "→M")');
+att(8, 'E', 'F');
+check(P1().position === 3, 'an EASY item at level M gives +0');
+att(2, 'M', 'F'); att(1, 'H', 'F', { qid: 'FX-H1' }); att(1, 'M', 'W'); att(1, 'M', 'R2');
 let p = P1();
-check(p.level === 'M' && p.steps === 2 && p.wrong2 === 1, 'M item 1 + H item 1 (harder counts) + wrong twice 0 + 2nd try 0 = M 2 — never down');
-check(p.position === 5, 'position = 3 × level + steps = 5');
+check(p.position === 5.5 && p.reach === 'H' && p.level === 'H' && p.wrong2 === 1, 'M FAST +2 = 5 · an H item right → the H floor 6 · an M wrong (below H) −0.5 · 2nd try 0 → 5.5, still serves H');
 g.fresh(); const wk = X.progressOf_('FX-T01', 'TRIG.RT.SIDE_NUM', new Date(X.fmtDate_(new Date(now - 7 * DAY), 'yyyy-MM-dd') + 'T23:59:59+07:00').getTime());
-check(wk.position === 3 && wk.level === 'M', 'replay cut 7 days ago = M 0 (position 3) → gain this week = 2');
+check(wk.position === 3 && wk.reach === 'M', 'replay cut 7 days ago = 3 (M) → gain this week = 2.5');
 ov(0.5, 'H');
-check(P1().level === 'H' && P1().steps === 0 && P1().override === 'H', 'teacher override "H" → H, steps 0');
-att(0.4, 'H', 1); att(0.4, 'H', 1); att(0.4, 'H', 0.5);
-check(!P1().solid && P1().steps === 2.5, 'H: 2.5 steps, not solid yet');
-att(0.4, 'H', 1);
-check(P1().solid && P1().position === 9 && P1().status === 'solid', '3 steps at H → Solid (position 9)');
-att(0.3, 'H', 0, { result: 'wrong_2' });
-check(P1().solid, 'Solid stays Solid after a wrong answer');
+check(P1().position === 6 && P1().reach === 'H' && P1().override === 'H', 'teacher override "H" → 6, reached H');
+att(0.4, 'H', 'F', { qid: 'FX-H1' }); att(0.4, 'H', 'F', { qid: 'FX-H1' });
+check(!P1().solid && P1().position === 8.5, 'H: +2 +2 on the SAME H question → 8.5, not Solid (needs 2 different H questions)');
+att(0.4, 'H', 'N', { qid: 'FX-H2' });
+check(P1().solid && P1().position === 9 && P1().status === 'solid', 'a 2nd different H question right → 9, Solid');
+att(0.3, 'H', 'W');
+check(P1().solid && P1().position === 8.5, 'Solid stays Solid after one wrong (8.5)');
 ov(0.2, 'M');
-check(!P1().solid && P1().level === 'M', 'teacher override "M" after Solid → M again');
+check(!P1().solid && P1().level === 'M' && P1().position === 3, 'teacher override "M" after Solid → 3, M');
 ov(0.1, 'solid');
 check(P1().solid && P1().override === 'Solid', 'teacher override "solid" → Solid');
 
@@ -54,39 +52,36 @@ const seen = [];
 let r = call('nextQuestion', 'FX-T03', {});
 check(r.scope === 'path' && /^FX-00[17]$/.test(r.q.qid), 'Practise (path) → LABEL at level E: an Easy item (' + r.q.qid + ')');
 let t = answerRight(r); seen.push(r.q.qid);
-check(t.progress && t.progress.level === 'E' && t.progress.steps === 1 && !t.progress.moved, 'right in time → E 1 of 3');
+check(t.progress && t.progress.level === 'E' && t.progress.position === 2 && t.step_credit === 2 && !t.progress.moved && /★ · 2 \/ 9/.test(t.progress.label), 'right FAST → +2: "★ · 2 / 9"');
 r = call('nextQuestion', 'FX-T03', {}); seen.push(r.q.qid);
 check(r.q.qid !== seen[0] && /^FX-00[17]$/.test(r.q.qid), 'next: the other Easy item (never the same twice in a row)');
-answerRight(r);
-r = call('nextQuestion', 'FX-T03', {}); seen.push(r.q.qid);
-check(r.q.qid !== seen[1], 'third pick is not the item just done (' + seen.join(' → ') + ')');
 t = answerRight(r);
-check(t.progress.moved === 'M' && t.progress.level === 'M' && t.progress.position === 3, '3rd right → "Level up: Medium" (position 3)');
+check(t.progress.moved === 'M' && t.progress.level === 'M' && t.progress.position === 3, '2nd FAST right → "Level up" to M, stops exactly at 3 (no overflow)');
 const ss = T('Skill_Status').find(x => x.student_code === 'FX-T03' && x.subskill === 'TRIG.RT.LABEL');
-check(ss && ss.level === 'M' && Number(ss.steps) === 0 && ss.status === 'practising' && /E→M/.test(ss.history), 'Skill_Status row written: M, 0 steps, practising, history');
+check(ss && ss.level === 'M' && Number(ss.position) === 3 && ss.reached === 'M' && ss.status === 'practising' && /→M/.test(ss.history), 'Skill_Status row written: M, position 3, reached M, practising, history');
 r = call('nextQuestion', 'FX-T03', {});
 check(r.q.qid === 'FX-005', 'at M → the Medium item FX-005');
 t = answerRight(r, { sec: 170, answer_sec: 140, away_n: 1, away_sec: 25 });   // #88 time on screen 170 − 25 away = 145 s
 const a5 = T('Attempts').find(x => x.attempt_id === r.attempt_id), tr5 = T('Tries').find(x => x.attempt_id === r.attempt_id);
-check(t.progress.steps === 0.5 && a5.pace === 'slow' && a5.counted === 'Yes', 'right but slow (#88: 145 s on screen without the time away > 135 s MCQ Medium) → ½ step, counted');
+check(t.step_credit === 1 && a5.pace === 'slow' && a5.counted === 'Yes', 'right but SLOW (#88: 145 s on screen without the time away > 135 s MCQ Medium) → +1, counted');
 check(Number(a5.time_try1_sec) === 140 && Number(tr5.time_answer_sec) === 140 && Number(tr5.time_sec) === 170 && Number(a5.time_screen_sec) === 145 && Number(a5.time_rule) === 2, '#88 time on screen − away = 145 s (time_rule 2); time to the final answer kept (140 s), Check time 170 s');
 check(Number(a5.away_n) === 1 && Number(a5.away_sec) === 25 && !('away' in t), 'leaving the window logged silently (1 × 25 s), nothing in the student reply');
 r = call('nextQuestion', 'FX-T03', {});
-check(r.q.qid === 'FX-006', 'next: not FX-005 again → one level up (Hard FX-006, still counts)');
+check(r.q.qid === 'FX-006', 'next: not FX-005 again → one level up (Hard FX-006)');
 t = answerRight(r);
-check(t.progress.steps === 1.5, 'Hard item right at level M → +1 (1.5)');
+check(t.progress.position === 6 && t.progress.reach === 'H' && t.step_credit === 2, '#189b Hard item right while M is served → the H floor 6 (no extra points)');
 r = call('nextQuestion', 'FX-T03', {});
-check(r.q.qid === 'FX-005', 'back to the Medium item');
+check(r.q.qid === 'FX-005', 'the H item was just done → the nearest other item (FX-005)');
 let w = call('submitTry', 'FX-T03', r.attempt_id, 'B', fast, false); w = call('submitTry', 'FX-T03', r.attempt_id, 'B', fast, false);
-check(w.result === 'wrong_2' && w.progress.steps === 1.5 && w.progress.level === 'M', 'wrong twice → stays M 1.5 (never down)');
+check(w.result === 'wrong_2' && w.progress.position === 5.5 && w.progress.level === 'H' && w.step_credit === -0.5, 'wrong twice on an M item while H is served (below) → −0.5 → 5.5, still serves H');
 
 console.log('teacher: grid, cell, override, assign path');
 let grid = call('teacherGrid', TEACHER, true);
 let cell = grid.cells['FX-T03|TRIG.RT.LABEL'];
-check(grid.students.some(x => x.code === 'FX-T03') && grid.subs.every(u => grid.students.some(x => grid.cells[x.code + '|' + u.id])) && cell.level === 'M' && cell.steps === 1.5 && cell.wrong2 === 1 && cell.n === 6 && grid.subs[0].topic === 'Trigonometry', '#71 grid: only the sub-skills the student WORKED on (topic → skill); LABEL = M 1.5/3, ✗1, 6 done');
+check(grid.students.some(x => x.code === 'FX-T03') && grid.subs.every(u => grid.students.some(x => grid.cells[x.code + '|' + u.id])) && cell.level === 'H' && cell.position === 5.5 && cell.reach === 'H' && cell.wrong2 === 1 && cell.n === 5 && grid.subs[0].topic === 'Trigonometry', '#71 grid: only the sub-skills the student WORKED on (topic → skill); LABEL = H 5½/9, ✗1, 5 done');
 check(!grid.cells['FX-T03|TRIG.BR.READ'], '#71: a path sub-skill without answers is not in the grid any more');
 let c = call('teacherCell', TEACHER, 'FX-T03', 'TRIG.RT.LABEL', true);
-check(c.attempts.length === 6 && c.attempts[0].result === 'wrong_2' && c.attempts[0].answers.length === 2, "cell: that student's 6 answers, newest first, with each try");
+check(c.attempts.length === 5 && c.attempts[0].result === 'wrong_2' && c.attempts[0].answers.length === 2, "cell: that student's 5 answers, newest first, with each try");
 check(c.attempts.find(x => x.qid === 'FX-005' && x.pace === 'slow').away === 25, 'cell shows a leave ≥ 20 s (25 s)');
 c = call('teacherSetLevel', TEACHER, 'FX-T03', 'TRIG.RT.LABEL', 'SOLID');
 check(c.cell.solid && T('Level_Overrides').length === 4, 'Set Solid → solid; logged in Level_Overrides');
@@ -112,7 +107,7 @@ console.log('My skills');
 const ms = call('mySkills', 'FX-T03');
 const lab = ms.skills[0].subs.find(x => x.id === 'TRIG.RT.LABEL');
 check(ms.n === 13 && ms.n_solid === 1 && ms.skills[0].solid === 1 && ms.skills[0].n === 12, 'My skills: 13 sub-skills, 1 solid, grouped by skill');
-check(lab.position === 9 && lab.ft_n === 6 && lab.ft_pct === 83 && lab.gain === 9, 'LABEL: ladder 9 (Solid), first try 5/6 = 83 %, +9 this week');
+check(lab.position === 9 && lab.ft_n === 5 && lab.ft_pct === 80 && lab.gain === 9, 'LABEL: ladder 9 (Solid), first try 4/5 = 80 %, +9 this week');
 check(!/"key"|accepted|FX-T01/.test(JSON.stringify(ms)), 'My skills payload: no keys, no other student');
 
 console.log(`\nprogress_test: ${P} passed, ${F} failed`);

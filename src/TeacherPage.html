@@ -102,8 +102,8 @@ function savePath() {
 function cellHtml(c) {
   if (!c) return '<span class="muted">·</span>';
   var cls = !c.on ? 'off' : c.solid ? 'so' : c.status === 'practising' ? 'pr' : '';
-  var t = c.solid ? 'Solid' : c.status === 'not started' ? 'Not started' : c.level + ' ' + half(c.steps) + '/' + c.need;
-  var x = []; if (c.wrong2) x.push('✗' + c.wrong2); if (c.hints) x.push('h' + c.hints); if (c.n) x.push(c.n + ' done');
+  var t = c.solid ? 'Solid' : c.status === 'not started' ? 'Not started' : c.level + ' ' + half(c.position) + '/9';   // #189 the 0–9 score (level = served now)
+  var x = []; if (c.help) x.push('needs help'); if (c.wrong2) x.push('✗' + c.wrong2); if (c.hints) x.push('h' + c.hints); if (c.n) x.push(c.n + ' done');
   return '<span class="cellb ' + cls + '">' + t + (x.length ? '<small>' + x.join(' · ') + '</small>' : '') + '</span>';
 }
 function renderGrid(d) {
@@ -140,7 +140,7 @@ function renderCell(d) {
     ['Mistake (teacher)', function (r) { return r.mt_teacher ? '<span class="mtag">' + esc(r.mt_teacher) + '</span>' : ''; }],
     ['Hint', function (r) { return r.hint ? 'Yes' : ''; }],
     ['Time', function (r) { return r.time ? r.time + ' s' + (r.pace === 'slow' ? ' <span class="muted">slow</span>' : '') : ''; }, 1],
-    ['Step', function (r) { return r.step === '' ? '' : r.step + (r.counted === 'No' ? ' <span class="muted">(not counted)</span>' : ''); }, 1],
+    ['Points', function (r) { return r.step === '' ? '' : (r.step > 0 ? '+' : '') + r.step; }, 1],   // #189 what the answer added to the 0–9 score
     ['Away', function (r) { return r.away ? r.away + ' s' : ''; }, 1]
   ], d.attempts, 'No answers yet.');
   $('#t-panel').innerHTML = h + '</div>';

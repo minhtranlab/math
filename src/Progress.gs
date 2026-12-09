@@ -1,98 +1,220 @@
 /**
- * MSB — path progress per student × sub-skill (spec v0.2 §5; BRAIN §5 #18). ONE rule, replayed from the data:
- *   events = the student's finished Attempts of that sub-skill (finished_at) + teacher Level_Overrides (set_at), oldest first
- *   start  : level `start_level` (E), steps 0
- *   attempt: credit = step_credit stored with the attempt (right 1st try in time 1 · slow ½ · 2nd try 0 · wrong twice 0);
- *            it COUNTS only when the item's difficulty ≥ the level at that moment (an easier stand-in item gives 0)
- *            E/M: steps ≥ steps_to_move_up → next level, steps 0 · H: steps ≥ steps_to_solid → Solid · never down
- *   override: set_to E/M/H → that level, steps 0 (Solid off) · set_to solid → Solid
- * Position on the My skills ladder = 3 × level index + steps (0 … 8.5), Solid = 9. A Solid sub-skill stays Solid.
+ * MSB — progress per student × sub-skill: the 0–9 score (#189, BRAIN §5 #183, Minh 09/12). ONE ladder for the profile AND
+ * every kind of practice (Practice, Practice with teacher, homework, practice sets). Replayed from the data, oldest first:
+ *   events = finished Attempts (finished_at) + teacher Level_Overrides (set_at) + Practice-with-teacher starts at M / H
+ *            (Teacher_Sessions.created_at: a FLOOR for every ticked sub-skill, #189b answer 1 — old sessions too).
+ *   S (score) 0 … 9 · bands E [0,3) · M [3,6) · H [6,9) · Solid = 9 (8.5 = still Solid: one wrong of grace).
+ *   R (reached) E / M / H / Solid = the highest level reached; never goes down (only a teacher override sets it).
+ *   T (served)  = R's level (H for Solid) while S ≥ floor(R) − 0.5, else ONE level lower until S is back at the floor.
+ *   right on the FIRST try (no hint), points by time band × mode (Settings pts_*):
+ *       Steady FAST +2 · NORMAL +1.5 · SLOW +1   ·   Stretch (a Practice-with-teacher session in Stretch) +3 · +2 · +1.5
+ *       FAST ≤ norm × time_fast_ratio · NORMAL ≤ norm × time_normal_ratio · SLOW above (norm = Time_Norms target_sec)
+ *     item at T → the points · item BELOW T → +0 · item ABOVE T → S lifts to that level's FLOOR only, R = that level, no
+ *     points (#189b answer 2: the points start with the next question at that level)
+ *   right only on a later try, right after a hint, a session's "right later" → 0 · skipped / revealed → 0 (not an answer)
+ *   wrong (both tries): at or BELOW T → −0.5 (pts_wrong) · ABOVE T → 0; at most −1 per calendar day per sub-skill (all modes)
+ *   multi-part group (Questions.group_id): at most +3 in total per group (group_max_points)
+ *   crossing into the next level only when ≥ 2/3 of the last ≤ 6 answers at that level were right on the first try
+ *     (at least 2 answers in Steady, 1 in Stretch), else S stops at next floor − 0.5; crossing stops EXACTLY at the floor
+ *   Solid needs right answers on at least 2 DIFFERENT H questions (else S stops at 8.5, not Solid)
+ *   S never goes below the floor of the level under R (one level at most)
+ *   "needs help": 3+ wrongs on one sub-skill in one day (help_wrongs_per_day), cleared by the next right first try at T
+ *   override set_to E/M/H → R = that level, S = its floor · solid → R = Solid, S = 9
  * Skill_Status (one row per student × sub-skill) is only a summary written after every change; the replay is the truth,
  * so gains ("this week") are the same replay cut at an earlier time.
  */
 
 var LV_ = ['E', 'M', 'H'];
+var RI_ = { E: 0, M: 1, H: 2, Solid: 3 };
 function lvIdx_(d) { var i = LV_.indexOf(String(d || '').toUpperCase()); return i < 0 ? 0 : i; }
 
-/** Events of every student × sub-skill, grouped once per call: {"CODE|SUB": [ev…]} (attempts first on equal times). */
+/** The numbers of the rule, from Settings. */
+function p189Cfg_(s) {
+  s = s || getSettings_();
+  var num = function (k, d) { var v = Number(s[k]); return isNaN(v) || s[k] === '' ? d : v; };
+  var frac = function (v, d) { var m = String(v || '').match(/^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/); if (m && Number(m[2])) return Number(m[1]) / Number(m[2]); var n = Number(v); return isNaN(n) || v === '' ? d : n; };
+  return { fast: num('time_fast_ratio', 1), normal: num('time_normal_ratio', 1.5),
+           pts: { steady: { F: num('pts_steady_fast', 2), N: num('pts_steady_normal', 1.5), S: num('pts_steady_slow', 1) },
+                  stretch: { F: num('pts_stretch_fast', 3), N: num('pts_stretch_normal', 2), S: num('pts_stretch_slow', 1.5) } },
+           wrong: num('pts_wrong', 0.5), dayLoss: num('max_loss_per_day', 1), groupMax: num('group_max_points', 3),
+           accN: num('accuracy_last_n', 6), accRatio: frac(s.accuracy_ratio, 2 / 3) - 1e-9,
+           accMin: { steady: num('accuracy_min_steady', 2), stretch: num('accuracy_min_stretch', 1) }, helpN: num('help_wrongs_per_day', 3) };
+}
+
+/** #189 the time norm (target seconds) of a question: Time_Norms row of its level × kind. Kind: "mixed" for a Mixed
+ *  sub-skill (…MIX.*), "proof_fill" for a proof, "mcq", else "num". A missing row: Mixed = 1.5 × num, proof_fill = 2 × num
+ *  (#189b answer 3), num/mcq = fallback_target_sec. */
+var _normIdx = null, _normOf = null, _normN = -1;
+function normTarget_(difficulty, qtype, sub) {
+  var rows = dataRows_(TAB.TIME_NORMS);
+  if (_normOf !== rows || _normN !== rows.length) { _normIdx = {}; _normN = rows.length; rows.forEach(function (r) { var t = Number(r.target_sec); if (t > 0) _normIdx[clean_(r.difficulty).toUpperCase() + '|' + clean_(r.qtype).toLowerCase()] = t; }); _normOf = rows; }
+  var d = LV_[lvIdx_(difficulty)], t = String(qtype || '').toLowerCase(), k = /\.MIX\./.test(String(sub || '')) || (typeof isMixedSub_ === 'function' && sub && isMixedSub_(String(sub))) ? 'mixed' : t === 'proof_fill' ? 'proof_fill' : t === 'mcq' ? 'mcq' : 'num';
+  var fb = Number(getSettings_().fallback_target_sec) || 90, num = _normIdx[d + '|num'] || fb;
+  if (_normIdx[d + '|' + k]) return _normIdx[d + '|' + k];
+  return k === 'mixed' ? 1.5 * num : k === 'proof_fill' ? 2 * num : k === 'mcq' ? (_normIdx[d + '|mcq'] || fb) : num;
+}
+/** FAST / NORMAL / SLOW of a time against a question's norm. */
+function bandOfTime_(sec, difficulty, qtype, sub, cfg) {
+  cfg = cfg || p189Cfg_(); var n = normTarget_(difficulty, qtype, sub);
+  return sec <= n * cfg.fast ? 'F' : sec <= n * cfg.normal ? 'N' : 'S';
+}
+function paceWord_(b) { return b === 'F' ? 'fast' : b === 'N' ? 'normal' : b === 'S' ? 'slow' : ''; }
+/** What a finished attempt says for the score: {k: 'right' | 'zero' | 'wrong' | 'skip', band}. */
+function ansKind_(a, cfg, look) {
+  var res = clean_(a.result);
+  if (res === 'key_skip' || clean_(a.kind) === 'sample') return { k: 'skip' };
+  if (res === 'revealed' || res === 'blank') return { k: 'skip', weak: true };          // skipped / "I don't know": 0, weak for the rotation
+  if (res === 'wrong_2' || res === 'wrong_1') return { k: 'wrong' };
+  if (res === 'right_2' || res === 'right_later') return { k: 'zero' };
+  if (res !== 'right_1' && res !== 'right_slow') return { k: 'skip' };
+  if (isYes_(a.hint_used)) return { k: 'zero' };                         // a hint opened, then right → 0 (like a 2nd try)
+  if (res === 'right_slow') return { k: 'right', band: 'S' };            // a session's "right but > 2 × norm" = SLOW
+  var q = (look || questionRow_)(clean_(a.qid));                         // the band is always read from the time on screen and today's norms
+  return { k: 'right', band: bandOfTime_(timeOf_(a), a.difficulty, q ? clean_(q.type) : '', clean_(a.subskill), cfg) };
+}
+
+/** Events of every student × sub-skill, grouped once per call: {"CODE|SUB": [ev…]} (session starts, then attempts, on equal times). */
 var _progEv = null;
 function progressEvents_() {
   if (_progEv) return _progEv;
-  var by = {};
+  var by = {}, modeOf = {};
   function add(k, e) { (by[k] = by[k] || []).push(e); }
+  dataRows_(TAB.TEACHER_SESSIONS).forEach(function (s) {
+    var sid = clean_(s.session_id); modeOf[sid] = tsModeOf_(s);
+    var lv = clean_(s.level).toUpperCase(); if (lv !== 'M' && lv !== 'H') return;
+    clean_(s.subskills).split(',').map(function (x) { return x.trim(); }).filter(String).forEach(function (u) {
+      add(normCode_(s.student_code) + '|' + u, { t: toMs_(s.created_at), k: 0, row: s._row, floor: lv, sid: sid });
+    });
+  });
   dataRows_(TAB.ATTEMPTS).forEach(function (a) {
     if (clean_(a.status) !== 'done') return;
-    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 0, row: a._row, a: a });
+    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady' });
   });
   dataRows_(TAB.LEVEL_OVERRIDES).forEach(function (o) {
     var to = clean_(o.set_to).toUpperCase();
     if (!/^(E|M|H|SOLID)$/.test(to)) return;
-    add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 1, row: o._row, set: to, by: clean_(o.set_by) });
+    add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 2, row: o._row, set: to, by: clean_(o.set_by) });
   });
   Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || x.k - y.k || x.row - y.row; }); });
   return (_progEv = by);
 }
 function progressReset_() { _progEv = null; }
+/** A Teacher_Sessions row's mode: 'stretch', else 'steady' (#189: old 'revise' and 'master' sessions read as Steady). */
+function tsModeOf_(ts) { return clean_(ts && ts.mode).toLowerCase() === 'stretch' ? 'stretch' : 'steady'; }
 
-/** #102 (BRAIN §5 #127 d) the start level of a sub-skill: Settings start_level (E); a sub-skill whose live items have no E item
- *  (Extended-only, e.g. histograms) starts at M. Read on the whole live library (no path filter), so the teacher and the
- *  student see the same replay. Picking then takes the nearest level that has items (orderPool_). Not the Mixed sub-skills
- *  (TRIG.MIX.* …): they never had E items and students already climb them from E — a question for Brain (#102 report). */
+/** #102 sub-skills whose live items have no E item (still used by picking: the nearest level is served). */
 var _noE = null, _noEOf = null, _noEB = null;
 function noEasySubs_() {
   var rows = questionRows_(), bl = batchLive_();
   if (_noE && _noEOf === rows && _noEB === bl) return _noE;
   var any = {}, easy = {};
   withPoolF_(null, function () { livePool_().forEach(function (r) { var u = clean_(r.subskill); any[u] = 1; if (lvIdx_(r.difficulty) === 0) easy[u] = 1; }); });
-  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u] && !isMixedSub_(u)) _noE[u] = 1; });   // the "Mixed" sub-skills (H-only since #50) keep E: no ladder jump for what students already did
+  _noE = {}; Object.keys(any).forEach(function (u) { if (!easy[u] && !isMixedSub_(u)) _noE[u] = 1; });
   _noEOf = rows; _noEB = bl; return _noE;
 }
-function startLevel_(sub, s) {
-  var L = LV_[lvIdx_((s || getSettings_()).start_level)];
-  return L === 'E' && noEasySubs_()[String(sub)] ? 'M' : L;
+
+/** The level served by the rule for a score S and reached level R. */
+function servedLevel_(R, S) {
+  if (R === 'Solid') return 'H';
+  var F = 3 * RI_[R]; return S >= F - 0.5 ? R : LV_[Math.max(0, RI_[R] - 1)];
 }
+function p189Day_(ms) { return ms ? new Date(ms + 7 * 3600e3).toISOString().slice(0, 10) : ''; }   // the calendar day in Vietnam (UTC+7, no DST)
+
+var P189_MON_ = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function p189Lbl_(ms) { var d = new Date(ms + 7 * 3600e3); return ('0' + d.getUTCDate()).slice(-2) + ' ' + P189_MON_[d.getUTCMonth()]; }   // "05 Dec" (history)
 /** Replay one student × sub-skill up to untilMs (default now). */
 function progressOf_(code, sub, untilMs) {
-  var s = getSettings_(), up = Number(s.steps_to_move_up) || 3, solidN = Number(s.steps_to_solid) || 3;
-  var st = { level: startLevel_(sub, s), steps: 0, solid: false, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false };
-  var evs = progressEvents_()[normCode_(code) + '|' + String(sub)] || [], until = untilMs || Infinity;
+  return p189Run_(progressEvents_()[normCode_(code) + '|' + String(sub)] || [], untilMs, p189Cfg_(), function (qid) { return questionRow_(qid); });
+}
+/** The replay itself (pure: events in, state out — the #189 tests and the simulation port call it directly).
+ *  evs = [{t, k: 0 floor | 1 attempt | 2 override, …}] oldest first · look(qid) → the Questions row (type, group_id) or null. */
+function p189Run_(evs, untilMs, cfg, look) {
+  var st = { S: 0, R: 'E', n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false, help: '', recent: [] };
+  var hq = {}, nH = 0, lost = {}, wrongs = {}, win = { E: [], M: [], H: [] }, grp = {};
+  var until = untilMs || Infinity;
+  function clampR() {
+    var below = st.R === 'Solid' ? 'H' : LV_[Math.max(0, RI_[st.R] - 1)];
+    st.S = Math.min(9, Math.max(st.S, st.R === 'E' ? 0 : 3 * lvIdx_(below), 0));
+  }
+  function climb(day) {
+    if (st.R === 'Solid') return;
+    if (st.S >= 3 && st.R === 'E') { st.R = 'M'; st.hist.push('→M ' + day); }
+    if (st.S >= 6 && (st.R === 'E' || st.R === 'M')) { st.R = 'H'; st.hist.push('→H ' + day); }
+    if (st.S >= 9) { st.R = 'Solid'; st.hist.push('→Solid ' + day); }
+  }
   evs.forEach(function (e) {
     if (e.t > until) return;
-    st.touched = true;
-    var day = e.t ? fmtDate_(new Date(e.t), 'dd MMM') : '';
-    if (e.k === 1) {
-      if (e.set === 'SOLID') { if (!st.solid) st.hist.push('set Solid ' + day); st.solid = true; }
-      else { st.hist.push('set ' + e.set + ' ' + day); st.level = e.set; st.steps = 0; st.solid = false; }
-      st.override = e.set === 'SOLID' ? 'Solid' : e.set; return;
+    var day = e.t ? p189Lbl_(e.t) : '';
+    if (e.k === 0) {                                                       // teacher start level M / H = a floor
+      st.touched = true;
+      var f = 3 * lvIdx_(e.floor);
+      if (st.S < f) { st.S = f; st.hist.push('start ' + e.floor + ' ' + day); }
+      if (st.R !== 'Solid' && RI_[e.floor] > RI_[st.R]) st.R = e.floor;
+      return;
     }
-    var a = e.a, res = clean_(a.result);
-    st.n++; st.last = Math.max(st.last, e.t);
+    if (e.k === 2) {                                                       // teacher override
+      st.touched = true;
+      if (e.set === 'SOLID') { st.R = 'Solid'; st.S = 9; st.hist.push('set Solid ' + day); st.override = 'Solid'; }
+      else { st.R = e.set; st.S = 3 * lvIdx_(e.set); st.hist.push('set ' + e.set + ' ' + day); st.override = e.set; }
+      return;
+    }
+    var a = e.a, ak = ansKind_(a, cfg, look);
+    st.touched = true; st.n++; st.last = Math.max(st.last, e.t);
     if (isYes_(a.try1_correct)) st.right1++;
-    if (res === 'wrong_2') st.wrong2++;
+    if (clean_(a.result) === 'wrong_2' || clean_(a.result) === 'wrong_1') st.wrong2++;
     if (isYes_(a.hint_used)) st.hints++;
-    if (st.solid) return;
-    var credit = Number(a.step_credit) || 0;
-    if (credit <= 0 || lvIdx_(a.difficulty) < lvIdx_(st.level)) return;
-    st.steps += credit;
-    if (st.level !== 'H' && st.steps >= up) { st.hist.push(st.level + '→' + LV_[lvIdx_(st.level) + 1] + ' ' + day); st.level = LV_[lvIdx_(st.level) + 1]; st.steps = 0; }
-    else if (st.level === 'H' && st.steps >= solidN) { st.hist.push('H→Solid ' + day); st.solid = true; }
+    if (ak.k === 'skip') { if (ak.weak) st.recent.push('Z'); return; }
+    var d = LV_[lvIdx_(a.difficulty)], T = servedLevel_(st.R, st.S), dk = p189Day_(e.t), mode = e.mode || 'steady';
+    st.recent.push(ak.k === 'right' ? (ak.band === 'F' ? 'F' : 'R') : ak.k === 'wrong' ? 'W' : 'Z');
+    if (ak.k === 'wrong') {
+      wrongs[dk] = (wrongs[dk] || 0) + 1; if (wrongs[dk] >= cfg.helpN) st.help = dk;
+      win[d].push(false);
+      if (lvIdx_(d) <= lvIdx_(T) && (lost[dk] || 0) < cfg.dayLoss) { var x = Math.min(cfg.wrong, cfg.dayLoss - (lost[dk] || 0)); st.S -= x; lost[dk] = (lost[dk] || 0) + x; }
+    } else if (ak.k === 'zero') {
+      win[d].push(false);
+    } else {
+      win[d].push(true);
+      if (st.help && lvIdx_(d) >= lvIdx_(T)) st.help = '';
+      if (d === 'H' && !hq[clean_(a.qid)]) { hq[clean_(a.qid)] = 1; nH++; }
+      if (lvIdx_(d) > lvIdx_(T)) {                                         // above: lift to that level's floor only (#189b)
+        st.S = Math.max(st.S, 3 * lvIdx_(d));
+        if (st.R !== 'Solid' && RI_[d] > RI_[st.R]) st.R = d;
+      } else if (lvIdx_(d) === lvIdx_(T)) {
+        var pts = cfg.pts[mode][ak.band], g = look(clean_(a.qid)), gid = g ? clean_(g.group_id) : '';
+        if (gid) { var gk = gid; pts = Math.min(pts, Math.max(0, cfg.groupMax - (grp[gk] || 0))); grp[gk] = (grp[gk] || 0) + pts; }
+        st.S += pts;
+        var nxt = 3 * lvIdx_(d) + 3, ww = win[d].slice(-cfg.accN), ok = ww.length >= cfg.accMin[mode] && ww.filter(Boolean).length / ww.length >= cfg.accRatio;
+        if (st.S >= nxt) { if (!ok) st.S = nxt - 0.5; else if (d !== 'H') st.S = nxt; }
+        if (d === 'H' && st.S >= 9 && nH < 2) st.S = 8.5;
+      }                                                                    // below: +0
+    }
+    clampR(); climb(day);
   });
-  st.status = st.solid ? 'solid' : st.n || st.override ? 'practising' : 'not started';
-  st.position = st.solid ? 9 : 3 * lvIdx_(st.level) + Math.min(st.steps, (st.level === 'H' ? solidN : up) - 0.5);
-  st.need = st.solid ? 0 : (st.level === 'H' ? solidN : up);
+  var S = Math.round(st.S * 100) / 100, T = servedLevel_(st.R, S);
+  st.S = S; st.score = S; st.reach = st.R; st.level = T; st.nH = nH;
+  st.solid = st.R === 'Solid' && S >= 8.5;
+  st.dip = st.R !== 'Solid' ? S < 3 * RI_[st.R] : S < 8.5;
+  st.status = st.solid ? 'solid' : st.n || st.touched ? 'practising' : 'not started';
+  st.position = S;
+  st.steps = st.solid ? 0 : Math.max(0, Math.min(2.5, S - 3 * lvIdx_(T)));   // points inside the served band (old screens)
+  st.need = st.solid ? 0 : 3;
+  st.recent = st.recent.slice(-3);
   return st;
 }
-/** Would the next right answer count at this level? (credit counts only for items at or above the level) */
+/** Would a right first try at this difficulty earn points at the served level? (an easier item gives 0) */
 function creditCounts_(difficulty, level) { return lvIdx_(difficulty) >= lvIdx_(level); }
 
+function statusFields_(c, sub, p) {
+  return { student_code: c, subskill: txt_(sub), level: p.solid ? 'H' : p.level, steps: p.steps, status: p.status, n_attempts: p.n, n_right1: p.right1,
+           n_wrong2: p.wrong2, n_hints: p.hints, last_at: p.last ? fmtDate_(new Date(p.last), 'yyyy-MM-dd HH:mm:ss') : '', updated_at: nowIso_(),
+           position: p.position, history: txt_(p.hist.join(' · ')), override: p.override, reached: p.reach, needs_help: p.help ? 'Yes' : '' };
+}
 /** Write the Skill_Status summary row of one student × sub-skill (read the row right before writing it). */
 function writeStatus_(code, sub, p) {
   var c = normCode_(code), row = dataFind_(TAB.SKILL_STATUS, function (r) { return normCode_(r.student_code) === c && clean_(r.subskill) === String(sub); });
-  var f = { student_code: c, subskill: txt_(sub), level: p.solid ? 'H' : p.level, steps: p.steps, status: p.status, n_attempts: p.n, n_right1: p.right1,
-            n_wrong2: p.wrong2, n_hints: p.hints, last_at: p.last ? fmtDate_(new Date(p.last), 'yyyy-MM-dd HH:mm:ss') : '', updated_at: nowIso_(),
-            position: p.position, history: txt_(p.hist.join(' · ')), override: p.override };
+  var f = statusFields_(c, sub, p);
   if (row && clean_(row.level) === String(f.level) && clean_(row.status) === String(f.status) && String(row.position) === String(f.position) && clean_(row.override) === String(f.override || '')
-      && Number(row.n_attempts) + 3 > p.n) return;                          // #51 speed: the Sheet view only (the app replays Attempts) — rewritten when the level / steps / status move, else every 3 answers
+      && clean_(row.reached) === String(f.reached) && clean_(row.needs_help) === String(f.needs_help) && Number(row.n_attempts) + 3 > p.n) return;   // #51 speed
   if (row) dataUpdate_(TAB.SKILL_STATUS, row._row, f); else dataAppend_(TAB.SKILL_STATUS, [f]);
 }
 /** Several sub-skills of one student at once (assignment Submit): Skill_Status read once, one write per row. */
@@ -101,18 +223,28 @@ function refreshStatuses_(code, subs) {
   var c = normCode_(code), have = {}, add = [];
   dataRows_(TAB.SKILL_STATUS).forEach(function (r) { if (normCode_(r.student_code) === c) have[clean_(r.subskill)] = r._row; });
   subs.forEach(function (u) {
-    var p = progressOf_(c, u), f = { student_code: c, subskill: txt_(u), level: p.solid ? 'H' : p.level, steps: p.steps, status: p.status, n_attempts: p.n, n_right1: p.right1,
-              n_wrong2: p.wrong2, n_hints: p.hints, last_at: p.last ? fmtDate_(new Date(p.last), 'yyyy-MM-dd HH:mm:ss') : '', updated_at: nowIso_(),
-              position: p.position, history: txt_(p.hist.join(' · ')), override: p.override };
+    var f = statusFields_(c, u, progressOf_(c, u));
     if (have[u]) dataUpdate_(TAB.SKILL_STATUS, have[u], f); else add.push(f);
   });
   dataAppend_(TAB.SKILL_STATUS, add);
 }
+/** #189 on every update: Skill_Status rebuilt from the replay for every student × sub-skill (one write; the Sheet view of
+ *  the 0–9 score — the app itself always replays). */
+function rebuildStatuses_() {
+  progressReset_();
+  var rows = Object.keys(progressEvents_()).sort().map(function (k) {
+    var i = k.indexOf('|'), c = k.slice(0, i), u = k.slice(i + 1); return c && u ? statusFields_(c, u, progressOf_(c, u)) : null;
+  }).filter(Boolean);
+  dataRewrite_(TAB.SKILL_STATUS, function () { return false; }, rows);
+  return 'scores: ' + rows.length + ' Skill_Status rows (0–9), ' + rows.filter(function (r) { return r.needs_help; }).length + ' needs help';
+}
 function refreshStatus_(code, sub) { progressReset_(); var p = progressOf_(code, sub); writeStatus_(code, sub, p); return p; }
 
-/** Short student-facing words for a progress state. */
+/** Short student-facing words for a progress state: "★★ · 4½ / 9" (stars, never Easy / Medium / Hard — #46). */
 function progressLabel_(p) {
   if (p.solid) return 'Solid ✓';
-  var names = { E: '★', M: '★★', H: '★★★' };                     // #46: stars for students (never Easy / Medium / Hard)
-  return names[p.level] + ' · ' + p.steps + ' of ' + p.need;
+  var names = { E: '★', M: '★★', H: '★★★' }, s = p.position, w = Math.floor(s), h = s - w >= 0.5;
+  return names[p.level] + ' · ' + ((w || !h ? w : '') + (h ? '½' : '')) + ' / 9';
 }
+/** #189 the score of a sub-skill for screens: {score, reach, level, solid, help, dip}. */
+function scoreView_(p) { return { score: p.position, reach: p.reach, served: p.level, solid: p.solid, help: p.help || '', dip: !!p.dip }; }
