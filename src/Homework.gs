@@ -84,10 +84,11 @@ function hwCards_(code) {
     .map(function (a) {
       var s = sets.filter(function (x) { return clean_(x.assignment_id) === clean_(a.assignment_id); })[0];
       if (s && isSubmitted_(s)) return null;
-      var st = s ? parseState_(s) || {} : {}, ans = st.ans || {}, n = setQids_(a).length, due = fmtDay_(a.due), ad = hwaIs_(a);
+      var st = s ? parseState_(s) || {} : {}, ans = st.ans || {}, n = setQids_(a).length, due = fmtDay_(a.due), pl = plIs_(a), ad = hwaIs_(a) || pl;
+      if (pl) n = plSpec_(a).skills.length;                                     // #214 placement: one card, "stop and continue any time"
       if (ad) n = hwaSpec_(a).total;                                            // #190 adaptive: "about n questions", the app picks as you go
       return { assignment_id: clean_(a.assignment_id), title: String(a.title), n: n, answered: ad ? (s ? parseInt(clean_(s.progress), 10) || 0 : 0) : Object.keys(ans).filter(function (k) { return ans[k] !== ''; }).length,
-               started: !!s, due: due ? dayStr_(due) : '', late: !!due && due < t, adaptive: ad, set_id: s ? clean_(s.set_id) : '' };
+               started: !!s, due: due ? dayStr_(due) : '', late: !!due && due < t, adaptive: ad, placement: pl, set_id: s ? clean_(s.set_id) : '' };
     }).filter(Boolean).reverse();
 }
 
@@ -100,6 +101,7 @@ function hwStart(code, aid, device) {
     var st = requireStudent_(code), c = normCode_(st.student_code), a = asgRow_(aid);
     if (!a || clean_(a.status) !== 'published' || targetMembers_(a).indexOf(c) < 0 || fmtDay_(a.available_from) > today_()) throw new Error('SESSION: This assignment is not available.');
     if (hwaIs_(a)) return hwaStart_(c, a, device);                               // #190 adaptive: one question at a time on the question screen
+    if (plIs_(a)) return plStart_(c, a, device);                                 // #214 placement: the same, the ladder picks
     var have = dataFind_(TAB.SETS, function (s) { return normCode_(s.student_code) === c && clean_(s.assignment_id) === String(aid); });
     if (have) setId = clean_(have.set_id);
     else {
@@ -238,14 +240,14 @@ function hwPostOne_(s) {
 function hwPostPending_(codes) {
   var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
   var n = 0;
-  dataRows_(TAB.SETS).filter(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && (!m || m[normCode_(s.student_code)]); })
+  dataRows_(TAB.SETS).filter(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && clean_(s.kind) !== 'placement' && (!m || m[normCode_(s.student_code)]); })
     .forEach(function (s) { if (hwPostOne_(s)) n++; });
   return n;
 }
 /** Same, for read calls that hold no lock: only when something is pending (one cheap check on the snapshot). */
 function hwPostIfPending_(codes) {
   var m = null; if (codes) { m = {}; codes.forEach(function (c) { m[normCode_(c)] = 1; }); }
-  var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && (!m || m[normCode_(s.student_code)]); });   // #190 an adaptive set has nothing to post
+  var any = dataRows_(TAB.SETS).some(function (s) { return isSubmitted_(s) && !clean_(s.post_done) && clean_(s.kind) !== 'adaptive' && clean_(s.kind) !== 'placement' && (!m || m[normCode_(s.student_code)]); });   // #190 an adaptive set has nothing to post
   if (!any) return 0;
   var lock = scriptLock_(30000);
   try { var mode = _readMode; freshReads_(); var n = hwPostPending_(codes); if (mode === 'cached') cachedReads_(); return n; } finally { lock.releaseLock(); }
@@ -364,7 +366,7 @@ function hwHistory(code) {
   var c = normCode_(requireStudent_(code).student_code); hwPostIfPending_([c]);
   return { ok: true, sets: dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c && isSubmitted_(s); })
     .sort(function (a, b) { return toMs_(b.submitted_at) - toMs_(a.submitted_at); }).map(function (s) {
-      var rows = responsesOf_(s.set_id), ad = clean_(s.kind) === 'adaptive';
+      var rows = responsesOf_(s.set_id), ad = clean_(s.kind) === 'adaptive' || clean_(s.kind) === 'placement';   // #214
       return { set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: ad ? parseInt(clean_(s.progress), 10) || 0 : rows.length || Number(s.n) || 0, first_try: Number(s.first_try) || 0,
                best: ad ? Number(s.best_score) || 0 : rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, adaptive: ad,
                to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
@@ -552,7 +554,7 @@ function hwListCore_() {
     var right = {}, fin = {}; (resp[clean_(s.set_id)] || []).forEach(function (r) { right[Number(r.order)] = Number(r.try1_correct) === 1; fin[Number(r.order)] = clean_(r.try1_answer); });
     return leaveSummary_(lv, right, fin);
   };
-  var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted'; }).map(function (a) {
+  var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted' && !plIs_(a); }).map(function (a) {   // #214 placements: on the student's page
     var aid = clean_(a.assignment_id), mine = sets.filter(function (s) { return clean_(s.assignment_id) === aid; }), ad = hwaIs_(a), sp = ad ? hwaSpec_(a) : null;
     var studs = targetMembers_(a).map(function (c) {
       var s = mine.filter(function (x) { return normCode_(x.student_code) === c; })[0], done = s && isSubmitted_(s);

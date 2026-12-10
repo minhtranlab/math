@@ -86,7 +86,7 @@ function studentProfile(code, student, fresh) {
            student: { code: c, name: String(st.name || c), active: isYes_(st.active), angles: /^rad/i.test(clean_(st.angles)) ? 'radians' : '', classes: classes, classes_raw: clean_(st.classes), note: clean_(st.note), last: last ? dateStr_(new Date(last)) : '',
                       path_n: path.length, session: ts ? clean_(ts.session_id) : '' },
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
-           path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
+           path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, log: log,
            week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
@@ -179,13 +179,13 @@ function teacherCards_() {
 function recentSets_(c, done, sets) {
   var out = [];
   sets.forEach(function (s) {
-    var ad = clean_(s.kind) === 'adaptive', rows = ad ? done.filter(function (a) { return clean_(a.scope) === 'hw:' + clean_(s.set_id) && clean_(a.kind) === 'homework'; }) : [];
+    var ad = clean_(s.kind) === 'adaptive' || clean_(s.kind) === 'placement', rows = ad ? done.filter(function (a) { return clean_(a.scope) === 'hw:' + clean_(s.set_id) && hwKind_(a); }) : [];   // #214 placement
     var resp = ad ? [] : responsesOf_(clean_(s.set_id)), sub = isSubmitted_(s);
     var n = ad ? rows.length : resp.length || 0, r1 = ad ? rows.filter(function (a) { return clean_(a.result) === 'right_1'; }).length : Number(s.first_try) || resp.filter(function (r) { return Number(r.try1_correct) === 1; }).length;
     var sec = ad ? rows.reduce(function (t, a) { return t + timeOf_(a); }, 0) : resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
     if (!n && !sub && !clean_(s.progress)) return;
-    out.push({ kind: 'homework', id: clean_(s.set_id), ms: toMs_(s.submitted_at) || toMs_(s.last_saved_at) || toMs_(s.created_at), title: hwTitle_(s), n: n || Number(s.n) || 0, right1: r1, min: Math.round(sec / 60),
-               status: sub ? 'done' : 'in progress', view: ad ? { hw: clean_(s.set_id) } : sub ? { set: clean_(s.set_id) } : null, adaptive: ad });
+    out.push({ kind: clean_(s.kind) === 'placement' ? 'placement' : 'homework', id: clean_(s.set_id), ms: toMs_(s.submitted_at) || toMs_(s.last_saved_at) || toMs_(s.created_at), title: hwTitle_(s), n: n || Number(s.n) || 0, right1: r1, min: Math.round(sec / 60),
+               status: sub ? 'done' : 'in progress', view: ad ? { hw: clean_(s.set_id) } : sub ? { set: clean_(s.set_id) } : null, adaptive: ad });   // #214 kind "placement" = "Placement" in Recent sets
   });
   dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c; }).forEach(function (r) {
     var sid = clean_(r.session_id), as = done.filter(function (a) { return clean_(a.session_id) === sid && clean_(a.result) !== 'key_skip'; });
@@ -209,4 +209,12 @@ function recentSets_(c, done, sets) {
   Object.keys(byDay).forEach(function (d) { var o = byDay[d], u = Object.keys(o.subs).filter(String);
     out.push({ kind: 'own', id: d, ms: o.ms, title: u.slice(0, 3).map(subskillName_).join(', ') + (u.length > 3 ? ' …' : ''), n: o.n, right1: o.right1, min: Math.round(o.sec / 60), status: 'done', view: { day: d, own: true } }); });
   return out.sort(function (a, b) { return b.ms - a.ms; }).map(function (x) { x.date = x.ms ? dateStr_(new Date(x.ms)) : ''; return x; });
+}
+
+/** #214.1 the students whose path can be copied onto this one (active, not hidden, with a path): [{code, name, n, units}]. */
+function copyFromList_(c) {
+  return studentList_().filter(function (s) { return s.active && s.hide !== 'all' && s.code !== normCode_(c); }).map(function (s) {
+    var st = findStudent_(s.code), u = plUnitsJson_(st);
+    return { code: s.code, name: s.name, n: pathSubskills_(s.code).length, units: Object.keys(u.names).length };
+  }).filter(function (x) { return x.n > 0; });
 }

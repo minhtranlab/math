@@ -40,7 +40,11 @@ function renderTeacher(d) {
         '<span class="tc-w"><b>' + (w.q || 0) + '</b> question' + (w.q === 1 ? '' : 's') + ' this week' + (w.q ? ' · ' + w.pct + '% right 1st try' : '') + '</span>' +
         '<span class="tc-x">' + (w.bars ? '<span class="tc-bars">+' + half(w.bars) + ' bars</span>' : '<span class="muted">no new bars</span>') +
         (c.asks ? '<span class="tc-ask">' + c.asks + ' asked</span>' : '') + (w.help ? '<span class="chip help">' + w.help + ' needs help</span>' : '') + '</span></button>';
-    }).join('') + '</div>' : '<p class="empty">No students yet — add rows to the Students tab.</p>');
+    }).join('') + '</div>' : '<p class="empty">No students yet.</p>');
+    h0 += '<div class="addstu" id="t-addstu"><button type="button" class="btn ghost" id="t-addbtn">+ Add student</button>' +   // #214.1
+      '<div class="hwform addstu-f hidden" id="t-addf"><label>Name <input class="field sel" id="t-addname" maxlength="40" autocomplete="off"></label>' +
+      '<label>Code <input class="field sel mono" id="t-addcode" maxlength="24" autocomplete="off" placeholder="the name, no spaces"></label>' +
+      '<button type="button" class="btn" id="t-addgo">Add</button><button type="button" class="link" id="t-addx">Cancel</button><span class="stamp" id="t-addmsg"></span></div></div>';
     $('#t-main').innerHTML = h0; return;
   }
   var h = tbar('Overview', 'Updated ' + esc(d.read_at) + ' · ' + d.n_live + ' live questions · ' + d.n_subskills + ' sub-skills');
@@ -175,4 +179,15 @@ $('#t-main').addEventListener('change', function (ev) {
   if ($('#t-saved')) $('#t-saved').textContent = 'Not saved';
 });
 function alertLine(m) { var p = $('#t-panel') || $('#scr-go.on #go-info') || $('#t-main'); if (p) p.insertAdjacentHTML('afterbegin', '<p class="err">' + esc(m) + '</p>'); }
+/* #214.1 Add student: name (+ code, default = the name without spaces) → the new student's page (Path → Copy from another student). */
+$('#t-main').addEventListener('click', function (ev) {
+  if (ev.target.closest('#t-addbtn')) { $('#t-addf').classList.remove('hidden'); $('#t-addbtn').classList.add('hidden'); $('#t-addname').focus(); return; }
+  if (ev.target.closest('#t-addx')) { $('#t-addf').classList.add('hidden'); $('#t-addbtn').classList.remove('hidden'); return; }
+  if (ev.target.closest('#t-addgo')) {
+    var b = $('#t-addgo'), m = $('#t-addmsg'); b.disabled = true; m.textContent = 'Adding…';
+    API.teacherAddStudent(S.teacher, $('#t-addname').value, $('#t-addcode').value).then(function (r) { openProfile(r.code, true); PF.fold.path = 0; })   // the Path opens: Copy from another student
+      .catch(function (e) { b.disabled = false; m.textContent = API.msg(e); });
+  }
+});
+$('#t-main').addEventListener('input', function (ev) { if (ev.target.id === 't-addname') { var c = $('#t-addcode'); if (c && !c.dataset.typed) c.value = ev.target.value.replace(/\s+/g, ''); } if (ev.target.id === 't-addcode') ev.target.dataset.typed = ev.target.value ? '1' : ''; });
 </script>

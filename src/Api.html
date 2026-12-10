@@ -57,6 +57,12 @@ var API = (function () {
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
     teacherSetPath: function (code, student, subIds, on, filter) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on, filter === undefined ? null : filter]); },   // #92 filter   // #79 on = Path On / Off
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
+    teacherAddStudent: function (code, name, newCode) { return run('teacherAddStudent', [code, name || '', newCode || '']); },   // #214
+    teacherCopyPath: function (code, student, from) { return run('teacherCopyPath', [code, student, from]); },
+    plSetup: function (code, student) { return read('plSetup', [code, student]); },
+    plAssign: function (code, student, unit, due) { return run('plAssign', [code, student, unit, due || '']); },
+    plResult: function (code, setId) { return read('plResult', [code, setId]); },
+    plApply: function (code, setId, levels) { return run('plApply', [code, setId, levels]); },
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },

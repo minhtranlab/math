@@ -2,7 +2,7 @@
 /* ===================== MSB — Student profile (#45; idea copied from SML's student profile) =====================
    Click a student's name anywhere on the teacher pages → one page, one server call (studentProfile): header + buttons ·
    Skills · What to go over · Activity · Answers log · Mistakes · Edit. Sections fold (state kept while the page is open). */
-var PF_ALL = { path: 1, skills: 1, go: 1, act: 1, log: 1, mist: 1, edit: 1 };   // #71 A2: every section folded when a profile opens
+var PF_ALL = { path: 1, pl: 1, skills: 1, go: 1, act: 1, log: 1, mist: 1, edit: 1 };   // #71 A2: every section folded when a profile opens
 var PF = { d: null, fold: Object.assign({}, PF_ALL), body: {}, f: { sub: '', res: '', day: '' }, more: 0, back: 'overview', vs: 'w', nsets: 5 };
 function stuLink(code, name) { return code ? '<button type="button" class="link stulink" data-profile="' + esc(code) + '">' + esc(name || code) + '</button>' : esc(name || ''); }
 function openProfile(code, fresh) {
@@ -33,6 +33,7 @@ function renderProfile(d) {
   // #191 the controls at the top + the key numbers (this week / this month) + one motivation line
   h += '<div class="actions pfbtns"><button class="btn" type="button" data-pfgo="with">' + (s.session ? 'Practice with teacher (open)' : 'Practice with teacher') + '</button>' +
     '<button class="btn" type="button" data-pfgo="hw">Assign homework</button>' +
+    '<button class="btn" type="button" data-pfgo="pl">Assign placement</button>' +   // #214
     '<button class="btn ghost" type="button" data-pfopen="go">What to go over</button><button class="btn ghost" type="button" data-pfopen="asks">Asked' + (d.asks.length ? ' (' + d.asks.length + ')' : '') + '</button>' +
     '<button class="btn ghost" type="button" data-pfopen="path">Path / Angles</button><button class="btn ghost" type="button" data-pfopen="edit">Edit</button></div>';
   h += pfKeyNums(d);
@@ -40,6 +41,7 @@ function renderProfile(d) {
   PF.pa = { on: d.path.on, ticks: {}, main: null, dirty: false, filter: d.path.filter || '', notes: !!d.path.notes, packs: (d.path.packs_on || []).slice() };   // #102 packs = the ticked pack buttons (items of those packs only)   // #98 notes = include the notes questions   // #92 filter = '' / 0580:Extended / 0580:Core
   d.path.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });
   h += pfSec('path', 'Path <span class="muted" id="pa-sum">' + paSumText() + '</span>', paBody);
+  h += pfSec('pl', 'Placement', plBody);                                         // #214 unit placement (assigned, done alone)
   // Skills
   var on = d.skills.filter(function (u) { return u.on_path; }).length;
   var sk = '', lastSk = '';
@@ -189,6 +191,12 @@ function paAngRow() {
     '<button type="button" data-paang="deg"' + (rad ? '' : ' class="on"') + '>Degrees</button><button type="button" data-paang="rad"' + (rad ? ' class="on"' : '') + '>Radians</button></div>' +
     '<span class="muted pahint2" id="pa-anghint">' + (rad ? 'Trigonometry: where a sub-skill has radian questions, only those.' : 'Trigonometry questions in degrees (radian questions never come).') + '</span><span class="stamp" id="pa-angmsg"></span></div>';
 }
+function paCopyRow() {
+  var l = PF.d.path.copy || []; if (!l.length) return '';
+  return '<div class="parow" id="pa-copyrow"><span class="palab">Copy</span><select class="field sel" id="pa-copyfrom"><option value="">Copy from another student…</option>' +
+    l.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.name) + ' · ' + x.n + ' sub-skills' + (x.units ? ' · ' + x.units + ' units' : '') + '</option>'; }).join('') +
+    '</select><button type="button" class="btn ghost small" id="pa-copy">Copy path</button><span class="stamp" id="pa-copymsg"></span></div>';
+}
 function paBody() {
   var d = PF.d.path, P = PF.pa;
   var h = '<div class="pathed"><div class="parow"><span class="palab">Path</span><div class="seg paseg" role="group" aria-label="Path on or off">' +
@@ -201,6 +209,7 @@ function paBody() {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
     paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
     '</div><button type="button" class="link" data-paclear>Clear</button></div>' + paPackRow() + paFilterRow() +
+    paCopyRow() +                                                                  // #214.1
     '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div>' +
     '<div class="actions pasave"><button class="btn" type="button" id="pa-save">Save path</button><span class="stamp" id="pa-msg">' + (P.dirty ? 'Not saved yet' : '') + '</span></div></div>';
   return h;
@@ -269,6 +278,15 @@ document.addEventListener('click', function (ev) {
       ' <button type="button" class="btn small" id="pa-yes">Yes, change</button><button type="button" class="link" data-pano>Cancel</button></span>';
     return;
   }
+  if (ev.target.closest('#pa-copy')) {                                          // #214.1 copy another student's path (ticks, units, On / Off, filter)
+    var fr = $('#pa-copyfrom').value, fo = (PF.d.path.copy || []).filter(function (x) { return x.code === fr; })[0]; if (!fo) { $('#pa-copymsg').textContent = 'Choose a student.'; return; }
+    $('#pa-copymsg').innerHTML = '<span class="paconf">Replace ' + esc(PF.d.student.name) + '\'s path with ' + esc(fo.name) + '\'s (' + fo.n + ' sub-skills' + (fo.units ? ', ' + fo.units + ' units' : '') + ')? <button type="button" class="btn small" id="pa-copyyes">Yes, copy</button></span>';
+    return; }
+  if (ev.target.closest('#pa-copyyes')) {
+    var cb = $('#pa-copyyes'); cb.disabled = true; $('#pa-copymsg').textContent = 'Copying…';
+    API.teacherCopyPath(S.teacher, PF.d.student.code, $('#pa-copyfrom').value).then(function (r) { PF.fold.path = 0; openProfile(PF.d.student.code, true); })
+      .catch(function (e) { cb.disabled = false; $('#pa-copymsg').textContent = API.msg(e); });
+    return; }
   if (ev.target.closest('#pa-yes')) {
     paRead(); var b = $('#pa-save'), ids = Object.keys(PF.pa.ticks); b.disabled = true; $('#pa-msg').textContent = 'Saving…';
     API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, paKey()).then(function (r) {   // #98 |notes · #102 |p:46,47
@@ -322,6 +340,7 @@ function pfGo(where) {
   var c = PF.d.student.code;
   if (where === 'path') { T.student = c; T.tab = 'path'; openTeacher(false); return; }
   if (where === 'with') { T.tab = 'with'; T.then = function () { openForm(c, false); var f = $('#w-form'); if (f) f.scrollIntoView({ block: 'start' }); }; openTeacher(true); return; }
+  if (where === 'pl') { pfOpen('pl'); return; }                                 // #214
   if (where === 'hw') { T.tab = 'hw'; T.then = function () { TB.ha = null; hwaBuilderOpen('st:' + c); }; openTeacher(true); }   // #190 the new homework picker
 }
 function pfRename() {
@@ -380,4 +399,85 @@ function pfToRow(sub) {
   tr.classList.add('pfhl'); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
   setTimeout(function () { tr.classList.remove('pfhl'); }, 4000);
 }
+
+/* ===================== #214 Placement (unit): assigned like a homework, done by the student alone =====================
+   Units = the path's units · one representative sub-skill per skill · result table → Apply (Level_Overrides). */
+var PL = { d: null, unit: '', res: null };
+var PL_LVN = { E: 'Easy', M: 'Medium', H: 'Hard', N: 'Not learned yet' };
+function plBody() { setTimeout(plLoad, 0); return '<div id="pl-box"><div class="spinner"></div></div>'; }
+function plLoad() {
+  var box = $('#pl-box'); if (!box) return;
+  API.plSetup(S.teacher, PF.d.student.code).then(function (r) { PL.d = r; if (!PL.unit || !r.units.some(function (u) { return u.unit === PL.unit; })) PL.unit = r.units.length ? r.units[0].unit : ''; plDraw(); })
+    .catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+}
+function plUnitLabel(u) { return 'Unit ' + esc(u.unit) + (u.name ? ' · ' + esc(u.name) : ''); }
+function plDraw() {
+  var box = $('#pl-box'), d = PL.d; if (!box || !d) return;
+  var h = '<p class="muted plnote">' + esc(d.name.split(' ')[0]) + ' does it alone (like a homework): one question at a time, about 1–4 a skill, starting Easy; no hint, no answers shown; may stop and continue. Nothing changes until you press Apply.</p>';
+  if (!d.units.length) h += '<p class="empty">This path has no units. Path → <b>Copy from another student</b> whose path has units (Tony).</p>';
+  else {
+    var u = d.units.filter(function (x) { return x.unit === PL.unit; })[0] || d.units[0];
+    h += '<div class="parow"><span class="palab">Unit</span><div class="pagrades">' + d.units.map(function (x) {
+      return '<button type="button" class="btn ghost small pagr' + (x.unit === u.unit ? ' on' : '') + '" data-plunit="' + esc(x.unit) + '">' + plUnitLabel(x) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="tscroll"><table class="tbl plsk"><thead><tr><th>Skill</th><th>Asked with</th><th class="r">E · M · H items</th><th>Needs first</th></tr></thead><tbody>' + u.skills.map(function (k) {
+      return '<tr><td>' + esc(k.name) + ' <span class="muted">' + k.n_subs + ' sub-skill' + (k.n_subs === 1 ? '' : 's') + '</span></td><td>' + (k.rep ? esc(k.rep_name) + (k.full ? '' : ' <span class="chip ns">not every level</span>') : '<span class="muted">no questions yet — skipped</span>') + '</td>' +
+        '<td class="r">' + k.live.E + ' · ' + k.live.M + ' · ' + k.live.H + '</td><td>' + (k.prereq.length ? esc(k.prereq.join(', ')) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<div class="actions"><button type="button" class="btn" id="pl-assign" data-unit="' + esc(u.unit) + '">Assign placement — ' + esc(u.name || 'Unit ' + u.unit) + '</button><span class="stamp" id="pl-msg"></span></div>';
+  }
+  h += '<h3 class="h3">Placements</h3>' + tTable([
+    ['Placement', function (p) { return esc(p.title); }], ['From', function (p) { return esc(p.from); }],
+    ['Status', function (p) { return p.applied ? '<span class="chip ok">applied</span>' : p.state === 'done' ? '<span class="chip pr">done — check and Apply</span>' : esc(p.state) + (p.progress ? ' <span class="muted">' + esc(p.progress) + '</span>' : ''); }],
+    ['', function (p) { return p.set_id ? '<button type="button" class="btn ghost small" data-plres="' + esc(p.set_id) + '">' + (p.state === 'done' && !p.applied ? 'Result + Apply' : 'Result') + '</button>' : ''; }]
+  ], d.list, 'No placement yet.');
+  h += '<div id="pl-res"></div>';
+  box.innerHTML = h;
+  if (PL.res) plResDraw();
+}
+function plQ(q) {
+  var ok = q.ans === 'R' || q.ans === 'S';
+  return '<span class="plq ' + (ok ? 'ok' : 'no') + '" title="' + esc(q.qid) + '">' + esc(q.lv) + ' ' + (ok ? '✓' : '✗') + (q.ans === 'S' ? ' slow' : '') + (q.result === 'right_2' ? ' 2nd try' : '') + (q.hint ? ' hint' : '') + ' <span class="muted">' + (q.sec ? Math.round(q.sec) + 's' : '') + '</span></span>';
+}
+function plResDraw() {
+  var r = PL.res, box = $('#pl-res'); if (!box || !r) return;
+  var lv = function (k) { return k.applied_as || k.placed || ''; };
+  var h = '<div class="plres"><div class="tbar"><h3 class="h3" style="margin:0">' + esc(r.title) + '</h3><span class="stamp">' + r.n_q + ' question' + (r.n_q === 1 ? '' : 's') + ' · ' + r.min + ' min' + (r.done ? '' : ' · still working') + '</span><button type="button" class="link" id="pl-resx">Close</button></div>';
+  h += '<div class="tscroll"><table class="tbl plrt"><thead><tr><th>Skill</th><th>Asked with</th><th>Questions</th><th>Placed</th><th></th></tr></thead><tbody>' + r.skills.map(function (k) {
+    var note = k.skipped ? (k.rep ? 'skipped — needs ' + esc(k.prereq.join(', ')) : 'no questions') : k.now ? 'now at ' + esc(k.now) : !k.placed ? 'not asked yet' : k.cap ? '4 questions (cap)' : k.out_of_items ? 'no more questions' : k.start === 'M' ? 'started at M' : '';
+    return '<tr><td>' + esc(k.name) + '</td><td>' + esc(k.rep_name) + (k.n_others ? ' <span class="muted">+' + k.n_others + ' more</span>' : '') + '</td><td class="plqs">' + (k.qs.length ? k.qs.map(plQ).join(' ') : '') + '</td>' +
+      '<td><select class="field sel plsel" data-plsk="' + esc(k.skill) + '"' + (r.done ? '' : ' disabled') + '>' + ['H', 'M', 'E', 'N'].map(function (x) { return '<option value="' + x + '"' + (lv(k) === x ? ' selected' : '') + '>' + PL_LVN[x] + '</option>'; }).join('') +
+      (lv(k) ? '' : '<option value="" selected>—</option>') + '</select></td><td class="muted">' + note + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  h += '<p class="muted plnote">Apply: the sub-skill asked gets the level (Easy = score 1.5, Medium = 3, Hard = 6); the skill\'s other sub-skills one level lower (Hard → Medium, Medium → Easy, Easy → Easy at 0). Not learned yet: nothing changes. You can change any row first.</p>';
+  h += '<div class="actions">' + (r.done ? '<button type="button" class="btn" id="pl-apply">' + (r.applied ? 'Apply again' : 'Apply') + '</button>' : '<span class="muted">Apply opens when the placement is finished.</span>') +
+    (r.applied ? '<span class="chip ok">Applied ' + esc(String(r.applied).slice(0, 16).replace('T', ' ')) + '</span>' : '') + '<span class="stamp" id="pl-amsg"></span></div></div>';
+  box.innerHTML = h;
+}
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest || !ev.target.closest('#pl-box')) return;
+  var t;
+  if ((t = ev.target.closest('[data-plunit]'))) { PL.unit = t.getAttribute('data-plunit'); plDraw(); return; }
+  if ((t = ev.target.closest('#pl-assign'))) {
+    var u = t.getAttribute('data-unit'), m = $('#pl-msg'), un = (PL.d.units.filter(function (x) { return x.unit === u; })[0] || {});
+    m.innerHTML = '<span class="paconf">Give ' + esc(PL.d.name) + ' "Placement — ' + esc(un.name || 'Unit ' + u) + '" now? <button type="button" class="btn small" id="pl-yes">Yes, assign</button></span>'; return; }
+  if (ev.target.closest('#pl-yes')) {
+    var b = $('#pl-yes'); b.disabled = true; $('#pl-msg').textContent = 'Assigning…';
+    API.plAssign(S.teacher, PF.d.student.code, PL.unit, '').then(function (r) { PL.d.list = r.list; plDraw(); $('#pl-msg').textContent = 'Assigned ✓ — on ' + PF.d.student.name.split(' ')[0] + '\'s Home now'; })
+      .catch(function (e) { b.disabled = false; $('#pl-msg').textContent = API.msg(e); });
+    return; }
+  if ((t = ev.target.closest('[data-plres]'))) {
+    $('#pl-res').innerHTML = '<div class="spinner"></div>';
+    API.plResult(S.teacher, t.getAttribute('data-plres')).then(function (r) { PL.res = r; plResDraw(); var x = $('#pl-res'); if (x) x.scrollIntoView({ block: 'nearest' }); })
+      .catch(function (e) { $('#pl-res').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+    return; }
+  if (ev.target.closest('#pl-resx')) { PL.res = null; $('#pl-res').innerHTML = ''; return; }
+  if (ev.target.closest('#pl-apply')) {
+    var lv = {}; $$('[data-plsk]').forEach(function (s) { lv[s.getAttribute('data-plsk')] = s.value || 'N'; });
+    var n = Object.keys(lv).filter(function (k) { return lv[k] !== 'N'; }).length;
+    $('#pl-amsg').innerHTML = '<span class="paconf">Set ' + esc(PL.res.name) + '\'s levels for ' + n + ' skill' + (n === 1 ? '' : 's') + '? <button type="button" class="btn small" id="pl-ayes">Yes, apply</button></span>'; PL.lv = lv; return; }
+  if (ev.target.closest('#pl-ayes')) {
+    var ab = $('#pl-ayes'); ab.disabled = true; $('#pl-amsg').textContent = 'Applying…';
+    API.plApply(S.teacher, PL.res.set_id, PL.lv).then(function (r) { PL.res = r.result; plResDraw(); $('#pl-amsg').textContent = 'Applied ✓ · ' + r.written + ' sub-skill level' + (r.written === 1 ? '' : 's') + ' set'; plLoad(); })
+      .catch(function (e) { ab.disabled = false; $('#pl-amsg').textContent = API.msg(e); });
+  }
+});
 </script>

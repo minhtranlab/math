@@ -374,12 +374,13 @@ function studentFilter_(code) {
 var _skillIdx = null;
 function skillIdx_() {
   if (_skillIdx) return _skillIdx;
-  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [], rank: {}, comp: {} };
+  var o = { topic: {}, skill: {}, sub: {}, subOf: {}, order: {}, topicOf: {}, tOrder: [], sOrder: [], rank: {}, comp: {}, pre: {} };
   dataRows_(TAB.SKILLS).forEach(function (r, i) {
     var t = clean_(r.topic), s = clean_(r.skill), u = clean_(r.subskill);
     if (!(t in o.topic)) o.tOrder.push(t); if (s && !(s in o.skill)) o.sOrder.push(s);
     o.topic[t] = clean_(r.topic_name); o.skill[s] = clean_(r.skill_name); if (s) o.topicOf[s] = t;
-    if (u) { o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; if (clean_(r.rank) !== '' && !isNaN(Number(r.rank))) o.rank[u] = Number(r.rank);
+    if (u) { o.pre[u] = clean_(r.prereq).split(',').map(function (x) { return x.trim(); }).filter(String);   // #214 prerequisites (placement skip rule)
+      o.sub[u] = clean_(r.subskill_name); o.subOf[u] = s; o.order[u] = Number(r.order) || i + 1; if (clean_(r.rank) !== '' && !isNaN(Number(r.rank))) o.rank[u] = Number(r.rank);
       if (clean_(r.components)) o.comp[u] = clean_(r.components).split(',').map(function (x) { return x.trim(); }).filter(String); }   // #51 Mixed
   });
   return (_skillIdx = o);
