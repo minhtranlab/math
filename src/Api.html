@@ -6,7 +6,8 @@
    the server knows each try by its number (sec.n), so a try that reached the Sheet before its reply was lost is never saved
    twice. Other writes (useHint, nextQuestion) are not retried automatically. */
 var API = (function () {
-  function run(fn, args) {
+  function run(fn, args, isRead) {
+    if (!isRead) window._swrW = Date.now();                                   // #215 a write: the browser copies made before it are not shown on the student's screens
     return new Promise(function (resolve, reject) {
       var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
         if (/^LOGIN: Your code has changed/.test(String((e && e.message) || '')) && typeof codeChanged === 'function') codeChanged();   // #45/#46: the teacher changed this code
@@ -15,7 +16,7 @@ var API = (function () {
     });
   }
   function isNet(e) { var m = String((e && e.message) || e || ''); return !/^(LOGIN|SESSION|FORM)/.test(m); }
-  function read(fn, args) { return run(fn, args).catch(function (e) { if (!isNet(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return run(fn, args); }); }); }
+  function read(fn, args) { return run(fn, args, true).catch(function (e) { if (!isNet(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return run(fn, args, true); }); }); }
   var SAVE_WAIT = [1500, 4000, 8000, 15000, 30000];
   /** #77: submitTry that keeps trying (a quiet "Saving…" on the page, never an error box): network / Google errors → wait
    *  1.5 s, 4 s, 8 s, 15 s, then every 30 s while the page is open. An app answer (LOGIN / SESSION / FORM) ends it at once. */
@@ -154,6 +155,7 @@ var SWR = (function () {
 function swrShow(key, call, render, opt) {
   opt = opt || {};
   var hit = opt.fresh ? null : SWR.get(key), shown = null, still = opt.still || function () { return true; };
+  if (hit && opt.afterWrite && (window._swrW || 0) > hit.at) hit = null;   // the student answered / started something since this copy: wait for the server
   if (hit) { shown = hit.s; render(hit.d, true); if (opt.busy) opt.busy(true); }
   var p = opt.fresh ? call(true).then(function (d) { if (d && d.ok !== false) SWR.put(key, d); return d; }) : SWR.load(key, function () { return call(false); });
   return p.then(function (d) {

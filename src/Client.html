@@ -67,10 +67,10 @@ function goHome(fresh) {
   location.hash = 'home';
   show('scr-home');
   var code = S.code, k = 's|home|' + code;                                  // #215 the last copy at once, then the server (Refresh: a new read)
-  if (fresh || !SWR.get(k)) $('#home-list').innerHTML = '<div class="spinner"></div>';
+  var cp = SWR.get(k); if (fresh || !cp || (window._swrW || 0) > cp.at) $('#home-list').innerHTML = '<div class="spinner"></div>';
   sBusy(true);
   swrShow(k, function () { return API.homeData(code); }, function (d) { renderHome(d); S.homeAt = Date.now(); S.homeTouch = 0; }, {
-    fresh: fresh, still: function () { return S.code === code && !!$('#scr-home.on'); }, calm: function () { return !S.homeTouch; }, busy: sBusy,
+    fresh: fresh, afterWrite: true, still: function () { return S.code === code && !!$('#scr-home.on'); }, calm: function () { return !S.homeTouch; }, busy: sBusy,
     fail: function (e) { $('#home-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; } }).catch(function () {}).then(function () { sBusy(false); });
 }
 function sBusy(on) { $$('.srefresh').forEach(function (b) { b.disabled = !!on; b.classList.toggle('busy', !!on); }); }
@@ -248,8 +248,8 @@ function openSkills(fresh) {
   if (!S.code) { show('scr-login'); return; }
   location.hash = 'skills'; show('scr-skills'); MS.tab = 'path';
   var code = S.code, k = 's|skills|' + code;                                // #215 the last copy at once, then the server
-  if (fresh || !SWR.get(k)) $('#ms-list').innerHTML = '<div class="spinner"></div>';
-  swrShow(k, function () { return API.mySkills(code); }, function (d) { MS.d = d; msDraw(); }, { fresh: fresh, busy: sBusy,
+  var cp = SWR.get(k); if (fresh || !cp || (window._swrW || 0) > cp.at) $('#ms-list').innerHTML = '<div class="spinner"></div>';
+  swrShow(k, function () { return API.mySkills(code); }, function (d) { MS.d = d; msDraw(); }, { fresh: fresh, afterWrite: true, busy: sBusy,
     still: function () { return S.code === code && !!$('#scr-skills.on'); }, fail: function (e) { $('#ms-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; } })
     .catch(function () {}).then(function () { sBusy(false); });
 }
