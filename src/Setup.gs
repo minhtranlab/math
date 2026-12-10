@@ -20,12 +20,13 @@ var TABS_ = [
   [TAB.HINTS, ['attempt_id', 'student_code', 'qid', 'subskill', 'after_tries', 'at']],
   [TAB.REVIEW, ['student_code', 'qid', 'subskill', 'attempt_id', 'reason', 'added_at', 'status', 'cleared_at', 'cleared_by', 'note']],
   [TAB.QUESTIONS, ['qid', 'batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'key', 'accepted', 'round',
-                   'unit', 'hint_status', 'template', 'code', 'status', 'added_at', 'note', 'key_file', 'accepted_file', 'group_id', 'group_order', 'group_of', 'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant', 'word']],
+                   'unit', 'hint_status', 'template', 'code', 'status', 'added_at', 'note', 'key_file', 'accepted_file', 'group_id', 'group_order', 'group_of', 'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant', 'word',
+                   'components', 'subskill2', 'difficulty2', 'family']],   // #215 Mixed spillover · second tag (#213) · params.family
   [TAB.BATCHES, ['batch', 'title', 'source_type', 'n_items', 'n_live', 'uploaded_at', 'live', 'file_id', 'note']],
   [TAB.ITEM_OVERRIDES, ['qid', 'difficulty', 'status', 'set_by', 'set_at', 'note']],
   [TAB.TIME_NORMS, ['difficulty', 'qtype', 'target_sec', 'slow_above_sec', 'note']],
   [TAB.LEVEL_OVERRIDES, ['student_code', 'subskill', 'set_to', 'set_by', 'set_at', 'note', 'score']],
-  [TAB.TEACHER_SESSIONS, ['session_id', 'student_code', 'subskills', 'level', 'begin_sub', 'begin_qid', 'next_qid', 'next_set_at', 'status', 'created_at', 'closed_at', 'note', 'plan', 'mode', 'master_skip', 'filter']],
+  [TAB.TEACHER_SESSIONS, ['session_id', 'student_code', 'subskills', 'level', 'begin_sub', 'begin_qid', 'next_qid', 'next_set_at', 'status', 'created_at', 'closed_at', 'note', 'plan', 'mode', 'master_skip', 'filter', 'n_max']],   // #215 n_max = questions in this practice (blank = unlimited)
   [TAB.ASSIGNMENTS, ['assignment_id', 'title', 'target_type', 'target_id', 'topics', 'qids', 'available_from', 'due', 'status', 'created_at', 'created_in', 'note', 'mode', 'level', 'spec', 'filter']],
   [TAB.SETS, ['set_id', 'student_code', 'kind', 'assignment_id', 'n', 'qids', 'created_at', 'status', 'state_json', 'progress', 'last_saved_at', 'copy_token',
               'device', 'submitted_at', 'first_try', 'best_score', 'n_blank', 'time_used_min', 'note', 'post_done', 'leave_log']],

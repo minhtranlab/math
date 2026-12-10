@@ -12,18 +12,52 @@ function openTeacher(fresh) {
   show('scr-teacher');
   var m = $('#t-main');
   if (!m.querySelector('.tbar')) m.innerHTML = tabsBar() + '<div class="spinner"></div>';
-  else { var b = $('#t-refresh'); if (b) { b.disabled = true; b.textContent = 'Refreshing…'; } }
+  else if (fresh) { var b = $('#t-refresh'); if (b) { b.disabled = true; b.textContent = 'Refreshing…'; } }
   var fail = function (e) { m.innerHTML = tabsBar() + '<p class="err">' + esc(API.msg(e)) + '</p><button class="btn" id="t-refresh" type="button">Refresh</button>'; };
-  var then = function () { var f = T.then; T.then = null; if (f) f(); };                    // #45: e.g. the profile's "New assignment for Su"
-  if (T.tab === 'profile') { API.studentProfile(S.teacher, T.prof, fresh).then(renderProfile).catch(fail); return; }
-  if (T.tab === 'with') { API.tsHome(S.teacher, fresh).then(renderWith).then(then).catch(fail); return; }
-  if (T.tab === 'hw') { API.hwList(S.teacher, fresh).then(renderHw).then(then).catch(fail); return; }
-  if (T.tab === 'go') { API.goOver(S.teacher, TB.target, TB.scope, fresh).then(renderGo).catch(fail); return; }
-  if (T.tab === 'asked') { API.asksInbox(S.teacher, fresh, T.askDone).then(renderAsked).catch(fail); return; }
-  if (T.tab === 'path') API.teacherPathData(S.teacher, fresh).then(renderPath).catch(fail);
-  else if (T.tab === 'grid') API.teacherGrid(S.teacher, fresh).then(renderGrid).catch(fail);
-  else API.teacherHome(S.teacher, fresh).then(renderTeacher).catch(fail);
+  var then = function () { var f = T.then; T.then = null; if (f) { f(); T.touchAt = Date.now(); } };   // #45: e.g. the profile's "New assignment for Su" (#215: counts as "something open")
+  var tab = T.tab, k = tab === 'go' ? 'goOver|' + TB.target + '|' + TB.scope : tab === 'asked' ? 'asksInbox|' + (T.askDone ? 1 : 0) : tab;
+  if (tab === 'profile') { openProfile(T.prof, fresh); return; }
+  var call = tab === 'with' ? function (f) { return API.tsHome(S.teacher, f); } : tab === 'hw' ? function (f) { return API.hwList(S.teacher, f); }
+    : tab === 'go' ? (function (tg, sc) { return function (f) { return API.goOver(S.teacher, tg, sc, f); }; })(TB.target, TB.scope)
+    : tab === 'asked' ? (function (dn) { return function (f) { return API.asksInbox(S.teacher, f, dn); }; })(T.askDone)
+    : tab === 'path' ? function (f) { return API.teacherPathData(S.teacher, f); } : tab === 'grid' ? function (f) { return API.teacherGrid(S.teacher, f); }
+    : function (f) { return API.teacherHome(S.teacher, f); };
+  var draw = tab === 'with' ? renderWith : tab === 'hw' ? renderHw : tab === 'go' ? renderGo : tab === 'asked' ? renderAsked : tab === 'path' ? renderPath : tab === 'grid' ? renderGrid : renderTeacher;
+  var first = true;
+  tShow('t|' + k, call, function (d) { draw(d); if (first) { first = false; then(); } }, fresh, function () { return T.tab === tab; }, fail);
 }
+/** #215 one teacher screen through the browser copy (SWR): drawn at once when seen before, then again only if the data
+ *  changed and nothing was touched on it since; else the stamp says "Newer data — tap Refresh". Scroll position kept. */
+T.drawAt = 0; T.touchAt = 0;
+function tBusy(on) { var b = $('#t-refresh'); if (!b) return; b.disabled = !!on; b.textContent = on ? 'Updating…' : 'Refresh'; }
+function tShow(key, call, draw, fresh, still, fail) {
+  return swrShow(key, call, function (d, cached) {
+    var y = window.scrollY, re = T.drawAt && !cached && still(); draw(d); T.drawAt = Date.now(); T.touchAt = 0;
+    if (re && y) window.scrollTo(0, y);
+  }, { fresh: fresh, still: function () { return still() && !!$('#scr-teacher.on'); }, calm: function () { return !T.touchAt; }, busy: tBusy, fail: fail,
+       newer: function (d, e) { var st = document.querySelector('#t-main .stamp'); if (st) st.textContent = e ? 'Could not update — tap Refresh' : 'Newer data — tap Refresh'; } }).catch(function () {});
+}
+['pointerdown', 'input', 'keydown'].forEach(function (ev) { $('#t-main').addEventListener(ev, function (e) { if (!(e.target.closest && e.target.closest('#t-refresh, .tab, #pf-back, [data-profile]'))) T.touchAt = Date.now(); }, true); });
+/** #215 after the Students cards: fetch every student page (one after the other) and the other tabs, so a tap opens at once. */
+function tPrefetch(codes) {
+  var list = codes.map(function (c) { return ['t|studentProfile|' + c, function () { return API.studentProfile(S.teacher, c, false); }]; })
+    .concat([['t|with', function () { return API.tsHome(S.teacher, false); }], ['t|hw', function () { return API.hwList(S.teacher, false); }], ['t|asksInbox|0', function () { return API.asksInbox(S.teacher, false, false); }]]);
+  var i = 0, next = function () { if (i >= list.length || !S.teacher) return; var x = list[i++]; if (SWR.get(x[0]) && Date.now() - SWR.get(x[0]).at < 60000) return next(); SWR.load(x[0], x[1]).then(next, next); };
+  setTimeout(next, 300);
+}
+/** #215 (Minh 10/12) PATH ONLY: a teacher picker shows only the sub-skills of the student's path (+ what the practice already
+ *  has); "Show all topics" shows the whole map again. set = {sub: 1}; an empty set (no path / no student) = everything. */
+function treeOnly(tree, set, all) {
+  if (all || !set || !Object.keys(set).length) return tree;
+  return tree.map(function (t) { return Object.assign({}, t, { skills: t.skills.map(function (k) { return Object.assign({}, k, { subs: k.subs.filter(function (u) { return set[u.id]; }) }); })
+    .filter(function (k) { return k.subs.length; }) }); }).filter(function (t) { return t.skills.length; });
+}
+function allTopicsHtml(id, on, set) {
+  if (!set || !Object.keys(set).length) return '';
+  return '<label class="alltop"><input type="checkbox" data-alltop="' + id + '"' + (on ? ' checked' : '') + '> Show all topics</label> <span class="muted small">' + (on ? 'every topic of the map' : 'only the student\'s path (' + Object.keys(set).length + ' sub-skills)') + '</span>';
+}
+/** Ticks kept across a redraw of a picker (Show all topics on / off). */
+function ticksOf(sel) { var o = {}; $$(sel).forEach(function (x) { if (x.checked) o[x.getAttribute(sel.replace(/^input\[|\]$/g, ''))] = 1; }); return o; }
 function tTable(cols, rows, empty) {
   if (!rows.length) return '<p class="empty">' + empty + '</p>';
   return '<div class="tscroll"><table class="tbl"><thead><tr>' + cols.map(function (c) { return '<th' + (c[2] ? ' class="r"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -45,7 +79,7 @@ function renderTeacher(d) {
       '<div class="hwform addstu-f hidden" id="t-addf"><label>Name <input class="field sel" id="t-addname" maxlength="40" autocomplete="off"></label>' +
       '<label>Code <input class="field sel mono" id="t-addcode" maxlength="24" autocomplete="off" placeholder="the name, no spaces"></label>' +
       '<button type="button" class="btn" id="t-addgo">Add</button><button type="button" class="link" id="t-addx">Cancel</button><span class="stamp" id="t-addmsg"></span></div></div>';
-    $('#t-main').innerHTML = h0; return;
+    $('#t-main').innerHTML = h0; if (!T.pf) { T.pf = 1; tPrefetch(d.cards.map(function (c) { return c.code; })); } return;   // #215
   }
   var h = tbar('Overview', 'Updated ' + esc(d.read_at) + ' · ' + d.n_live + ' live questions · ' + d.n_subskills + ' sub-skills');
   h += '<h2 class="h2">Students</h2>' + tTable([

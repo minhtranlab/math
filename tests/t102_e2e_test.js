@@ -12,23 +12,18 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-tree');
-    await tp.click('[data-papack="46"]'); await tp.click('[data-papack="47"]'); await tp.click('[data-papack="47"]'); await tp.waitForTimeout(150);
-    const a = await tp.evaluate(() => ({ on: [...document.querySelectorAll('.papk.on')].map(x => x.getAttribute('data-papack')), hint: document.getElementById('pa-flhint').textContent,
-      ticks: [...document.querySelectorAll('#pa-tree input[data-pasub]:checked')].map(x => x.getAttribute('data-pasub')).sort() }));
-    check(a.on.join(',') === '46,47', 'pack buttons 46 + 47 lit (pressing 47 again keeps it): ' + a.on.join(', '));
-    check(/0580 items of Pack 46, 47/.test(a.hint) && a.ticks.join(',') === 'STAT.CEN.GROUP,STAT.GRA.CUMFREQ,STAT.GRA.HISTFD', 'hint "' + a.hint.slice(0, 90) + '…"; 3 STAT sub-skills ticked');
-    await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
-    await shot(tp, 'T102_01_path_packs_46_47_ipad');
-    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
-    const msg = await tp.textContent('#pa-msg');
-    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|p:46,47' && /0580 · 46, 47 only/.test(msg), 'Save → path_filter "0580:Extended|p:46,47" · "' + msg + '"');
-    await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead'); await sleep(300);
+    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
+    check(!(await tp.$('[data-papack]')), '#215: no pack buttons in the path panel');
+    srv('teacherSetPath', TEACHER, 'FX-T01', ['STAT.CEN.GROUP', 'STAT.GRA.CUMFREQ', 'STAT.GRA.HISTFD'], true, '0580:Extended|p:46,47');   // packs 46 + 47 (the filter a path saved before #215 has)
+    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|p:46,47', 'path_filter "0580:Extended|p:46,47"');
+    await tp.evaluate(c => openProfile(c, true), 'FX-T01'); await tp.waitForSelector('.pfhead'); await sleep(300);
+    check(/0580 · 46, 47 only/.test(await tp.textContent('#pa-sum')), 'the Path line: "' + (await tp.textContent('#pa-sum')).trim() + '"');
     if (!(await tp.evaluate(() => document.querySelector('details.pfsec[data-pf="path"]').open))) await tp.click('details.pfsec[data-pf="path"] > summary');
-    await tp.waitForSelector('#pa-tree');
-    check((await tp.$$eval('.papk.on', xs => xs.map(x => x.getAttribute('data-papack')))).join(',') === '46,47' && /0580 · 46, 47 only/.test(await tp.textContent('#pa-sum')), 'opened again: 46 + 47 still lit; summary "' + await tp.textContent('#pa-sum') + '"');
+    await tp.waitForSelector('#pa-cust');
+    await shot(tp, 'T102_01_path_packs_46_47_ipad');
     await tp.click('[data-paexam="0580:Extended"]'); await tp.waitForTimeout(100);
-    check((await tp.$$('.papk.on')).length === 0 && /GCSE 0580 · Extended past-paper items/.test(await tp.textContent('#pa-flhint')), 'GCSE 0580 · Extended button → no pack lit, every 0580 item');
+    check(/GCSE 0580 · Extended past-paper items/.test(await tp.textContent('#pa-flhint')), 'GCSE 0580 · Extended button → every 0580 item (no pack limit)');
+    srv('teacherSetPath', TEACHER, 'FX-T01', ['STAT.CEN.GROUP', 'STAT.GRA.CUMFREQ', 'STAT.GRA.HISTFD'], true, '0580:Extended|p:46,47');
     console.log('2. student (phone): Home shows only the pack items');
     const { page: sp } = await E.newPage('phone');
     await login(sp, E.url, 'FX-T01'); await sp.waitForSelector('#scr-home.on');

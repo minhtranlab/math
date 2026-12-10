@@ -75,6 +75,8 @@ run node t136_grader_test.js       # #136 + #136b grader: ln / log / log_b / e /
 run node t208b_e2e_test.js         # #208b source line: only after the answer, only the source name (Practice, Present, homework); Control / Go over keep the whole line
 run node t214_server_test.js        # #214 placement: ladder (every branch), skip, start at M, probe per skill, assign, the student alone (never scored), result + Apply (one level lower), Add student + Copy path
 run node t214_e2e_test.js           # #214 browser: Add student → Copy path → Assign placement → the student alone (phone) → result table → Apply
+run node t215_server_test.js        # #215 whole-answer cache, path only, hidden students' assignments, session length, Mixed spillover, hint with the question, second tag, params.family
+run node t215_e2e_test.js           # #215 browser: prefetch + instant pages, path panel parts, picker path only + Length, Refresh, hint at once, k / N, summary by itself
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page

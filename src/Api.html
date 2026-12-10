@@ -66,7 +66,7 @@ var API = (function () {
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
-    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode, filter) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'steady', filter || '']); },   // #92 filter
+    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode, filter, nMax) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'steady', filter || '', Number(nMax) || 0]); },   // #92 filter · #215 nMax
     tsLiveAt: function (code, student, aid) { return read('tsLiveAt', [code, student, aid]); },   // #88 Present Back / Forward (read only)
     tsLiveNext: function (code, student, afterQid) { return read('tsLiveNext', [code, student, afterQid]); },   // #86 teacher-side prefetch (read only)
     tsSetSubs: function (code, student, subIds) { return run('tsSetSubs', [code, student, subIds]); },   // #85 Control → Topics ▸ Use these
@@ -119,4 +119,49 @@ var API = (function () {
     decodeKey: decodeKey, msg: msg
   };
 })();
+/* ===================== #215 speed: the browser keeps the last copy of each screen (stale-while-revalidate) =====================
+   A screen seen before is drawn AT ONCE from this copy, then the server is asked again in the background and the screen is
+   drawn again only if the data changed (and the teacher is not in the middle of something on it: then "Newer data — tap
+   Refresh"). Teacher screens: in memory only (the page's life; nothing of the teacher's is written on the device). The
+   student's own Home / My skills: also in localStorage (one key per student code), so the home-screen app opens with them.
+   One request per screen at a time (a prefetch and a tap share it). Refresh = a fresh read that replaces the copy. */
+var SWR = (function () {
+  var mem = {}, live = {}, PFX = 'msb_swr1|';
+  function sig(d) { try { return JSON.stringify(d, function (k, v) { return k === 'read_at' || k === '_t' || k === '_rc' || k === 'now_ms' ? undefined : v; }); } catch (e) { return String(Math.random()); } }
+  function lsKey(k) { return /^s\|/.test(k) ? PFX + k : ''; }
+  function get(k) {
+    if (mem[k]) return mem[k];
+    var lk = lsKey(k); if (!lk) return null;
+    try { var v = localStorage.getItem(lk); if (v) { var o = JSON.parse(v); if (o && o.d) return (mem[k] = o); } } catch (e) {}
+    return null;
+  }
+  function put(k, d) {
+    var o = { d: d, s: sig(d), at: Date.now() }; mem[k] = o;
+    var lk = lsKey(k); if (lk) try { var t = JSON.stringify(o); if (t.length < 700000) localStorage.setItem(lk, t); } catch (e) {}
+    return o;
+  }
+  function drop(re) { Object.keys(mem).forEach(function (k) { if (!re || re.test(k)) delete mem[k]; }); }
+  /** One request per key at a time; the answer becomes the copy. */
+  function load(k, call) {
+    if (live[k]) return live[k];
+    var p = live[k] = call().then(function (d) { delete live[k]; if (d && d.ok !== false) put(k, d); return d; }, function (e) { delete live[k]; throw e; });
+    return p;
+  }
+  return { get: get, put: put, load: load, drop: drop, sig: sig, busy: function (k) { return !!live[k]; } };
+})();
+/** Draw a screen from its copy now (if any), then from the server. still() → is the same screen still open? calm() → may the
+ *  screen be drawn again (nothing typed / opened on it since)? fresh = Refresh (no copy shown, the server reads the Sheet). */
+function swrShow(key, call, render, opt) {
+  opt = opt || {};
+  var hit = opt.fresh ? null : SWR.get(key), shown = null, still = opt.still || function () { return true; };
+  if (hit) { shown = hit.s; render(hit.d, true); if (opt.busy) opt.busy(true); }
+  var p = opt.fresh ? call(true).then(function (d) { if (d && d.ok !== false) SWR.put(key, d); return d; }) : SWR.load(key, function () { return call(false); });
+  return p.then(function (d) {
+    if (!still()) return d;
+    if (opt.busy) opt.busy(false);
+    if (shown !== null && SWR.sig(d) === shown) { if (opt.same) opt.same(d); return d; }
+    if (shown === null || !opt.calm || opt.calm()) render(d, false); else if (opt.newer) opt.newer(d);
+    return d;
+  }, function (e) { if (opt.busy) opt.busy(false); if (!hit && still()) { if (opt.fail) opt.fail(e); } else if (opt.newer) opt.newer(null, e); throw e; });
+}
 </script>

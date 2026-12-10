@@ -37,6 +37,7 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]'); await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
+    if (await tp.$('[data-alltop="w"]')) { await tp.click('[data-alltop="w"]'); await tp.waitForSelector('#w-tree'); }   // #215 the picker shows the path only; Mixed is not on it
     await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE', 'TRIG.MIX.RT']);
     check(!(await tp.$eval('input[data-wsub="TRIG.MIX.RT"]', x => x.disabled)), 'teacher: the Mixed sub-skill can be ticked');
     check(await tp.$eval('[data-wmode="steady"]', b => b.classList.contains('on')) && !(await tp.$('[data-wmode="master"]')), '#189 Mode: Steady is the default; no Master button');
@@ -63,6 +64,7 @@ const { TEACHER } = require('./server');
     await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T03' && /new/.test((document.querySelector('#hwb') || {}).textContent || ''));
     await tp.fill('#hwb-title', 'Mixed problems');
+    if (await tp.$('[data-alltop="hwb"]')) { await tp.click('[data-alltop="hwb"]'); await tp.waitForSelector('#hwb [data-sub="TRIG.MIX.RT"]', { state: 'attached' }); await tp.fill('#hwb-title', 'Mixed problems'); }   // #215 the picker shows the path only
     await tp.evaluate(s => { let d = document.querySelector('#hwb [data-sub="' + s + '"]'); while (d && (d = d.parentElement && d.parentElement.closest('details.bt'))) d.open = true; }, 'TRIG.MIX.RT'); await tp.check('[data-sub="TRIG.MIX.RT"] [data-hwtick]'); await tp.fill('[data-sub="TRIG.MIX.RT"] .nin', '2');
     for (const d of ['E', 'M', 'H']) { const b = await tp.$(`[data-sub="TRIG.MIX.RT"] [data-d="${d}"]`); if (b) { if (d === 'H') await b.check(); else await b.uncheck(); } }
     await tp.click('#hwb-pick'); await tp.waitForSelector('#hwb-pub');

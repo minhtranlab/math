@@ -14,10 +14,10 @@ const { TEACHER } = require('./server');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
     const secs = await tp.$$eval('details.pfsec summary .h2', xs => xs.map(x => x.childNodes[0].textContent.trim()));
     check(secs[0] === 'Path' && !(await tp.$eval('details.pfsec[data-pf="path"]', d => d.open)), 'Path is the first section, folded: "' + (await tp.textContent('#pa-sum')) + '"');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-tree');
+    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
     const g0 = await tp.$$eval('.pagrades .pagr[data-pagrade]', xs => xs.map(x => x.textContent));
-    const c0 = await tp.evaluate(() => { const rows = [...document.querySelectorAll('.pathed > .parow .palab')].map(x => x.textContent); return { rows, cs: [...document.querySelectorAll('#pa-corow .pacr')].map(x => x.textContent) }; });
-    check(c0.cs.join(',') === 'G10 Further,AP Precalculus,SSIS G9 GSP,G9 Extended' && c0.rows.indexOf('Course') >= 0 && c0.rows.indexOf('Course') === c0.rows.indexOf('Suggestion') - 1, '#136 Course row right above the Grade buttons: ' + c0.cs.join(' · '));
+    const c0 = await tp.evaluate(() => { const rows = [...document.querySelectorAll('.pathed .papart')].map(x => x.textContent.replace(/\s+/g, ' ').trim()); return { rows, cs: [...document.querySelectorAll('#pa-corow .pacr')].map(x => x.textContent) }; });
+    check(c0.cs.join(',') === 'G10 Further,AP Precalculus,SSIS G9 GSP,G9 Extended' && /Course/.test(c0.rows[0]) && /Suggestions/.test(c0.rows[1]), '#136 / #215 "1 · Course" right above "2 · Suggestions" (the Grade buttons): ' + c0.cs.join(' · '));
     await tp.click('[data-pacourse="c1"]'); await tp.waitForTimeout(150);
     const c1 = await tp.evaluate(() => ({ n: document.querySelectorAll('#pa-tree input[data-pasub]:checked').length, on: document.querySelector('[data-pacourse="c1"]').classList.contains('on'), msg: document.getElementById('pa-msg').textContent }));
     check(c1.n === 157 && c1.on && /Not saved/.test(c1.msg), '#136 tap "G10 Further" → its 157 sub-skills ticked, "Not saved yet" (' + c1.n + ')');
@@ -68,7 +68,7 @@ const { TEACHER } = require('./server');
     const tq = (await E.newPage('phone')).page;
     await login(tq, E.url, TEACHER); await tq.waitForSelector('#t-refresh');
     await tq.evaluate(c => openProfile(c), ST); await tq.waitForSelector('.pfhead');
-    await tq.click('details.pfsec[data-pf="path"] > summary'); await tq.waitForSelector('#pa-tree');
+    await tq.click('details.pfsec[data-pf="path"] > summary'); await tq.click('#pa-cust > summary'); await tq.waitForSelector('#pa-tree');   // #215 Customize (folded)
     await tq.evaluate(() => { const t = document.querySelector('#pa-tree details.patop'); t.open = true; t.querySelector('details.pask').open = true; });
     const ov = await tq.evaluate(() => ({ w: document.documentElement.scrollWidth, vw: innerWidth, q: [...document.querySelectorAll('#pa-tree .paq')].filter(x => x.checkVisibility()).every(x => x.getBoundingClientRect().right <= innerWidth + 1) }));
     check(ov.w <= ov.vw + 1 && ov.q, 'phone: no sideways scroll; every "?" on screen');
@@ -86,27 +86,24 @@ const { TEACHER } = require('./server');
     const sub = await sp.evaluate(() => S.cur && S.cur.sub_id);
     check(sub === homeData.cont.id, 'Start → a question of ' + sub);
 
-    console.log('4. My skills: "My path" (default) + "All maths"');
-    await sp.evaluate(() => openSkills()); await sp.waitForSelector('.mstabs');
-    const m1 = await sp.evaluate(() => ({ on: document.querySelector('.mstabs .on').textContent, rows: document.querySelectorAll('#ms-list .row.ms').length, h3: document.querySelector('#ms-list .smap h3') ? document.querySelector('#ms-list .smap h3').textContent : '' }));
-    check(m1.on === 'My path' && m1.rows === nPath && /My path/.test(m1.h3), '"My path" first: ' + m1.rows + ' rows = the path');
+    console.log('4. My skills: the path only (#215: no "All maths" while a path is on)');
+    await sp.evaluate(() => openSkills()); await sp.waitForSelector('#ms-list .smap');
+    const m1 = await sp.evaluate(() => ({ tabs: !!document.querySelector('.mstabs'), rows: document.querySelectorAll('#ms-list .row.ms').length, h3: document.querySelector('#ms-list .smap h3') ? document.querySelector('#ms-list .smap h3').textContent : '' }));
+    check(!m1.tabs && m1.rows === nPath && /My path/.test(m1.h3), '"My path" only: ' + m1.rows + ' rows = the path, no "All maths" tab');
     await shot(sp, 'T79_06_student_myskills_path_phone');
-    await sp.click('[data-mstab="all"]');
-    const m2 = await sp.evaluate(() => ({ sum: document.querySelector('.mssum').innerText, tops: document.querySelectorAll('.msall .mstop').length, ns: document.querySelectorAll('.msall .row.ms.ns').length, prac: document.querySelectorAll('.msall [data-start="sub"]').length, emh: /\b(E|M|H)\b·|Easy|Medium|Hard/.test(document.querySelector('#ms-list').innerText) }));
-    check(/Strongest/.test(m2.sum) && /Weakest/.test(m2.sum) && /Not started/.test(m2.sum) && m2.tops >= 1, '"All maths": summary (strongest / weakest / not started) + ' + m2.tops + ' topic(s)');
-    check(m2.ns >= 1 && m2.prac >= 1 && !m2.emh, 'not started rows are grey (' + m2.ns + '), Practise on any topic, no E/M/H words');
-    await sp.evaluate(() => document.querySelector('.msall .mstop').open = true);
-    await shot(sp, 'T79_07_student_myskills_all_phone');
     const ip = (await E.newPage()).page; await ip.setViewportSize({ width: 1180, height: 820 });
     await login(ip, E.url, ST); await ip.waitForSelector('#scr-home.on'); await shot(ip, 'T79_08_student_home_path_ipad');
-    await ip.evaluate(() => openSkills()); await ip.waitForSelector('.mstabs'); await ip.click('[data-mstab="all"]'); await ip.evaluate(() => document.querySelector('.msall .mstop').open = true);
-    await shot(ip, 'T79_09_student_myskills_all_ipad');
 
     console.log('5. path Off → Home shows every topic (as before), Continue = last practised');
     srv('teacherSetPath', TEACHER, ST, srv('studentProfile', TEACHER, ST).path.subs, false);
     await sp.evaluate(() => goHome()); await sp.waitForFunction(() => { const x = document.querySelector('#scr-home.on #home-list .hhead .h2'); return x && /Practice/.test(x.textContent); });
     const off = await sp.evaluate(() => ({ cont: document.querySelector('#home-list .hcont') ? document.querySelector('#home-list .hcont').innerText : '' }));
     check(/Continue your practice/.test(off.cont), 'Off: "Practice" (every topic) + "' + off.cont.replace(/\n/g, ' ') + '"');
+    await sp.evaluate(() => openSkills(true)); await sp.waitForSelector('.mstabs'); await sp.click('[data-mstab="all"]');   // no path: "My path" (practised) + "All maths" as before
+    const m2 = await sp.evaluate(() => ({ sum: document.querySelector('.mssum').innerText, tops: document.querySelectorAll('.msall .mstop').length }));
+    check(/Strongest/.test(m2.sum) && m2.tops >= 1, 'path Off: "All maths" is back (' + m2.tops + ' topic(s))');
+    await sp.evaluate(() => document.querySelector('.msall .mstop').open = true);
+    await shot(sp, 'T79_07_student_myskills_all_phone');
     check(E.errors.length === 0, 'no page errors (' + E.errors.slice(0, 2).join(' | ') + ')');
   } catch (e) { console.error(e); check(false, 'exception ' + e.message); }
   finally { await E.close(); }

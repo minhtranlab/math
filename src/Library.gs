@@ -307,9 +307,25 @@ function livePool_() {
   var rows = questionRows_().filter(function (r) {
     return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)] && (!f || poolMatch_(r, f));
   });
-  if (!ang) return rows;
-  var rad = {}; rows.forEach(function (r) { if (clean_(r.variant) === 'radian') rad[clean_(r.subskill)] = 1; });   // #164 sub-skills that HAVE radian items
-  return rows.filter(function (r) { var v = clean_(r.variant) === 'radian'; return ang === 'rad' ? (v || !rad[clean_(r.subskill)]) : !v; });
+  if (ang) {
+    var rad = {}; rows.forEach(function (r) { if (clean_(r.variant) === 'radian') rad[clean_(r.subskill)] = 1; });   // #164 sub-skills that HAVE radian items
+    rows = rows.filter(function (r) { var v = clean_(r.variant) === 'radian'; return ang === 'rad' ? (v || !rad[clean_(r.subskill)]) : !v; });
+  }
+  return withSecondTags_(rows);
+}
+/** #215 (#213) an item with a SECOND tag (tags.subskill2 + tags.difficulty2) is also in the pool of that sub-skill at that
+ *  level: one more row (a copy with subskill / difficulty / skill / topic of the second tag, second = true). Every picker and
+ *  every count (coverage, "n live", the trees) sees it; an answer to it counts for the sub-skill it was served for. */
+function withSecondTags_(rows) {
+  var idx = skillIdx_(), add = [];
+  rows.forEach(function (r) {
+    var u2 = clean_(r.subskill2); if (!u2 || u2 === clean_(r.subskill) || !idx.sub[u2]) return;
+    var c = {}; Object.keys(r).forEach(function (k) { c[k] = r[k]; });
+    var d2 = clean_(r.difficulty2).toUpperCase(); c.subskill = u2; c.difficulty = /^[EMH]$/.test(d2) ? d2 : clean_(r.difficulty); c.skill = idx.subOf[u2] || c.skill;
+    c.topic = idx.topicOf[idx.subOf[u2]] || c.topic; c.second = true; c.group_id = ''; c.group_order = ''; c.group_of = '';   // a second tag never carries a multi-part group
+    add.push(c);
+  });
+  return add.length ? rows.concat(add) : rows;
 }
 /* ---------------- #164 radian variants (#148 / #152, APP_PENDING): the 15 older trig sub-skills have items tagged
    "variant": "radian". A student with Students.angles = "radians" (Rosie, AP Precalculus) gets ONLY the radian items of
@@ -405,7 +421,10 @@ function questionRowFromFile_(batch, q) {
     exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80)),   // #92 0580 source items
     pack: txt_(packsOfItem_(q)), in_notes: txt_(String(q.in_notes || t.in_notes || '').trim().slice(0, 60)),                  // #98 notes pack · in his paper notes
     variant: txt_(varOf_(q)),                                                                      // #164 "radian" items of the 15 older trig sub-skills
-    word: q.word_problem === true || q.word_problem === 'Yes' || (q.word_problem === undefined && isWordProblem_(q.stem_html)) ? 'Yes' : ''   // #172 word problem
+    word: q.word_problem === true || q.word_problem === 'Yes' || (q.word_problem === undefined && isWordProblem_(q.stem_html)) ? 'Yes' : '',   // #172 word problem
+    components: txt_((Array.isArray(t.components) ? t.components : String(t.components || '').split(',')).map(function (x) { return String(x).trim(); }).filter(String).join(',')),   // #215 Mixed spillover
+    subskill2: txt_(t.subskill2 || ''), difficulty2: txt_(String(t.difficulty2 || '').toUpperCase().slice(0, 1)),   // #215 (#213) a second tag: the item also counts for this sub-skill at this level
+    family: txt_(String((q.params && q.params.family) || q.family || '').slice(0, 60))   // #215 (#213) never 2 items of one family in a set
   };
 }
 /** #172 (derived at sync, no item field yet): a WORD PROBLEM = the stem has ≥ 25 words of text outside the maths (figures,
@@ -419,7 +438,7 @@ function isWordProblem_(stem) {
   return w >= 25 && WP_CTX_.test(t);
 }
 var FILE_OWNED_ = ['batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'round', 'unit', 'hint_status', 'template', 'code', 'group_id', 'group_order', 'group_of',
-                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant', 'word'];
+                   'exam', 'tier', 'paper_ref', 'pack', 'in_notes', 'variant', 'word', 'components', 'subskill2', 'difficulty2', 'family'];
 /** #92 an item's exam source ("0580") and tier ("Core" / "Extended"), at the top of the item or in its tags. */
 function examOf_(q) { var t = q.tags || {}; return String(q.exam || t.exam || '').trim(); }
 function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').trim().toLowerCase(); return v === 'core' ? 'Core' : v === 'extended' ? 'Extended' : ''; }

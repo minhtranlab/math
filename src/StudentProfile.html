@@ -8,12 +8,14 @@ function stuLink(code, name) { return code ? '<button type="button" class="link 
 function openProfile(code, fresh) {
   if (!code) return;
   if (T.tab !== 'profile') PF.back = T.tab;
-  if (!PF.d || PF.d.student.code !== code) { PF.f = { sub: '', res: '', day: '' }; PF.more = 0; PF.fold = Object.assign({}, PF_ALL); PF.nsets = 5; }
+  if (!PF.d || PF.d.student.code !== code) { PF.f = { sub: '', res: '', day: '' }; PF.more = 0; PF.fold = Object.assign({}, PF_ALL); PF.nsets = 5; PF.custOpen = false; }
   T.tab = 'profile'; T.prof = code; T.cell = null;
   if (typeof hwLeave === 'function' && $('#scr-hw.on')) hwLeave();
   show('scr-teacher'); window.scrollTo(0, 0);
-  $('#t-main').innerHTML = tabsBar() + '<div class="spinner"></div>';
-  API.studentProfile(S.teacher, code, fresh).then(renderProfile).catch(function (e) { $('#t-main').innerHTML = tabsBar() + '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+  var k = 't|studentProfile|' + code;
+  if (fresh && $('#t-main .pfhead') && PF.d && PF.d.student.code === code) tBusy(true); else if (!SWR.get(k) || fresh) $('#t-main').innerHTML = tabsBar() + '<div class="spinner"></div>';
+  tShow(k, function (f) { return API.studentProfile(S.teacher, code, f); }, renderProfile, fresh, function () { return T.tab === 'profile' && T.prof === code; },
+        function (e) { $('#t-main').innerHTML = tabsBar() + '<p class="err">' + esc(API.msg(e)) + '</p>'; });   // #215 the browser copy first
 }
 /** #71 A2: a section's body is drawn only when it is opened (folded by default). body = a function → its HTML. */
 function pfSec(id, title, body) {
@@ -23,7 +25,7 @@ function pfSec(id, title, body) {
 function pfFill(id) { var b = document.querySelector('[data-pfb="' + id + '"]'); if (b && !b.childNodes.length && PF.body[id]) b.innerHTML = PF.body[id](); return b; }
 function pfPc(x) { return x === null || x === undefined ? '<span class="muted">—</span>' : x + '%'; }
 function renderProfile(d) {
-  PF.d = d; T.prof = d.student.code;
+  PF.d = d; T.prof = d.student.code; if (d._rc === undefined && d.read_at) SWR.put('t|studentProfile|' + d.student.code, d);   // #215 a page that came with a write is the newest copy
   var s = d.student;
   var h = tabsBar() + '<div class="tbar pfhead"><button type="button" class="btn ghost small" id="pf-back">‹ Back</button><h2 class="h2" style="margin:0">' + esc(s.name) + (s.active ? '' : ' <span class="muted">(locked)</span>') + '</h2>' +
     '<button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">Updated ' + esc(d.read_at) + '</span></div>';
@@ -147,7 +149,7 @@ function pfView(i) {
     box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + esc(PF_KIND[x.kind] || 'Result') + ' · ' + esc(r.title && x.kind === 'homework' ? r.title : x.title || '') + ' · ' + esc(r.date || x.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
       '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
       (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
-      (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
+      mixedLine(r) + (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
       (r.n ? reportHtml(r.report, true, { stu: PF.d.student.code, set_id: r.kind === 'assignment' ? r.set_id : '' }) : '<p class="empty">No questions finished here.</p>') +
       (x.kind === 'homework' ? '<div class="actions"><button type="button" class="btn ghost small" data-pfgoover="' + esc((PF.d.assignments.filter(function (a) { return a.set_id === x.id; })[0] || {}).assignment_id || '') + '">Go over this homework</button></div>' : '') + '</div>';
     box.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -197,20 +199,26 @@ function paCopyRow() {
     l.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.name) + ' · ' + x.n + ' sub-skills' + (x.units ? ' · ' + x.units + ' units' : '') + '</option>'; }).join('') +
     '</select><button type="button" class="btn ghost small" id="pa-copy">Copy path</button><span class="stamp" id="pa-copymsg"></span></div>';
 }
+/** #215 (Minh 10/12) the path panel = three parts only: Course · Suggestions · Customize (the tree, folded). The 47 "0580 pack"
+ *  buttons are gone from here (packs stay in the fixed-list homework builder; a path saved with packs keeps them). */
 function paBody() {
   var d = PF.d.path, P = PF.pa;
   var h = '<div class="pathed"><div class="parow"><span class="palab">Path</span><div class="seg paseg" role="group" aria-label="Path on or off">' +
     '<button type="button" data-paon="1"' + (P.on ? ' class="on"' : '') + '>On</button><button type="button" data-paon="0"' + (P.on ? '' : ' class="on"') + '>Off</button></div>' +
     '<span class="muted pahint">' + (P.on ? 'The student\'s Home shows only the path.' : 'Off: the student\'s Home shows every topic.') + '</span></div>' +
     paAngRow() +   // #164 / #182 Angles: degrees / radians
-    ((d.courses || []).length ? '<div class="parow" id="pa-corow"><span class="palab">Course</span><div class="pagrades">' + d.courses.map(function (c) {   // #136 course presets (same as the Grade buttons: tap = tick, merges)
+    '<h3 class="h3 papart">1 · Course</h3>' +
+    ((d.courses || []).length ? '<div class="parow" id="pa-corow"><div class="pagrades">' + d.courses.map(function (c) {   // #136 course presets (same as the Grade buttons: tap = tick, merges)
       return '<button type="button" class="btn ghost small pagr pacr" data-pacourse="' + esc(c.id) + '" title="Tick the ' + esc(c.label) + ' sub-skills (' + c.subs.length + ')">' + esc(c.label) + '</button>'; }).join('') + '</div></div>' : '') +
-    '<div class="parow"><span class="palab">Suggestion</span><div class="pagrades">' + d.presets.map(function (g) {
+    paCopyRow() +                                                                  // #214.1
+    '<h3 class="h3 papart">2 · Suggestions</h3>' +
+    '<div class="parow"><div class="pagrades">' + d.presets.map(function (g) {
       return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
     paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
-    '</div><button type="button" class="link" data-paclear>Clear</button></div>' + paPackRow() + paFilterRow() +
-    paCopyRow() +                                                                  // #214.1
-    '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div>' +
+    '</div></div>' + paFilterRow() +
+    '<details class="pacust" id="pa-cust"' + (PF.custOpen ? ' open' : '') + '><summary><h3 class="h3 papart">3 · Customize <span class="muted small">tick or untick sub-skills</span></h3></summary>' +
+    '<div class="parow"><button type="button" class="link" data-paclear>Clear every tick</button></div>' +
+    '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div></details>' +
     '<div class="actions pasave"><button class="btn" type="button" id="pa-save">Save path</button><span class="stamp" id="pa-msg">' + (P.dirty ? 'Not saved yet' : '') + '</span></div></div>';
   return h;
 }
@@ -235,6 +243,7 @@ function paTreeHtml() {
 function paRedraw() { var t = $('#pa-tree'); if (!t) return; t.innerHTML = paTreeHtml(); tickSync(t); paDirty(); }
 function paDirty() { PF.pa.dirty = true; var m = $('#pa-msg'); if (m) m.textContent = 'Not saved yet'; var s = $('#pa-sum'); if (s) s.textContent = paSumText(); }
 function paRead() { var t = $('#pa-tree'); if (!t) return; PF.pa.ticks = {}; $$('#pa-tree input[data-pasub]').forEach(function (x) { if (x.checked) PF.pa.ticks[x.getAttribute('data-pasub')] = 1; }); }
+document.addEventListener('toggle', function (ev) { if (ev.target && ev.target.id === 'pa-cust') PF.custOpen = ev.target.open; }, true);   // #215 Customize stays open while the page is
 document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'pa-notes') { PF.pa.notes = ev.target.checked; paDirty(); } });   // #98
 document.addEventListener('click', function (ev) {
   if (!ev.target.closest || !ev.target.closest('.pathed')) return;
@@ -331,7 +340,7 @@ function pfSummary(kind, id) {
     box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + (r.session ? 'Practice with teacher — summary' : 'Practice summary') + ' · ' + esc(r.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
       '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
       (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
-      (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
+      mixedLine(r) + (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
       (r.n ? reportHtml(r.report, true, { stu: PF.d.student.code }) : '<p class="empty">No questions finished here.</p>') + '</div>';
     box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });

@@ -9,9 +9,10 @@
 import fs from 'fs'; import os from 'os'; import path from 'path';
 
 const LIBRARY_FOLDER = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3'; // My Drive › 📚 Academics › Math Skill Bank › MSB - Library
-const args = process.argv.slice(2), dry = args.includes('--dry');
-const [lib, ...batches] = args.filter(a => a !== '--dry');
-if (!lib || !batches.length) { console.error('usage: node tools/upload_library.mjs <data/library> BATCH [BATCH …] [--dry]'); process.exit(2); }
+const args = process.argv.slice(2), dry = args.includes('--dry'), jsonOnly = args.includes('--json-only');   // #215 --json-only: the batch file only (its images are already on Drive)
+const zipAt = args.indexOf('--zip'), zips = zipAt >= 0 ? args.slice(zipAt + 1).filter(a => !a.startsWith('--')) : [];   // #215 --zip a.zip …: into images/ (the update unpacks it)
+const [lib, ...batches] = (zipAt >= 0 ? args.slice(0, zipAt) : args).filter(a => !a.startsWith('--'));
+if (!lib || (!batches.length && !zips.length)) { console.error('usage: node tools/upload_library.mjs <data/library> BATCH [BATCH …] [--dry]'); process.exit(2); }
 
 const rcFile = process.env.CLASPRC || path.join(os.homedir(), '.clasprc.json');
 const rc = JSON.parse(fs.readFileSync(rcFile, 'utf8'));
@@ -67,6 +68,7 @@ for (const batch of batches) {
   for (const qq of data.questions || []) {
     const figs = (qq.figures || []).concat(qq.figure ? [].concat(qq.figure) : []);
     for (const f of figs) {
+      if (jsonOnly) continue;
       if (f.type === 'image' && f.file) {                       // #92 a crop of the paper: <library>/images/<file> → Drive images/<file> (sub-folders kept)
         const rel = f.file.replace(/^images\//, ''), parts = rel.split('/');
         let parent = await folder('images', LIBRARY_FOLDER);
@@ -84,4 +86,8 @@ for (const batch of batches) {
   data.uploaded_at = new Date().toISOString();
   const id = await put(batch + '.json', qFolder, 'application/json', JSON.stringify(data));
   console.log(`${dry ? '[dry] ' : ''}${batch}: ${data.questions.length} questions, ${nFig} figures, ${nImg} images → questions/${batch}.json (id ${id})`);
+}
+for (const z of zips) {                                           // #215 an images zip → <library>/images/ (Library.gs libUnpackImages_ unpacks it at the update)
+  const id = await put(path.basename(z), await folder('images', LIBRARY_FOLDER), 'application/zip', fs.readFileSync(z));
+  console.log(`${dry ? '[dry] ' : ''}zip ${path.basename(z)} → images/ (id ${id})`);
 }
