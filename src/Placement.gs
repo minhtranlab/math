@@ -48,16 +48,30 @@ function plLiveLv_(code) {
 function plSkills_(code, subs) {
   var idx = skillIdx_(), live = plLiveLv_(code), by = {}, order = [], inUnit = {};
   subs.forEach(function (u) { var k = idx.subOf[u]; if (!k) return; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(u); inUnit[u] = k; });
-  return order.map(function (k) {
+  return plOrder_(order.map(function (k) {
     var list = by[k], mid = (list.length - 1) / 2;
     var cand = list.map(function (u, i) { var L = live[u] || { E: 0, M: 0, H: 0 }; return { u: u, i: i, full: L.E > 0 && L.M > 0 && L.H > 0, nLv: (L.E > 0) + (L.M > 0) + (L.H > 0), n: L.E + L.M + L.H, L: L }; })
-      .filter(function (c) { return c.n > 0; })
-      .sort(function (a, b) { return (b.full - a.full) || (b.nLv - a.nLv) || (b.n - a.n) || (Math.abs(a.i - mid) - Math.abs(b.i - mid)) || (a.i - b.i); });
-    var rep = cand[0] || null, pre = {};
+      .filter(function (c) { return c.n > 0; });
+    var firstFull = cand.filter(function (c) { return c.full; })[0];                // #214b the FIRST sub-skill in path order with E, M and H (the basic one)
+    cand.sort(function (a, b) { return (b.full - a.full) || (b.nLv - a.nLv) || (b.n - a.n) || (Math.abs(a.i - mid) - Math.abs(b.i - mid)) || (a.i - b.i); });
+    var rep = firstFull || cand[0] || null, pre = {};
     list.forEach(function (u) { (idx.pre[u] || []).forEach(function (p) { var pk = inUnit[p]; if (pk && pk !== k) pre[pk] = 1; }); });
     return { skill: k, name: skillName_(k), subs: list, rep: rep ? rep.u : '', low: rep ? (rep.L.E ? 'E' : rep.L.M ? 'M' : 'H') : 'E', rep_name: rep ? subskillName_(rep.u) : '', full: !!(rep && rep.full), live: rep ? rep.L : { E: 0, M: 0, H: 0 },
              prereq: order.filter(function (x) { return pre[x]; }) };
-  });
+  }));
+}
+/** #214b the order of asking: a prerequisite always before the skills that need it (ties → path order); every
+ *  "Mixed problems" skill (*.MIX) last. ks = skills in path order, each with prereq (skills of the unit). */
+function plOrder_(ks) {
+  var isMix = function (k) { return /\.MIX$/.test(k.skill); };
+  var rest = ks.filter(function (k) { return !isMix(k); }), mix = ks.filter(isMix), out = [], done = {};
+  while (rest.length) {
+    var i = 0;
+    for (; i < rest.length; i++) if (rest[i].prereq.every(function (p) { return done[p] || !rest.some(function (r) { return r.skill === p; }); })) break;
+    if (i >= rest.length) i = 0;                                                  // a loop in the map: path order
+    var k = rest.splice(i, 1)[0]; done[k.skill] = 1; out.push(k);
+  }
+  return out.concat(mix);
 }
 
 /* ---------------- the ladder (pure: the tests call it) ---------------- */
@@ -71,7 +85,7 @@ function plAns_(a) {
 }
 /** Ladder of one skill from its answers [{lv: 'E'|'M'|'H', ans}] and its start level → {placed: 'E'|'M'|'H'|'N'|'', next: level}. */
 function plLadder_(qs, start) {
-  var L = Math.max(0, PL_LV.indexOf(start)), passed = {}, failed = {}, half = false, anyE = false, n = 0;
+  var L = Math.max(0, PL_LV.indexOf(start)), passed = {}, failed = {}, half = false, anyE = false, n = 0, eWrong = 0;
   for (var i = 0; i < qs.length; i++) {
     var q = qs[i], lv = PL_LV.indexOf(q.lv); if (lv < 0 || !q.ans) continue;
     n++;
@@ -84,36 +98,39 @@ function plLadder_(qs, start) {
     } else {
       failed[lv] = 1; half = false;
       if (passed[lv - 1]) return { placed: PL_LV[lv - 1], n: n };
-      if (lv === 0) return { placed: 'N', n: n };
-      L = lv - 1;
+      if (lv === 0) { if (++eWrong >= 2) return { placed: 'N', n: n }; L = 0; }      // #214b a wrong at E the first time → one more E question
+      else L = lv - 1;
     }
     if (n >= PL_MAX_Q) return { placed: plCap_(passed, anyE), n: n, cap: true };
   }
-  return { placed: '', next: PL_LV[L], n: n, passed: passed, anyE: anyE };
+  return { placed: '', next: PL_LV[L], n: n, passed: passed, anyE: anyE, retryE: L === 0 && eWrong === 1 };
 }
 function plCap_(passed, anyE) { for (var l = 2; l >= 0; l--) if (passed[l]) return PL_LV[l]; return anyE ? 'E' : 'N'; }
 /** The state of a placement: per skill (spec order) the questions, start, placed level, skipped; and what is next.
  *  rows = the set's attempts (done ones count; the open one is "now") · avail(sub, level) → is a new question there? */
 function plState_(spec, rows, avail) {
   var done = rows.filter(function (a) { return clean_(a.status) === 'done'; }).sort(function (x, y) { return toMs_(x.finished_at) - toMs_(y.finished_at) || x._row - y._row; });
-  var placed = {}, out = [], next = null;
+  var placed = {}, skipped = {}, out = [], next = null;
   spec.skills.forEach(function (k) {
     var o = { skill: k.skill, rep: k.rep, prereq: k.prereq || [], qs: [], start: 'E', placed: '', skipped: false, cap: false, out_of_items: false };
     out.push(o);
     if (next) return;                                                          // a skill before this one is still being asked
     if (!k.rep) { o.placed = 'N'; o.skipped = true; o.no_items = true; placed[k.skill] = 'N'; return; }
-    if (o.prereq.some(function (p) { return placed[p] === 'N'; })) { o.placed = 'N'; o.skipped = true; placed[k.skill] = 'N'; return; }
+    if (o.prereq.some(function (p) { return placed[p] === 'N' && !skipped[p]; })) { o.placed = 'N'; o.skipped = true; placed[k.skill] = 'N'; skipped[k.skill] = 1; return; }   // #214b only a DIRECT prerequisite that was asked, no chain
     var needH = spec.skills.some(function (x) { return placed[x.skill] === 'H' && (x.prereq || []).indexOf(k.skill) >= 0; });
     var low = Math.max(0, PL_LV.indexOf(k.low || 'E'));                    // a representative with no E question (a Mixed skill) starts at its lowest level (#192 Q1)
     o.start = PL_LV[Math.max(needH ? 1 : 0, low)];
-    o.qs = done.filter(function (a) { return clean_(a.subskill) === k.rep; }).map(function (a) {
-      return { qid: clean_(a.qid), lv: clean_(a.difficulty).toUpperCase(), ans: plAns_(a), result: clean_(a.result), pace: clean_(a.pace), sec: timeOf_(a), hint: isYes_(a.hint_used) };
+    var mine = {}; (k.subs || [k.rep]).concat([k.rep]).forEach(function (u) { mine[u] = 1; });
+    o.qs = done.filter(function (a) { return mine[clean_(a.subskill)]; }).map(function (a) {   // #214b the 2nd E question may be another sub-skill of the skill
+      return { qid: clean_(a.qid), sub: clean_(a.subskill), lv: clean_(a.difficulty).toUpperCase(), ans: plAns_(a), result: clean_(a.result), pace: clean_(a.pace), sec: timeOf_(a), hint: isYes_(a.hint_used) };
     });
     var L = plLadder_(o.qs, o.start);
-    if (!L.placed && avail && !avail(k.rep, L.next)) { L = { placed: plCap_(L.passed, L.anyE), n: L.n }; o.out_of_items = true; }   // no new question at that level: the cap rule now
+    var alt = '';
+    if (!L.placed && avail && !avail(k.rep, L.next) && L.retryE) alt = (k.subs || []).filter(function (u) { return u !== k.rep && avail(u, 'E'); })[0] || '';   // #214b the 2nd E: another sub-skill of the skill
+    if (!L.placed && avail && !avail(k.rep, L.next) && !alt) { L = { placed: plCap_(L.passed, L.anyE), n: L.n }; o.out_of_items = true; }   // no new question at that level: the cap rule now
     o.cap = !!L.cap;
     if (L.placed) { o.placed = L.placed; placed[k.skill] = L.placed; }
-    else { next = { skill: k.skill, sub: k.rep, level: L.next }; o.now = L.next; }
+    else { next = { skill: k.skill, sub: alt || k.rep, level: L.next }; o.now = L.next; }
   });
   return { skills: out, next: next, done: !next };
 }
@@ -133,6 +150,9 @@ function plPick_(code, s, mine) {
   var pick = orderPool_(single.length ? single : c, mine, st.next.level, '')[0];
   return pick ? { sub: st.next.sub, level: st.next.level, qid: clean_(pick.qid), state: st } : { done: true, state: st };
 }
+/** #214b what the STUDENT sees at the end (and from My history): only "Placement done — your teacher will look at it."
+ *  No sub-skill names, no right / wrong list (the teacher's Result + Apply is unchanged). */
+function plDoneView_(s) { return { ok: true, placement_done: true, set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at || s.last_saved_at), submitted: isSubmitted_(s) }; }
 /** Browser call (student) body: start / continue a placement → {adaptive, placement, set_id, title}. */
 function plStart_(code, a, device) {
   var c = normCode_(code), aid = clean_(a.assignment_id), sp = plSpec_(a);

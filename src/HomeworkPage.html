@@ -149,6 +149,11 @@ $('#scr-set').addEventListener('change', function (ev) { if (ev.target.matches('
 /* ---------------- result (one view, lesson 10) ---------------- */
 var HWS = { right: '✓', fixed: '✓ fixed', wrong: '✗', locked: '✗', blank: '—' };
 function hwShowResult(r) {
+  if (r && r.placement_done) {                                                    // #214b the student sees only this
+    H.res = r; location.hash = 'result'; show('scr-hw');
+    $('#hw-main').innerHTML = '<div class="rpage pldone"><h1 class="rh1">Placement done — your teacher will look at it.</h1><p class="rmeta">' + esc(r.title) + (r.date ? ' · ' + esc(r.date) : '') + '</p></div>';   // the bar's "Back to home" leads home
+    return;
+  }
   H.res = r; location.hash = 'result'; show('scr-hw');
   var pr = r.kind === 'practice', ses = !!r.session;                    // #46 SML "Your Results" layout
   var h = '<div class="rpage"><h1 class="rh1">Your Results</h1><p class="rmeta">' + (pr ? (ses ? 'Practice with teacher' : esc(r.title)) : esc(r.title)) + ' · ' + esc(r.date) + '</p>' +
@@ -238,8 +243,9 @@ function hwHistory() {                                                 // #46 SM
     }), 'No sessions yet.');
     h += '<h2 class="res-h">Assignments</h2>' + tbl('<th>Date</th><th>Assignment</th><th>First Try</th><th>Best Score</th><th></th>', d.sets.map(function (s) {
       return '<tr><td class="dt">' + esc(s.date) + '</td><td>' + esc(s.title) + (s.tagged ? ' <span class="mtag" title="Your teacher tagged ' + s.tagged + ' question' + (s.tagged === 1 ? '' : 's') + '">Teacher\'s notes ' + s.tagged + '</span>' : '') + '</td>' +
+             (s.placement ? '<td class="nn">done</td><td class="nn"></td><td class="act"></td></tr>' :   // #214b a placement: no score, no result for the student
              '<td class="nn">' + s.first_try + '/' + s.n + '</td><td class="nn">' + s.best + '/' + s.n + '</td><td class="act"><button class="link" type="button" data-hwres="' + esc(s.set_id) + '">Result</button>' + (s.adaptive ? '' : ' <button class="link" type="button" data-hwopen="' + esc(s.set_id) + '">Open</button>') +
-             (s.to_fix ? ' <button class="link fix" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</td></tr>';
+             (s.to_fix ? ' <button class="link fix" type="button" data-hwfix="' + esc(s.set_id) + '">Fix (' + s.to_fix + ')</button>' : '') + '</td></tr>');
     }), 'No assignments submitted yet.');
     if ((d.practice || []).length) h += '<h2 class="res-h">All practice by day <span class="muted">(last 30 days)</span></h2>' + tbl('<th>Day</th><th>Questions</th><th>Right 1st try</th><th></th>', d.practice.map(function (p) {
       return '<tr><td class="dt">' + esc(p.date) + '</td><td class="nn">' + p.n + '</td><td class="nn">' + p.right1 + '/' + p.n + '</td><td class="act"><button class="link" type="button" data-prday="' + esc(p.day) + '">Summary</button></td></tr>';
