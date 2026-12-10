@@ -413,7 +413,7 @@ function plLoad() {
 function plUnitLabel(u) { return 'Unit ' + esc(u.unit) + (u.name ? ' · ' + esc(u.name) : ''); }
 function plDraw() {
   var box = $('#pl-box'), d = PL.d; if (!box || !d) return;
-  var h = '<p class="muted plnote">' + esc(d.name.split(' ')[0]) + ' does it alone (like a homework): one question at a time, about 1–4 a skill, starting Easy; no hint, no answers shown; may stop and continue. Nothing changes until you press Apply.</p>';
+  var h = '<p class="muted plnote">' + esc(d.name.split(' ')[0]) + ' does it alone (like a homework): one question a skill (a few skills get one more), the level carries over to the next skill, starting Easy; no hint, no answers shown; may stop and continue. Nothing changes until you press Apply.</p>';
   if (!d.units.length) h += '<p class="empty">This path has no units. Path → <b>Copy from another student</b> whose path has units (Tony).</p>';
   else {
     var u = d.units.filter(function (x) { return x.unit === PL.unit; })[0] || d.units[0];
@@ -442,7 +442,8 @@ function plResDraw() {
   var lv = function (k) { return k.applied_as || k.placed || ''; };
   var h = '<div class="plres"><div class="tbar"><h3 class="h3" style="margin:0">' + esc(r.title) + '</h3><span class="stamp">' + r.n_q + ' question' + (r.n_q === 1 ? '' : 's') + ' · ' + r.min + ' min' + (r.done ? '' : ' · still working') + '</span><button type="button" class="link" id="pl-resx">Close</button></div>';
   h += '<div class="tscroll"><table class="tbl plrt"><thead><tr><th>Skill</th><th>Asked with</th><th>Questions</th><th>Placed</th><th></th></tr></thead><tbody>' + r.skills.map(function (k) {
-    var note = k.skipped ? (k.rep ? 'skipped — needs ' + esc(k.prereq.join(', ')) : 'no questions') : k.now ? 'now at ' + esc(k.now) : !k.placed ? 'not asked yet' : k.cap ? '4 questions (cap)' : k.out_of_items ? 'no more questions' : k.start === 'M' ? 'started at M' : '';
+    var note = k.skipped ? (k.no_items ? 'no questions' : 'skipped — needs ' + esc(k.prereq.join(', '))) : k.now ? 'now at ' + esc(k.now) : !k.placed ? 'not asked yet' :   // #214c
+      [k.start && k.start !== 'E' ? 'started at ' + PL_LVN[k.start] : '', k.extra === 'up' ? 'one more a level up' : k.extra === 'down' ? 'one more a level lower' : ''].filter(String).join(' · ');
     return '<tr><td>' + esc(k.name) + '</td><td>' + esc(k.rep_name) + (k.n_others ? ' <span class="muted">+' + k.n_others + ' more</span>' : '') + '</td><td class="plqs">' + (k.qs.length ? k.qs.map(plQ).join(' ') : '') + '</td>' +
       '<td><select class="field sel plsel" data-plsk="' + esc(k.skill) + '"' + (r.done ? '' : ' disabled') + '>' + ['H', 'M', 'E', 'N'].map(function (x) { return '<option value="' + x + '"' + (lv(k) === x ? ' selected' : '') + '>' + PL_LVN[x] + '</option>'; }).join('') +
       (lv(k) ? '' : '<option value="" selected>—</option>') + '</select></td><td class="muted">' + note + '</td></tr>';

@@ -12,51 +12,71 @@ const key = qid => { g.fresh(); return String(X.answerSpec_(X.libQuestion_(qid))
 const prog = (c, u) => { g.fresh(); X.progressReset_(); return X.progressOf_(c, u); };
 const ST = 'FX-T03';
 
-console.log('1. the ladder (pure)');
-const Lad = (qs, st) => X.plLadder_(qs.map(s => ({ lv: s[0], ans: s[1] })), st || 'E');
-const cases = [
-  [['ER', 'MR', 'HR'], 'H', 'right E, M, H → H'],
-  [['ER', 'MR', 'HW'], 'M', 'wrong at H → M'],
-  [['ER', 'MW'], 'E', 'right at E then wrong at M → E'],
-  [['EW', 'EW'], 'N', '#214b two wrongs at E → Not learned yet'],
-  [['EW', 'ER', 'MR', 'HR'], 'H', '#214b wrong at E the first time → one more E; right → up as usual (H after 4)'],
-  [['ES', 'ER', 'MR', 'HR'], 'H', 'slow right = half a step: a 2nd right at E moves up (4 questions)'],
-  [['ES', 'ES', 'MW'], 'E', 'two slow rights at E = up; then wrong at M → E'],
-  [['ES', 'EW', 'EW'], 'N', 'slow right, then two wrongs at E → Not learned yet'],
-  [['ER', 'MS', 'MS', 'HW'], 'M', 'two slow rights at M → H; wrong at H → M'],
-  [['ER', 'MS', 'MW'], 'E', 'slow at M then wrong at M → E'],
-  [['ES', 'ES', 'MS', 'MW'], 'E', 'wrong at M after passing E → E'],
-  [['ER', 'MS', 'MS', 'HS'], 'M', 'the cap (4): the highest level passed → M'],
-  [['ES', 'ES', 'MS', 'MS'], 'M', 'the cap after M passed on 2 slow rights → M (4 questions)'],
-];
-cases.forEach(([qs, want, msg]) => { const r = Lad(qs); check(r.placed === want, msg + ' (' + qs.join(' ') + ' → ' + (r.placed || 'next ' + r.next) + ')'); });
-check(Lad(['ER', 'MR']).placed === '' && Lad(['ER', 'MR']).next === 'H', 'not placed yet → next level H');
-check(Lad(['ES']).next === 'E' && Lad([]).next === 'E', 'start E · one slow right → still E');
-check(Lad(['EW']).placed === '' && Lad(['EW']).next === 'E' && Lad(['EW']).retryE, '#214b one wrong at E → one more E question (not placed yet)');
-check(Lad(['MW'], 'M').next === 'E' && Lad(['MW', 'ER'], 'M').placed === 'E' && Lad(['MW', 'EW']).next === 'E' && Lad(['MW', 'EW', 'EW'], 'M').placed === 'N', 'start M (prereq rule): wrong at M → ask E; right at E → E (M already failed); two wrongs at E → Not learned yet');
-check(Lad(['MR', 'HR'], 'M').placed === 'H' && Lad(['MR', 'HW'], 'M').placed === 'M', 'start M: right M, right H → H · right M, wrong H → M');
-check(X.plAns_({ result: 'right_1', pace: 'fast' }) === 'R' && X.plAns_({ result: 'right_1', pace: 'slow' }) === 'S' && X.plAns_({ result: 'right_1', pace: 'normal', hint_used: 'Yes' }) === 'W' &&
-      X.plAns_({ result: 'right_2' }) === 'W' && X.plAns_({ result: 'wrong_2' }) === 'W' && X.plAns_({ result: 'blank' }) === 'W', 'answers: right 1st try = R · slow = S · hint / 2nd try / wrong / blank = W');
-
-console.log('2. the state of a unit (pure): skip by prerequisite, start at M');
-const spec = { skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c', prereq: ['B'] }, { skill: 'D', rep: 'd' }] };
+console.log('1. #214c the rule (pure): one question a skill, the level carries over — a port of 01_Brain/research/214c_sim.py');
 let t = 0; const row = (sub, lv, res, pace) => ({ status: 'done', subskill: sub, difficulty: lv, result: res, pace: pace || 'fast', finished_at: new Date(Date.UTC(2026, 11, 10, 0, 0, ++t)).toISOString(), _row: t, qid: 'q' + t });
-let s1 = X.plState_(spec, [row('a', 'E', 'wrong_2'), row('a', 'E', 'wrong_2')], null);
-check(s1.skills[0].placed === 'N' && s1.skills[1].placed === 'N' && s1.skills[1].skipped && !s1.skills[2].skipped && s1.next.skill === 'C' && s1.next.level === 'E', '#214b A Not learned yet → B (needs A) skipped → C (needs only B, skipped) is still asked — no chain');
-const s1b = X.plState_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, [row('a', 'E', 'wrong_2')], (sub, lv) => sub === 'a2');
-check(s1b.next.skill === 'A' && s1b.next.sub === 'a2' && s1b.next.level === 'E', '#214b the 2nd E question: no E left in the representative → another sub-skill of the skill');
-const s1c = X.plState_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, [row('a', 'E', 'wrong_2'), row('a2', 'E', 'right_1')], null);
-check(s1c.next.level === 'M' && s1c.skills[0].qs.length === 2, '… and its answer counts for the skill (right → M next)');
+const R = 'right_1', W = 'wrong_2';
+// play: answers by the level asked → run the state until done; returns the questions asked + placed levels
+function play(spec, answer) {
+  const rows = []; let st;
+  for (let n = 0; n < 60; n++) { st = X.plState_(spec, rows, null); if (st.done) break; const a = answer(st.next, rows.length); rows.push(row(st.next.sub, st.next.level, a[0], a[1])); }
+  return { asked: rows.map(r => r.subskill + ':' + r.difficulty + (r.result === R ? (r.pace === 'slow' ? 'S' : 'R') : 'W')).join(' '), placed: st.skills.map(k => k.skill + '=' + k.placed + (k.skipped ? '*' : '')).join(' '), st };
+}
+const lin = n => ({ skills: Array.from({ length: n }, (_, i) => ({ skill: 'K' + i, rep: 'k' + i })) });
+let pr = play(lin(3), () => [R]);
+check(pr.asked === 'k0:ER k0:MR k1:HR k2:HR' && pr.placed === 'K0=M K1=H K2=H', 'all right: E, then one more a level up (a first-two skill) → M; the level carries over: next skills at H (' + pr.asked + ')');
+pr = play(lin(4), nx => [nx.level === 'H' ? W : R]);
+check(pr.asked === 'k0:ER k0:MR k1:HW k1:MR k2:MR k3:HW k3:MR' && pr.placed === 'K0=M K1=M K2=M K3=M', 'wrong at H → one more at M (a spare) → M; the level carries (K2 at M, right → M, L up to H) (' + pr.asked + ')');
+pr = play(lin(6), () => [W]);
+check(pr.asked === 'k0:EW k0:EW k1:EW k1:EW k2:EW k2:EW k3:EW k3:EW k4:EW k5:EW' && /^(K\d=N ){5}K5=N$/.test(pr.placed), 'all wrong: at E one more E → Not learned yet; 4 spares in all → 6 skills use 10 questions');
+pr = play(lin(3), () => [R, 'slow']);
+check(pr.asked === 'k0:ES k1:ES k2:ES' && pr.placed === 'K0=E K1=E K2=E', 'right but slow → that level, the level does not go up, no extra question');
+pr = play(lin(3), (nx, n) => [n === 1 ? W : R]);
+check(pr.asked === 'k0:ER k0:MW k1:MR k1:HR k2:HR' && pr.placed === 'K0=E K1=H K2=H', 'first skill: right at E, one more at M wrong → E; 2nd skill at M right + one more at H right → H; 3rd skill: no extra (' + pr.asked + ')');
+pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c' }] }, nx => [nx.skill === 'A' && nx.level === 'M' ? W : R]);
+check(pr.asked === 'a:ER a:MW b:MR b:HR c:HR' && pr.placed === 'A=E B=H C=H', 'start = min(L, a direct prerequisite\'s level + 1): A = E → B starts at M (' + pr.asked + ')');
+pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c', prereq: ['B'] }, { skill: 'D', rep: 'd' }] }, nx => [nx.skill === 'A' ? W : R]);
+check(pr.placed === 'A=N B=N* C=E D=M' && /c:E/.test(pr.asked), 'A Not learned yet → B (needs A) skipped; C (needs only B, skipped) still asked, from E (no chain, #214b): ' + pr.asked);
+pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'T.MIX', rep: 'm' }, { skill: 'B', rep: 'b' }] }, () => [R]);
+check(!/m:/.test(pr.asked) && pr.placed === 'A=M B=H', '*.MIX skills: no question, no level');
+check(X.plOverrides_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, { A: 'H', 'T.MIX': 'H' }).map(o => o.sub + o.set + o.score).join() === 'aH6,a2M3', 'Apply unchanged: the representative at its level, the other sub-skills one lower');
+const sb = X.plState_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, [row('a', 'E', W)], (sub, lv) => sub === 'a2');
+check(sb.next.sub === 'a2' && sb.next.level === 'E', 'no item of the representative at that level → another sub-skill of the skill (Brain, Bao_cao/214b Q2)');
 const ord = X.plOrder_([{ skill: 'T.BR', prereq: ['T.NR'] }, { skill: 'T.MIX', prereq: ['T.BR'] }, { skill: 'T.NR', prereq: [] }, { skill: 'T.X', prereq: [] }]).map(k => k.skill).join(',');
-check(ord === 'T.NR,T.BR,T.X,T.MIX', '#214b order: a prerequisite first (NR before BR), ties → path order, *.MIX last: ' + ord);
-const spec2 = { skills: [{ skill: 'B', rep: 'b' }, { skill: 'A', rep: 'a' }].map(x => x), };
-spec2.skills[0].prereq = ['A'];
-let s2 = X.plState_(spec2, [row('b', 'E', 'right_1'), row('b', 'M', 'right_1'), row('b', 'H', 'right_1')], null);
-check(s2.skills[0].placed === 'H' && s2.next.skill === 'A' && s2.next.level === 'M' && s2.skills[1].start === 'M', 'B placed H → its prerequisite A (not asked yet) starts at M');
-let s3 = X.plState_(spec, [row('a', 'E', 'right_1')], (sub, lv) => lv !== 'M');
-check(s3.skills[0].placed === 'E' && s3.skills[0].out_of_items && s3.next.skill === 'B', 'no M question left → the cap rule now (E passed → E), next skill');
-const s4 = X.plState_({ skills: [{ skill: 'Z', rep: 'z', low: 'M' }] }, [], null);
-check(s4.next.level === 'M' && s4.skills[0].start === 'M', 'a representative with no E question (a Mixed skill) starts at its lowest level (M)');
+check(ord === 'T.NR,T.BR,T.X', 'order: a prerequisite first, ties → path order, *.MIX left out: ' + ord);
+
+console.log('2. the same as Brain\'s run_new (214c_sim.py), on random answers (2,000 runs, Tony Unit 2 shape)');
+const SK = ['PYTH', 'SOH', 'LIN', 'ELEV', 'UC', 'NR', 'BR', 'CIRC', 'GRAPH', 'D3'];
+const PRE = { PYTH: [], SOH: ['PYTH'], LIN: [], ELEV: ['SOH'], UC: ['SOH'], NR: ['SOH', 'UC'], BR: ['SOH', 'NR'], CIRC: ['NR'], GRAPH: ['UC'], D3: ['PYTH'] };
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const specT = { skills: SK.map(s => ({ skill: s, rep: s.toLowerCase(), prereq: PRE[s] })) };
+let same = 0, diff = '';
+for (let r = 0; r < 2000; r++) {
+  const p = [[.95, .9, .8], [.9, .55, .2], [.45, .15, .05], [.25, .25, .25]][r % 4];
+  const lvl = ['E', 'M', 'H'];
+  // outcomes drawn by the level actually asked, in the order asked — the same draw for both
+  const draws = Array.from({ length: 40 }, () => [rnd(), rnd()]);
+  const mk = (lv, k) => { const d = draws[k]; const right = d[0] < p[lv]; return [right, right && d[1] < 0.2]; };
+  let k1 = 0; const A = runNewWith(lv => mk(lv, k1++));
+  const rows = []; let st, k2 = 0;
+  for (let n = 0; n < 40; n++) { st = X.plState_(specT, rows, null); if (st.done) break; const [right, slow] = mk(lvl.indexOf(st.next.level), k2++); rows.push(row(st.next.sub, st.next.level, right ? R : W, slow ? 'slow' : 'fast')); }
+  const B2 = { n: rows.length, placed: st.skills.map(k => k.skill + '=' + k.placed).join(' ') };
+  if (A.n === B2.n && A.placed === B2.placed) same++; else if (!diff) diff = JSON.stringify(A) + ' vs ' + JSON.stringify(B2);
+}
+function runNewWith(askFn) {                                                  // run_new of 214c_sim.py, with the direct-prerequisite skip of #214b (no chain)
+  const placed = {}, skipped = {}; let L = 0, n = 0, B = 4;
+  const ask = lv => { n++; return askFn(lv); };
+  SK.forEach((s, i) => {
+    const pl = PRE[s].map(x => [x, placed[x]]);
+    if (pl.some(([x, v]) => v === -1 && !skipped[x])) { placed[s] = -1; skipped[s] = 1; return; }
+    const start = Math.max(0, Math.min(2, Math.min(L, ...pl.map(([x, v]) => v + 1))));
+    const [r, slow] = ask(start);
+    if (r && !slow) { let lv = start; if (lv < 2 && i < 2 && B > 0) { B--; const [r2] = ask(lv + 1); if (r2) lv++; } placed[s] = lv; L = Math.min(lv + 1, 2); }
+    else if (r) { placed[s] = start; L = start; }
+    else { if (B > 0) { B--; const lv = Math.max(start - 1, 0); const [r2] = ask(lv); placed[s] = start === 0 ? (r2 ? 0 : -1) : (r2 ? lv : lv - 1); } else placed[s] = start > 0 ? start - 1 : -1; L = Math.max(placed[s], 0); }
+  });
+  return { n, placed: SK.map(s => s + '=' + (placed[s] < 0 ? 'N' : 'EMH'[placed[s]])).join(' ') };
+}
+check(same === 2000, 'the app\'s rule = run_new on every run: ' + same + '/2000' + (diff ? ' — first difference ' + diff : ''));
 
 console.log('3. units of the path + the probe per skill');
 const SUBS = ['PYTH.THM.SIDE', 'PYTH.THM.CONVERSE', 'PYTH.THM.PROBLEM', 'TRIG.RT.LABEL', 'TRIG.RT.RATIO_PYTH', 'TRIG.RT.SIDE_NUM', 'TRIG.AP.ELEV', 'TRIG.BR.READ', 'TRIG.BR.SCALE', 'TRIG.BR.BACK', 'TRIG.RT.CALC'];
@@ -85,7 +105,7 @@ const stt = call('hwStart', ST, pa.assignment_id, 'test');
 const set = T('Sets').find(s => s.set_id === stt.set_id);
 check(stt.placement && set.kind === 'placement' && set.status === 'in_progress', 'hwStart → a placement set');
 // a medium student: right at E and M, wrong at H, always fast
-const level = {}; const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R', 'W'], 'TRIG.AP.ELEV': ['R', 'W'], 'TRIG.BR.READ': ['W', 'W'] };
+const level = {}; const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R'], 'TRIG.AP.ELEV': ['W', 'R'], 'TRIG.BR.READ': ['W', 'W'] };
 let q = call('nextQuestion', ST, { hw: stt.set_id }), n = 0, seen = {}, firstA = T('Attempts').find(a => a.attempt_id === q.attempt_id);
 check(q.ok && q.placement && q.hide_skill && q.subskill === '' && !q.q.has_hint && firstA.kind === 'placement' && firstA.scope === 'hw:' + stt.set_id && q.lv === 'E', 'first question: E, no names, no hint, Attempts kind placement, scope hw:<set>');
 check(!call('useHint', ST, q.attempt_id).ok, 'no Hint');
@@ -100,7 +120,7 @@ while (q && q.ok && n < 20) {
   if (r.hw && r.hw.set_done) break;
   q = call('nextQuestion', ST, { hw: stt.set_id });
 }
-check(order.join(' ') === 'SIDE_NUM:ER SIDE_NUM:MR SIDE_NUM:HW ELEV:ER ELEV:MW READ:EW READ:EW', 'the ladder ran: ' + order.join(' '));
+check(order.join(' ') === 'SIDE_NUM:ER SIDE_NUM:MR ELEV:HW ELEV:MR READ:MW READ:EW', '#214c the rule ran (6 questions, level carried): ' + order.join(' '));
 const endv = call('practiceSummary', ST, { hw: stt.set_id });
 check(endv.ok && endv.placement_done && !JSON.stringify(endv).match(/TRIG|SIDE|Right|questions/), '#214b the student\'s end screen: only "Placement done" (no sub-skill names, no right / wrong list)');
 check(call('hwResult', ST, stt.set_id).placement_done && call('hwHistory', ST).sets.find(x => x.set_id === stt.set_id).placement, 'My history: the placement row has no result for the student');
@@ -110,7 +130,7 @@ check(prog(ST, 'TRIG.RT.SIDE_NUM').position === 0 && prog(ST, 'TRIG.AP.ELEV').po
 
 console.log('5. the result table + Apply');
 const res = call('plResult', TEACHER, stt.set_id);
-check(res.done && res.skills.map(k => k.skill + '=' + k.placed).join(',') === 'TRIG.RT=M,TRIG.AP=E,TRIG.BR=N' && res.skills[0].qs.length === 3 && res.skills[0].qs[0].sec >= 0, 'table: RT M (3 questions, with times) · AP E · BR Not learned yet');
+check(res.done && res.skills.map(k => k.skill + '=' + k.placed).join(',') === 'TRIG.RT=M,TRIG.AP=M,TRIG.BR=N' && res.skills[0].qs.length === 2 && res.skills[0].qs[0].sec >= 0 && res.skills[1].start === 'H' && res.skills[1].extra === 'down', 'table: RT M (2 questions, with times) · AP started at H, one more lower → M · BR Not learned yet');
 const ap = call('plApply', TEACHER, stt.set_id, { 'TRIG.RT': 'M', 'TRIG.AP': 'H', 'TRIG.BR': 'N' });   // the teacher changed AP to H
 const ov = T('Level_Overrides').filter(o => o.student_code === ST);
 const ovOf = u => ov.filter(o => o.subskill === u).map(o => o.set_to + ':' + o.score).join();
