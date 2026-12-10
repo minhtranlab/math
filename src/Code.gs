@@ -20,7 +20,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.38.0 (2026-12-10, #215 batch D after Tony 10/12: speed (whole-answer cache + browser copy, prefetch), path-only pickers and My skills, path panel Course · Suggestions · Customize, session length, Mixed spillover, hidden test accounts, student Refresh, hint with the question, GAP211 + second tags + word_problem)';
+var APP_VERSION = 'v0.38.1 (2026-12-10, #215 batch D · library re-sync with hints reviewed after Tony 10/12: speed (whole-answer cache + browser copy, prefetch), path-only pickers and My skills, path panel Course · Suggestions · Customize, session length, Mixed spillover, hidden test accounts, student Refresh, hint with the question, GAP211 + second tags + word_problem)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
