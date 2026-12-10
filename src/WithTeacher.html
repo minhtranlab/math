@@ -19,7 +19,8 @@ function renderWith(d) {
     ['Practice now', function (s) {                                       // #47 compact: "12 sub-skills · Trigonometry · since 19:05"; the list on tap
       if (!s.open) return '<span class="muted">—</span>';
       var o = s.open;
-      return '<details class="wsubs"><summary>' + o.subs.length + ' sub-skill' + (o.subs.length === 1 ? '' : 's') + (o.topics.length ? ' · ' + esc(o.topics.join(', ')) : '') + ' · since ' + esc(o.since_time) + (o.mode === 'stretch' ? ' · Stretch' : ' · Steady') +
+      return '<details class="wsubs"><summary>' + o.subs.length + ' sub-skill' + (o.subs.length === 1 ? '' : 's') + (o.topics.length ? ' · ' + esc(o.topics.join(', ')) : '') + ' · since ' + esc(o.since_time) + (o.mode === 'stretch' ? ' · Stretch' : ' · Steady') + (o.n_max ? ' · ' + o.n_max + ' questions' : '') +   // #215
+            
              '</summary><p class="wsublist">' + esc(o.subs.map(function (u) { return u.name; }).join(' · ')) + ' <span class="muted">· start ' + esc(o.level) + ' · ' + o.done + ' done</span></p></details>';
     }],
     ['', function (s) {
@@ -41,18 +42,21 @@ function renderWith(d) {
 function wPathSubs(s) { return (s && (s.path || (s.filter && s.filter.subs))) || []; }
 function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
-  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'stretch' ? 'stretch' : 'steady',
+  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'stretch' ? 'stretch' : 'steady', nmax: s.open ? s.open.n_max || 0 : 0,
                                                     filter: s.open ? (s.open.filter ? s.open.filter.id : '') : (s.filter ? s.filter.id : '') };   // #92 the student's GCSE path → its items by default
   if (W.form.filter && /(^|\|)word$/.test(W.form.filter)) { W.form.word = true; W.form.filter = W.form.filter.replace(/\|?word$/, ''); }   // #172
   var fx = s.filter || (s.open && s.open.filter) || null, ps = wPathSubs(s);
   var on = {}; (s.open ? s.open.subs.map(function (u) { return u.id; }) : []).forEach(function (u) { on[u] = 1; });   // #172 (5): nothing ticked when no practice is running; "Tick the path (N)" ticks the path
+  if (keep && W.form.keepOn) { on = W.form.keepOn; W.form.keepOn = null; }
+  var only = {}; if (ps.length) { ps.forEach(function (u) { only[u] = 1; }); Object.keys(on).forEach(function (u) { only[u] = 1; }); }   // #215 path only (+ the practice's own)
   var h = '<div class="panel" id="w-panel"><h3>Practice with teacher · ' + stuLink(s.code, s.name) + '</h3>' +
           (s.open ? '<p class="muted">Starting again replaces the current assignment.</p>' : '') +
           '<p class="eyebrow">1 · Sub-skills <span class="wlinks">' + (ps.length ? '<button type="button" class="link" data-wpath="' + esc(s.code) + '">Tick the path (' + ps.length + ')</button>' : '') +
           '<button type="button" class="link" data-wnone>Clear</button></span></p>' +
           '<p class="muted small wnote">' + (s.open ? 'Ticked: the practice now.' : 'Nothing ticked yet.') + ' Ticks here are for this practice only — they never change the path.</p>' +
+          '<p class="alltopln">' + allTopicsHtml('w', W.form.all, only) + '</p>' +
           '<input type="search" class="field wfind" id="w-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
-          '<div class="tree patree wtree' + (W.form.word ? ' wordon' : '') + '" id="w-tree">' + W.d.tree.map(function (t) {
+          '<div class="tree patree wtree' + (W.form.word ? ' wordon' : '') + '" id="w-tree">' + treeOnly(W.d.tree, only, W.form.all).map(function (t) {
     return '<details class="patop tt-grp" data-wt="' + esc(t.topic || t.name) + '"><summary>' + tickAllHtml(t.name) + '<span class="pa-nm">' + esc(t.name) + '</span>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
       return '<details class="pask ts-grp" data-wk="' + esc(k.id) + '"><summary>' + tickAllHtml(k.name) + '<span class="pa-nm">' + esc(k.name) + '</span>' + TT_CNT + '</summary>' +
         k.subs.map(function (u) { return '<div class="pasub wrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] && u.n_live ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '><span class="pa-nm">' + esc(u.name) + (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span></label><span class="sr-c muted">' + u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span></span><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span></div>'; }).join('') + '</details>';
@@ -65,6 +69,9 @@ function openForm(code, keep) {
       return '<button type="button" class="mini' + (W.form.filter === o[0] ? ' on' : '') + '" data-wfl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
     '<p class="muted small">' + esc(fx.label) + ' only: the app picks only those past-paper items (the student\'s path filter).</p>' : '') +
   '<label class="nxword"><input type="checkbox" id="w-word"' + (W.form.word ? ' checked' : '') + '> Word problems only</label> <span class="muted small">— the app picks only word problems in the ticked sub-skills (the tree shows how many each has).</span>' +   // #172
+  '<p class="eyebrow">5 · Length</p><div class="seg" id="w-len">' + [[0, 'Unlimited'], [5, '5'], [10, '10'], [20, '20']].map(function (o) {   // #215 (Minh 10/12) session length
+      return '<button type="button" class="mini' + ((W.form.nmax || 0) === o[0] ? ' on' : '') + '" data-wlen="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+  '<p class="muted small">With a number the student sees "3 / 10" and the practice ends by itself after the last one (its summary opens). A multi-part question counts as 1.</p>' +
   '<div class="wbar" id="w-bar"><span class="wsum" id="w-sum"></span><span class="stamp" id="w-msg"></span><button class="btn big" type="button" id="w-start">Start</button></div></div>';
   $('#w-form').innerHTML = h;
   tickSync($('#w-panel')); wSum();   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
@@ -74,7 +81,7 @@ function openForm(code, keep) {
 function wSum() {
   var e = $('#w-sum'); if (!e || !W.form) return; var n = wTicked().length, s = W.d.students.filter(function (x) { return x.code === W.form.code; })[0] || {};
   var fx = s.filter || (s.open && s.open.filter) || null;
-  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '') + (W.form.word ? ' · word problems' : '');
+  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '') + (W.form.word ? ' · word problems' : '') + (W.form.nmax ? ' · ' + W.form.nmax + ' questions' : '');   // #215
   var b = $('#w-start'); if (b && !b.getAttribute('data-busy')) b.disabled = !n;
 }
 /** #158 "Find a skill…": only the matching sub-skills show, their topics / skills open; empty = everything back, closed. */
@@ -242,7 +249,7 @@ function tsSumHtml(sm, code) {
   return sm ? '<h1 class="rh1">Practice with teacher — summary</h1><div class="sm-scores"><div class="sm-score"><div class="k">Right</div><div class="v">' + sm.first_try + '<small>/' + sm.n + '</small></div><div class="s">right on the first try</div></div>' +
       '<div class="sm-score wrong"><div class="k">Wrong</div><div class="v">' + (sm.n - sm.first_try) + '<small>/' + sm.n + '</small></div><div class="s">wrong on the first try</div></div></div>' +
       (sm.skipped && sm.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(sm.skipped.join(', ')) + '</p>' : '') +
-      (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: code }) : '') : '<p class="empty">This practice is closed.</p>';
+      mixedLine(sm) + (sm.slow_right && sm.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(sm.slow_right.join(', ')) + '</p>' : '') + (sm.n ? reportHtml(sm.report, false, { stu: code }) : '') : '<p class="empty">This practice is closed.</p>';
 }
 function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
@@ -328,7 +335,7 @@ function renderControl(d) {
     h += '<div class="closingbar" id="tc-closing"><span class="spin-s"></span><b>Closing — waiting for ' + esc(d.student.name) + ' to finish this question…</b>' +
          '<button type="button" class="btn small ghost" id="tc-endnow">End now</button><span class="muted small">End now: ends at once; this question is not counted (e.g. the student is offline).</span></div>';
   }
-  h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + d.done + ' done' +   // #85: the list = Topics ▸
+  h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + (se.len && se.len.n ? 'question ' + Math.min(se.len.n, se.len.pos) + ' / ' + se.len.n : d.done + ' done') +   // #85: the list = Topics ▸ · #215 k / N
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>' + modeLine(se)
           : '<div class="cline"><b>No open "Practice with teacher"</b> · the last question</div>';
   upNext(d); ctlTopics(d);
@@ -504,6 +511,8 @@ $('#t-main').addEventListener('click', function (ev) {
   if ((t = ev.target.closest('[data-wmode]'))) { W.form.mode = t.getAttribute('data-wmode'); $$('[data-wmode]').forEach(function (b) { b.classList.toggle('on', b === t); }); $('#w-modehint').textContent = wModeHint(W.form.mode) + ' You can change the next 5 on Control.'; wSum(); return; }
   if (ev.target.matches && ev.target.matches('#w-word')) { W.form.word = ev.target.checked; $('#w-tree').classList.toggle('wordon', W.form.word); wSum(); return; }   // #172
   if ((t = ev.target.closest('[data-wfl]'))) { W.form.filter = t.getAttribute('data-wfl'); $$('[data-wfl]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #92
+  if ((t = ev.target.closest('[data-wlen]'))) { W.form.nmax = Number(t.getAttribute('data-wlen')) || 0; $$('[data-wlen]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #215
+  if ((t = ev.target.closest('[data-alltop="w"]'))) { W.form.all = t.checked; W.form.keepOn = ticksOf('input[data-wsub]'); openForm(W.form.code, true); return; }   // #215
   if ((t = ev.target.closest('[data-wpath]'))) {                                       // #92 tick the student's path sub-skills (that have questions) · #158 any path
     var ws = W.d.students.filter(function (x) { return x.code === t.getAttribute('data-wpath'); })[0], want = {}; wPathSubs(ws).forEach(function (u) { want[u] = 1; });
     $$('input[data-wsub]').forEach(function (x) { if (!x.disabled) x.checked = !!want[x.getAttribute('data-wsub')]; }); tickSync($('#w-panel')); wBeginOpts(); wClearQ(); wSum(); return; }
@@ -529,7 +538,7 @@ $('#t-main').addEventListener('click', function (ev) {
     t.disabled = true; t.setAttribute('data-busy', '1'); $('#w-msg').textContent = 'Saving…';
     var code = W.form.code;
     var flt = W.form.word ? (W.form.filter ? W.form.filter + '|word' : 'word') : (W.form.filter || '');   // #172 word problems only
-    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, flt).then(function (d) {
+    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, flt, W.form.nmax || 0).then(function (d) {
       W.form = null; renderWith(d);
       $('#w-form').innerHTML = '<p class="okline">Assigned. The card is now at the top of the student\'s home. <button type="button" class="btn small" data-wpresent="' + esc(code) + '">Present</button> <button type="button" class="btn small" data-wcontrol="' + esc(code) + '">Control</button></p>';
     }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#w-msg').textContent = API.msg(e); });

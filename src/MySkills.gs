@@ -7,7 +7,7 @@
  * Only this student's rows go into the payload (no keys, no codes, nobody else).
  */
 
-function mySkills(code) {
+function mySkills0_(code) {
   cachedReads_();
   var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
   return withStu_(st.student_code, studentFilter_(st.student_code), function () { return mySkillsOf_(normCode_(st.student_code)); });   // #164 angles   // #92 GCSE path: only its items
@@ -38,11 +38,12 @@ function mySkillsOf_(c) {
   var gains = all.reduce(function (t, x) { return t + x.gain; }, 0);
   // #79 two tabs: "My path" (the active path's sub-skills; none → the practised ones) + "All maths" (every topic with questions)
   var act = pathActive_(c), actSet = {}; act.forEach(function (u) { actSet[u] = 1; });
+  if (act.length) att.forEach(function (a) { if (clean_(a.kind) === 'teacher' || clean_(a.kind) === 'homework') actSet[clean_(a.subskill)] = 1; });   // #215 path only (+ what the teacher gave: practice with teacher, homework)
   var pathSkills = act.length ? skills.map(function (k) { var x = Object.assign({}, k); x.subs = k.subs.filter(function (u) { return actSet[u.id]; }); x.n = x.subs.length; x.solid = x.subs.filter(function (u) { return u.solid; }).length; return x; })
     .filter(function (k) { return k.n; }) : skills;
   var pAll = []; pathSkills.forEach(function (k) { pAll = pAll.concat(k.subs); });
   return { ok: true, skills: skills, week_gain: gains, n_solid: all.filter(function (p) { return p.solid; }).length, n: all.length,
-           path_on: act.length > 0, path: { skills: pathSkills, n: pAll.length, n_solid: pAll.filter(function (p) { return p.solid; }).length }, all: allMaths_(c, byId, idx, live) };
+           path_on: act.length > 0, path: { skills: pathSkills, n: pAll.length, n_solid: pAll.filter(function (p) { return p.solid; }).length }, all: act.length ? null : allMaths_(c, byId, idx, live) };   // #215 a path: no "All maths" (only the path)
 }
 /** #79 "All maths": every topic → skill → sub-skill that has live questions (or was practised), each with its level (not
  *  started = grey) + a short summary: strongest / weakest skills (of the started ones) and what is not started yet. */

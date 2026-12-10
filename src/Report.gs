@@ -148,7 +148,18 @@ function practiceSummaryCore_(c, opts, teacher) {
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
                              .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [],
-           slow_right: slowR.map(function (a) { return clean_(a.qid); }) };
+           slow_right: slowR.map(function (a) { return clean_(a.qid); }), mixed: mixedGains_(c, list) };
+}
+/** #215 "+0.5 from mixed": the points a right Mixed answer of this report gave to its component sub-skills. */
+function mixedGains_(c, list) {
+  var by = {}, out = [];
+  list.forEach(function (a) {
+    spillComps_(a).forEach(function (u) {
+      var p = progressOf_(c, u), got = (p.spills || []).filter(function (x) { return x.aid === clean_(a.attempt_id); }).reduce(function (t, x) { return t + x.pts; }, 0);
+      if (!got) return; if (!by[u]) { by[u] = { id: u, name: subskillName_(u), pts: 0 }; out.push(by[u]); } by[u].pts += got;
+    });
+  });
+  return out;
 }
 
 /* ---- #47 (BRAIN §5 #76) student review: tap a question on the result page → this question in review mode ---- */

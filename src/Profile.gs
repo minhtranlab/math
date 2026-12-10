@@ -3,7 +3,7 @@
  * score). The teacher clicks a student's name anywhere → everything about that student in ONE server call (read from the
  * snapshots, #42). Edit name / classes / active; change the code = renamed in EVERY tab in one locked operation.
  */
-function studentProfile(code, student, fresh) {
+function studentProfile0_(code, student, fresh) {
   var T0 = Date.now(), TT = {}, tick = function (k) { TT[k] = Date.now() - T0; };    // #79 server timing (teacher only)
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
@@ -107,7 +107,7 @@ function studentEdit(code, student, f) {
       var m = codesOf_(k.student_codes), want = f.classes.indexOf(clean_(k.class_id)) >= 0, has = m.indexOf(c) >= 0;
       if (want !== has) dataUpdate_(TAB.CLASSES, k._row, { student_codes: txt_((want ? m.concat([c]) : m.filter(function (x) { return x !== c; })).join(', ')) });
     });
-    return studentProfile(code, c, true);
+    return studentProfile0_(code, c, true);
   } finally { lock.releaseLock(); }
 }
 /** Browser call: change a student's code — renamed in EVERY tab (student_code columns, a student assignment's target,
@@ -125,12 +125,12 @@ function studentRenameCode(code, oldCode, newCode) {
     var n = dataRenameStudentCode_(a, b);
     var row = findStudent_(b); if (row) dataUpdate_(TAB.STUDENTS, row._row, { note: txt_((clean_(row.note) ? clean_(row.note) + '; ' : '') + 'code changed from ' + a + ' (' + fmtDate_(new Date(), 'dd/MM/yyyy') + ')') });   // #46: the old code tells a signed-in student
     tsTypDel_(a);
-    var out = studentProfile(code, b, true); out.renamed = n; out.old_code = a;
+    var out = studentProfile0_(code, b, true); out.renamed = n; out.old_code = a;
     return out;
   } finally { lock.releaseLock(); }
 }
 /** Browser call (teacher): a practice day ({day}) or a Practice-with-teacher session ({session}) — the student's summary. */
-function studentSummary(code, student, opts) {
+function studentSummary0_(code, student, opts) {
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student); if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
   if (opts && opts.set) {                                                        // #191 View result of a fixed homework: its result view

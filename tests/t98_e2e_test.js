@@ -57,17 +57,13 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-tree');
-    const pk = await tp.$$eval('.papacks .papk', xs => xs.map(x => x.textContent));
-    check(pk.join(' | ') === '24 · Differentiation | 26 · Straight-line graphs | 35 · Pythagoras\' theorem and right-angled trigonometry | 36 · Exact values, trigonometric graphs and equations | 37 · Sine rule, cosine rule and area of a triangle', '"0580 packs": ' + pk.join(' | '));
-    await tp.click('[data-papack="24"]'); await tp.click('[data-papack="35"]'); await tp.waitForTimeout(150);
-    const a = await tp.evaluate(() => ({ n: [...document.querySelectorAll('#pa-tree input[data-pasub]:checked')].map(x => x.getAttribute('data-pasub')).sort(), fl: (document.querySelector('.pafl .on') || {}).textContent, notes: document.getElementById('pa-notes') && document.getElementById('pa-notes').checked }));
-    check(a.n.length === 3 && a.n.includes('TRIG.RT.ANGLE') && a.fl === 'GCSE 0580 · Extended only' && a.notes === false, 'Pack 24 + Pack 35 → 3 sub-skills ticked, "GCSE 0580 · Extended only", "Include notes questions" off');
-    await tp.check('#pa-notes');
-    await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
+    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
+    check(!(await tp.$('.papacks')) && !(await tp.$('[data-papack]')), '#215: no "0580 packs" row in the path panel (packs stay in the homework builder)');
+    gas().fresh(); gas().call('teacherSetPath', [TEACHER, 'FX-T01', ['TRIG.RT.ANGLE', 'TRIG.RT.SIDE_NUM', 'TRIG.NR.AREA'], true, '0580:Extended|notes|p:24,35']);   // a path saved with packs (before #215) keeps them
+    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35', 'a path with packs + notes (saved earlier) is kept: "0580:Extended|notes|p:24,35"');
+    await tp.evaluate(c => openProfile(c, true), 'FX-T01'); await tp.waitForSelector('.pfhead');
+    check(/0580 · 24, 35 only/.test(await tp.textContent('#pa-sum')), 'the Path line still says "' + (await tp.textContent('#pa-sum')).trim() + '"');
     await shot(tp, 'T98_06_path_packs_notes_ipad');
-    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
-    check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35' && /0580 · 24, 35 only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → path_filter "0580:Extended|notes|p:24,35" (#102 the packs limit the items) · "' + await tp.textContent('#pa-msg') + '"');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam'); await tp.check('#hwb-exam'); await tp.waitForSelector('#hwb-pack');
     await tp.selectOption('#hwb-pack', '26'); await tp.waitForFunction(() => document.querySelector('#hwb-pack') && document.querySelector('#hwb-pack').value === '26' && !document.querySelector('#hw-builder .spinner'));

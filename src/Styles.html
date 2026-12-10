@@ -1057,4 +1057,12 @@ body.figz-open { overflow: hidden; }
 .plsel { min-width: 150px; }
 .addstu { margin-top: 18px; } .addstu-f { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 #pa-copyrow select { max-width: 340px; }
+/* #215 path only toggle · path panel parts · Mixed spillover · student Refresh */
+.alltopln { margin: 4px 0 8px; } .alltop { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.alltop input { width: 18px; height: 18px; }
+.papart { margin: 14px 0 6px; font-size: 15px; } .pacust > summary { cursor: pointer; list-style: none; } .pacust > summary::-webkit-details-marker { display: none; }
+.pacust > summary .papart::before { content: '▸ '; color: var(--muted, #667); } .pacust[open] > summary .papart::before { content: '▾ '; }
+.mixline { color: #0b5f3a; background: #eaf7ef; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.srefresh { white-space: nowrap; } .srefresh.busy { opacity: .55; } .srefresh.busy::after { content: '…'; }
+@media (max-width: 600px) { .srefresh .srl { display: none; } .srefresh { font-size: 20px; line-height: 1; padding: 0 4px; } }
 </style>

@@ -127,6 +127,7 @@ function progressEvents_() {
   var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done'; }), prior = groupPrior_(done);   // #192 group time
   done.forEach(function (a) {
     add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', wt: workTime_(a, prior) });
+    spillComps_(a).forEach(function (u) { add(normCode_(a.student_code) + '|' + u, { t: toMs_(a.finished_at), k: 3, row: a._row, spill: 0.5, qid: clean_(a.qid), aid: clean_(a.attempt_id) }); });   // #215 Mixed spillover
   });
   dataRows_(TAB.LEVEL_OVERRIDES).forEach(function (o) {
     var to = clean_(o.set_to).toUpperCase();
@@ -134,11 +135,21 @@ function progressEvents_() {
     var sc = clean_(o.score) === '' ? NaN : Number(o.score);                 // #214 Apply of a placement: the score inside the level (E 1.5 · E 0 · M 3 · H 6)
     add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 2, row: o._row, set: to, by: clean_(o.set_by), score: sc });
   });
-  var ord = { 0: 0, 1: 1, 2: 2 };                                          // same second: session start, answers, then a teacher override
+  var ord = { 0: 0, 1: 1, 3: 1.5, 2: 2 };                                  // same second: session start, answers (+ their Mixed spillover), then a teacher override
   Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || ord[x.k] - ord[y.k] || x.row - y.row; }); });
   return (_progEv = by);
 }
 function progressReset_() { _progEv = null; }
+/** #215 (Minh 10/12) MIXED SPILLOVER: a RIGHT first try (no hint; Fast / Normal / Slow all count) on an item whose
+ *  tags.components lists sub-skills (Questions.components) → +0.5 on each component the student has already started, capped
+ *  inside the level served now (spillover never changes a level by itself). A wrong Mixed answer changes nothing for them. */
+function spillComps_(a) {
+  var res = clean_(a.result);
+  if ((res !== 'right_1' && res !== 'right_slow') || isYes_(a.hint_used) || /^(sample|placement)$/.test(clean_(a.kind))) return [];
+  var q = questionRow_(clean_(a.qid)), raw = q ? clean_(q.components) : ''; if (!raw) return [];
+  var own = clean_(a.subskill), idx = skillIdx_();
+  return raw.split(',').map(function (x) { return x.trim(); }).filter(function (u, i, arr) { return u && u !== own && idx.sub[u] && arr.indexOf(u) === i; });
+}
 /** A Teacher_Sessions row's mode: 'stretch', else 'steady' (#189: old 'revise' and 'master' sessions read as Steady). */
 function tsModeOf_(ts) { return clean_(ts && ts.mode).toLowerCase() === 'stretch' ? 'stretch' : 'steady'; }
 
@@ -172,7 +183,7 @@ function progressOf_(code, sub, untilMs) {
  *  evs = [{t, k: 0 floor | 1 attempt | 2 override, …}] oldest first · look(qid) → the Questions row (type, group_id) or null. */
 function p189Run_(evs, untilMs, cfg, look, start) {
   start = start === 'M' || start === 'H' ? start : 'E';                    // #192 Q1: no E items → start at the floor of the lowest level
-  var st = { S: 3 * lvIdx_(start), R: start, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false, help: '', recent: [] };
+  var st = { S: 3 * lvIdx_(start), R: start, n: 0, right1: 0, wrong2: 0, hints: 0, last: 0, hist: [], override: '', touched: false, help: '', recent: [], spills: [] };
   var hq = {}, nH = 0, lost = {}, wrongs = {}, win = { E: [], M: [], H: [] }, grp = {};
   var until = untilMs || Infinity;
   function clampR() {
@@ -193,6 +204,12 @@ function p189Run_(evs, untilMs, cfg, look, start) {
       var f = 3 * lvIdx_(e.floor);
       if (st.S < f) { st.S = f; st.hist.push('start ' + e.floor + ' ' + day); }
       if (st.R !== 'Solid' && RI_[e.floor] > RI_[st.R]) st.R = e.floor;
+      return;
+    }
+    if (e.k === 3) {                                                       // #215 Mixed spillover: only a started sub-skill, never across a band
+      if (!st.touched || st.R === 'Solid') return;
+      var Ts = servedLevel_(st.R, st.S), cap = 3 * lvIdx_(Ts) + 2.5, add = Math.max(0, Math.min(e.spill, cap - st.S));
+      if (add > 0) { st.S += add; st.spills.push({ t: e.t, qid: e.qid, aid: e.aid, pts: add }); }
       return;
     }
     if (e.k === 2) {                                                       // teacher override

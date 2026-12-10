@@ -55,12 +55,50 @@ var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_
 var _preRef = null;   // #35: the REF snapshots' tokens + first chunks in ONE cache round trip per call
 var _pre = null;
 /** Read-only call: use snapshots (no Sheet open). */
-function cachedReads_() { if (_forceFresh) return; _readMode = 'cached'; preloadTabs_(); }
+function cachedReads_() { if (_forceFresh) return; if (_readMode === 'cached' && _pre) return; _readMode = 'cached'; preloadTabs_(); }   // #215 once per call
 /** Teacher "Refresh" and the update: always read the Sheet itself. */
 function freshReads_() { _readMode = 'fresh'; _tables = {}; _pre = null; _preRef = null; }
 function preloadTabs_() {
   _pre = null;
   try { var keys = [EPOCH_KEY_]; PRELOAD_TABS_.forEach(function (n) { keys.push(tabVerKey_(n), tabHeadKey_(n)); }); _pre = CacheService.getScriptCache().getAll(keys) || {}; } catch (e) { _pre = null; }
+}
+/** #215 speed: the WHOLE answer of a heavy read-only call (student page, Students cards, Practice with teacher, Assignments,
+ *  Asked, Home, My skills …), cached for RESULT_TTL_ seconds under a key made of the call + its arguments + EVERY tab's
+ *  version token + the cache epoch + the app version. Any write through the data layer, a hand edit (onEdit), ?flush=1 or a
+ *  deploy makes a new key, so a cached answer is never older than the data it was made from (only its clock words — "Last
+ *  active", "Updated 21:05" — can be up to RESULT_TTL_ old). Only in a cached read (a teacher Refresh always computes). */
+var RESULT_TTL_ = 900;
+function resultKey_(name, args) {
+  if (_readMode !== 'cached' || !_pre || _forceFresh || _inLock || Object.keys(_dirtyTabs || {}).length) return null;   // never inside / after a write
+  var ep = _pre[EPOCH_KEY_]; if (!ep) return null;
+  var parts = [APP_VERSION, name, JSON.stringify(args || [])], miss = {};
+  PRELOAD_TABS_.forEach(function (n) { if (!_pre[tabVerKey_(n)]) miss[tabVerKey_(n)] = newToken_(); });   // a tab nobody read for 6 h has no token yet: give it one (its old snapshot, if any, is then read again)
+  if (Object.keys(miss).length) { CacheService.getScriptCache().putAll(miss, 21600); Object.keys(miss).forEach(function (k) { _pre[k] = miss[k]; }); }
+  for (var i = 0; i < PRELOAD_TABS_.length; i++) parts.push(_pre[tabVerKey_(PRELOAD_TABS_[i])]);
+  parts.push(ep);
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, parts.join('|'), Utilities.Charset.UTF_8);
+  return 'msbr_' + Utilities.base64EncodeWebSafe(d).replace(/=+$/, '');
+}
+var _rcHit = 0;
+function resultCached_(name, args, fn) {
+  var key = null; try { key = resultKey_(name, args); } catch (e) { key = null; }
+  if (key) {
+    try {
+      var c = CacheService.getScriptCache(), n = Number(c.get(key + '_n'));
+      if (n > 0) { var ks = []; for (var i = 0; i < n; i++) ks.push(key + '_' + i); var got = c.getAll(ks), parts = [];
+        for (var j = 0; j < n && parts; j++) { if (got[ks[j]] == null) parts = null; else parts.push(got[ks[j]]); }
+        if (parts) { var o = JSON.parse(parts.join('')); if (o && typeof o === 'object') { _rcHit++; o._rc = 1; return o; } } }
+    } catch (e) {}
+  }
+  var out = fn();
+  if (key && out && typeof out === 'object' && out.ok !== false) {
+    try { var text = JSON.stringify(out), put = {}, k = 0;
+      for (var p = 0; p < text.length; p += 45000) put[key + '_' + (k++)] = text.slice(p, p + 45000);   // 45 000 chars: < 100 KB even in UTF-8 (Vietnamese names, maths symbols)
+      put[key + '_n'] = String(k);
+      if (k <= 60) CacheService.getScriptCache().putAll(put, RESULT_TTL_);
+    } catch (e) { console.warn('result cache put failed: ' + e); }
+  }
+  return out;
 }
 /** Simple trigger: a hand edit in the Sheet → that tab's snapshot is out of date. */
 function onEdit(e) { try { tabChanged_(e.range.getSheet().getName()); } catch (x) {} }

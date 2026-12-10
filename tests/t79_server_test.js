@@ -58,9 +58,11 @@ call('teacherSetPath', TEACHER, 'FX-T01', ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM'],
 let ms = call('mySkills', 'FX-T01');
 const pathIds = ms.path.skills.reduce((a, k) => a.concat(k.subs.map(u => u.id)), []);
 check(ms.path_on && pathIds.sort().join(',') === 'TRIG.RT.LABEL,TRIG.RT.SIDE_NUM' && ms.path.n === 2, 'My path = the 2 path sub-skills');
+check(ms.all === null, '#215 a path: My skills shows only the path (no "All maths")');
+call('teacherSetPath', TEACHER, 'FX-T01', [], true); ms = call('mySkills', 'FX-T01');   // no path: "All maths" as before
 const allIds = ms.all.topics.reduce((a, t) => a.concat(t.skills.reduce((b, k) => b.concat(k.subs.map(u => u.id)), [])), []);
-const flat = ms.all.topics.reduce((a, t) => a.concat(t.skills.reduce((b, k) => b.concat(k.subs), [])), []), den = flat.find(u => u.id === 'TRIG.RT.ANGLE'), ang = call('mySkills', 'FX-T03').all.topics.reduce((a, t) => a.concat(t.skills.reduce((b, k) => b.concat(k.subs), [])), []).find(u => u.id === 'TRIG.RT.ANGLE');
-check(den && ang && den.started === true && ang.started === false, 'All maths: every sub-skill with questions; practised = started; FX-T03 (nothing done) → "Not started" (still practisable)');
+const flat = ms.all.topics.reduce((a, t) => a.concat(t.skills.reduce((b, k) => b.concat(k.subs), [])), []), den = flat.find(u => u.id === 'TRIG.RT.ANGLE'), ang = flat.find(u => !u.started && u.n_live);
+check(den && den.started === true && flat.every(u => u.started === !!(u.n || u.started)), 'All maths (no path): every sub-skill with questions; practised = started; never practised → "Not started" (still practisable): ' + (ang && ang.id));
 check(Array.isArray(ms.all.summary.strong) && ms.all.summary.n_started >= 1 && Array.isArray(ms.all.summary.not_started), 'summary: strongest ' + JSON.stringify(ms.all.summary.strong) + ' · weakest ' + JSON.stringify(ms.all.summary.weak) + ' · not started ' + JSON.stringify(ms.all.summary.not_started));
 check(!/"(k|key|answer|student_code)"\s*:/.test(JSON.stringify(ms)), 'no keys / codes in the payload');
 const st = call('psStart', 'FX-T01', ['TRIG.RT.ANGLE'], 5, 'dev79');

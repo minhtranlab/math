@@ -45,9 +45,11 @@ function leftHtml(l) {
 }
 function hwBuilderOpen(target) {
   var box = $('#hw-builder'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
-  API.hwBuilder(S.teacher, target || '', true, TB.exam || '', TB.exam ? TB.pack || '' : '', TB.exam ? !!TB.notes : false).then(function (b) { TB.b = b; TB.pick = null; TB.target = target || ''; hwBuilderRender(); })
+  API.hwBuilder(S.teacher, target || '', false, TB.exam || '', TB.exam ? TB.pack || '' : '', TB.exam ? !!TB.notes : false).then(function (b) { TB.b = b; TB.pick = null; TB.target = target || ''; hwBuilderRender(); })
     .catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
+/** #215 path only: the target's path (+ what is already ticked). */
+function hwOnly(b, sel) { var o = {}; (b.path || []).forEach(function (u) { o[u] = 1; }); if ((b.path || []).length) Object.keys(sel || {}).forEach(function (u) { o[u] = 1; }); return o; }
 function hwBuilderRender() {
   var b = TB.b, keep = TB.form || {};
   var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (TB.target === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
@@ -65,7 +67,7 @@ function hwBuilderRender() {
     (b.exam ? '<label>Pack <select class="field sel" id="hwb-pack"><option value="">All packs</option>' + (b.packs || []).map(function (p) {   // #98 by pack + notes questions (off = left out)
         return '<option value="' + esc(p.id) + '"' + (b.pack === p.id ? ' selected' : '') + '>' + esc(p.id + (p.title ? ' · ' + p.title : '')) + '</option>'; }).join('') + '</select></label>' +
       '<label class="pfcls hwexam"><input type="checkbox" id="hwb-notes"' + (b.notes ? ' checked' : '') + '> Include notes questions <span class="muted">(already in the paper notes)</span></label>' : '') + '</div>' +
-    '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><div class="tree hwtree">' + b.tree.map(function (t) {      // #71 B6: topics → skills → sub-skills, folded (as the student home)
+    '<p class="eyebrow">Sub-skills · number of questions · difficulty' + (b.members ? ' · (new = not met by the target yet)' : '') + '</p><p class="alltopln">' + allTopicsHtml('hwb', keep.all, hwOnly(b, keep.sel)) + '</p><div class="tree hwtree">' + treeOnly(b.tree, hwOnly(b, keep.sel), keep.all).map(function (t) {      // #71 B6: topics → skills → sub-skills, folded (as the student home)
       var tOn = t.skills.some(function (k) { return k.subs.some(function (u) { return (keep.sel || {})[u.id]; }); });
       return '<details class="bt bt-t tt-grp"' + (tOn ? ' open' : '') + '><summary>' + tickAllHtml(t.name) + '<span class="bt-n">' + esc(t.name) + '</span>' + TT_CNT + '</summary>' + t.skills.map(function (k) {
         var kOn = k.subs.some(function (u) { return (keep.sel || {})[u.id]; });
@@ -89,7 +91,7 @@ function hwForm() {
         diffs = $$('[data-d]', r).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-d'); }).join(',');
     sel[u] = { n: n, diffs: diffs }; topics.push({ code: u, n: n, diffs: diffs });
   });
-  TB.form = { title: $('#hwb-title').value.trim(), from: $('#hwb-from').value, due: $('#hwb-due').value, sel: sel };
+  TB.form = { title: $('#hwb-title').value.trim(), from: $('#hwb-from').value, due: $('#hwb-due').value, sel: sel, all: !!(TB.form && TB.form.all) };
   return { target: $('#hwb-to').value, topics: topics, exam: TB.exam || '', pack: TB.exam ? TB.pack || '' : '', notes: TB.exam ? !!TB.notes : false };   // #92 "0580 only" · #98 pack, notes
 }
 function hwPickRender() {
@@ -112,6 +114,7 @@ $('#t-main').addEventListener('click', function (ev) {
   var t;
   if (ev.target.closest('#hw-new')) { TB.ha = null; hwaBuilderOpen(''); return; }                  // #190 adaptive (the picker of Practice with teacher)
   if (ev.target.closest('#hw-newfix')) { TB.form = null; hwBuilderOpen(''); return; }
+  if ((t = ev.target.closest('[data-alltop="hwb"]'))) { hwForm(); TB.form.all = t.checked; hwBuilderRender(); return; }   // #215 Show all topics (ticks kept)
   if (hwaClick(ev)) return;
   if ((t = ev.target.closest('[data-hwact]'))) {
     t.disabled = true;
@@ -181,7 +184,7 @@ function hwaStudHtml(a, s) {
 }
 function hwaBuilderOpen(target) {
   var box = $('#hw-builder'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
-  API.hwBuilder(S.teacher, target || '', true, '', '', false).then(function (b) {
+  API.hwBuilder(S.teacher, target || '', false, '', '', false).then(function (b) {
     TB.hb = b; if (!TB.ha) TB.ha = { target: target || '', level: 'E', filter: '', word: false, tn: {}, n: {}, on: {} };
     TB.ha.target = target || ''; hwaRender();
   }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
@@ -198,7 +201,8 @@ function hwaRender() {
     '<p class="eyebrow">1 · Sub-skills · questions per sub-skill <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
     '<p class="muted small wnote">Open a topic to change its number of questions per sub-skill (default ' + HA_N + '), or one sub-skill\'s own number.</p>' +
     '<input type="search" class="field wfind" id="ha-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
-    '<div class="tree patree wtree hatree' + (F.word ? ' wordon' : '') + '" id="ha-tree">' + b.tree2.map(function (t) {
+    '<p class="alltopln">' + allTopicsHtml('ha', F.all, hwOnly(b, F.on)) + '</p>' +
+    '<div class="tree patree wtree hatree' + (F.word ? ' wordon' : '') + '" id="ha-tree">' + treeOnly(b.tree2, hwOnly(b, F.on), F.all).map(function (t) {
       var tid = t.topic || t.name, tn = F.tn[tid] || HA_N;
       return '<details class="patop tt-grp" data-hat="' + esc(tid) + '"><summary>' + tickAllHtml(t.name) + '<span class="pa-nm">' + esc(t.name) + '</span>' + TT_CNT + '<span class="hatq muted" data-hatq="' + esc(tid) + '"></span></summary>' +
         '<div class="hatn"><label>Questions per sub-skill <input type="number" min="1" max="30" class="nin" data-hatn="' + esc(tid) + '" value="' + tn + '"></label></div>' + t.skills.map(function (k) {
@@ -249,6 +253,7 @@ function hwaClick(ev) {
   if (!$('#hwa')) return false;
   if (ev.target.closest('[data-hapath]')) { var want = {}; (TB.hb.path || []).forEach(function (u) { want[u] = 1; });
     $$('#ha-tree input[data-hasub]').forEach(function (x) { if (!x.disabled) x.checked = !!want[x.getAttribute('data-hasub')]; }); tickSync($('#hwa')); hwaSum(); return true; }
+  if ((t = ev.target.closest('[data-alltop="ha"]'))) { hwaRead(); TB.ha.all = t.checked; hwaRender(); return true; }   // #215 Show all topics (ticks kept: F.on)
   if (ev.target.closest('[data-hanone]')) { $$('#ha-tree input[data-hasub]').forEach(function (x) { x.checked = false; }); tickSync($('#hwa')); hwaSum(); return true; }
   if ((t = ev.target.closest('[data-halv]'))) { TB.ha.level = t.getAttribute('data-halv'); $$('[data-halv]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }
   if ((t = ev.target.closest('[data-hafl]'))) { TB.ha.filter = t.getAttribute('data-hafl'); $$('[data-hafl]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }

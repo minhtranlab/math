@@ -26,6 +26,17 @@ function tsActiveFor_(code) {
   return list.length ? list[list.length - 1] : null;
 }
 function tsClosing_(ts) { return !!ts && clean_(ts.status) === 'closing'; }
+/** #215 (Minh 10/12) session length: Teacher_Sessions.n_max (5 / 10 / 20; blank = unlimited). A multi-part question = 1: it
+ *  counts when its LAST part is done. tsLen_ → {n, done, pos} (n 0 = unlimited; pos = the question number on screen). */
+function tsNMax_(ts) { var n = Number(ts && ts.n_max); return n > 0 ? n : 0; }
+function tsLen_(ts, mine, curQid) {
+  var sid = clean_(ts.session_id), done = 0;
+  (mine || []).forEach(function (a) {
+    if (clean_(a.session_id) !== sid || clean_(a.status) !== 'done') return;
+    var q = questionRow_(clean_(a.qid)); if (!q || !clean_(q.group_id) || (Number(q.group_order) || 1) >= (Number(q.group_of) || 1)) done++;
+  });
+  return { n: tsNMax_(ts), done: done, pos: done + 1 };
+}
 /** #172 a closing practice ends now (after its last question, or at once with End now). */
 function tsEnd_(ts, note) {
   if (!ts || clean_(ts.status) === 'closed') return;
@@ -212,7 +223,7 @@ function tsTypDel_(code) {
 
 /* =========================== teacher =========================== */
 /** Browser call: tab "With teacher" — students with their open assignment + the skill tree for the Assign form. */
-function tsHome(code, fresh) {
+function tsHome0_(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var studs = studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) {   // #191 hidden test accounts
@@ -224,14 +235,14 @@ function tsHome(code, fresh) {
                  begin_qid: clean_(ts.begin_qid), next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) : '', since: dateStr_(ts.created_at),
                  done: dataFilter_(TAB.ATTEMPTS, function (a) { return clean_(a.session_id) === clean_(ts.session_id) && clean_(a.status) === 'done'; }).length,
                  since_time: fmtDate_(new Date(toMs_(ts.created_at)), 'HH:mm'), mode: tsMode_(ts), filter: tsFilter_(ts) ? { id: tsFilter_(ts).key, label: tsFilter_(ts).label } : null,   // #47 compact row · #51 mode · #92
-                 topics: subs.map(function (u) { var ix = skillIdx_(); return ix.topic[ix.topicOf[ix.subOf[u]]] || ''; }).filter(function (t, i, a) { return t && a.indexOf(t) === i; }) };
+                 topics: subs.map(function (u) { var ix = skillIdx_(); return ix.topic[ix.topicOf[ix.subOf[u]]] || ''; }).filter(function (t, i, a) { return t && a.indexOf(t) === i; }), n_max: tsNMax_(ts) };   // #215
     }
     return o;
   });
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), students: studs, tree: skillTree_() };
 }
 /** Browser call: assign "Practice with teacher". An older open one of the same student is closed. */
-function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter) {   // #92 filter: '' every question · 0580:Extended · 0580:Core
+function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter, nMax) {   // #92 filter: '' every question · 0580:Extended · 0580:Core · #215 nMax 5 / 10 / 20 (0 = unlimited)
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
@@ -247,8 +258,9 @@ function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter)
       .forEach(function (r) { dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_(), note: 'replaced' }); });
     dataAppend_(TAB.TEACHER_SESSIONS, [{ session_id: newId_('T'), student_code: c, subskills: txt_(subs.join(',')), level: lv, begin_sub: txt_(b), begin_qid: txt_(bq),
                                          next_qid: '', next_set_at: '', status: 'open', created_at: nowIso_(), closed_at: '', note: '',
-                                         mode: String(mode || '').toLowerCase() === 'stretch' ? 'stretch' : 'steady', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '' }]);
-    return tsHome(code, false);                                                   // #51 speed: this call's own (patched) copy + snapshots
+                                         mode: String(mode || '').toLowerCase() === 'stretch' ? 'stretch' : 'steady', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '',
+                                         n_max: [5, 10, 20].indexOf(Number(nMax)) >= 0 ? Number(nMax) : '' }]);
+    return tsHome0_(code, false);                                                   // #51 speed: this call's own (patched) copy + snapshots
   } finally { lock.releaseLock(); }
 }
 /** #85 Browser call (Control → Topics ▸ Use these): the open practice's sub-skills change. Teacher-set Up next slots that are
@@ -285,7 +297,7 @@ function tsClose(code, sid, now) {
         dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closing', plan: '', next_qid: '' }); closing = true;
       } else tsEnd_(r, '');
     }
-    var h = tsHome(code, true); h.closing = closing; h.closing_sid = closing ? clean_(r.session_id) : '';
+    var h = tsHome0_(code, true); h.closing = closing; h.closing_sid = closing ? clean_(r.session_id) : '';
     return h;
   } finally { lock.releaseLock(); }
 }
@@ -308,7 +320,7 @@ function tsLive(code, student, mode, have) {
   if (ts) {
     var nx = clean_(ts.next_qid) ? questionRow_(clean_(ts.next_qid)) : null;
     out.session = { session_id: sid, subs: tsSubs_(ts).map(function (u) { return { id: u, name: subskillName_(u) }; }), level: clean_(ts.level),
-                    next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '', mode: tsMode_(ts), closing: tsClosing_(ts) };
+                    next_qid: clean_(ts.next_qid), next_name: nx ? subskillName_(clean_(nx.subskill)) + ' · ' + clean_(nx.difficulty) : '', mode: tsMode_(ts), closing: tsClosing_(ts), len: tsLen_(ts, all) };   // #215 k / N
     if (mode !== 'present') out.session.scores = tsSubs_(ts).map(function (u) {        // #189 the 0–9 score of every ticked sub-skill (+ needs help)
       var p = progressOf_(c, u); return { id: u, name: subskillName_(u), score: p.position, reach: p.reach, served: p.level, solid: p.solid, help: p.help || '', dip: !!p.dip, n: p.n };
     });

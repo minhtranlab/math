@@ -15,7 +15,7 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-tree');
+    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
     const gx = await tp.$$eval('.pagrades .pagx', xs => xs.map(x => x.textContent));
     check(gx.join(',') === 'GCSE 0580 · Extended,GCSE 0580 · Core', 'two GCSE buttons after the grades: ' + gx.join(' · '));
     const fl0 = await tp.$$eval('.pafl [data-pafl]', xs => xs.map(x => x.textContent + (x.classList.contains('on') ? '*' : '')));

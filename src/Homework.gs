@@ -471,8 +471,14 @@ function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), targets: targetsList_(), tree: tree, members: mem.length, today: today_(), exam: exam ? String(exam) : '',
            has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }), pack: packId_(pack), notes: !!notes,
            packs: exam ? packPresets_().map(function (p) { return { id: p.id, title: p.title, n: p.n }; }) : [],   // #98
-           tree2: skillTree_(), path: target && String(target).indexOf('st:') === 0 && mem.length ? pathSubskills_(mem[0]) : [],   // #190 the Practice-with-teacher picker
+           tree2: skillTree_(), path: pathUnion_(mem),   // #190 the Practice-with-teacher picker · #215 a class: every member's path (pickers show only these)
            filters: examPresets_().map(function (x) { return { id: x.id, label: x.label }; }) };
+}
+/** #215 the sub-skills on the paths of these students (a class: all of them), skill-map order. */
+function pathUnion_(mem) {
+  var on = {}, out = [];
+  (mem || []).forEach(function (m) { pathSubskills_(typeof m === 'object' ? (m.code || m.student_code) : m).forEach(function (u) { if (!on[u]) { on[u] = 1; out.push(u); } }); });
+  return out;
 }
 function spread_(n, diffs) { var o = {}; diffs.forEach(function (d, i) { o[d] = Math.floor(n / diffs.length) + (i < n % diffs.length ? 1 : 0); }); return o; }
 function seedOf_(str) { var h = 7; String(str).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 2147483646; }); return h + 1; }
@@ -483,7 +489,7 @@ function shuffle_(a, seed) { var s = seed; for (var i = a.length - 1; i > 0; i--
 function hwPick(code, spec) {
   cachedReads_(); requireTeacher_(code);
   spec = spec || {};
-  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = withAng_(angOfMembers_(T.members), livePool_), used = {},   // #182 radian items for a radians target (as Practice)
+  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = withAng_(angOfMembers_(T.members), livePool_), used = {}, usedFam = {},   // #182 radian items for a radians target (as Practice)
        seed = seedOf_(JSON.stringify(spec) + Date.now());
   if (spec.exam) pool = pool.filter(function (r) { return hwExamOk_(r, spec.exam, spec.pack, spec.notes); });   // #92 "0580 only" · #98 pack + notes questions
   studentList_().forEach(function (s) { names[s.code] = String(s.name).split(/\s+/)[0]; });
@@ -495,12 +501,14 @@ function hwPick(code, spec) {
     var inT = pool.filter(function (r) { return clean_(r.subskill) === tc && startable_(r); }), rnd = {};   // #51 multi-part: pick whole problems (part 1 = the head)
     shuffle_(inT.slice(), seed).forEach(function (r, i) { rnd[clean_(r.qid)] = i; });
     var queueFor = function (d) {
-      return inT.filter(function (r) { return clean_(r.difficulty).toUpperCase() === d && !used[clean_(r.qid)]; }).sort(function (a, b) {
+      return inT.filter(function (r) { return clean_(r.difficulty).toUpperCase() === d && !used[clean_(r.qid)] && !(clean_(r.family) && usedFam[clean_(r.family)]); }).sort(function (a, b) {   // #215 (#213) one item per params.family
         var la = seen[clean_(a.qid)], lb = seen[clean_(b.qid)];
         return (la ? 1 : 0) - (lb ? 1 : 0) || (la ? la.ms : 0) - (lb ? lb.ms : 0) || rnd[clean_(a.qid)] - rnd[clean_(b.qid)];
       });
     };
-    var picked = [], take = function (d, k) { var q = queueFor(d).slice(0, k); q.forEach(function (r) { groupRows_(r).forEach(function (x) { used[clean_(x.qid)] = 1; picked.push(x); }); }); return q.length; };
+    var picked = [], take = function (d, k) {
+      var q = [], src = queueFor(d); for (var i = 0; i < src.length && q.length < k; i++) { var f = clean_(src[i].family); if (f && usedFam[f]) continue; if (f) usedFam[f] = 1; q.push(src[i]); }
+      q.forEach(function (r) { groupRows_(r).forEach(function (x) { used[clean_(x.qid)] = 1; picked.push(x); }); }); return q.length; };
     var want = spread_(n, diffs), got = {}, notes = [];
     diffs.forEach(function (d) { got[d] = take(d, want[d]); });
     diffs.forEach(function (d) {
@@ -544,7 +552,7 @@ function hwPublish(code, a) {
   } finally { lock.releaseLock(); }
 }
 function hwListCore_() {
-  var names = {}; studentList_().forEach(function (s) { names[s.code] = s.name; });
+  var names = {}, hid = {}; studentList_().forEach(function (s) { names[s.code] = s.name; if (s.hide) hid[s.code] = 1; });   // #215 hidden (test) students: their assignments never show here
   var cls = {}; classRows_().forEach(function (c) { cls[clean_(c.class_id)] = String(c.name || c.class_id); });
   var sets = dataRows_(TAB.SETS), resp = {};
   dataRows_(TAB.RESPONSES).forEach(function (r) { (resp[clean_(r.set_id)] = resp[clean_(r.set_id)] || []).push(r); });
@@ -555,9 +563,9 @@ function hwListCore_() {
     var right = {}, fin = {}; (resp[clean_(s.set_id)] || []).forEach(function (r) { right[Number(r.order)] = Number(r.try1_correct) === 1; fin[Number(r.order)] = clean_(r.try1_answer); });
     return leaveSummary_(lv, right, fin);
   };
-  var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted' && !plIs_(a); }).map(function (a) {   // #214 placements: on the student's page
+  var list = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) !== 'deleted' && !plIs_(a) && targetMembers_(a).some(function (c) { return !hid[c]; }); }).map(function (a) {   // #214 placements: on the student's page · #215 not only hidden students
     var aid = clean_(a.assignment_id), mine = sets.filter(function (s) { return clean_(s.assignment_id) === aid; }), ad = hwaIs_(a), sp = ad ? hwaSpec_(a) : null;
-    var studs = targetMembers_(a).map(function (c) {
+    var studs = targetMembers_(a).filter(function (c) { return !hid[c]; }).map(function (c) {
       var s = mine.filter(function (x) { return normCode_(x.student_code) === c; })[0], done = s && isSubmitted_(s);
       var o = { code: c, name: names[c] || c, state: !s ? 'not started' : done ? 'done' : 'in progress', progress: s ? clean_(s.progress) : '',
                first_try: done ? Number(s.first_try) || 0 : null, best: done ? Number(s.best_score) || 0 : null, set_id: s ? clean_(s.set_id) : '', left: ad ? null : leftOf(s) };
@@ -571,7 +579,7 @@ function hwListCore_() {
   return { current: list.filter(function (a) { return a.status === 'published'; }), past: list.filter(function (a) { return a.status === 'closed'; }) };
 }
 /** Browser call: the Assignments list (Current · Past). */
-function hwList(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); hwPostIfPending_(null); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
+function hwList0_(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); hwPostIfPending_(null); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
 /** Browser call: Close (hidden for students; sets and history stay) · reopen · delete (only while nobody has started it; row kept). */
 function hwSetStatus(code, aid, action) {
   var lock = scriptLock_(20000);
@@ -592,7 +600,7 @@ function askRef_(x) { return clean_(x.set_id) ? { set_id: clean_(x.set_id), qid:
 function askWhen_(v) { var ms = toMs_(v); return ms ? fmtDate_(new Date(ms), 'EEE dd/MM HH:mm') : ''; }
 function teacherTagText_(v) { var t = clean_(v); if (!t || t === 'Not A Mistake') return ''; var m = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {}; return m[t] || t; }
 /** Browser call: open asks, newest first (#19: with the time asked; showDone = also the ones marked Done, newest first). */
-function asksInbox(code, fresh, showDone) {
+function asksInbox0_(code, fresh, showDone) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var names = {}; studentList_().forEach(function (s) { names[s.code] = s.name; });
@@ -677,7 +685,7 @@ function priorityOrder_(rows, single) {
 }
 /** Browser call: Go over — target = 'all' | class id | 'st:CODE'; scope = 'a:<assignment id>' | 'd7' | 'd30' | 'all'.
  *  Assignments: each student's answer (first try + fixes). Date scopes add Practice answers (path, review, with teacher). */
-function goOver(code, target, scope, fresh) {
+function goOver0_(code, target, scope, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
   target = String(target || 'all');

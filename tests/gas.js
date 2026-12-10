@@ -213,6 +213,9 @@ function createGas(appDir, tabs, opts = {}) {
     },
     ContentService: { MimeType: { TEXT: 'TEXT' }, createTextOutput: t => ({ setMimeType() { return this; }, getContent: () => t }) },
     Utilities: { formatDate: fmtDate, sleep: ms => { (globalThis.__slept = globalThis.__slept || []).push(ms); }, base64Encode: b => Buffer.from(b).toString('base64'),
+      DigestAlgorithm: { MD5: 'md5' }, Charset: { UTF_8: 'utf8' },   // #215 result cache key
+      computeDigest: (alg, text) => Array.from(require('crypto').createHash(alg).update(String(text), 'utf8').digest()).map(b => b > 127 ? b - 256 : b),
+      base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
       newBlob: (bytes, type, name) => ({ getBytes: () => Buffer.from(bytes), getName: () => name, getContentType: () => type }),
       unzip: blob => unzipBuf(Buffer.from(blob.getBytes())).map(e => ({ getName: () => e.name, getBytes: () => e.data, getContentType: () => 'application/octet-stream' })) },   // #111
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh', getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },

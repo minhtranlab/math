@@ -24,7 +24,8 @@ const { TEACHER } = require('./server');
         ticked: [...document.querySelectorAll('#w-tree input[data-wsub]:checked')].map(x => x.getAttribute('data-wsub')).sort(),
         cnt: [...document.querySelectorAll('#w-tree > details.patop > summary')].map(s => s.textContent.replace(/\s+/g, ' ').trim()).filter(t => /ticked/.test(t)),
         sum: document.getElementById('w-sum').textContent, note: document.querySelector('.wnote').textContent }));
-      check(f.tops >= 3 && f.open === 0, dev + ': ' + f.tops + ' topics, all closed');
+      check(f.tops >= 1 && f.open === 0, dev + ': ' + f.tops + ' topic(s) of the path, all closed (#215 path only)');
+      check(!!(await tp.$('[data-alltop="w"]')), dev + ': "Show all topics" is there');
       check(f.ticked.length === 0, dev + ': #172 nothing is ticked when no practice is running (' + f.ticked.length + ')');
       check(f.cnt.length === 0, dev + ': no topic row says "ticked" yet');
       check(f.sum === '0 sub-skills · Easy · Steady' && /Nothing ticked yet/.test(f.note) && /never change the path/.test(f.note), dev + ': bar "' + f.sum + '"; note "' + f.note.trim() + '"');
@@ -64,7 +65,7 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-tree');
+    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
     await tp.evaluate(() => { const x = document.querySelector('#pa-tree input[data-pasub="PYTH.THM.SIDE"]'); x.checked = false; x.dispatchEvent(new Event('change', { bubbles: true })); });
     await tp.click('#pa-save');
     const q = (await tp.textContent('#pa-msg')).replace(/\s+/g, ' ').trim();

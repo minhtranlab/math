@@ -7,7 +7,7 @@
 /** Browser call. fresh = true (Refresh button): read the Sheet itself, not the snapshots. */
 /** #47 (BRAIN §5 #76): the Overview shows only the Students table; "Wrong twice", "Hint use" and "Recent answers" are folded
  *  and load only when opened: part = 'recent' | 'wrong2' | 'hints' → just that list (+ counts for the folded titles). */
-function teacherHome(code, fresh, part) {
+function teacherHome0_(code, fresh, part) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); if (!part) hwPostIfPending_(null);
   var names = {}, studs = dataRows_(TAB.STUDENTS);
@@ -96,7 +96,7 @@ function packPresets_() {
   var ord = function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); };
   return Object.keys(by).sort().map(function (p) { return { id: p, title: packTitle_(p), subs: Object.keys(by[p].subs).sort(ord), core: Object.keys(by[p].core).sort(ord), n: by[p].n }; });
 }
-function teacherPathData(code, fresh) {
+function teacherPathData0_(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var paths = {};
@@ -160,7 +160,7 @@ function cellOf_(c, u, onPath) {
            override: p.override, last: p.last ? dateStr_(new Date(p.last)) : '' };
 }
 /** Browser call: students × the sub-skills of their paths (union, skill-map order). */
-function teacherGrid(code, fresh) {
+function teacherGrid0_(code, fresh) {
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code); hwPostIfPending_(null);
   // #71 C (Minh 02/12: Assign path removed): every sub-skill each student has WORKED ON (a finished question), topic → skill → sub-skill

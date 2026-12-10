@@ -41,6 +41,7 @@ $('#login-form').addEventListener('submit', function (ev) {
     warmOnce();
     if (r.teacher) { S.teacher = code; location.hash = 'teacher'; if (typeof wDeep === 'function' && wDeep()) return; openTeacher(false); return; }   // teacher code: memory only
     S.code = r.student.code; S.name = r.student.name; store('msb_code', S.code);
+    if (r.home) SWR.put('s|home|' + S.code, r.home);   // #215
     renderHome(r.home);
   }).catch(function (e) { btn.disabled = false; err.textContent = API.msg(e); });
 });
@@ -52,20 +53,28 @@ function logout() { S = { code: '', name: '', teacher: '', home: null, cur: null
 document.addEventListener('click', function (ev) {
   var go = ev.target.closest('[data-go]'), act = ev.target.closest('[data-act]');
   if (act && act.getAttribute('data-act') === 'logout') { logout(); return; }
+  if (act && act.getAttribute('data-act') === 'srefresh') { if ($('#scr-skills.on')) openSkills(true); else goHome(true); return; }   // #215 Refresh (no new sign-in)
   if (!go) return;
   var g = go.getAttribute('data-go');
   if (g === 'home') goHome(); else if (g === 'skills') openSkills(); else if (g === 'teacher' && S.teacher) openTeacher(false);
 });
 
 /* ---------------- home ---------------- */
-function goHome() {
+function goHome(fresh) {
   warmOnce();
   if (typeof hwLeave === 'function') hwLeave();
   if (!S.code) { show('scr-login'); return; }
   location.hash = 'home';
-  show('scr-home'); $('#home-list').innerHTML = '<div class="spinner"></div>';
-  API.homeData(S.code).then(renderHome).catch(function (e) { $('#home-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+  show('scr-home');
+  var code = S.code, k = 's|home|' + code;                                  // #215 the last copy at once, then the server (Refresh: a new read)
+  if (fresh || !SWR.get(k)) $('#home-list').innerHTML = '<div class="spinner"></div>';
+  sBusy(true);
+  swrShow(k, function () { return API.homeData(code); }, function (d) { renderHome(d); S.homeAt = Date.now(); S.homeTouch = 0; }, {
+    fresh: fresh, still: function () { return S.code === code && !!$('#scr-home.on'); }, calm: function () { return !S.homeTouch; }, busy: sBusy,
+    fail: function (e) { $('#home-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; } }).catch(function () {}).then(function () { sBusy(false); });
 }
+function sBusy(on) { $$('.srefresh').forEach(function (b) { b.disabled = !!on; b.classList.toggle('busy', !!on); }); }
+$('#home-list').addEventListener('pointerdown', function () { S.homeTouch = Date.now(); }, true);
 var LVN = { E: '★', M: '★★', H: '★★★' };
 function partHtml(q) { return q && q.part ? '<p class="partline">Part ' + q.part.k + ' of ' + q.part.n + '</p>' : ''; }   // #51 multi-part (from the group)            // #46 (BRAIN §5 #74): students never read Easy / Medium / Hard
 function half(n) { var w = Math.floor(n), h = n - w >= 0.5; return (w || !h ? w : '') + (h ? '½' : ''); }
@@ -229,15 +238,20 @@ function msAllHtml(d) {
 }
 function msDraw() {
   var d = MS.d; if (!d) return;
+  if (d.path_on || !d.all) { $('#ms-list').innerHTML = '<div class="rpage wide"><h1 class="rh1 left">My skills</h1>' + msPathHtml(d) + '</div>'; return; }   // #215 path only: no "All maths"
   var h = '<div class="rpage wide"><h1 class="rh1 left">My skills</h1><div class="seg mstabs" role="tablist"><button type="button" role="tab" data-mstab="path"' + (MS.tab === 'path' ? ' class="on" aria-selected="true"' : '') + '>My path</button>' +
           '<button type="button" role="tab" data-mstab="all"' + (MS.tab === 'all' ? ' class="on" aria-selected="true"' : '') + '>All maths</button></div>';
   h += MS.tab === 'all' ? msAllHtml(d) : msPathHtml(d);
   $('#ms-list').innerHTML = h + '</div>';
 }
-function openSkills() {
+function openSkills(fresh) {
   if (!S.code) { show('scr-login'); return; }
-  location.hash = 'skills'; show('scr-skills'); $('#ms-list').innerHTML = '<div class="spinner"></div>'; MS.tab = 'path';
-  API.mySkills(S.code).then(function (d) { MS.d = d; msDraw(); }).catch(function (e) { $('#ms-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+  location.hash = 'skills'; show('scr-skills'); MS.tab = 'path';
+  var code = S.code, k = 's|skills|' + code;                                // #215 the last copy at once, then the server
+  if (fresh || !SWR.get(k)) $('#ms-list').innerHTML = '<div class="spinner"></div>';
+  swrShow(k, function () { return API.mySkills(code); }, function (d) { MS.d = d; msDraw(); }, { fresh: fresh, busy: sBusy,
+    still: function () { return S.code === code && !!$('#scr-skills.on'); }, fail: function (e) { $('#ms-list').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; } })
+    .catch(function () {}).then(function () { sBusy(false); });
 }
 $('#ms-list').addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-mstab]'); if (t) { MS.tab = t.getAttribute('data-mstab'); msDraw(); return; }
@@ -302,6 +316,7 @@ function openQuestion(after, from, first) {
     if (shown && r.ok && r.q && r.q.qid === shown && S.cur && S.cur.pending) { preConfirm(r); return; }   // #71 the server agrees: only the key + attempt
     if (shown && r.ok && S.scope.teacher && S.typed) setTimeout(function () { msgBox('New question', 'Your teacher chose a different question.'); }, 50);
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
+    if (!r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }     // #215 all N questions of a practice with teacher done → its summary
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
@@ -324,7 +339,7 @@ function prePeek(after) {
 function preConfirm(r) {
   var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
   if (r.pos) $('#q-no').textContent = r.pos;
-  $('#q-pos').textContent = r.placement ? 'Question ' + r.pos : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');   // #214
+  $('#q-pos').textContent = qPosText(r);   // #214 · #215
   if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
   var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.removeAttribute('title'); b.textContent = 'Check'; }
   var h = $('#q-hint'); if (h) h.disabled = false;
@@ -342,7 +357,7 @@ function renderQuestion(r) {
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = LVN[r.lv] || '';
-  $('#q-pos').textContent = r.placement ? 'Question ' + r.pos : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');   // #214
+  $('#q-pos').textContent = qPosText(r);   // #214 · #215
   $('#q-fname').textContent = S.name || '';
   var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
@@ -371,7 +386,7 @@ function renderQuestion(r) {
   var inp = $('#q-num'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); }); inp.addEventListener('input', function () { S.typed = true; changed(); typingSoon(); }); }
   if (r.pending) {                                                   // #71 shown from the prefetch: Check waits for the key (it comes in the background)
     var cb = $('#q-check'); if (cb) cb.title = 'Your answer is checked as soon as the question is ready';   // #77: Check can be pressed at once (it waits for the key)
-    var hb = $('#q-hint'); if (hb) hb.disabled = true;
+    var hb = $('#q-hint'); if (hb && !r.hint_pre) hb.disabled = true;   // #215 a hint that came with the question works at once
   } else setTimeout(function () { if (S.cur === r) prePeek(); }, 700);
 }
 /** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
@@ -399,7 +414,7 @@ $('#q-fr').addEventListener('click', function (ev) {
   if (ev.target.closest('#q-check')) { check(); return; }
   if (ev.target.closest('#q-hint')) { hint(); return; }
   if (ev.target.closest('#q-next')) { openQuestion(S.cur && S.cur.q.qid, S.cur && S.cur.attempt_id); return; }
-  if (ev.target.closest('#q-res')) { var ps = S.scope.pset; Promise.resolve(S.saving).then(function () { openPracticeSummary({ pset: ps }); }); }
+  if (ev.target.closest('#q-res')) { qRes(); }
 });
 $('#q-card').addEventListener('click', function (ev) {
   var ch = ev.target.closest('.ch');
@@ -407,7 +422,7 @@ $('#q-card').addEventListener('click', function (ev) {
   if (ev.target.closest('#q-check')) { check(); return; }
   if (ev.target.closest('#q-hint')) { hint(); return; }
   if (ev.target.closest('#q-next')) { openQuestion(S.cur && S.cur.q.qid, S.cur && S.cur.attempt_id); return; }
-  if (ev.target.closest('#q-res')) { var ps = S.scope.pset; Promise.resolve(S.saving).then(function () { openPracticeSummary({ pset: ps }); }); return; }
+  if (ev.target.closest('#q-res')) { qRes(); return; }
 });
 function syncText(t) { var el = $('#q-sync'); if (el) el.textContent = t; }   // the student may already be on the next question
 function tryCount() { return (S.cur.tries || []).length; }
@@ -450,6 +465,7 @@ function check() {
     if (ok === null || r.mismatch) feedback(r.correct, r.finished, ans, r);   // the server is the judge
     else if (r.finished && !r.correct) feedback(false, true, ans, r);   // (#42: also the teacher's Show answer)
     if (r.progress) showProgress(r.progress);
+    if (r.ts_done && S.scope.teacher) { var ra = aid; setTimeout(function () { if (S.cur && S.cur.attempt_id === ra && $('#scr-q.on')) qRes(); }, 3000); }   // #215 the N-th question: the summary opens by itself
     tryStart();
   }).catch(function (e) {                                           // #77: only an app answer gets here (connection / Google errors are retried quietly)
     if (!S.cur || S.cur.attempt_id !== aid) return;
@@ -524,12 +540,25 @@ function finish() {
   $$('.ch').forEach(function (b) { b.disabled = true; }); $$('#q-card select.pfsel').forEach(function (x) { x.disabled = true; });   // #57
   numBoxSet($('#q-num'), undefined, true);
   var a = $('#q-actions'), sync = $('#q-sync') ? $('#q-sync').textContent : '';
-  var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n && !S.scope.hw; // #46 the last question of a practice set → its result (#190 a homework: Next shows it)
+  var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n && !S.scope.hw && !(S.cur.q && S.cur.q.part && S.cur.q.part.k < S.cur.q.part.n); // #46 the last question of a practice set → its result (#190 a homework: Next shows it) · #215 a practice with teacher of N questions too (a multi-part: after its last part)
   if (!$('#q-next')) a.innerHTML = '<span class="sync" id="q-sync">' + sync + '</span>' + (last ? '<button class="btn" id="q-res" type="button">See results</button>' : '<button class="btn" id="q-next" type="button">Next</button>');
+}
+/** "See results": a practice set's result · #215 a practice with teacher of N questions: its summary. */
+/** #215 Mixed spillover in a report: "Mixed problems also helped: Sine rule +0.5 from mixed · …". */
+function mixedLine(r) { var m = (r && r.mixed) || []; return m.length ? '<p class="mixline">Mixed problems also helped: ' + m.map(function (x) { return esc(x.name) + ' <b>+' + half(x.pts) + ' from mixed</b>'; }).join(' · ') + '</p>' : ''; }
+function qPosText(r) { return r.placement ? 'Question ' + r.pos : r.ts_len && r.n ? r.pos + ' / ' + r.n : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : ''); }   // #215 practice with teacher: "k / N"
+function qRes() { var ps = S.scope.pset, ts = S.scope.teacher; S.resAuto = null; Promise.resolve(S.saving).then(function () { openPracticeSummary(ts ? { session: ts } : { pset: ps }); }); }
+/** #215 log a Hint press shown from the question's own copy, once the question has its attempt (seamless Next). */
+function hintLog(qid, n) {
+  if (!S.cur || S.cur.q.qid !== qid) return;
+  if (!S.cur.attempt_id || S.cur.pending) { if (n < 120) setTimeout(function () { hintLog(qid, n + 1); }, 500); return; }
+  S.cur.hint_used = true; var aid = S.cur.attempt_id;   // every press is logged (Hints tab), before the next Check is saved (the hint counts for the score)
+  S.saving = Promise.resolve(S.saving).then(function () { return API.useHint(S.code, aid); }).catch(function () {});
 }
 function hint() {
   var b = $('#q-hint'); if (!b || b.disabled) return;
   b.disabled = true;
+  if (S.cur && S.cur.hint_pre) { var qid = S.cur.q.qid; showHint(S.cur.hint_pre); hintLog(qid, 0); return; }   // #215 at once (it came with the question); the press is logged
   var aid = S.cur.attempt_id;
   API.useHint(S.code, aid).then(function (r) { if (!S.cur || S.cur.attempt_id !== aid) return; if (r.ok) showHint(r.hint_html); else b.disabled = false; })
     .catch(function (e) { b.disabled = false; $('#q-fb').innerHTML = '<div class="fb no">' + esc(API.msg(e)) + '</div>'; });
@@ -637,7 +666,9 @@ window.addEventListener('hashchange', function () {
 (function resume() {
   var c = stored('msb_code');
   if (!c) return;
-  API.login(c, deviceId(), true).then(function (r) { if (r.ok && r.student) { S.code = r.student.code; S.name = r.student.name; renderHome(r.home); } else { store('msb_code', null); if (r.moved) msgBox('Your code has changed', 'Please sign in again with your new code.'); } })
+  var cp = SWR.get('s|home|' + String(c).toUpperCase()) || SWR.get('s|home|' + c);   // #215 reload: the last Home at once (the sign-in check runs meanwhile)
+  if (cp && cp.d && !location.hash.replace('#', '').match(/^(q|result|hw)/)) { S.code = c; S.name = cp.d.name || ''; show('scr-home'); renderHome(cp.d); }
+  API.login(c, deviceId(), true).then(function (r) { if (r.ok && r.student) { S.code = r.student.code; S.name = r.student.name; if (r.home) SWR.put('s|home|' + S.code, r.home); renderHome(r.home); } else { store('msb_code', null); if (r.moved) msgBox('Your code has changed', 'Please sign in again with your new code.'); } })
     .catch(function () {});
 })();
 </script>
