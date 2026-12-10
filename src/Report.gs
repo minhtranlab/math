@@ -129,7 +129,7 @@ function practiceSummaryCore_(c, opts, teacher) {
   var own = !!opts.own;                                                         // #191 own practice of a day (no set, no session)
   var list = dataFilter_(TAB.ATTEMPTS, function (a) {
     if (normCode_(a.student_code) !== c || clean_(a.status) !== 'done') return false;
-    if (hw) return clean_(a.kind) === 'homework' && clean_(a.scope) === 'hw:' + hw;
+    if (hw) return hwKind_(a) && clean_(a.scope) === 'hw:' + hw;                 // #214 a placement too
     if (!practiceKinds_(a)) return false;
     if (own && (clean_(a.session_id) || /^ps:/.test(clean_(a.scope)))) return false;
     return pset ? clean_(a.scope) === 'ps:' + pset : sess ? clean_(a.session_id) === sess : fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === day;
@@ -181,7 +181,7 @@ function reviewQuestion_(code, ref, teacher) {
     var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
     if (clean_(a.status) !== 'done') throw new Error('SESSION: This question is not finished yet.');
     q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
-    kind = clean_(a.kind) === 'assignment' || clean_(a.kind) === 'homework' ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';   // #190 a homework never shows the key to the student
+    kind = clean_(a.kind) === 'assignment' || hwKind_(a) ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';   // #190 a homework never shows the key to the student
     tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
     status = res === 'right_1' ? 'right' : res === 'right_slow' ? (teacher ? 'slow' : 'right') : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)" — #90 the teacher only; the student: "Right on the first try"
     tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);

@@ -132,6 +132,8 @@ function renderHome(h) {
   if (!h.assigned.length) out += '<p class="hnone">No assignment right now.</p>';
   else out += h.assigned.map(function (a, i) {
     var hi = hiAsg && i === 0;
+    if (a.placement) return '<div class="hasg' + (hi ? ' hi' : '') + '"><div><b>' + esc(a.title) + '</b><span>' + (a.started ? a.answered + ' answered · ' : '') + 'Stop and continue any time' + (a.due ? ' · due ' + esc(a.due) : '') + '</span></div>' +   // #214
+           '<button class="btn' + (hi ? ' big' : ' ghost') + '" type="button" data-hwastart="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div>';
     return '<div class="hasg' + (hi ? ' hi' : '') + '"><div><b>' + esc(a.title) + '</b><span>' + (a.adaptive ? 'About ' : '') + a.n + ' questions' + (a.started ? ' · ' + a.answered + (a.adaptive ? '' : '/' + a.n) + ' answered' : '') +
            (a.due ? ' · due ' + esc(a.due) : '') + (a.late ? ' · <b class="late">late</b>' : '') + '</span></div>' +
            '<button class="btn' + (hi ? ' big' : ' ghost') + '" type="button" ' + (a.adaptive ? 'data-hwastart' : 'data-hwstart') + '="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div>';   // #190 adaptive: one question at a time
@@ -322,7 +324,7 @@ function prePeek(after) {
 function preConfirm(r) {
   var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
   if (r.pos) $('#q-no').textContent = r.pos;
-  $('#q-pos').textContent = r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');
+  $('#q-pos').textContent = r.placement ? 'Question ' + r.pos : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');   // #214
   if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
   var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.removeAttribute('title'); b.textContent = 'Check'; }
   var h = $('#q-hint'); if (h) h.disabled = false;
@@ -336,11 +338,11 @@ function renderQuestion(r) {
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.hide_skill || S.scope.teacher ? '' : (r.q.variant === 'radian' && r.q.rad_name) || (r.subskill + (r.q.variant === 'radian' ? ' · radians' : ''));   // #182 the variant's own name · #172 never in Practice with teacher
   calcHot(r.q); $('#q-khan').innerHTML = khanHtml(r.khan); if (typeof exBox === 'function') exBox(r);
-  $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.hw ? 'Homework' : S.scope.review ? 'Review' : '';   // #190
+  $('#q-cnt').textContent = S.scope.teacher ? 'Practice with teacher' : S.scope.hw ? (S.cur && S.cur.placement ? 'Placement' : 'Homework') : S.scope.review ? 'Review' : '';   // #190 · #214
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = LVN[r.lv] || '';
-  $('#q-pos').textContent = r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');
+  $('#q-pos').textContent = r.placement ? 'Question ' + r.pos : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : '');   // #214
   $('#q-fname').textContent = S.name || '';
   var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });

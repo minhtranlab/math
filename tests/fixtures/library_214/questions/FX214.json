@@ -1,0 +1,2445 @@
+{
+ "batch": "FX214",
+ "title": "Made-up placement fixtures (#214)",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX214-001",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE E): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-002",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE E): what is \\(4 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-003",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE E): what is \\(5 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-004",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE E): what is \\(6 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-005",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE E): what is \\(7 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "14",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-006",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE M): what is \\(8 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-007",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE M): what is \\(2 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-008",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE M): what is \\(3 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-009",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE M): what is \\(4 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-010",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE M): what is \\(5 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-011",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE H): what is \\(6 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-012",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE H): what is \\(7 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-013",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE H): what is \\(8 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-014",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE H): what is \\(2 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-015",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.SIDE H): what is \\(3 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.SIDE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-016",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.CONVERSE E): what is \\(4 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.CONVERSE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-017",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.CONVERSE E): what is \\(5 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.CONVERSE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-018",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.CONVERSE M): what is \\(6 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.CONVERSE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-019",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.CONVERSE H): what is \\(7 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.CONVERSE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-020",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.PROBLEM E): what is \\(8 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.PROBLEM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-021",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (PYTH.THM.PROBLEM E): what is \\(2 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "PYTH",
+    "skill": "PYTH.THM",
+    "subskill": "PYTH.THM.PROBLEM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-022",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.LABEL E): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-023",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.LABEL E): what is \\(4 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-024",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.LABEL E): what is \\(5 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-025",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.LABEL M): what is \\(6 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-026",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.LABEL M): what is \\(7 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-027",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.RATIO_PYTH E): what is \\(8 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO_PYTH",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-028",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.RATIO_PYTH M): what is \\(2 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO_PYTH",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-029",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.RATIO_PYTH H): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO_PYTH",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-030",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM E): what is \\(4 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-031",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM E): what is \\(5 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-032",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM E): what is \\(6 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-033",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM E): what is \\(7 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-034",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM E): what is \\(8 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "15",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-035",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM M): what is \\(2 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-036",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM M): what is \\(3 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-037",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM M): what is \\(4 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-038",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM M): what is \\(5 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-039",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM M): what is \\(6 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-040",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM H): what is \\(7 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-041",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM H): what is \\(8 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-042",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM H): what is \\(2 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-043",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM H): what is \\(3 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-044",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.RT.SIDE_NUM H): what is \\(4 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-045",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV E): what is \\(5 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-046",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV E): what is \\(6 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-047",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV E): what is \\(7 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-048",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV E): what is \\(8 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "14",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-049",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV E): what is \\(2 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-050",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV M): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-051",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV M): what is \\(4 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-052",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV M): what is \\(5 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-053",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV M): what is \\(6 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-054",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV M): what is \\(7 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "14",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-055",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV H): what is \\(8 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-056",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV H): what is \\(2 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-057",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV H): what is \\(3 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-058",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV H): what is \\(4 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-059",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.AP.ELEV H): what is \\(5 + 7\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.AP",
+    "subskill": "TRIG.AP.ELEV",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-060",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ E): what is \\(6 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-061",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ E): what is \\(7 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-062",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ E): what is \\(8 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-063",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ E): what is \\(2 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-064",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ M): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-065",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ M): what is \\(4 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-066",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ M): what is \\(5 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-067",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ M): what is \\(6 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-068",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ H): what is \\(7 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-069",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ H): what is \\(8 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-070",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ H): what is \\(2 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-071",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.READ H): what is \\(3 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-072",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.SCALE E): what is \\(4 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.SCALE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-073",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(5 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-074",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(6 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-075",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(7 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-076",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(8 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "14",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-077",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(2 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-078",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(3 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-079",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(4 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-080",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(5 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-081",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(6 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "9",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-082",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(7 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-083",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(8 + 5\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-084",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(2 + 6\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  }
+ ]
+}

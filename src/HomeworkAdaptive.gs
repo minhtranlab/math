@@ -24,7 +24,7 @@ function hwaSpec_(a) {
 }
 function hwaSetOf_(code, setId) {
   var s = setRow_(setId);
-  return s && normCode_(s.student_code) === normCode_(code) && clean_(s.kind) === 'adaptive' ? s : null;
+  return s && normCode_(s.student_code) === normCode_(code) && (clean_(s.kind) === 'adaptive' || clean_(s.kind) === 'placement') ? s : null;   // #214 a placement runs the same way
 }
 function hwaFilter_(s) { var a = s && asgRow_(clean_(s.assignment_id)); return a ? poolFilter_(clean_(a.filter)) : null; }
 function hwaRows_(mine, setId) { var sc = 'hw:' + setId; return mine.filter(function (a) { return clean_(a.scope) === sc && clean_(a.status) !== 'skipped'; }); }
@@ -54,8 +54,9 @@ function hwaAfterDone_(code, a) {
   var s = hwaSetOf_(code, m[1]); if (!s) return null;
   var mine = attemptsOf_(code), rows = hwaRows_(mine, m[1]), done = rows.filter(function (x) { return clean_(x.status) === 'done'; });
   var due = groupDue_(rows);                                                // #51 a multi-part problem is always finished
-  var end = !due && withStu_(code, hwaFilter_(s), function () { return !!hwaPick_(code, s, mine).done; });
-  var n = Number(s.n) || 0, f = { progress: done.length + '/' + n + ' answered', last_saved_at: nowIso_(),
+  var pl = clean_(s.kind) === 'placement';
+  var end = !due && withStu_(code, hwaFilter_(s), function () { return !!(pl ? plPick_ : hwaPick_)(code, s, mine).done; });   // #214
+  var n = Number(s.n) || 0, f = { progress: pl ? done.length + ' answered' : done.length + '/' + n + ' answered', last_saved_at: nowIso_(),
     first_try: done.filter(function (x) { return clean_(x.result) === 'right_1'; }).length,
     best_score: done.filter(function (x) { return /^right/.test(clean_(x.result)); }).length };
   if (end && !isSubmitted_(s)) { f.status = 'submitted'; f.submitted_at = nowIso_(); f.post_done = nowIso_(); f.time_used_min = Math.round(done.reduce(function (t, x) { return t + timeOf_(x); }, 0) / 60); }
@@ -100,7 +101,7 @@ function hwaTeacherRows_(s) {
 /** "Question k of about N" on the question bar of an adaptive homework. */
 function hwaPos_(p, s, mine) {
   var rows = hwaRows_(mine || attemptsOf_(clean_(s.student_code)), clean_(s.set_id));
-  p.hw_set_id = clean_(s.set_id); p.n = Number(s.n) || 0;
+  p.hw_set_id = clean_(s.set_id); p.n = Number(s.n) || 0; if (clean_(s.kind) === 'placement') { p.placement = true; p.n = 0; }   // #214 "Placement", no "of N"
   p.pos = rows.filter(function (x) { return clean_(x.status) === 'done'; }).length + 1;
   return p;
 }

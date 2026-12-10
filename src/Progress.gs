@@ -99,7 +99,7 @@ function workTime_(a, prior) { return ownWork_(a) + ((prior && prior[clean_(a.at
 /** What a finished attempt says for the score: {k: 'right' | 'zero' | 'wrong' | 'skip', band}. */
 function ansKind_(a, cfg, look, wt) {
   var res = clean_(a.result);
-  if (res === 'key_skip' || clean_(a.kind) === 'sample') return { k: 'skip' };
+  if (res === 'key_skip' || clean_(a.kind) === 'sample' || clean_(a.kind) === 'placement') return { k: 'skip' };   // #214 a placement never moves the score (only Apply does)
   if (res === 'revealed' || res === 'blank') return { k: 'skip', weak: true };          // skipped / "I don't know": 0, weak for the rotation
   if (res === 'wrong_2' || res === 'wrong_1') return { k: 'wrong' };
   if (res === 'right_2' || res === 'right_later') return { k: 'zero' };
@@ -131,7 +131,8 @@ function progressEvents_() {
   dataRows_(TAB.LEVEL_OVERRIDES).forEach(function (o) {
     var to = clean_(o.set_to).toUpperCase();
     if (!/^(E|M|H|SOLID)$/.test(to)) return;
-    add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 2, row: o._row, set: to, by: clean_(o.set_by) });
+    var sc = clean_(o.score) === '' ? NaN : Number(o.score);                 // #214 Apply of a placement: the score inside the level (E 1.5 · E 0 · M 3 · H 6)
+    add(normCode_(o.student_code) + '|' + clean_(o.subskill), { t: toMs_(o.set_at), k: 2, row: o._row, set: to, by: clean_(o.set_by), score: sc });
   });
   var ord = { 0: 0, 1: 1, 2: 2 };                                          // same second: session start, answers, then a teacher override
   Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || ord[x.k] - ord[y.k] || x.row - y.row; }); });
@@ -197,7 +198,7 @@ function p189Run_(evs, untilMs, cfg, look, start) {
     if (e.k === 2) {                                                       // teacher override
       st.touched = true;
       if (e.set === 'SOLID') { st.R = 'Solid'; st.S = 9; st.hist.push('set Solid ' + day); st.override = 'Solid'; }
-      else { st.R = e.set; st.S = 3 * lvIdx_(e.set); st.hist.push('set ' + e.set + ' ' + day); st.override = e.set; }
+      else { st.R = e.set; st.S = isFinite(e.score) ? Math.max(3 * lvIdx_(e.set), Math.min(3 * lvIdx_(e.set) + 2.5, e.score)) : 3 * lvIdx_(e.set); st.hist.push('set ' + e.set + (isFinite(e.score) ? ' S ' + e.score : '') + ' ' + day); st.override = e.set; }
       return;
     }
     var a = e.a, ak = ansKind_(a, cfg, look, e.wt);

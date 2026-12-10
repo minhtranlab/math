@@ -104,7 +104,7 @@ function hideSkill_(p) {
 /** The open question payload (also used to resume after a reload). */
 function questionPayload_(a, q, scope) {
   if (clean_(a.kind) === 'teacher') return hideSkill_(questionPayload0_(a, q, scope));
-  if (clean_(a.kind) === 'homework') return hwaPayload_(questionPayload0_(a, q, scope));   // #190 / #207b-2
+  if (hwKind_(a)) return hwaPayload_(questionPayload0_(a, q, scope));   // #190 / #207b-2 · #214 placement
   return questionPayload0_(a, q, scope);
 }
 /** #190 an adaptive homework question: no skill names while answering (#207b-2), no hint (an assignment's rule). */
@@ -189,12 +189,13 @@ function nextQuestionF_(code, opts) {
       sub = pp.sub; level = pp.level || progressOf_(code, sub).level; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
     } else if (hs) {                                                           // #190 adaptive homework: Steady rotation until each sub-skill has its n
       var hdue = groupDue_(mine.filter(function (x) { return clean_(x.scope) === scope; }));   // #51 a started multi-part problem is finished first
-      var hp = hdue ? { sub: clean_(hdue.subskill), level: clean_(hdue.difficulty).toUpperCase(), qid: clean_(hdue.qid) } : hwaPick_(code, hs, mine);
+      var hpl = clean_(hs.kind) === 'placement';
+      var hp = hdue ? { sub: clean_(hdue.subskill), level: clean_(hdue.difficulty).toUpperCase(), qid: clean_(hdue.qid) } : (hpl ? plPick_ : hwaPick_)(code, hs, mine);   // #214
       if (hp.done || hp.empty) {
         if (hp.done && !opts.dry && !isSubmitted_(hs)) dataUpdate_(TAB.SETS, hs._row, { status: 'submitted', submitted_at: nowIso_(), post_done: nowIso_() });
         return hp.done ? { ok: false, empty: true, hw_done: true, hw_set_id: clean_(hs.set_id), msg: 'This homework is finished.' } : { ok: false, empty: true, msg: 'No questions here yet. Tell your teacher.' };
       }
-      kind = 'homework'; sub = hp.sub; level = hp.level; forced = hp.qid; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
+      kind = hpl ? 'placement' : 'homework'; sub = hp.sub; level = hp.level; forced = hp.qid; pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
     } else if (opts.review) {
       var want = {}; openReview_(code).forEach(function (r) { want[clean_(r.qid)] = 1; });
       pool = pool.filter(function (r) { return want[clean_(r.qid)]; }); kind = 'review';
@@ -225,7 +226,7 @@ function nextQuestionF_(code, opts) {
                  hint_used: false, hint_html: '', khan: khanStudent_(clean_(pick.subskill)), sub_id: clean_(pick.subskill), n_ex: nExamples_(clean_(pick.subskill)), lv: clean_(pick.difficulty).toUpperCase() };
       if (ps) { pv.n = Number(ps.n) || 5; pv.pos = pp.pos; pv.pset_id = clean_(ps.pset_id); }
       if (kind === 'teacher') hideSkill_(pv);                                  // #172
-      if (kind === 'homework') { hwaPayload_(pv); hwaPos_(pv, hs, mine); }     // #190
+      if (kind === 'homework' || kind === 'placement') { hwaPayload_(pv); hwaPos_(pv, hs, mine); }     // #190 · #214
       return peekOut_(pv);
     }
     var a = { attempt_id: newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, subskill: txt_(clean_(pick.subskill)),
@@ -361,7 +362,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       away_n: awayN, away_sec: awaySec, counted: '' });
     out.result = result; out.slow = slow;
     profMark_('save'); var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
-    var hwo = clean_(a.kind) === 'homework' ? hwaAfterDone_(code, a) : null; if (hwo) out.hw = hwo;   // #190 adaptive homework
+    var hwo = hwKind_(a) ? hwaAfterDone_(code, a) : null; if (hwo) out.hw = hwo;   // #190 adaptive homework · #214 placement
     if (tsr && tsClosing_(tsr)) { tsEnd_(tsr, 'closed after the last question'); out.ts_ended = true; }   // #172 Close = finish this question
     if (track) {
       var p = refreshStatus_(code, clean_(a.subskill)), gain = Math.round((p.position - before.position) * 100) / 100;
@@ -371,7 +372,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
                        moved: p.solid !== before.solid || p.reach !== before.reach ? (p.solid ? 'Solid' : p.reach) : '' };
     } else out.step_credit = 0;
     if (!correct) {
-      if (clean_(a.kind) !== 'homework') out.answer = answerText_(q);           // #190 a homework never shows the correct answer (assignment rule)
+      if (!hwKind_(a)) out.answer = answerText_(q);           // #190 a homework never shows the correct answer (assignment rule)
       var have = openReview_(code).some(function (r) { return clean_(r.qid) === q.qid; });
       if (!have) dataAppend_(TAB.REVIEW, [{ student_code: normCode_(code), qid: q.qid, subskill: txt_(clean_(a.subskill)), attempt_id: txt_(attemptId),
                                              reason: 'wrong_twice', added_at: nowIso_(), status: 'open', note: '' }]);
@@ -415,7 +416,7 @@ function useHint(code, attemptId) {
   try {
     requireStudent_(code);
     var a = attemptRow_(code, attemptId), q = libQuestion_(clean_(a.qid));
-    if (!q || !q.hint_html || clean_(a.kind) === 'homework') return { ok: false, msg: 'No hint for this question.' };   // #190 no hint in a homework
+    if (!q || !q.hint_html || hwKind_(a)) return { ok: false, msg: 'No hint for this question.' };   // #190 no hint in a homework
     dataAppend_(TAB.HINTS, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, subskill: txt_(clean_(a.subskill)),
                               after_tries: triesOf_(attemptId).length, at: nowIso_() }]);
     dataUpdate_(TAB.ATTEMPTS, a._row, { hint_used: 'Yes', n_hints: (Number(a.n_hints) || 0) + 1 });

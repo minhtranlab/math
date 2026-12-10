@@ -91,7 +91,7 @@ const path = require('path');
     const mw = await tp.$eval('#t-main', m => m.getBoundingClientRect().width);
     check(mw >= 1100, '#71 B7: teacher page uses the full width (' + Math.round(mw) + ' of 1180 px)');
     await tp.evaluate(() => openProfile('FX-T01', true)); await tp.waitForSelector('.pfhead');
-    check(await tp.$$eval('details.pfsec', ds => ds.length === 5 && ds.every(d => !d.open)), 'profile: every folded section closed (5; #191 Recent sets + Skills always shown)');
+    check(await tp.$$eval('details.pfsec', ds => ds.length === 6 && ds.every(d => !d.open)), 'profile: every folded section closed (6 with #214 Placement; #191 Recent sets + Skills always shown)');
     await shot(tp, 'T71_01_profile_folded_ipad');
     await tp.click('details[data-pf="go"] > summary'); await tp.waitForSelector('[data-pfb="go"] .tips', { timeout: 5000 }).catch(() => {});
     const tip = await tp.$('[data-pftip]');
