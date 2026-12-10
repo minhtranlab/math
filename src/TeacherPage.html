@@ -39,9 +39,8 @@ function tShow(key, call, draw, fresh, still, fail) {
 }
 ['pointerdown', 'input', 'keydown'].forEach(function (ev) { $('#t-main').addEventListener(ev, function (e) { if (!(e.target.closest && e.target.closest('#t-refresh, .tab, #pf-back, [data-profile]'))) T.touchAt = Date.now(); }, true); });
 /** #215 after the Students cards: fetch every student page (one after the other) and the other tabs, so a tap opens at once. */
-function tPrefetch(codes) {
-  var list = codes.map(function (c) { return ['t|studentProfile|' + c, function () { return API.studentProfile(S.teacher, c, false); }]; })
-    .concat([['t|with', function () { return API.tsHome(S.teacher, false); }], ['t|hw', function () { return API.hwList(S.teacher, false); }], ['t|asksInbox|0', function () { return API.asksInbox(S.teacher, false, false); }]]);
+function tPrefetch(codes) {   // #215b only the student pages; never while a student is in a Practice with teacher (the server is busy saving answers)
+  var list = codes.map(function (c) { return ['t|studentProfile|' + c, function () { return API.studentProfile(S.teacher, c, false); }]; });
   var i = 0, next = function () { if (i >= list.length || !S.teacher) return; var x = list[i++]; if (SWR.get(x[0]) && Date.now() - SWR.get(x[0]).at < 60000) return next(); SWR.load(x[0], x[1]).then(next, next); };
   setTimeout(next, 300);
 }
@@ -79,7 +78,7 @@ function renderTeacher(d) {
       '<div class="hwform addstu-f hidden" id="t-addf"><label>Name <input class="field sel" id="t-addname" maxlength="40" autocomplete="off"></label>' +
       '<label>Code <input class="field sel mono" id="t-addcode" maxlength="24" autocomplete="off" placeholder="the name, no spaces"></label>' +
       '<button type="button" class="btn" id="t-addgo">Add</button><button type="button" class="link" id="t-addx">Cancel</button><span class="stamp" id="t-addmsg"></span></div></div>';
-    $('#t-main').innerHTML = h0; if (!T.pf) { T.pf = 1; tPrefetch(d.cards.map(function (c) { return c.code; })); } return;   // #215
+    $('#t-main').innerHTML = h0; if (!T.pf && !d.cards.some(function (c) { return c.open_ts; })) { T.pf = 1; tPrefetch(d.cards.map(function (c) { return c.code; })); } return;   // #215 · #215b not during a practice
   }
   var h = tbar('Overview', 'Updated ' + esc(d.read_at) + ' · ' + d.n_live + ' live questions · ' + d.n_subskills + ' sub-skills');
   h += '<h2 class="h2">Students</h2>' + tTable([
