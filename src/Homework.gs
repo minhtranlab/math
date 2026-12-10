@@ -285,6 +285,7 @@ function hwResult(code, setId) {
   cachedReads_();
   var s = requireSet_(code, setId);
   if (clean_(s.kind) === 'adaptive') return practiceSummaryCore_(normCode_(s.student_code), { hw: clean_(s.set_id) }, false);   // #190
+  if (clean_(s.kind) === 'placement') return plDoneView_(s);                     // #214b
   hwPostIfPending_([s.student_code]); s = setRow_(setId);
   if (!isSubmitted_(s)) return { ok: false, msg: 'This set has not been submitted yet.' };
   return hwResultView_(s);
@@ -370,7 +371,7 @@ function hwHistory(code) {
       return { set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: ad ? parseInt(clean_(s.progress), 10) || 0 : rows.length || Number(s.n) || 0, first_try: Number(s.first_try) || 0,
                best: ad ? Number(s.best_score) || 0 : rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, adaptive: ad,
                to_fix: rows.filter(function (r) { return Number(r.best_correct) !== 1 && !isYes_(r.locked); }).length,
-               tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length };
+               tagged: rows.filter(function (r) { return !!teacherTagText_(r.mistake_type); }).length, placement: clean_(s.kind) === 'placement' };
     }), practice: practiceDays_(c), psets: psHistory_(c), sessions: tsHistory_(c) };
 }
 /** #46 My history: practice sets (newest first) and Practice-with-teacher sessions, with date + result. */

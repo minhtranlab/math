@@ -818,35 +818,6 @@
    "version": "A"
   },
   {
-   "qid": "FX214-029",
-   "batch": "FX214",
-   "source": {
-    "set": "FX214",
-    "note": "made-up fixture"
-   },
-   "type": "num",
-   "stem_html": "<p>Made-up 214 (TRIG.RT.RATIO_PYTH H): what is \\(3 + 3\\)?</p>",
-   "figures": [],
-   "choices": [],
-   "key": "6",
-   "accepted": [],
-   "answer": {
-    "round": "",
-    "unit": ""
-   },
-   "tags": {
-    "topic": "TRIG",
-    "skill": "TRIG.RT",
-    "subskill": "TRIG.RT.RATIO_PYTH",
-    "difficulty": "H",
-    "level": 1
-   },
-   "hint_html": "",
-   "hint_status": "none",
-   "status": "keep",
-   "version": "A"
-  },
-  {
    "qid": "FX214-030",
    "batch": "FX214",
    "source": {
@@ -2424,6 +2395,180 @@
    "figures": [],
    "choices": [],
    "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-085",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(3 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "6",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-086",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK E): what is \\(4 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "E",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-087",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(5 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "8",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-088",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK M): what is \\(6 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "M",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-089",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(7 + 3\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "10",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.BACK",
+    "difficulty": "H",
+    "level": 1
+   },
+   "hint_html": "",
+   "hint_status": "none",
+   "status": "keep",
+   "version": "A"
+  },
+  {
+   "qid": "FX214-090",
+   "batch": "FX214",
+   "source": {
+    "set": "FX214",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up 214 (TRIG.BR.BACK H): what is \\(8 + 4\\)?</p>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
    "accepted": [],
    "answer": {
     "round": "",

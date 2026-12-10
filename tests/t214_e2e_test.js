@@ -51,10 +51,10 @@ const { TEACHER } = require('./server');
     check((await sp.textContent('#q-cnt')).trim() === 'Placement' && (await sp.textContent('#q-sub')).trim() === '' && !(await sp.isVisible('#q-hint')) && /Question 1/.test(await sp.textContent('#q-pos')), 'bar: "Placement", "Question 1", no skill name, no Hint');
     await shot(sp, 'T214_05_student_question_phone');
     // strong at RT, then weak: plan by sub-skill
-    const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R', 'R'], 'TRIG.AP.ELEV': ['R', 'W'], 'TRIG.BR.READ': ['W'] }, seen = {};
+    const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R', 'R'], 'TRIG.AP.ELEV': ['R', 'W'], 'TRIG.BR.READ': ['W', 'W'] }, seen = {};
     let n = 0, gotAnswer = false;
     for (; n < 12; n++) {
-      if (await sp.$('#hw-main .sm-scores')) break;
+      if (await sp.$('#hw-main .pldone')) break;
       const qid = await sp.evaluate(() => S.cur && S.cur.q.qid); if (!qid) break;
       const sub = X().questionRow_(qid).subskill, i = (seen[sub] = (seen[sub] || 0) + 1) - 1, w = plan[sub][i];
       await sp.fill('#q-num', w === 'R' ? key(qid) : '999'); await sp.click('#q-check');
@@ -63,10 +63,15 @@ const { TEACHER } = require('./server');
       if (/correct answer|The answer is/i.test(await sp.textContent('#q-fb'))) gotAnswer = true;
       if (n === 0) await shot(sp, 'T214_06_student_answered_phone');
       await sp.click('#q-next, #q-res');
-      await sp.waitForFunction(q => (S.cur && S.cur.q.qid !== q) || document.querySelector('#hw-main .sm-scores'), qid);
+      await sp.waitForFunction(q => (S.cur && S.cur.q.qid !== q) || document.querySelector('#hw-main .pldone'), qid);
     }
-    await sp.waitForSelector('#hw-main .sm-scores');
-    check(n === 6 && !gotAnswer, 'the ladder ended by itself after 6 questions; the correct answer never shown');
+    await sp.waitForSelector('#hw-main .pldone');
+    check(n === 7 && !gotAnswer, 'the ladder ended by itself after 7 questions (2 wrongs at E for Bearings); the correct answer never shown');
+    const endt = (await sp.textContent('#hw-main')).replace(/\s+/g, ' ').trim();
+    check(/^Placement done — your teacher will look at it\./.test(endt) && !/Bearing|SIDE|Right|Wrong|First Try|\d+\/\d+/.test(endt), '#214b end screen: only "' + endt + '"');
+    await shot(sp, 'T214B_student_end_phone');
+    await sp.evaluate(() => goHome()); await sp.waitForSelector('#scr-home.on');
+    check(!(await sp.$('[data-hwastart]')), 'Home → the placement card is gone');
 
     console.log('4. teacher: the result table → change a row → Apply');
     await tp.click('#t-refresh'); await tp.waitForSelector('.pfhead');
@@ -74,9 +79,9 @@ const { TEACHER } = require('./server');
     await tp.click('[data-plres]'); await tp.waitForSelector('.plrt');
     const placed = await tp.$$eval('[data-plsk]', xs => xs.map(x => x.getAttribute('data-plsk') + '=' + x.value));
     check(placed.join() === 'TRIG.RT=H,TRIG.AP=E,TRIG.BR=N', 'placed: ' + placed.join(' · '));
-    check((await tp.$$('.plq')).length === 6, 'the questions with level, ✓ / ✗ and time (6)');
+    check((await tp.$$('.plq')).length === 7, 'the questions with level, ✓ / ✗ and time (7)');
     await tp.selectOption('[data-plsk="TRIG.AP"]', 'M');
-    await shot(tp, 'T214_07_result_apply_ipad');
+    await shot(tp, 'T214_07_result_apply_ipad'); await shot(tp, 'T214B_result_ipad');
     await tp.click('#pl-apply'); await tp.click('#pl-ayes'); await tp.waitForFunction(() => /Applied ✓/.test((document.getElementById('pl-amsg') || {}).textContent || '') || /Applied/.test(document.querySelector('.plres') ? document.querySelector('.plres').textContent : ''));
     const ov = gas().table('Level_Overrides').filter(o => o.student_code.toUpperCase() === 'NOVALEE').map(o => o.subskill + ':' + o.set_to + ':' + o.score).sort();
     check(ov.join() === ['TRIG.RT.SIDE_NUM:H:6', 'TRIG.RT.LABEL:M:3', 'TRIG.RT.RATIO_PYTH:M:3', 'TRIG.AP.ELEV:M:3'].sort().join(), 'Apply → ' + ov.join(' · '));

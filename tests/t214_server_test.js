@@ -18,10 +18,11 @@ const cases = [
   [['ER', 'MR', 'HR'], 'H', 'right E, M, H → H'],
   [['ER', 'MR', 'HW'], 'M', 'wrong at H → M'],
   [['ER', 'MW'], 'E', 'right at E then wrong at M → E'],
-  [['EW'], 'N', 'wrong at E → Not learned yet'],
+  [['EW', 'EW'], 'N', '#214b two wrongs at E → Not learned yet'],
+  [['EW', 'ER', 'MR', 'HR'], 'H', '#214b wrong at E the first time → one more E; right → up as usual (H after 4)'],
   [['ES', 'ER', 'MR', 'HR'], 'H', 'slow right = half a step: a 2nd right at E moves up (4 questions)'],
   [['ES', 'ES', 'MW'], 'E', 'two slow rights at E = up; then wrong at M → E'],
-  [['ES', 'EW'], 'N', 'slow right then wrong at E → Not learned yet'],
+  [['ES', 'EW', 'EW'], 'N', 'slow right, then two wrongs at E → Not learned yet'],
   [['ER', 'MS', 'MS', 'HW'], 'M', 'two slow rights at M → H; wrong at H → M'],
   [['ER', 'MS', 'MW'], 'E', 'slow at M then wrong at M → E'],
   [['ES', 'ES', 'MS', 'MW'], 'E', 'wrong at M after passing E → E'],
@@ -31,7 +32,8 @@ const cases = [
 cases.forEach(([qs, want, msg]) => { const r = Lad(qs); check(r.placed === want, msg + ' (' + qs.join(' ') + ' → ' + (r.placed || 'next ' + r.next) + ')'); });
 check(Lad(['ER', 'MR']).placed === '' && Lad(['ER', 'MR']).next === 'H', 'not placed yet → next level H');
 check(Lad(['ES']).next === 'E' && Lad([]).next === 'E', 'start E · one slow right → still E');
-check(Lad(['MW'], 'M').next === 'E' && Lad(['MW', 'ER'], 'M').placed === 'E' && Lad(['MW', 'EW'], 'M').placed === 'N', 'start M (prereq rule): wrong at M → ask E; right at E → E (M already failed); wrong at E → Not learned yet');
+check(Lad(['EW']).placed === '' && Lad(['EW']).next === 'E' && Lad(['EW']).retryE, '#214b one wrong at E → one more E question (not placed yet)');
+check(Lad(['MW'], 'M').next === 'E' && Lad(['MW', 'ER'], 'M').placed === 'E' && Lad(['MW', 'EW']).next === 'E' && Lad(['MW', 'EW', 'EW'], 'M').placed === 'N', 'start M (prereq rule): wrong at M → ask E; right at E → E (M already failed); two wrongs at E → Not learned yet');
 check(Lad(['MR', 'HR'], 'M').placed === 'H' && Lad(['MR', 'HW'], 'M').placed === 'M', 'start M: right M, right H → H · right M, wrong H → M');
 check(X.plAns_({ result: 'right_1', pace: 'fast' }) === 'R' && X.plAns_({ result: 'right_1', pace: 'slow' }) === 'S' && X.plAns_({ result: 'right_1', pace: 'normal', hint_used: 'Yes' }) === 'W' &&
       X.plAns_({ result: 'right_2' }) === 'W' && X.plAns_({ result: 'wrong_2' }) === 'W' && X.plAns_({ result: 'blank' }) === 'W', 'answers: right 1st try = R · slow = S · hint / 2nd try / wrong / blank = W');
@@ -39,8 +41,14 @@ check(X.plAns_({ result: 'right_1', pace: 'fast' }) === 'R' && X.plAns_({ result
 console.log('2. the state of a unit (pure): skip by prerequisite, start at M');
 const spec = { skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c', prereq: ['B'] }, { skill: 'D', rep: 'd' }] };
 let t = 0; const row = (sub, lv, res, pace) => ({ status: 'done', subskill: sub, difficulty: lv, result: res, pace: pace || 'fast', finished_at: new Date(Date.UTC(2026, 11, 10, 0, 0, ++t)).toISOString(), _row: t, qid: 'q' + t });
-let s1 = X.plState_(spec, [row('a', 'E', 'wrong_2')], null);
-check(s1.skills[0].placed === 'N' && s1.skills[1].placed === 'N' && s1.skills[1].skipped && s1.skills[2].skipped && s1.next.skill === 'D' && s1.next.level === 'E', 'A Not learned yet → B skipped → C (needs B) skipped → next D at E');
+let s1 = X.plState_(spec, [row('a', 'E', 'wrong_2'), row('a', 'E', 'wrong_2')], null);
+check(s1.skills[0].placed === 'N' && s1.skills[1].placed === 'N' && s1.skills[1].skipped && !s1.skills[2].skipped && s1.next.skill === 'C' && s1.next.level === 'E', '#214b A Not learned yet → B (needs A) skipped → C (needs only B, skipped) is still asked — no chain');
+const s1b = X.plState_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, [row('a', 'E', 'wrong_2')], (sub, lv) => sub === 'a2');
+check(s1b.next.skill === 'A' && s1b.next.sub === 'a2' && s1b.next.level === 'E', '#214b the 2nd E question: no E left in the representative → another sub-skill of the skill');
+const s1c = X.plState_({ skills: [{ skill: 'A', rep: 'a', subs: ['a', 'a2'] }] }, [row('a', 'E', 'wrong_2'), row('a2', 'E', 'right_1')], null);
+check(s1c.next.level === 'M' && s1c.skills[0].qs.length === 2, '… and its answer counts for the skill (right → M next)');
+const ord = X.plOrder_([{ skill: 'T.BR', prereq: ['T.NR'] }, { skill: 'T.MIX', prereq: ['T.BR'] }, { skill: 'T.NR', prereq: [] }, { skill: 'T.X', prereq: [] }]).map(k => k.skill).join(',');
+check(ord === 'T.NR,T.BR,T.X,T.MIX', '#214b order: a prerequisite first (NR before BR), ties → path order, *.MIX last: ' + ord);
 const spec2 = { skills: [{ skill: 'B', rep: 'b' }, { skill: 'A', rep: 'a' }].map(x => x), };
 spec2.skills[0].prereq = ['A'];
 let s2 = X.plState_(spec2, [row('b', 'E', 'right_1'), row('b', 'M', 'right_1'), row('b', 'H', 'right_1')], null);
@@ -60,7 +68,7 @@ g.fresh(); X.dataUpdate_(X.TAB.STUDENTS, X.findStudent_(ST)._row, { path_units: 
 let su = call('plSetup', TEACHER, ST);
 check(su.units.map(u => u.unit + ':' + u.name + ':' + u.n_subs).join(',') === '1:Pythagoras:3,2:Trigonometry:7', 'units of the path: 1 Pythagoras (3) · 2 Trigonometry (7, CALC has no unit)');
 const u2 = su.units[1];
-check(u2.skills.map(k => k.skill + '>' + k.rep).join(',') === 'TRIG.RT>TRIG.RT.SIDE_NUM,TRIG.AP>TRIG.AP.ELEV,TRIG.BR>TRIG.BR.READ', 'one representative per skill: E, M and H items, the most items (RT → SIDE_NUM), tie → the middle of the skill (BR: READ = BACK → READ)');
+check(u2.skills.map(k => k.skill + '>' + k.rep).join(',') === 'TRIG.RT>TRIG.RT.SIDE_NUM,TRIG.AP>TRIG.AP.ELEV,TRIG.BR>TRIG.BR.READ', '#214b representative = the FIRST sub-skill in path order with E, M and H (RT: LABEL has no H → SIDE_NUM; BR: READ although BACK has more)');
 check(u2.skills[1].prereq.join() === skillName('TRIG.RT') && u2.skills[0].prereq.length === 0, 'prerequisite skills inside the unit (TRIG.AP needs TRIG.RT)');
 function skillName(k) { return X.skillName_(k); }
 
@@ -77,7 +85,7 @@ const stt = call('hwStart', ST, pa.assignment_id, 'test');
 const set = T('Sets').find(s => s.set_id === stt.set_id);
 check(stt.placement && set.kind === 'placement' && set.status === 'in_progress', 'hwStart → a placement set');
 // a medium student: right at E and M, wrong at H, always fast
-const level = {}; const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R', 'W'], 'TRIG.AP.ELEV': ['R', 'W'], 'TRIG.BR.READ': ['W'] };
+const level = {}; const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R', 'W'], 'TRIG.AP.ELEV': ['R', 'W'], 'TRIG.BR.READ': ['W', 'W'] };
 let q = call('nextQuestion', ST, { hw: stt.set_id }), n = 0, seen = {}, firstA = T('Attempts').find(a => a.attempt_id === q.attempt_id);
 check(q.ok && q.placement && q.hide_skill && q.subskill === '' && !q.q.has_hint && firstA.kind === 'placement' && firstA.scope === 'hw:' + stt.set_id && q.lv === 'E', 'first question: E, no names, no hint, Attempts kind placement, scope hw:<set>');
 check(!call('useHint', ST, q.attempt_id).ok, 'no Hint');
@@ -92,7 +100,11 @@ while (q && q.ok && n < 20) {
   if (r.hw && r.hw.set_done) break;
   q = call('nextQuestion', ST, { hw: stt.set_id });
 }
-check(order.join(' ') === 'SIDE_NUM:ER SIDE_NUM:MR SIDE_NUM:HW ELEV:ER ELEV:MW READ:EW', 'the ladder ran: ' + order.join(' '));
+check(order.join(' ') === 'SIDE_NUM:ER SIDE_NUM:MR SIDE_NUM:HW ELEV:ER ELEV:MW READ:EW READ:EW', 'the ladder ran: ' + order.join(' '));
+const endv = call('practiceSummary', ST, { hw: stt.set_id });
+check(endv.ok && endv.placement_done && !JSON.stringify(endv).match(/TRIG|SIDE|Right|questions/), '#214b the student\'s end screen: only "Placement done" (no sub-skill names, no right / wrong list)');
+check(call('hwResult', ST, stt.set_id).placement_done && call('hwHistory', ST).sets.find(x => x.set_id === stt.set_id).placement, 'My history: the placement row has no result for the student');
+check(call('studentSummary', TEACHER, ST, { hw: stt.set_id }).ok, 'the teacher still opens the full view');
 check(T('Sets').find(s => s.set_id === stt.set_id).status === 'submitted', 'the placement ends by itself (set submitted)');
 check(prog(ST, 'TRIG.RT.SIDE_NUM').position === 0 && prog(ST, 'TRIG.AP.ELEV').position === 0, 'nothing changes before Apply: score S 0 (placement answers never count)');
 

@@ -117,8 +117,9 @@ function practiceDays_(code) {
 /** Browser call: the practice summary — a day ('yyyy-MM-dd', default today) or one Practice-with-teacher session. Same view as an assignment result. */
 function practiceSummary(code, opts) {
   cachedReads_();
-  var st = requireStudent_(code);
-  return practiceSummaryCore_(normCode_(st.student_code), opts || {}, false);
+  var st = requireStudent_(code), c = normCode_(st.student_code), o = opts || {};
+  if (o.hw) { var ps = setRow_(String(o.hw)); if (ps && clean_(ps.kind) === 'placement' && normCode_(ps.student_code) === c) return plDoneView_(ps); }   // #214b the student sees only "Placement done"
+  return practiceSummaryCore_(c, o, false);
 }
 /** The summary itself (student page, and #42 the teacher's Present after Close). A session lists the teacher's
  *  "Skip — key problem" questions on their own line (codes for the teacher, a count for the student); they count nowhere. */
