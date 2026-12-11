@@ -51,7 +51,7 @@ function libIndex_(fresh) {
     ok = true;
   } catch (err) { console.error('LIBRARY FOLDER NOT READABLE: ' + err); }
   if (!ok || !Object.keys(idx).length) return idx;
-  cache.put('msb_lib_idx', JSON.stringify(idx), 600);
+  cache.put('msb_lib_idx', JSON.stringify(idx), 21600);   // #220 6 h (was 10 min: a Drive folder listing in a student call); a new file comes with a deploy, whose sync reads it fresh
   return (_libIdx = idx);
 }
 
@@ -62,7 +62,7 @@ function libBatch_(batch) {
   if (!ref) return (_batch[batch] = null);
   var base = 'msb_b_' + ref.replace(/[^A-Za-z0-9]/g, '_');
   var text = cacheGetBig_(base);
-  if (text === null) { text = DriveApp.getFileById(ref.split('|')[0]).getBlob().getDataAsString('UTF-8'); cachePutBig_(base, text); }
+  if (text === null) text = DriveApp.getFileById(ref.split('|')[0]).getBlob().getDataAsString('UTF-8');   // #220 the whole batch text is no longer cached (2–3 MB a batch pushed the tab snapshots out of the cache)
   var data = JSON.parse(text);
   if (String(data.batch) !== batch) throw new Error('Library file ' + batch + '.json holds batch ' + data.batch);
   return (_batch[batch] = data);
@@ -88,7 +88,7 @@ function libQuestion_(qid) {
   if (q === undefined) {
     var data = libBatch_(clean_(r.batch));
     q = data && (data.questions || []).filter(function (x) { return x.qid === String(qid); })[0];
-    if (data) libQuestionsToCache_(clean_(r.batch), data.questions || []);
+    if (data) { var su = clean_(r.subskill); libQuestionsToCache_(clean_(r.batch), (data.questions || []).filter(function (x) { var xr = questionRow_(x.qid); return xr && clean_(xr.subskill) === su; })); }   // #220 only this sub-skill's questions (the next ones are likely the same sub-skill)
     if (!q) return null;
     q = JSON.parse(JSON.stringify(q));
   }
@@ -100,16 +100,12 @@ function libQuestion_(qid) {
 }
 /** #51 speed: every live batch's questions into the cache (one key per question, 6 h) + the reference snapshots. Called by
  *  the deploy update and by warmUp() (the page asks for it in the background after sign-in; at most once per 5 h). */
+/** #220 warm = the compact question index + the tab snapshots (small). The whole library is no longer put in the cache
+ *  question by question (31 MB: it pushed everything else out); a question is cached with its sub-skill when first served. */
 function warmLibrary_() {
-  var t0 = Date.now(), c = CacheService.getScriptCache(), n = 0, done = [];
-  questionRows_(); skillIdx_(); getSettings_();
-  dataRows_(TAB.BATCHES).forEach(function (b) {
-    var id = clean_(b.batch); if (!isYes_(b.live) || c.get('msb_warmb_' + id)) return;
-    var data = libBatch_(id); if (!data) return;
-    libQuestionsToCache_(id, data.questions || []); n += (data.questions || []).length; done.push(id);
-    c.put('msb_warmb_' + id, '1', 18000);
-  });
-  return 'warm: ' + (done.join(', ') || 'already warm') + ' (' + n + ' questions, ' + (Date.now() - t0) + ' ms)';
+  var t0 = Date.now();
+  questionRows_(); skillIdx_(); getSettings_(); batchLive_(); libIndex_();
+  return 'warm: question index (' + _qidxSrc + ', ' + (_qrows || []).length + ' rows, ' + (Date.now() - t0) + ' ms)';
 }
 /** Browser call (no answer needed): warm the caches in the background so the next Start / question is fast. */
 function warmUp() {
@@ -266,7 +262,7 @@ function questionRows_() {
     var d = clean_(r.difficulty).toUpperCase(); if (/^[EMH]$/.test(d)) o.difficulty = d;
     var s = clean_(r.status).toLowerCase(); if (/^(live|hold|excluded)$/.test(s)) o.status = s;
   });
-  _qrows = dataRows_(TAB.QUESTIONS).map(function (r) {
+  _qrows = qIndexRows_().map(function (r) {   // #220 the compact index (never the whole Questions snapshot)
     var o = ov[clean_(r.qid)]; if (!o) return r;
     var c = {}; Object.keys(r).forEach(function (k) { c[k] = r[k]; });
     if (o.difficulty) { c.file_difficulty = r.difficulty; c.difficulty = o.difficulty; }
@@ -274,6 +270,94 @@ function questionRows_() {
     return c;
   });
   return _qrows;
+}
+/* ---------------- #220 the compact question index ----------------
+ * The Questions tab (12 800+ rows × 36 columns) is too big for a cache snapshot (> 5.4 MB as JSON objects), so every call
+ * that needed one question read the whole tab from the Sheet (2–4 s). The engine needs only these columns: kept as arrays
+ * (no key names), ~1.5 MB, in CacheService chunks under the Questions version token (any write to Questions — the library
+ * sync, a hand edit — gives a new token, so the index is never older than the tab), with a Drive copy as the fallback when
+ * the cache dropped it (Drive ~1 s instead of the Sheet). A call that wrote Questions itself reads the Sheet (the sync). */
+var QIDX_COLS_ = ['qid', 'batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'key', 'accepted',
+                  'round', 'unit', 'status', 'code', 'key_file', 'accepted_file', 'group_id', 'group_order', 'group_of', 'exam', 'tier',
+                  'pack', 'in_notes', 'variant', 'word', 'components', 'subskill2', 'difficulty2', 'family'];
+var QIDX_CHUNK_ = 90000, _qidxSrc = '';
+function qIndexRows_() {
+  var name = TAB.QUESTIONS;
+  if (_dirtyTabs[name] || _forceFresh) { _qidxSrc = 'sheet (this call wrote it)'; return dataRows_(name); }
+  var c = CacheService.getScriptCache(), ver = null, got = {};
+  try { got = c.getAll([tabVerKey_(name), EPOCH_KEY_, 'msbqx_h']) || {}; ver = tabToken_(name, got, c, true); } catch (e) {}
+  if (ver) {
+    try {
+      var head = got.msbqx_h, nl = head ? head.indexOf('\n') : -1, meta = nl > 0 ? JSON.parse(head.slice(0, nl)) : null;
+      if (meta && meta.v === ver && meta.n >= 1) {
+        var parts = [head.slice(nl + 1)], keys = [];
+        for (var i = 1; i < meta.n; i++) keys.push('msbqx_c' + i);
+        var ch = keys.length ? c.getAll(keys) || {} : {}, pre = ver + '|';
+        for (var j = 0; j < keys.length && parts; j++) { var x = ch[keys[j]]; if (!x || x.lastIndexOf(pre, 0) !== 0) parts = null; else parts.push(x.slice(pre.length)); }
+        if (parts) { _qidxSrc = 'cache'; return qIndexObjects_(qIndexUnpack_(parts.join(''))); }
+      }
+    } catch (e) {}
+    var dv = qIndexFromDrive_(ver);
+    if (dv) { _qidxSrc = 'drive'; qIndexPut_(ver, dv, false); return qIndexObjects_(dv); }
+  }
+  var rows = dataRows_(name); _qidxSrc = 'sheet';
+  if (ver && !_dirtyTabs[name]) { var ix = qIndexBuild_(rows); qIndexPut_(ver, ix, true); }
+  return rows;
+}
+/** #220 build the index at the library sync (Update step 'index', after the cache flush) so the first student does not wait. */
+function qIndexWarm_() {
+  var rows = dataRowsSheet_(TAB.QUESTIONS), c = CacheService.getScriptCache(), ver = null;
+  try { ver = tabToken_(TAB.QUESTIONS, c.getAll([tabVerKey_(TAB.QUESTIONS), EPOCH_KEY_]) || {}, c, true); } catch (e) {}
+  if (!ver) return 'question index: no cache token';
+  var ix = qIndexBuild_(rows); qIndexPut_(ver, ix, true);
+  return 'question index: ' + rows.length + ' rows, ' + Math.round(qIndexPack_(ix).length / 1024) + ' KB packed';
+}
+/** Column-major with a value list per column (most columns repeat a few values: batch, sub-skill, level, status …). */
+function qIndexBuild_(rows) {
+  var d = QIDX_COLS_.map(function () { return []; }), at = QIDX_COLS_.map(function () { return {}; }), v = QIDX_COLS_.map(function () { return []; });
+  rows.forEach(function (r) {
+    for (var j = 0; j < QIDX_COLS_.length; j++) {
+      var x = r[QIDX_COLS_[j]]; x = x === undefined || x === null ? '' : Object.prototype.toString.call(x) === '[object Date]' ? String(x) : x;
+      var k = typeof x + ':' + x, i = at[j][k];
+      if (i === undefined) { i = at[j][k] = d[j].length; d[j].push(x); }
+      v[j].push(i);
+    }
+  });
+  return { c: QIDX_COLS_, d: d, v: v, n: rows.map(function (r) { return r._row; }) };
+}
+function qIndexObjects_(ix) {
+  var cols = ix.c, nr = ix.n.length, out = new Array(nr);
+  for (var i = 0; i < nr; i++) { var o = { _row: ix.n[i] }; for (var j = 0; j < cols.length; j++) o[cols[j]] = ix.d[j][ix.v[j][i]]; out[i] = o; }
+  return out;
+}
+/** JSON → gzip → base64 (a few hundred KB, a handful of cache keys). */
+function qIndexPack_(ix) { return Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(ix), 'application/json')).getBytes()); }
+function qIndexUnpack_(s) { return JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(s), 'application/x-gzip')).getDataAsString('UTF-8')); }
+function qIndexPut_(ver, ix, drive) {
+  try {
+    var s = qIndexPack_(ix), n = Math.ceil(s.length / QIDX_CHUNK_) || 1, put = {};
+    if (n <= 30) {
+      for (var i = 1; i < n; i++) put['msbqx_c' + i] = ver + '|' + s.slice(i * QIDX_CHUNK_, (i + 1) * QIDX_CHUNK_);
+      put.msbqx_h = JSON.stringify({ v: ver, n: n }) + '\n' + s.slice(0, QIDX_CHUNK_);
+      CacheService.getScriptCache().putAll(put, 21600);
+    }
+    if (drive) qIndexToDrive_(ver, s);
+  } catch (e) { console.warn('question index put: ' + e); }
+}
+/** The Drive copy (private library folder): first line = the version it was made from. */
+function qIndexFromDrive_(ver) {
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty('MSB_QIDX_FILE'); if (!id) return null;
+    var t = DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8'), nl = t.indexOf('\n');
+    return nl > 0 && t.slice(0, nl) === ver ? qIndexUnpack_(t.slice(nl + 1)) : null;
+  } catch (e) { return null; }
+}
+function qIndexToDrive_(ver, s) {
+  try {
+    var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('MSB_QIDX_FILE'), body = ver + '\n' + s, f = null;
+    if (id) try { f = DriveApp.getFileById(id); f.setContent(body); } catch (e) { f = null; }
+    if (!f) { f = DriveApp.getFolderById(LIBRARY_FOLDER_ID).createFile('_question_index.json', body, 'application/json'); pr.setProperty('MSB_QIDX_FILE', f.getId()); }
+  } catch (e) { console.warn('question index → Drive: ' + e); }
 }
 /** #35 speed: each question of a library file in its own cache key (the key holds the file's version), so opening a
  *  question reads ~5 KB instead of the whole batch (~1 MB) + its JSON.parse. undefined = not cached. */

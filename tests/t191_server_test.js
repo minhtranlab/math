@@ -17,7 +17,7 @@ setHidden('FX-T01', 'Yes'); setHidden('FX-T02', 'home');
 let H = call('teacherHome', TEACHER, true);
 check(H.cards.every(c => c.code !== 'FX-T01' && c.code !== 'FX-T02') && H.cards.some(c => c.code === 'FX-T03'), 'home cards: no "Yes" and no "home" student; FX-T03 shown');
 const B = call('hwBuilder', TEACHER, '', true, '', '', false);
-check(!B.targets.students.some(s => s.id === 'st:FX-T01'), 'Assignments "To": a hidden ("Yes") student is not listed');
+check(B.targets.students.filter(s => !s.test).every(s => s.id !== 'st:FX-T01') && (B.targets.students.find(s => s.id === 'st:FX-T01') || {}).test === 1, 'Assignments "To": a hidden ("Yes") student is not among the real students (#220: marked test, shown only with "Show test students")');
 setHidden('FX-T01', 'home');
 check(call('tsHome', TEACHER, true).students.some(s => s.code === 'FX-T01') && !call('teacherHome', TEACHER, true).cards.some(c => c.code === 'FX-T01'), '"home" = only off the home list (the live-check student stays in Practice with teacher)');
 check(!!call('studentProfile', TEACHER, 'FX-T01', true).student, 'a hidden student\'s page still opens (nothing deleted)');

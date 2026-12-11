@@ -59,8 +59,7 @@ function hwBuilderRender() {
   };
   var h = '<div class="panel" id="hwb"><h3>New assignment</h3><div class="hwform">' +
     '<label>Title <input class="field sel" id="hwb-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(keep.title || '') + '"></label>' +
-    '<label>To <select class="field sel" id="hwb-to"><option value="">Choose a student or a class</option><optgroup label="Students">' + b.targets.students.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' +
-    (b.targets.classes.length ? '<optgroup label="Classes">' + b.targets.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '') + '</select></label>' +
+    '<label>To <select class="field sel" id="hwb-to">' + toOptions(b.targets, TB.target) + '</select></label>' + toTestBox(b.targets, 'hwb-to', TB.target) +
     '<label>Available from <input class="field sel" type="date" id="hwb-from" value="' + esc(keep.from || b.today) + '"></label>' +
     '<label>Due <input class="field sel" type="date" id="hwb-due" value="' + esc(keep.due || '') + '"></label>' +
     (b.has_exam || b.exam ? '<label class="pfcls hwexam"><input type="checkbox" id="hwb-exam"' + (b.exam ? ' checked' : '') + '> 0580 only <span class="muted">(build from the 0580 past-paper items)</span></label>' : '') +   // #92
@@ -194,8 +193,7 @@ function hwaRender() {
   var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (F.target === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
   var h = '<div class="panel" id="hwa"><h3>New homework</h3><div class="hwform">' +
     '<label>Title <input class="field sel" id="ha-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(F.title || '') + '"></label>' +
-    '<label>To <select class="field sel" id="ha-to"><option value="">Choose a student or a class</option><optgroup label="Students">' + b.targets.students.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' +
-    (b.targets.classes.length ? '<optgroup label="Classes">' + b.targets.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '') + '</select></label>' +
+    '<label>To <select class="field sel" id="ha-to">' + toOptions(b.targets, F.target) + '</select></label>' + toTestBox(b.targets, 'ha-to', F.target) +
     '<label>Available from <input class="field sel" type="date" id="ha-from" value="' + esc(F.from || b.today) + '"></label>' +
     '<label>Due <input class="field sel" type="date" id="ha-due" value="' + esc(F.due || '') + '"></label></div>' +
     '<p class="eyebrow">1 · Sub-skills · questions per sub-skill <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
@@ -285,6 +283,31 @@ function hwaChange(ev) {
   return false;
 }
 $('#t-main').addEventListener('input', function (ev) { if (ev.target.id === 'ha-find') hwaFind(ev.target.value); });
+
+/* #220 B7 the "To" list: hidden (test) students only with "Show test students" (for live checks) */
+function toOptions(tg, cur) {
+  TB.tg = tg;
+  var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+  var real = tg.students.filter(function (s) { return !s.test; }), test = tg.students.filter(function (s) { return s.test; });
+  var showT = TB.showTest || test.some(function (s) { return s.id === cur; });
+  return '<option value="">Choose a student or a class</option><optgroup label="Students">' + real.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' +
+    (showT && test.length ? '<optgroup label="Test students">' + test.map(function (s) { return opt(s.id, s.name); }).join('') + '</optgroup>' : '') +
+    (tg.classes.length ? '<optgroup label="Classes">' + tg.classes.map(function (c) { return opt(c.id, c.name + ' (' + c.n + ')'); }).join('') + '</optgroup>' : '');
+}
+function toTestBox(tg, selId, cur) {
+  if (!tg.students.some(function (s) { return s.test; })) return '';
+  var on = TB.showTest || tg.students.some(function (s) { return s.test && s.id === cur; });
+  return '<label class="hwtest"><input type="checkbox" data-hwtest="' + selId + '"' + (on ? ' checked' : '') + '> Show test students</label>';
+}
+$('#t-main').addEventListener('change', function (ev) {
+  var id = ev.target.getAttribute && ev.target.getAttribute('data-hwtest'); if (!id) return;
+  var sel = document.getElementById(id); if (!sel || !TB.tg) return;
+  TB.showTest = ev.target.checked;
+  var cur = sel.value, test = TB.tg.students.some(function (s) { return s.test && s.id === cur; });
+  if (test && !TB.showTest) cur = '';
+  sel.innerHTML = toOptions(TB.tg, cur);
+  if (sel.value !== cur || (test && !TB.showTest)) sel.dispatchEvent(new Event('change', { bubbles: true }));
+});
 
 /* ---------------- Go over ---------------- */
 function renderGo(d) {
