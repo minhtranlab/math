@@ -98,6 +98,21 @@ const p0 = call('nextQuestion', STU, { subskill: 'TRIG.RT.LABEL', device: 'dev-t
 const ps = call('submitTry', STU, p0.attempt_id, key(p0.q.qid), fast(1), true, { subskill: 'TRIG.RT.LABEL', device: 'dev-t221' });
 check(ps.next && ps.next.ok && att(ps.next.attempt_id).kind !== 'teacher', 'Practice still gets its next with the save');
 
+console.log('9b. a read made before the lock is not trusted under the lock (another call wrote while this one waited)');
+sid = start();
+g.fresh(); X.cachedReads_(); X.dataRows_('Students');                       // before the lock: tokens + heads of every reference tab
+const tsBefore = X.dataRows_('Teacher_Sessions').find(r => r.session_id === sid);
+// another execution writes the session (Assign next) and publishes its new snapshot
+const sh = g.sheets[Object.keys(g.sheets).find(k => g.sheets[k].name === 'Teacher_Sessions')], hh = sh.rows[0], ri = sh.rows.findIndex(r => r[hh.indexOf('session_id')] === sid);
+sh.rows[ri][hh.indexOf('next_qid')] = 'FX-007';
+for (const k of [...g.cache.keys()]) if (/Teacher_Sessions/.test(k)) g.cache.delete(k);
+g.cache.set('msbv_Teacher_Sessions', 'NEWTOKEN');
+const lk = X.scriptLock_(1000);
+const tsAfter = X.dataRows_('Teacher_Sessions').find(r => r.session_id === sid);
+lk.releaseLock();
+check(String(tsBefore.next_qid || '') === '' && tsAfter.next_qid === 'FX-007', 'under the lock the session is read again (next_qid ' + JSON.stringify(tsBefore.next_qid || '') + ' → ' + tsAfter.next_qid + ')');
+call('tsClose', TEACHER, sid, true);
+
 console.log('10. paths: single sub-skills only');
 const all = X.SKILLMAP_.rows.filter(x => x.skill === 'TRIG.RT').map(x => x.subskill);
 const before = T('Paths').length;
