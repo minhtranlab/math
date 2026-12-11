@@ -81,6 +81,8 @@ run node t220_server_test.js        # #220 compact question index (cache + Drive
 run node t220_e2e_test.js           # #220 browser: homework "To" hides test students; "Show test students" toggle
 run node t221_server_test.js        # #221 Practice with teacher: next with the save (held = Up next 1 until opened; teacher change / Close / End now / length), paths = single sub-skills
 run node t221_e2e_test.js           # #221 browser: Next = Check-ready at once; the teacher's change switches the screen with a line
+run node t225_server_test.js        # #225 course presets carry units; Course → Save sets them; path = a course → filled once; no units → by topic
+run node t225_e2e_test.js           # #225 browser: Course G9 Extended → Save → Placement Units 0–4; hand path → by topic
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page

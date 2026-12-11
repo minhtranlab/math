@@ -56,7 +56,7 @@ var API = (function () {
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
-    teacherSetPath: function (code, student, subIds, on, filter) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on, filter === undefined ? null : filter]); },   // #92 filter   // #79 on = Path On / Off
+    teacherSetPath: function (code, student, subIds, on, filter, course) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on, filter === undefined ? null : filter, course || '']); },   // #225 course = its units too   // #92 filter   // #79 on = Path On / Off
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
     teacherAddStudent: function (code, name, newCode) { return run('teacherAddStudent', [code, name || '', newCode || '']); },   // #214
     teacherCopyPath: function (code, student, from) { return run('teacherCopyPath', [code, student, from]); },

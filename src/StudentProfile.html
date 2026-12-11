@@ -209,7 +209,7 @@ function paBody() {
     paAngRow() +   // #164 / #182 Angles: degrees / radians
     '<h3 class="h3 papart">1 · Course</h3>' +
     ((d.courses || []).length ? '<div class="parow" id="pa-corow"><div class="pagrades">' + d.courses.map(function (c) {   // #136 course presets (same as the Grade buttons: tap = tick, merges)
-      return '<button type="button" class="btn ghost small pagr pacr" data-pacourse="' + esc(c.id) + '" title="Tick the ' + esc(c.label) + ' sub-skills (' + c.subs.length + ')">' + esc(c.label) + '</button>'; }).join('') + '</div></div>' : '') +
+      return '<button type="button" class="btn ghost small pagr pacr" data-pacourse="' + esc(c.id) + '" title="Tick the ' + esc(c.label) + ' sub-skills (' + c.subs.length + (c.units ? ', ' + Object.keys(c.units.names).length + ' units' : '') + ')">' + esc(c.label) + '</button>'; }).join('') + '</div></div>' : '') +
     paCopyRow() +                                                                  // #214.1
     '<h3 class="h3 papart">2 · Suggestions</h3>' +
     '<div class="parow"><div class="pagrades">' + d.presets.map(function (g) {
@@ -264,6 +264,7 @@ document.addEventListener('click', function (ev) {
   var cr = ev.target.closest('[data-pacourse]');
   if (cr) { paRead(); var co = (PF.d.path.courses || []).filter(function (x) { return x.id === cr.getAttribute('data-pacourse'); })[0]; if (!co) return;   // #136
     co.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });                      // merges with what is already ticked, like a Grade button
+    PF.pa.course = co.units ? co.id : (PF.pa.course || '');                     // #225 Save sets the student's units from this course (the last course pressed)
     PF.pa.main = null; paRedraw(); cr.classList.add('on'); return; }
   var x = ev.target.closest('[data-paexam]');
   if (x) { paRead(); var ex = (PF.d.path.exam || []).filter(function (e) { return e.id === x.getAttribute('data-paexam'); })[0]; if (!ex) return;   // #92 GCSE preset: ticks + filter
@@ -278,7 +279,7 @@ document.addEventListener('click', function (ev) {
     paPackRedraw(); paFilterRedraw(); paRedraw(); return; }
   var fb = ev.target.closest('[data-pafl]');
   if (fb) { PF.pa.filter = fb.getAttribute('data-pafl'); if (!PF.pa.filter) PF.pa.packs = []; paPackRedraw(); paFilterRedraw(); paRedraw(); return; }   // #102 Every question = no packs
-  if (ev.target.closest('[data-paclear]')) { PF.pa.ticks = {}; PF.pa.packs = []; PF.pa.main = null; paPackRedraw(); paFilterRedraw(); $$('.pagr').forEach(function (x) { x.classList.remove('on'); }); paRedraw(); return; }
+  if (ev.target.closest('[data-paclear]')) { PF.pa.ticks = {}; PF.pa.packs = []; PF.pa.course = ''; PF.pa.main = null; paPackRedraw(); paFilterRedraw(); $$('.pagr').forEach(function (x) { x.classList.remove('on'); }); paRedraw(); return; }
   if (ev.target.closest('[data-pano]')) { $('#pa-save').disabled = false; $('#pa-msg').textContent = PF.pa.dirty ? 'Not saved yet' : ''; return; }   // #158b
   if (ev.target.closest('#pa-save')) {                                         // #158b the path changes only here, and only after "Change …'s path? 152 → 140 sub-skills"
     paRead(); var n0 = (PF.d.path.subs || []).length, n1 = Object.keys(PF.pa.ticks).length;
@@ -298,7 +299,8 @@ document.addEventListener('click', function (ev) {
     return; }
   if (ev.target.closest('#pa-yes')) {
     paRead(); var b = $('#pa-save'), ids = Object.keys(PF.pa.ticks); b.disabled = true; $('#pa-msg').textContent = 'Saving…';
-    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, paKey()).then(function (r) {   // #98 |notes · #102 |p:46,47
+    API.teacherSetPath(S.teacher, PF.d.student.code, ids, PF.pa.on, paKey(), PF.pa.course || '').then(function (r) {   // #98 |notes · #102 |p:46,47 · #225 course units
+      PF.pa.course = '';
       b.disabled = false; PF.d.path.subs = r.path; PF.d.path.on = r.on; PF.d.path.filter = PF.pa.filter = r.filter || ''; PF.d.path.notes = PF.pa.notes = !!r.notes; PF.d.path.packs_on = (r.packs || []).slice(); PF.pa.packs = (r.packs || []).slice(); PF.pa.dirty = false; PF.pa.ticks = {}; r.path.forEach(function (u) { PF.pa.ticks[u] = 1; });
       $('#pa-msg').textContent = 'Saved · ' + r.path.length + ' sub-skill' + (r.path.length === 1 ? '' : 's') + ' · Path ' + (r.on ? 'on' : 'off') + (paFilter() ? ' · ' + (paPackLabel() || paFilter().label) + ' only' + (PF.pa.notes ? ' + notes questions' : '') : ''); $('#pa-sum').textContent = paSumText(); paPackRedraw();
     }).catch(function (e) { b.disabled = false; $('#pa-msg').textContent = API.msg(e); });
@@ -419,14 +421,15 @@ function plLoad() {
   API.plSetup(S.teacher, PF.d.student.code).then(function (r) { PL.d = r; if (!PL.unit || !r.units.some(function (u) { return u.unit === PL.unit; })) PL.unit = r.units.length ? r.units[0].unit : ''; plDraw(); })
     .catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
-function plUnitLabel(u) { return 'Unit ' + esc(u.unit) + (u.name ? ' · ' + esc(u.name) : ''); }
+function plUnitLabel(u) { return PL.d && PL.d.by === 'topic' ? esc(u.name) : 'Unit ' + esc(u.unit) + (u.name ? ' · ' + esc(u.name) : ''); }   // #225 by topic: the topic name
 function plDraw() {
   var box = $('#pl-box'), d = PL.d; if (!box || !d) return;
   var h = '<p class="muted plnote">' + esc(d.name.split(' ')[0]) + ' does it alone (like a homework): one question a skill (a few skills get one more), the level carries over to the next skill, starting Easy; no hint, no answers shown; may stop and continue. Nothing changes until you press Apply.</p>';
-  if (!d.units.length) h += '<p class="empty">This path has no units. Path → <b>Copy from another student</b> whose path has units (Tony).</p>';
+  if (!d.units.length) h += '<p class="empty">This path is empty. Path → <b>Course</b> or tick sub-skills first.</p>';
   else {
     var u = d.units.filter(function (x) { return x.unit === PL.unit; })[0] || d.units[0];
-    h += '<div class="parow"><span class="palab">Unit</span><div class="pagrades">' + d.units.map(function (x) {
+    if (d.by === 'topic') h += '<p class="muted plnote">This path has no units, so the placement goes by topic (the topics of the path, same steps). A <b>Course</b> in Path gives units.</p>';   // #225
+    h += '<div class="parow"><span class="palab">' + (d.by === 'topic' ? 'Topic' : 'Unit') + '</span><div class="pagrades">' + d.units.map(function (x) {
       return '<button type="button" class="btn ghost small pagr' + (x.unit === u.unit ? ' on' : '') + '" data-plunit="' + esc(x.unit) + '">' + plUnitLabel(x) + '</button>'; }).join('') + '</div></div>';
     h += '<div class="tscroll"><table class="tbl plsk"><thead><tr><th>Skill</th><th>Asked with</th><th class="r">E · M · H items</th><th>Needs first</th></tr></thead><tbody>' + u.skills.map(function (k) {
       return '<tr><td>' + esc(k.name) + ' <span class="muted">' + k.n_subs + ' sub-skill' + (k.n_subs === 1 ? '' : 's') + '</span></td><td>' + (k.rep ? esc(k.rep_name) + (k.full ? '' : ' <span class="chip ns">not every level</span>') : '<span class="muted">no questions yet — skipped</span>') + '</td>' +

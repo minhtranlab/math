@@ -119,6 +119,24 @@ function teacherSetAngles(code, student, angles) {
 }
 /** #221 (once, at the update): every saved path row that is a whole skill → its sub-skills as they are today (exactly the
  *  same path), the skill row switched off. Run again it finds nothing. */
+/** #225 the units of a course preset ({names, subs} — the Students.path_units shape), or null. */
+function courseUnits_(id) {
+  var co = (PRESETS_.courses || []).filter(function (x) { return x.id === String(id || ''); })[0];
+  return co && co.units && Object.keys(co.units.subs || {}).length ? co.units : null;
+}
+/** #225 (once, at the update): a student with no units whose path is exactly a course's sub-skills gets that course's units. */
+function pathUnitsFill_() {
+  var who = [], sets = (PRESETS_.courses || []).filter(function (x) { return courseUnits_(x.id); })
+    .map(function (x) { return { id: x.id, label: x.label, key: x.subs.slice().sort().join(' ') }; });
+  dataRows_(TAB.STUDENTS).forEach(function (st) {
+    if (!clean_(st.student_code) || Object.keys(plUnitsJson_(st).subs).length) return;
+    var p = pathSubskills_(normCode_(st.student_code)); if (!p.length) return;
+    var k = p.slice().sort().join(' '), m = sets.filter(function (x) { return x.key === k; })[0];
+    if (!m) return;
+    dataUpdate_(TAB.STUDENTS, st._row, { path_units: JSON.stringify(courseUnits_(m.id)) }); who.push(normCode_(st.student_code) + ' = ' + m.label);
+  });
+  return 'path units: ' + (who.length ? who.join(', ') : 'none to fill');
+}
 function pathsExpand_() {
   var idx = skillIdx_(), bySt = {}, n = 0, add = [];
   dataRows_(TAB.PATHS).forEach(function (r) {
@@ -139,7 +157,7 @@ function pathsExpand_() {
   dataAppend_(TAB.PATHS, add);
   return 'paths: ' + n + ' whole-skill row(s) of ' + Object.keys(bySt).length + ' student(s) → sub-skills (' + add.length + ' added)';
 }
-function teacherSetPath(code, student, subIds, on, filter) {
+function teacherSetPath(code, student, subIds, on, filter, course) {
   var lock = scriptLock_(20000);
   try {
     freshReads_(); requireTeacher_(code);
@@ -166,6 +184,8 @@ function teacherSetPath(code, student, subIds, on, filter) {
     });
     rows.forEach(function (r) { if (!have[key(r.type, r.id)]) add.push({ student_code: c, target_type: r.type, target_id: txt_(r.id), active: 'Yes', added_at: nowIso_(), added_by: 'teacher', note: '' }); });
     dataAppend_(TAB.PATHS, add);
+    var cu = courseUnits_(course);                                                // #225 Path → Course → Save: the course's units come with it (as Copy path)
+    if (cu) dataUpdate_(TAB.STUDENTS, st._row, { path_units: JSON.stringify(cu) });
     var subs = pathSubskills_(c);
     var st2 = findStudent_(c), f2 = st2 && poolFilter_(st2.path_filter);
     return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', notes: !!(f2 && f2.notes), packs: f2 ? f2.packs : [], added: add.length, removed: off, back: on2 };

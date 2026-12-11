@@ -32,10 +32,17 @@ function plUnitsJson_(st) { var o = {}; try { o = JSON.parse(clean_(st && st.pat
  *  path without a unit are left out). */
 function plUnits_(code) {
   var st = findStudent_(code), u = plUnitsJson_(st), path = pathSubskills_(normCode_(code)), by = {};
+  if (!path.some(function (id) { return !!u.subs[id]; })) return plTopics_(path);   // #225 a path with no units: by topic (never a dead end)
   path.forEach(function (id) { var x = u.subs[id]; if (!x) return; var k = String(x[0]); (by[k] = by[k] || []).push({ id: id, o: Number(x[1]) || 9999 }); });
   return Object.keys(by).sort(function (a, b) { return (Number(a) - Number(b)) || (a < b ? -1 : 1); }).map(function (k) {
     return { unit: k, name: String(u.names[k] || ''), subs: by[k].sort(function (a, b) { return a.o - b.o || ((skillIdx_().order[a.id] || 999) - (skillIdx_().order[b.id] || 999)); }).map(function (x) { return x.id; }) };
   });
+}
+/** #225 the topics of a path as "units" (topic order of the map, sub-skills in path order): {unit: 'T:<topic>', name, subs, by: 'topic'}. */
+function plTopics_(path) {
+  var idx = skillIdx_(), by = {};
+  path.forEach(function (id, i) { var t = idx.topicOf[idx.subOf[id]]; if (!t) return; (by[t] = by[t] || []).push(id); });
+  return idx.tOrder.filter(function (t) { return by[t]; }).map(function (t) { return { unit: 'T:' + t, name: String(idx.topic[t] || t), subs: by[t], by: 'topic' }; });
 }
 /** Live items per sub-skill × level for this student (their angles, every question): {sub: {E: n, M: n, H: n}}. */
 function plLiveLv_(code) {
@@ -193,7 +200,7 @@ function plSetup(code, student) {
   cachedReads_(); requireTeacher_(code);
   var st = plRequireStudent_(student), c = normCode_(st.student_code);
   var units = plUnits_(c).map(function (u) { var ks = plSkills_(c, u.subs); return { unit: u.unit, name: u.name, n_subs: u.subs.length, skills: ks.map(function (k) { return { skill: k.skill, name: k.name, rep: k.rep, rep_name: k.rep_name, full: k.full, live: k.live, n_subs: k.subs.length, prereq: k.prereq.map(skillName_) }; }) }; });
-  return { ok: true, student: c, name: String(st.name || c), units: units, list: plList_(c) };
+  return { ok: true, student: c, name: String(st.name || c), units: units, by: units.length && plUnits_(c)[0].by === 'topic' ? 'topic' : 'unit', list: plList_(c) };   // #225 by topic when the path has no units
 }
 /** This student's placements, newest first. */
 function plList_(c) {
