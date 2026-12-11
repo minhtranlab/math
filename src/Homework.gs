@@ -433,7 +433,7 @@ function askTeacher(code, ref, on, note) {
 
 /* =========================== teacher =========================== */
 function targetsList_() {
-  return { students: studentList_().filter(function (s) { return s.active && s.hide !== 'all'; }).map(function (s) { return { id: 'st:' + s.code, name: s.name }; }),
+  return { students: studentList_().filter(function (s) { return s.active; }).map(function (s) { var o = { id: 'st:' + s.code, name: s.name }; if (s.hide) o.test = 1; return o; }),   // #220 B7 hidden (test) students: in the list but marked, shown only with "Show test students" (was: hidden "Yes" left out, "home" shown)
            classes: classRows_().map(function (c) { return { id: clean_(c.class_id), name: String(c.name || c.class_id), n: codesOf_(c.student_codes).length }; }) };
 }
 /** qids any of these students has met (practice or assignments). */
@@ -752,7 +752,7 @@ function goOver0_(code, target, scope, fresh) {
   });
   var scopes = [{ id: 'd7', label: 'Last 7 days' }, { id: 'd30', label: 'Last 30 days' }, { id: 'all', label: 'All time' }];
   asg.slice().reverse().forEach(function (a) { scopes.push({ id: 'a:' + clean_(a.assignment_id), label: 'Assignment · ' + String(a.title) }); });
-  var targets = targetsList_();
+  var targets = targetsList_(); targets.students = targets.students.filter(function (s) { return !s.test; });   // Go over: as before #220 (test students only through their own target)
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), target: { id: T.id === 'all' ? 'all' : (T.kind === 'student' ? 'st:' + T.id : T.id), title: T.title },
            targets: targets, scope: scope, scopes: scopes, rows: rows };
 }

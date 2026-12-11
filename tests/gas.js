@@ -206,6 +206,7 @@ function createGas(appDir, tabs, opts = {}) {
       },
       getFileById(id) {
         if (driveState.denied) throw new Error('The script does not have permission to perform that action.');
+        if (memFiles[id]) return memOf(id);
         const rel = String(id).replace(/^DRV:/, ''), f = path.join(opts.libDir || '.', rel);
         if (!String(id).startsWith('DRV:') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) throw new Error('Drive: no file ' + id);
         return driveFile(f);
@@ -216,7 +217,10 @@ function createGas(appDir, tabs, opts = {}) {
       DigestAlgorithm: { MD5: 'md5' }, Charset: { UTF_8: 'utf8' },   // #215 result cache key
       computeDigest: (alg, text) => Array.from(require('crypto').createHash(alg).update(String(text), 'utf8').digest()).map(b => b > 127 ? b - 256 : b),
       base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
-      newBlob: (bytes, type, name) => ({ getBytes: () => Buffer.from(bytes), getName: () => name, getContentType: () => type }),
+      newBlob: (bytes, type, name) => { const buf = typeof bytes === 'string' ? Buffer.from(bytes, 'utf8') : Buffer.from(bytes); return { getBytes: () => buf, getDataAsString: () => buf.toString('utf8'), getName: () => name, getContentType: () => type }; },
+      gzip: b => { const z = require('zlib').gzipSync(Buffer.from(b.getBytes())); return { getBytes: () => z, getDataAsString: () => z.toString('utf8') }; },   // #220 compact question index
+      ungzip: b => { const z = require('zlib').gunzipSync(Buffer.from(b.getBytes())); return { getBytes: () => z, getDataAsString: () => z.toString('utf8') }; },
+      base64Decode: s => Array.from(Buffer.from(String(s), 'base64')).map(x => x > 127 ? x - 256 : x),
       unzip: blob => unzipBuf(Buffer.from(blob.getBytes())).map(e => ({ getName: () => e.name, getBytes: () => e.data, getContentType: () => 'application/octet-stream' })) },   // #111
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh', getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }) },
@@ -243,9 +247,13 @@ function createGas(appDir, tabs, opts = {}) {
     getName: () => path.basename(dir), isTrashed: () => false,
     getFilesByName: n => iter(fs.existsSync(path.join(dir, n)) && !fs.statSync(path.join(dir, n)).isDirectory() ? [driveFile(path.join(dir, n))] : []),   // #111 (zip unpack)
     createFolder: n => { if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); fs.mkdirSync(path.join(dir, n), { recursive: true }); return folder(path.join(dir, n)); },
-    createFile: b => { if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); fs.writeFileSync(path.join(dir, b.getName()), Buffer.from(b.getBytes())); return driveFile(path.join(dir, b.getName())); },
+    createFile: (b, body) => { if (typeof b === 'string') return memFile(b, body); if (opts.driveReadOnly) throw new Error('Insufficient permissions (drive.readonly)'); fs.writeFileSync(path.join(dir, b.getName()), Buffer.from(b.getBytes())); return driveFile(path.join(dir, b.getName())); },
     _dir: dir
   });
+  const memFiles = {};   // #220 a text file the app writes (the question index copy): kept in memory, never in the fixture folder
+  const memFile = (name, body) => { const id = 'MEM:' + name; memFiles[id] = { name, body: String(body) }; return memOf(id); };
+  const memOf = id => ({ getId: () => id, getName: () => memFiles[id].name, setContent: t => { memFiles[id].body = String(t); }, isTrashed: () => false,
+                         getBlob: () => ({ getDataAsString: () => { dstats.reads++; return memFiles[id].body; } }) });
   const driveFile = f => ({
     getName: () => path.basename(f), getId: () => 'DRV:' + path.relative(opts.libDir, f).split(path.sep).join('/'), isTrashed: () => false,
     getLastUpdated: () => new RealDate(fs.statSync(f).mtimeMs),

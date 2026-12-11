@@ -95,7 +95,7 @@ function resultCached_(name, args, fn) {
     try { var text = JSON.stringify(out), put = {}, k = 0;
       for (var p = 0; p < text.length; p += 45000) put[key + '_' + (k++)] = text.slice(p, p + 45000);   // 45 000 chars: < 100 KB even in UTF-8 (Vietnamese names, maths symbols)
       put[key + '_n'] = String(k);
-      if (k <= 60) CacheService.getScriptCache().putAll(put, RESULT_TTL_);
+      if (k <= 8) CacheService.getScriptCache().putAll(put, RESULT_TTL_);   // #220 ≤ 360 000 chars: big answers are not kept (they pushed the tab snapshots out of the cache)
     } catch (e) { console.warn('result cache put failed: ' + e); }
   }
   return out;
@@ -279,6 +279,8 @@ function checkTab_(name) {
 
 /** All non-empty rows of a tab: [{_row, <header>: value, …}]. */
 function dataRows_(tab) { return readTable_(checkTab_(tab)).rows; }
+/** #220 the rows straight from the Sheet (no cache, no snapshot written): the question index build. */
+function dataRowsSheet_(tab) { return readTableSheet_(checkTab_(tab)).rows; }
 /** Headers + rows. */
 function dataTable_(tab) { var t = readTable_(checkTab_(tab)); return { headers: t.headers, rows: t.rows }; }
 /** First row where pred(row) is true, or null. */

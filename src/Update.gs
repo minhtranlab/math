@@ -38,7 +38,7 @@ function currentStamp_() {
 
 function doUpdate_() {
   var steps = [['tabs', ensureTabs_], ['settings', ensureSettingsRows_], ['texts', syncSheetTexts_], ['time norms', ensureTimeNorms_],
-               ['skills', syncSkills_], ['library', syncLibrary_], ['examples', syncExamples_], ['scores', rebuildStatuses_], ['check', checkSheet_], ['cache', flushTabCache_], ['warm', function () { CacheService.getScriptCache().removeAll(dataRows_(TAB.BATCHES).map(function (b) { return 'msb_warmb_' + clean_(b.batch); })); return warmLibrary_(); }]];   // #51 warm after a deploy
+               ['skills', syncSkills_], ['library', syncLibrary_], ['examples', syncExamples_], ['scores', rebuildStatuses_], ['check', checkSheet_], ['cache', flushTabCache_], ['index', qIndexWarm_], ['warm', function () { libIndex_(true); return 'library index: ' + Object.keys(libIndex_()).length + ' files'; }]];   // #51 warm after a deploy
   var notes = [], failed = 0, log = [];
   _forceFresh = true; freshReads_();
   steps.forEach(function (s) {
