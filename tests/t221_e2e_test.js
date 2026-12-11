@@ -49,6 +49,12 @@ const { TEACHER } = require('./server');
     await sp.click('#mb-ok');
     a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
     check(await sp.evaluate(() => /✓|Right|Correct/.test(document.querySelector('#q-fb').textContent)), 'the teacher\'s question can be answered (right)');
+    console.log('3. the student answers before the "open" call is back: the feedback stays, no box');
+    await sp.waitForFunction(a => S.next && S.next.from === a, a0, { timeout: 15000 });
+    await sp.click('#q-next'); a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
+    await new Promise(r => setTimeout(r, 4500));
+    const st3 = await sp.evaluate(() => ({ box: !document.querySelector('#msgbox').classList.contains('hidden'), next: !!document.querySelector('#q-next'), same: S.cur.attempt_id }));
+    check(!st3.box && st3.next && st3.same === a0, 'still on its feedback with Next, no box');
     check(E.errors.length === 0, 'no page errors' + (E.errors.length ? ': ' + E.errors.join(' | ').slice(0, 200) : ''));
   } catch (e) { check(false, 'EXCEPTION ' + e.message); console.log(e.stack); }
   finally { await E.close(); process.exit(summary() ? 1 : 0); }

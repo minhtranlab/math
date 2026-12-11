@@ -167,6 +167,11 @@ function nextQuestionF_(code, opts) {
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
     var heldOpened = false, replaced = false;
+    if (opts.confirm && ts && !opts.dry) {                                       // #221 the page tells: the question that came with the save is on screen
+      var ca = mine.filter(function (x) { return clean_(x.attempt_id) === String(opts.confirm); })[0];
+      if (!ca || !tsHeld_(ca)) return { ok: true, attempt_id: String(opts.confirm), confirmed: true };   // already opened by its save (or gone): nothing to do, nothing new
+      open = ca;
+    }
     if (ts && open && !opts.dry && !opts.prefetch && tsHeld_(open)) {            // #221 the question handed out with the save: the student opens it now
       var hk = tsPick_(ts, code, mine);                                         // what the practice would give now (the teacher may have changed it meanwhile)
       if (hk.qid && hk.qid === clean_(open.qid)) {

@@ -51,6 +51,9 @@ const s2 = answer(sid, c2, true, 1);
 const s3 = answer(sid, s2.next, true, 1);
 check(s3.ok && s3.correct && !/^pre:/.test(att(s2.next.attempt_id).device) && att(s2.next.attempt_id).status === 'done', 'the held question answered straight away: saved, done, not held');
 check(s3.next && s3.next.ok, '… and the next one came with it');
+const nAtt = T('Attempts').length;
+const late = call('nextQuestion', STU, { teacher: sid, after: c2.q.qid, from: c2.attempt_id, confirm: s2.next.attempt_id, device: 'dev-t221' });
+check(late.ok && late.confirmed && late.attempt_id === s2.next.attempt_id && T('Attempts').length === nAtt && /^pre:/.test(att(s3.next.attempt_id).device), 'its "open" call arriving late: nothing happens (no new question, the next one stays held)');
 
 console.log('5. Close while a question is held → it is dropped, the practice ends now (nothing on screen)');
 const h5 = s3.next.attempt_id;
