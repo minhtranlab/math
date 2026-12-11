@@ -329,9 +329,9 @@ function openQuestion(after, from, first) {
 /** #221 Practice with teacher: the question that came with the save is on screen (Check works at once). The server is told
  *  it is opened; if the teacher chose another question meanwhile (or closed the practice), the screen switches to that. */
 function heldConfirm(r, opts) {
-  var aid = r.attempt_id;
-  API.nextQuestion(S.code, opts).then(function (c) {
-    if (!S.cur || S.cur.attempt_id !== aid || !$('#scr-q.on')) return;      // answered / moved on meanwhile (the save opens it on the server)
+  var aid = r.attempt_id, o2 = {}; Object.keys(opts).forEach(function (k) { o2[k] = opts[k]; }); o2.confirm = aid;
+  API.nextQuestion(S.code, o2).then(function (c) {
+    if (!S.cur || S.cur.attempt_id !== aid || !$('#scr-q.on') || (S.cur.tries && S.cur.tries.length) || S.busy) return;   // answered / moved on meanwhile (the save opens it on the server)
     if (c && c.ok && c.attempt_id === aid) return;                           // the same question: nothing to do
     if (c && c.ok && c.q) { renderQuestion(c); msgBox('New question', 'Your teacher chose a different question.'); return; }
     if (c && !c.ok && c.ts_done) { openPracticeSummary({ session: c.session }); return; }
