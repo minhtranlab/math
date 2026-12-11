@@ -103,9 +103,9 @@ function libQuestion_(qid) {
 /** #220 warm = the compact question index + the tab snapshots (small). The whole library is no longer put in the cache
  *  question by question (31 MB: it pushed everything else out); a question is cached with its sub-skill when first served. */
 function warmLibrary_() {
-  var t0 = Date.now();
-  questionRows_(); skillIdx_(); getSettings_(); batchLive_(); libIndex_();
-  return 'warm: question index (' + _qidxSrc + ', ' + (_qrows || []).length + ' rows, ' + (Date.now() - t0) + ' ms)';
+  var t0 = Date.now(), ms = [], lap = function (k) { var n = Date.now(); ms.push(k + ' ' + (n - t0)); t0 = n; };
+  questionRows_(); lap('index'); skillIdx_(); getSettings_(); batchLive_(); lap('tabs'); libIndex_(); lap('files');
+  return 'warm: question index (' + _qidxSrc + ', ' + (_qrows || []).length + ' rows; ms: ' + ms.join(', ') + ')';
 }
 /** Browser call (no answer needed): warm the caches in the background so the next Start / question is fast. */
 function warmUp() {

@@ -97,5 +97,18 @@ const go = call('goOver', TEACHER, 'all', 'd30');
 check(!go.targets.students.some(s => s.id === 'st:FX-T01'), 'Go over: the hidden student is not in its list (as before)');
 st.rows.forEach((r, i) => { if (i && r[ic] === 'FX-T01') r[ih] = ''; });
 
+console.log('9. tab snapshots: rows as arrays, gzip when big (round trip)');
+newExec();
+const hs = ['attempt_id', 'student_code', 'qid', 'at', 'n_tries', 'note', '', 'note'];
+const bigRows = []; for (let i = 0; i < 3000; i++) bigRows.push({ _row: i + 2, attempt_id: 'A' + i, student_code: 'FX-T0' + (i % 3), qid: 'FX-' + (i % 50), at: new Date(Date.UTC(2026, 11, 1, 0, i)), n_tries: i % 3, note: i % 7 ? '' : 'tổng √2 “x”' });
+const put = {}; const okPut = X.tabSnapPut_('Attempts', X.tableObj_('Attempts', hs, bigRows), 'V1@E1', put);
+check(okPut && /"z":1/.test(put['msbh_Attempts']), 'a 3000-row tab: packed (gzip) — ' + Object.keys(put).length + ' cache key(s), ' + X._snapBytes.Attempts + ' chars');
+put.msbv_Attempts = 'V1'; put.msbv__epoch = 'E1'; for (const k of Object.keys(put)) g.cache.set(k, put[k]);
+X._pre = null; X._preRef = null;
+const back = X.tabFromCache_('Attempts');
+const eq = back && back.rows.length === 3000 && back.rows.every((r, i) => r._row === bigRows[i]._row && r.attempt_id === bigRows[i].attempt_id && r.note === bigRows[i].note && r.n_tries === bigRows[i].n_tries && Object.prototype.toString.call(r.at) === '[object Date]' && r.at.getTime() === bigRows[i].at.getTime());
+check(eq, 'read back: every row, number, text (Vietnamese, √) and date the same');
+check(back && JSON.stringify(back.headers) === JSON.stringify(hs) && back.idx.note === 5, 'headers kept (an empty and a repeated header too)');
+
 console.log(`\nt220_server: ${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);
