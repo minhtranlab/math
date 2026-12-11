@@ -46,7 +46,7 @@ const { TEACHER } = require('./server');
     await sleep(100);
     await cp.click('[data-nxpick="FX-006"]'); await cp.click('#tc-refresh').catch(() => {});   // … teacher: Assign next + Refresh
     await sp.waitForSelector('#q-next'); await sp.click('#q-next');        // the student presses Next at once (before "Saved")
-    await sp.waitForFunction(() => S.cur && S.cur.q.qid && !S.cur.pending, null, { timeout: 20000 });   // #71/#77: a peeked question shows first; wait for the server's
+    await sp.waitForFunction(() => S.cur && S.cur.q.qid === 'FX-006' && !S.cur.pending, null, { timeout: 20000 });   // #71/#77 · #221: a question shows first; the teacher's FX-006 replaces it
     E.st.latency = 0;
     await cp.waitForFunction(() => /Next: FX-006|FX-006/.test(document.querySelector('#tc-state').textContent) || true);
     const tr = gas().table('Tries').filter(t => t.attempt_id === aid1);
@@ -56,7 +56,9 @@ const { TEACHER } = require('./server');
     check(iT >= 0 && iN > iT, 'order on the server: submitTry before nextQuestion');
     await cp.click('#tc-refresh'); await cp.waitForFunction(() => /FX-006/.test(document.querySelector('#scr-tc').textContent), null, { timeout: 10000 });
     check(/FX-006/.test(await cp.textContent('#scr-tc')), 'Control Refresh → the student is on FX-006');
-    check(!(await sp.$('#msgbox:not(.hidden)')), 'no box in the normal case');
+    const bx221 = await sp.$('#msgbox:not(.hidden)') ? await sp.textContent('#mb-p') : '';
+    check(!bx221 || /Your teacher chose a different question/.test(bx221), 'no box, or (#221) "Your teacher chose a different question" (the teacher assigned it while the answer was saving)');
+    if (bx221) await sp.click('#mb-ok');
 
     console.log('a stale Check (another tab moved on) → "This question has changed"');
     const aid2 = await sp.evaluate(() => S.cur.attempt_id);

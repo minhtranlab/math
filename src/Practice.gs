@@ -166,6 +166,18 @@ function nextQuestionF_(code, opts) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
+    var heldOpened = false, replaced = false;
+    if (ts && open && !opts.dry && !opts.prefetch && tsHeld_(open)) {            // #221 the question handed out with the save: the student opens it now
+      var hk = tsPick_(ts, code, mine);                                         // what the practice would give now (the teacher may have changed it meanwhile)
+      if (hk.qid && hk.qid === clean_(open.qid)) {
+        dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')), started_at: nowIso_() });
+        tsUsed_(ts, clean_(open.qid)); heldOpened = true;                        // the plan moves up only now (Control saw it as Up next 1 until here)
+      } else {
+        dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No' });
+        mine = attemptsOf_(code); open = null; replaced = true;                  // → the teacher's choice below, with a line for the student
+      }
+    }
+    if (ts && !open && opts.prefetch && (tsClosing_(ts) || (tsNMax_(ts) && tsLen_(ts, mine).done >= tsNMax_(ts)))) return { ok: false, empty: true, nopre: true };   // #221 nothing handed out early: Next ends it as before (#172 · #215)
     if (ts && !open && tsClosing_(ts)) { if (!opts.dry) tsEnd_(ts, ''); return { ok: false, empty: true, ended: true, msg: 'Your teacher has closed this practice.' }; }   // #172 the last question is done
     if (ts && !open && tsNMax_(ts) && tsLen_(ts, mine).done >= tsNMax_(ts) && !groupDue_(mine.filter(function (x) { return clean_(x.scope) === scope; }))) {   // #215 all N questions done → the practice ends, the report opens
       if (!opts.dry) tsEnd_(ts, 'all ' + tsNMax_(ts) + ' questions done');
@@ -178,7 +190,7 @@ function nextQuestionF_(code, opts) {
       if (hs) hwaPos_(op, hs, mine);
       if (ts && tsNMax_(ts)) tsPos_(op, ts, mine, open);   // #215 k / N
       if (opts.dry) return peekOut_(op);                                       // #71 peek: already handed out (with the save) → its content
-      if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device))) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
+      if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device)) && !heldOpened) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null; profMark_('pool');
@@ -243,13 +255,14 @@ function nextQuestionF_(code, opts) {
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
  dataAppend_(TAB.ATTEMPTS, [a]); profMark_('write');
-    if (ts) tsUsed_(ts, q.qid);                                                 // #42: Assign next used up + Up next moves up
+    if (ts && !opts.prefetch) tsUsed_(ts, q.qid);                               // #42: Assign next used up + Up next moves up (#221 a question handed out with the save: when it is opened)
     a.attempt_id = String(a.attempt_id); a.subskill = clean_(pick.subskill);
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
     var out = questionPayload_(a, q, scope); out.n_done = done; out.pool_n = pool.length;
     if (ps) { out.n = Number(ps.n) || 5; out.pos = pp.pos; out.pset_id = clean_(ps.pset_id); }
     if (hs) hwaPos_(out, hs, mine);
     if (ts && tsNMax_(ts)) tsPos_(out, ts, mine, a);   // #215 k / N
+    if (replaced) out.teacher_changed = true;                                   // #221 "Your teacher chose a different question"
     return out;
   }
 }
@@ -357,6 +370,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
     var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)
     var tsr = inTs ? tsRow_(clean_(a.session_id)) : null;
+    if (tsHeld_(a)) { dataUpdate_(TAB.ATTEMPTS, a._row, { device: txt_(clean_(a.device).replace(/^pre:/, '')) }); if (tsr) tsUsed_(tsr, clean_(a.qid)); }   // #221 answered before its "open" call came: opened now
     var closed = inTs && (!tsr || clean_(tsr.status) === 'closed');            // End now / an old close: this Check ends the question (#172: "closing" = the student finishes it)
     var finished = correct || shown || closed || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
                mismatch: clientSaid !== undefined && clientSaid !== null && !!clientSaid !== correct };
@@ -410,6 +424,11 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done) && !(hwo && hwo.set_done)) {
       try { var no = {}; ['subskill', 'review', 'device', 'pset', 'hw'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
             out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
+    }
+    if (nextOpts && typeof nextOpts === 'object' && nextOpts.teacher && clean_(a.kind) === 'teacher' && out.finished && !out.ts_ended && tsr && clean_(tsr.status) === 'open' &&
+        String(nextOpts.teacher) === clean_(tsr.session_id)) {                    // #221 Practice with teacher: the next question with the save too (held until opened)
+      try { var nt = nextQuestion_(code, { teacher: String(nextOpts.teacher), after: q.qid, prefetch: true, device: 'pre:' + String(nextOpts.device || '').slice(0, 30) });
+            if (nt && nt.ok) { out.next = nt; out.next.from = clean_(a.attempt_id); } } catch (e) { out.next = null; }
     }
     profMark_('next'); out._ms = Date.now() - t0; out._t = profOut_();
     return out;

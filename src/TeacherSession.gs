@@ -40,6 +40,7 @@ function tsLen_(ts, mine, curQid) {
 /** #172 a closing practice ends now (after its last question, or at once with End now). */
 function tsEnd_(ts, note) {
   if (!ts || clean_(ts.status) === 'closed') return;
+  tsDropHeld_(ts);
   dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { status: 'closed', closed_at: nowIso_(), note: txt_(note || '') });
 }
 /** Scope sub-skills in skill-map order, starting at begin_sub (then the rest, then wrapping round). */
@@ -71,7 +72,15 @@ function tsSmartOptsF_(ts) {
   return { order: smOrder_(subs, clean_(ts.session_id)), start: /^[EMH]$/.test(lv) ? lv : 'E', teacher: true, mode: tsMode_(ts),   // #189 Steady / Stretch
            prog: function (u) { return progressOf_(code, u); } };
 }
-function tsSessionRows_(ts, mine) { var sid = clean_(ts.session_id); return mine.filter(function (a) { return clean_(a.session_id) === sid && (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'); }); }
+function tsSessionRows_(ts, mine) { var sid = clean_(ts.session_id); return mine.filter(function (a) { return clean_(a.session_id) === sid && (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip') && !tsHeld_(a); }); }   // #221 a held question is still "Up next 1"
+/** #221 a question handed out with the save (Practice with teacher) that the student has not opened yet: device "pre:…", open.
+ *  Until it is opened it is Up next 1 for the teacher (not "Now"), and the teacher can still change it. */
+function tsHeld_(a) { return !!a && clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' && /^pre:/.test(clean_(a.device)); }
+/** #221 a practice ends / is replaced: its held question was never seen → skipped (counts nothing). */
+function tsDropHeld_(ts) {
+  if (!ts) return; var sid = clean_(ts.session_id);
+  attemptsOf_(normCode_(ts.student_code)).forEach(function (a) { if (clean_(a.session_id) === sid && tsHeld_(a)) dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'skipped', result: 'pre_unused', finished_at: nowIso_(), step_credit: 0, counted: 'No' }); });
+}
 /** #51 The next question by the session's rule, after these events: the next PART of a multi-part question first; then
  *  the #189 rotation (Smart.gs: Steady / Stretch, levels from the 0–9 score). ex = questions not to use (open / planned),
  *  soft = done in this session. */
@@ -255,7 +264,7 @@ function tsStart(code, student, subIds, level, beginSub, beginQid, mode, filter,
     var bq = String(beginQid || '');
     if (bq) { var r = questionRow_(bq); if (!r || clean_(r.status) !== 'live' || subs.indexOf(clean_(r.subskill)) < 0) throw new Error('SESSION: The first question is not live in these sub-skills.'); if (!b) b = clean_(r.subskill); }
     dataFilter_(TAB.TEACHER_SESSIONS, function (r) { return normCode_(r.student_code) === c && clean_(r.status) === 'open'; })
-      .forEach(function (r) { dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_(), note: 'replaced' }); });
+      .forEach(function (r) { tsDropHeld_(r); dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closed', closed_at: nowIso_(), note: 'replaced' }); });
     dataAppend_(TAB.TEACHER_SESSIONS, [{ session_id: newId_('T'), student_code: c, subskills: txt_(subs.join(',')), level: lv, begin_sub: txt_(b), begin_qid: txt_(bq),
                                          next_qid: '', next_set_at: '', status: 'open', created_at: nowIso_(), closed_at: '', note: '',
                                          mode: String(mode || '').toLowerCase() === 'stretch' ? 'stretch' : 'steady', master_skip: '', filter: poolFilter_(filter) ? poolFilter_(filter).key : '',
@@ -289,7 +298,7 @@ function tsClose(code, sid, now) {
     var r = tsRow_(sid); if (!r) throw new Error('SESSION: Not found.');
     var st = clean_(r.status), closing = false;
     if (st === 'open' || st === 'closing') {
-      var c = normCode_(r.student_code), open = attemptsOf_(c).filter(function (a) { return clean_(a.session_id) === clean_(r.session_id) && clean_(a.status) === 'open'; });
+      var c = normCode_(r.student_code), open = attemptsOf_(c).filter(function (a) { return clean_(a.session_id) === clean_(r.session_id) && clean_(a.status) === 'open' && !tsHeld_(a); });   // #221 a held question is not on screen
       if (now) {                                                               // #172 End now: ends at once; the question on screen is not counted
         open.forEach(function (a) { dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'skipped', result: 'ended', finished_at: nowIso_(), step_credit: 0, counted: 'No' }); });
         tsEnd_(r, 'ended now');
@@ -312,7 +321,7 @@ function tsLive(code, student, mode, have) {
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
   var ts = tsActiveFor_(c), sid = ts ? clean_(ts.session_id) : '';                 // #172 a closing practice still shows (the last question)
-  var all = attemptsOf_(c), mine = all.filter(function (a) { return clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'; }).sort(function (a, b) { return a._row - b._row; });
+  var all = attemptsOf_(c), mine = all.filter(function (a) { return (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip') && !tsHeld_(a); })   // #221 held = Up next 1, not Now.sort(function (a, b) { return a._row - b._row; });
   var inTs = sid ? mine.filter(function (a) { return clean_(a.session_id) === sid; }) : [];
   var cur = (inTs.length ? inTs : mine).slice(-1)[0] || null;
   var out = { ok: true, student: { code: c, name: String(st.name || c) }, read_at: fmtDate_(new Date(), 'HH:mm:ss'), session: null, current: null,

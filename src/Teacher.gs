@@ -13,13 +13,13 @@ function teacherHome0_(code, fresh, part) {
   var names = {}, studs = dataRows_(TAB.STUDENTS);
   studs.forEach(function (s) { names[normCode_(s.student_code)] = String(s.name || s.student_code); });
   var att = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done'; });
-  var hints = dataRows_(TAB.HINTS), paths = dataRows_(TAB.PATHS);
+  var hints = dataRows_(TAB.HINTS);
   if (part === 'recent' || part === 'wrong2' || part === 'hints') return teacherHomePart_(part, att, hints, names);
   var students = studs.map(function (s) {
     var c = normCode_(s.student_code), mine = att.filter(function (a) { return normCode_(a.student_code) === c; });
     var lastMs = mine.reduce(function (m, a) { return Math.max(m, toMs_(a.finished_at)); }, 0);
     return { code: c, name: String(s.name || c), active: isYes_(s.active),
-             path_n: paths.filter(function (p) { return normCode_(p.student_code) === c && clean_(p.active || 'Yes') !== 'No'; }).length,
+             path_n: pathSubskills_(c).length,   // #221 sub-skills on the path (rows are single sub-skills now)
              done: mine.length, right1: mine.filter(function (a) { return isYes_(a.try1_correct); }).length,
              wrong2: mine.filter(function (a) { return clean_(a.result) === 'wrong_2'; }).length,
              hints: hints.filter(function (h) { return normCode_(h.student_code) === c; }).length,
@@ -117,6 +117,28 @@ function teacherSetAngles(code, student, angles) {
     return { ok: true, angles: want };
   } finally { lock.releaseLock(); }
 }
+/** #221 (once, at the update): every saved path row that is a whole skill → its sub-skills as they are today (exactly the
+ *  same path), the skill row switched off. Run again it finds nothing. */
+function pathsExpand_() {
+  var idx = skillIdx_(), bySt = {}, n = 0, add = [];
+  dataRows_(TAB.PATHS).forEach(function (r) {
+    var id = clean_(r.target_id), type = clean_(r.target_type).toLowerCase();
+    if (clean_(r.active || 'Yes') === 'No' || !(type === 'skill' || (!idx.sub[id] && idx.skill[id]))) return;
+    (bySt[normCode_(r.student_code)] = bySt[normCode_(r.student_code)] || []).push(r);
+  });
+  Object.keys(bySt).forEach(function (c) {
+    var subs = pathSubskills_(c), have = {};
+    dataRows_(TAB.PATHS).forEach(function (r) { if (normCode_(r.student_code) === c && clean_(r.target_type).toLowerCase() !== 'skill' && idx.sub[clean_(r.target_id)]) have[clean_(r.target_id)] = r; });
+    subs.forEach(function (u) {
+      var h = have[u];
+      if (!h) add.push({ student_code: c, target_type: 'subskill', target_id: txt_(u), active: 'Yes', added_at: nowIso_(), added_by: 'update #221', note: 'from a whole-skill row' });
+      else if (clean_(h.active || 'Yes') === 'No') dataUpdate_(TAB.PATHS, h._row, { active: 'Yes', note: 'from a whole-skill row (#221)' });
+    });
+    bySt[c].forEach(function (r) { dataUpdate_(TAB.PATHS, r._row, { active: 'No', note: 'expanded to sub-skills (#221) ' + nowIso_().slice(0, 10) }); n++; });
+  });
+  dataAppend_(TAB.PATHS, add);
+  return 'paths: ' + n + ' whole-skill row(s) of ' + Object.keys(bySt).length + ' student(s) → sub-skills (' + add.length + ' added)';
+}
 function teacherSetPath(code, student, subIds, on, filter) {
   var lock = scriptLock_(20000);
   try {
@@ -131,13 +153,10 @@ function teacherSetPath(code, student, subIds, on, filter) {
     }
     var idx = skillIdx_(), want = {}, rows = [];
     (subIds || []).forEach(function (u) { u = String(u); if (idx.sub[u]) want[u] = 1; });
-    var bySkill = {};
-    Object.keys(idx.subOf).forEach(function (u) { if (clean_(dataFind_(TAB.SKILLS, function (r) { return clean_(r.subskill) === u; }).active || 'Yes') === 'No') return; (bySkill[idx.subOf[u]] = bySkill[idx.subOf[u]] || []).push(u); });
-    Object.keys(bySkill).forEach(function (k) {
-      var subs = bySkill[k], on = subs.filter(function (u) { return want[u]; });
-      if (on.length && on.length === subs.length) rows.push({ type: 'skill', id: k });
-      else on.forEach(function (u) { rows.push({ type: 'subskill', id: u }); });
-    });
+    // #221 a path always stores single sub-skills (a whole skill is never stored, so a new map row never joins a path by itself)
+    var offSub = {}; dataRows_(TAB.SKILLS).forEach(function (r) { if (clean_(r.subskill) && clean_(r.active || 'Yes') === 'No') offSub[clean_(r.subskill)] = 1; });
+    Object.keys(idx.subOf).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); })
+      .forEach(function (u) { if (want[u] && !offSub[u]) rows.push({ type: 'subskill', id: u }); });
     var key = function (t, i) { return t + '|' + i; }, wantKey = {}; rows.forEach(function (r) { wantKey[key(r.type, r.id)] = 1; });
     var have = {}, off = 0, on2 = 0, add = [];
     dataFilter_(TAB.PATHS, function (r) { return normCode_(r.student_code) === c; }).forEach(function (r) {
