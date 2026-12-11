@@ -120,6 +120,10 @@ function scriptLock_(ms, tryOnly) {
   var l = LockService.getScriptLock();
   if (tryOnly) { if (!l.tryLock(ms)) return null; } else l.waitLock(ms);
   _inLock = true;
+  // #221 what this call read BEFORE the lock may be older than a write that finished while it waited (the page's "open" call
+  // waiting behind the save of the same student): the version tokens are fetched again and the per-answer tabs re-read.
+  _pre = null; _preRef = null;
+  Object.keys(_tables).forEach(function (n) { if (LOCK_KEEP_.indexOf(n) < 0) delete _tables[n]; });
   return { releaseLock: function () {
     var r0 = Date.now();
     withRetry_('flush', function () { SpreadsheetApp.flush(); }, true);
@@ -137,6 +141,7 @@ function scriptLock_(ms, tryOnly) {
     l.releaseLock();
   } };
 }
+var LOCK_KEEP_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS];   // reference tabs (no student writes them)
 function flushTabCache_() {
   _tables = {}; _pre = null; _preRef = null;
   _epoch = newToken_(); try { CacheService.getScriptCache().put(EPOCH_KEY_, _epoch, 21600); } catch (e) {}
