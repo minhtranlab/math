@@ -35,7 +35,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(!(await tp.$('[data-tab="path"]')) && (await tp.$$('#t-main .tabs [data-tab]')).length === 6, '#71 C: the Assign path tab is gone (6 tabs)');
     E.st.gas.fresh(); const rtSubs = E.st.gas.ctx.SKILLMAP_.rows.filter(r => r.skill === 'TRIG.RT').map(r => r.subskill);
     E.st.gas.call('teacherSetPath', ['TEACH-FX-9', 'FX-T01', rtSubs]);
-    check(E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').length === 1, 'Paths data kept (hidden): one skill row');
+    check(E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').length === rtSubs.length && E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').every(r => r.target_type === 'subskill'), 'Paths data kept (hidden): one row per sub-skill (#221)');
 
     console.log('student: path practice');
     await page.click('#scr-q .qexit'); await page.waitForSelector('#scr-home.on .ptree');

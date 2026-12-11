@@ -52,11 +52,11 @@ check(T('Attempts').filter(a => a.status === 'done' || a.status === 'open').ever
 const sum = call('practiceSummary', 'FX-T03', {});
 check(sum.n === T('Attempts').filter(a => a.student_code === 'FX-T03' && a.status === 'done').length, 'practice summary: only finished questions (' + sum.n + ')');
 
-console.log('Practise with teacher: no prefetch (Assign next must still win)');
+console.log('Practise with teacher: #221 the next comes with the save too (held; Assign next still wins — t221)');
 const H = call('tsHome', TEACHER, true), sid = H.students.find(s => s.code === 'FX-T01').open.session_id;
 q = call('nextQuestion', 'FX-T01', { teacher: sid });
 r = call('submitTry', 'FX-T01', q.attempt_id, String({ 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' }[q.q.qid] || 'B'), fast, true, { teacher: sid, device: 'd' });
-check(r.next === undefined, 'teacher session: no next question in the save');
+check(r.next && r.next.ok && r.next.from === q.attempt_id, 'teacher session (#221): the next question comes with the save');
 
 console.log(`\n${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);

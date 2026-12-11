@@ -95,7 +95,7 @@ const th = call('teacherHome', TEACHER, true);
 const thr = call('teacherHome', TEACHER, true, 'recent'), thw = call('teacherHome', TEACHER, true, 'wrong2'), thh = call('teacherHome', TEACHER, true, 'hints');
 check(th.students.length === 3 && !th.recent && th.counts.recent === 4 && th.counts.wrong2 === 0 && th.counts.hints === 1 && thr.rows.length === 4 && thw.rows.length === 0 && thh.rows.length === 1,
       '#47 overview: 3 students only (+ counts 4 / 0 / 1); Recent answers, Wrong twice, Hint use load on their own');
-check(th.students.find(s => s.code === 'FX-T01').done === 4 && th.students.find(s => s.code === 'FX-T03').path_n === 2, 'per-student counts + path ticks');
+check(th.students.find(s => s.code === 'FX-T01').done === 4 && th.students.find(s => s.code === 'FX-T03').path_n === 13, 'per-student counts + path ticks (#221: 13 sub-skills — TRIG.RT expanded to its 12 at the update + BR.READ)');
 check(!/"key"|accepted/.test(JSON.stringify(th)), 'teacher overview has no keys either');
 
 console.log(`\nserver_test: ${P} passed, ${F} failed`);

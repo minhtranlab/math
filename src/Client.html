@@ -302,7 +302,7 @@ function openQuestion(after, from, first) {
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId();
-  var shown = null;                                                  // #71 seamless Next: the prefetched content at once, Check waits for the key
+  var shown = null, held = null;                                     // #71 seamless Next: the prefetched content at once, Check waits for the key
   if (from && !first && S.pre && S.pre.from === from && S.pre.scope === JSON.stringify(S.scope) && !(S.next && S.next.from === from)) {
     shown = S.pre.r.q.qid; renderQuestion(Object.assign({}, S.pre.r, { attempt_id: '', k: null, tries: [], pending: true }));
   }
@@ -310,18 +310,33 @@ function openQuestion(after, from, first) {
   Promise.resolve(S.saving).then(function () {                       // #37: Next never overtakes the last Check
     if (first) { S.next = null; return first; }                                               // #51: Start brought its first question
     var pre = from && S.next && S.next.from === from ? S.next : null; S.next = null;          // #35: the next question came with the save
+    if (pre && S.scope.teacher) held = pre;                                                   // #221 (Practice with teacher): shown at once, then confirmed
     return pre || API.nextQuestion(S.code, opts);
   }).then(function (r) {
     if (shown && S.cur && !S.cur.pending) return;                      // left / moved on meanwhile
-    if (shown && r.ok && r.q && r.q.qid === shown && S.cur && S.cur.pending) { preConfirm(r); return; }   // #71 the server agrees: only the key + attempt
+    if (shown && r.ok && r.q && r.q.qid === shown && S.cur && S.cur.pending) { preConfirm(r); if (held && held === r) heldConfirm(r, opts); return; }   // #71 the server agrees: only the key + attempt (#221 + tell the server it is opened)
     if (shown && r.ok && S.scope.teacher && S.typed) setTimeout(function () { msgBox('New question', 'Your teacher chose a different question.'); }, 50);
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
     if (!r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }     // #215 all N questions of a practice with teacher done → its summary
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
-    if (r.changed) msgBox(CHANGED_T, 'Here is your current question.');
+    if (r.teacher_changed) msgBox('New question', 'Your teacher chose a different question.');   // #221
+    else if (r.changed) msgBox(CHANGED_T, 'Here is your current question.');
+    if (held && held === r) heldConfirm(r, opts);
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
+}
+/** #221 Practice with teacher: the question that came with the save is on screen (Check works at once). The server is told
+ *  it is opened; if the teacher chose another question meanwhile (or closed the practice), the screen switches to that. */
+function heldConfirm(r, opts) {
+  var aid = r.attempt_id;
+  API.nextQuestion(S.code, opts).then(function (c) {
+    if (!S.cur || S.cur.attempt_id !== aid || !$('#scr-q.on')) return;      // answered / moved on meanwhile (the save opens it on the server)
+    if (c && c.ok && c.attempt_id === aid) return;                           // the same question: nothing to do
+    if (c && c.ok && c.q) { renderQuestion(c); msgBox('New question', 'Your teacher chose a different question.'); return; }
+    if (c && !c.ok && c.ts_done) { openPracticeSummary({ session: c.session }); return; }
+    if (c && !c.ok) $('#q-card').innerHTML = '<p class="empty">' + esc(c.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (/closed/.test(c.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + '</div>';
+  }).catch(function () {});
 }
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
  *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
@@ -445,13 +460,13 @@ function check() {
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
   syncText('Saving…');
   var aid = S.cur.attempt_id;
-  var nx = null; if (!S.scope.teacher) { nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); }   // #35: the next question comes back with the save
+  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId();   // #35: the next question comes back with the save (#221: in Practice with teacher too)
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
   sp.then(function (r) {
     if (r && r.next && r.next.from === aid) S.next = r.next;           // #35: Next shows it without another server call (even if Next was already pressed)
-    if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher) prePeek();   // #71: the result may move the plan → peek again
+    if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher && !(r.next && r.next.from === aid)) prePeek();   // (#221 not needed when the next came with the save)   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
       msgBox(CHANGED_T, 'Your answer was not saved. ' + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);
