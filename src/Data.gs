@@ -178,8 +178,12 @@ function tabFromCache_(name) {
       for (var j = 0; j < keys.length; j++) { var x = got[keys[j]]; if (!x || x.lastIndexOf(pre, 0) !== 0) return null; parts.push(x.slice(pre.length)); }   // each chunk carries its version
     }
     var js = parts.join(''); _snapBytes[name] = js.length;
+    if (meta.z) js = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(js), 'application/x-gzip')).getDataAsString('UTF-8');
     var o = JSON.parse(js, function (k, val) { return val && typeof val === 'object' && '$d' in val ? new Date(val.$d) : val; });
-    return tableObj_(name, o.headers, o.rows);
+    if (meta.f !== 2) return tableObj_(name, o.headers, o.rows);                // a snapshot written before #220
+    var hs = o.headers, rows = new Array(o.a.length);
+    for (var i2 = 0; i2 < o.a.length; i2++) { var a = o.a[i2], r = { _row: a[0] }; for (var j = 0; j < hs.length; j++) if (hs[j] && a[j + 1] !== null) r[hs[j]] = a[j + 1]; rows[i2] = r; }
+    return tableObj_(name, hs, rows);
   } catch (e) { return null; }
 }
 function tabToCache_(name, t, ver) {
@@ -190,12 +194,16 @@ function tabSnapPut_(name, t, ver, put) {
   try {
     var v = ver;
     if (!v) return false;
-    var rows = t.rows.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { var x = r[k]; o[k] = Object.prototype.toString.call(x) === '[object Date]' ? { $d: x.getTime() } : x; }); return o; });
-    var s = JSON.stringify({ headers: t.headers, rows: rows }), n = Math.ceil(s.length / TAB_CHUNK) || 1;
+    // #220 rows as arrays in header order (no key names repeated per row), gzip + base64 when big: ~10× smaller, so the
+    // lock release (every answer writes Attempts / Tries) puts a few keys instead of a dozen, and a read parses less.
+    var hs = t.headers, rows = t.rows.map(function (r) { var a = [r._row]; for (var j = 0; j < hs.length; j++) { var x = hs[j] ? r[hs[j]] : ''; a.push(x === undefined ? null : Object.prototype.toString.call(x) === '[object Date]' ? { $d: x.getTime() } : x); } return a; });
+    var s = JSON.stringify({ headers: hs, a: rows }), z = 0;
+    if (s.length > 60000) { s = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(s, 'application/json')).getBytes()); z = 1; }
+    var n = Math.ceil(s.length / TAB_CHUNK) || 1;
     _snapBytes[name] = s.length;
     if (n > 60) return false;
     for (var i = 1; i < n; i++) put[tabChunkKey_(name, i)] = v + '|' + s.slice(i * TAB_CHUNK, (i + 1) * TAB_CHUNK);   // #77: the same keys every time (overwritten, no 6 h of old copies filling the cache)
-    put[tabHeadKey_(name)] = JSON.stringify({ v: v, n: n }) + '\n' + s.slice(0, TAB_CHUNK);
+    put[tabHeadKey_(name)] = JSON.stringify({ v: v, n: n, f: 2, z: z }) + '\n' + s.slice(0, TAB_CHUNK);
     return true;
   } catch (e) { return false; }
 }
