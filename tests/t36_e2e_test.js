@@ -2,7 +2,7 @@
 // works, "/" makes a fraction, a comma ends it), more unit words, the answer shown as text to the teacher, an assignment with
 // π answers, and "See example" closing by itself on the next question.
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_types');
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -39,7 +39,7 @@ const { TEACHER } = require('./server');
     const s2 = (await E.newPage()).page; await login(s2, E.url, 'FX-T01'); await s2.waitForSelector('[data-start="teacher"]'); await s2.click('[data-start="teacher"]');
     await s2.waitForSelector('#q-card .mqans'); await s2.click('#q-card .mqans'); await s2.keyboard.type('4/3'); await s2.click('.pibtn[data-rt]'); await s2.click('.pibtn:not([data-rt])'); await s2.waitForTimeout(1200);   // #44: the → button (no arrow keys on a soft keyboard)
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 375, height: 812 }); await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T01"]'); await cp.click('[data-wcontrol="FX-T01"]'); await cp.waitForSelector('#scr-tc.on .clines');
+    await goTab(cp, 'with'); await cp.waitForSelector('[data-wcontrol="FX-T01"]'); await cp.click('[data-wcontrol="FX-T01"]'); await cp.waitForSelector('#scr-tc.on .clines');
     check(/Now typed: \(4\/3\)π|Now typed: 4\/3π/.test(await cp.textContent('#tc-state')), 'Control: "Now typed: ' + ((await cp.textContent('#tc-state')).match(/Now typed: (\S+)/) || [])[1] + '"');
     await s2.click('#q-check'); await s2.waitForSelector('#q-fb .fb.ok'); await cp.click('#tc-refresh'); await cp.waitForFunction(() => /✓/.test(document.querySelector('#tc-state').textContent));
     check(/✓ \(4\/3\)π|✓ 4\/3π/.test(await cp.textContent('#tc-state')), 'Control tries: the student\'s π answer as text');

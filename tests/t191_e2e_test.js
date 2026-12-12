@@ -2,7 +2,7 @@
 // month) + recent sets (View result with the icons) + Skills always at the bottom (vs last week / last month: the rise in
 // orange, a sub-skill started in that time in the "new" colour); #207b-1 Present without skill names. iPad + phone.
 // Screenshots → SHOTS (T191_*).
-const { setup, login, check, summary, shot, sleep } = require('./h');
+const { setup, login, check, summary, shot, sleep } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -32,8 +32,8 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage('ipad')).page;
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-main .tcard2');
     const c3 = (await tp.textContent(`.tcard2[data-profile="${ST}"]`)).replace(/\s+/g, ' ');
-    check(/Pat Path/.test(c3) && /Last active/.test(c3) && /questions? this week/.test(c3) && /bars/.test(c3) && /1 asked/.test(c3), 'card: "' + c3.trim() + '"');
-    check((await tp.textContent('.tabs')).includes('Students') && !(await tp.$('details.tpart')), 'home tab "Students": only the cards');
+    check(c3.trim() === 'Pat PathAsked', '#226 card: the name only + "Asked" (' + c3.trim() + ')');
+    check(!(await tp.$('.tabs')) && !(await tp.$('details.tpart')), '#226 home: only the Students cards, no tabs');
     await shot(tp, 'T191_01_home_cards_ipad');
     const pp = (await E.newPage('phone')).page;
     await login(pp, E.url, TEACHER); await pp.waitForSelector('#t-main .tcard2');
@@ -43,7 +43,7 @@ const { TEACHER } = require('./server');
     console.log('student page');
     await tp.click(`.tcard2[data-profile="${ST}"]`); await tp.waitForSelector('.pfhead');
     const btns = (await tp.textContent('.pfbtns')).replace(/\s+/g, ' ');
-    check(/Practice with teacher.*Assign homework.*What to go over.*Asked \(1\).*Path \/ Angles.*Edit/.test(btns), 'controls on top: ' + btns.trim());
+    check(/Practice with teacher.*Assign homework.*What to go over.*Asked \(1\).*Path.*Edit/.test(btns), 'controls on top: ' + btns.trim());
     check(/This week:/.test(await tp.textContent('.pfmot')) && (await tp.$$('.pfnums tbody tr')).length === 5, 'motivation line + key numbers (5 rows · week / month)');
     const rs = await tp.$$eval('.pfset', x => x.map(e => e.querySelector('.pfset-a b').textContent));
     check(rs.length === 5 && rs[0] === 'Homework' && rs.slice(-2).every(x => x === 'Own practice') && rs.includes('Practice with teacher') && rs.includes('Own practice'), 'Recent sets (newest first): ' + rs.join(' · '));
@@ -76,7 +76,7 @@ const { TEACHER } = require('./server');
     srv('tsStart', TEACHER, ST, ['TRIG.RT.LABEL'], 'E', '', '', 'steady', '');
     const sp = (await E.newPage('phone')).page;
     await login(sp, E.url, ST); await sp.waitForSelector('[data-start="teacher"]'); await sp.click('[data-start="teacher"]'); await sp.waitForSelector('.ch, #q-num');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wpresent="${ST}"]`); await tp.click(`[data-wpresent="${ST}"]`); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
+    await goTab(tp, 'with'); await tp.waitForSelector(`[data-wpresent="${ST}"]`); await tp.click(`[data-wpresent="${ST}"]`); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     const pres = (await tp.textContent('#scr-tp')).replace(/\s+/g, ' ');
     check((await tp.textContent('#tp-sub')).trim() === '' && !/Label hypotenuse/.test(pres), 'Present: no topic / skill / sub-skill name on the shared screen');
     await shot(tp, 'T191_08_present_no_skill_ipad');

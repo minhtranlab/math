@@ -51,7 +51,7 @@ const { TEACHER } = require('./server');
     check((await sp.textContent('#q-cnt')).trim() === 'Placement' && (await sp.textContent('#q-sub')).trim() === '' && !(await sp.isVisible('#q-hint')) && /Question 1/.test(await sp.textContent('#q-pos')), 'bar: "Placement", "Question 1", no skill name, no Hint');
     await shot(sp, 'T214_05_student_question_phone');
     // strong at RT, then weak: plan by sub-skill
-    const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R'], 'TRIG.AP.ELEV': ['R'], 'TRIG.BR.READ': ['W', 'W'] }, seen = {};   // #214c: RT E right + M right → M · AP at H right → H · BR at H wrong, M wrong → E
+    const plan = { 'TRIG.RT.SIDE_NUM': ['R', 'R'], 'TRIG.AP.ELEV': ['R'], 'TRIG.BR.READ': ['W', 'W'] }, seen = {};   // #214c: RT E right + M right → M · AP at H right → H · #226 BR (no prerequisite in the unit) starts at M: wrong, E wrong → Not learned yet
     let n = 0, gotAnswer = false;
     for (; n < 12; n++) {
       if (await sp.$('#hw-main .pldone')) break;
@@ -78,15 +78,15 @@ const { TEACHER } = require('./server');
     await tp.click('[data-pfgo="pl"]'); await tp.waitForSelector('[data-plres]');
     await tp.click('[data-plres]'); await tp.waitForSelector('.plrt');
     const placed = await tp.$$eval('[data-plsk]', xs => xs.map(x => x.getAttribute('data-plsk') + '=' + x.value));
-    check(placed.join() === 'TRIG.RT=M,TRIG.AP=H,TRIG.BR=E', 'placed: ' + placed.join(' · '));
+    check(placed.join() === 'TRIG.RT=M,TRIG.AP=H,TRIG.BR=N', 'placed: ' + placed.join(' · '));
     check((await tp.$$('.plq')).length === 5, 'the questions with level, ✓ / ✗ and time (5)');
     const notes = await tp.$$eval('.plrt tbody tr', rs => rs.map(r => r.children[4].textContent.trim()));
-    check(notes.join('|') === 'one more a level up|started at Hard|started at Hard · one more a level lower', 'notes: ' + notes.join(' | '));
+    check(notes.join('|') === 'one more a level up|started at Hard|started at Medium · one more a level lower', 'notes: ' + notes.join(' | '));
     await tp.selectOption('[data-plsk="TRIG.AP"]', 'M');
     await shot(tp, 'T214_07_result_apply_ipad'); await shot(tp, 'T214B_result_ipad');
     await tp.click('#pl-apply'); await tp.click('#pl-ayes'); await tp.waitForFunction(() => /Applied ✓/.test((document.getElementById('pl-amsg') || {}).textContent || '') || /Applied/.test(document.querySelector('.plres') ? document.querySelector('.plres').textContent : ''));
     const ov = gas().table('Level_Overrides').filter(o => o.student_code.toUpperCase() === 'NOVALEE').map(o => o.subskill + ':' + o.set_to + ':' + o.score).sort();
-    check(ov.join() === ['TRIG.RT.SIDE_NUM:M:3', 'TRIG.RT.LABEL:E:1.5', 'TRIG.RT.RATIO_PYTH:E:1.5', 'TRIG.AP.ELEV:M:3', 'TRIG.BR.READ:E:1.5', 'TRIG.BR.SCALE:E:0', 'TRIG.BR.BACK:E:0'].sort().join(), 'Apply → ' + ov.join(' · '));
+    check(ov.join() === ['TRIG.RT.SIDE_NUM:M:3', 'TRIG.RT.LABEL:E:1.5', 'TRIG.RT.RATIO_PYTH:E:1.5', 'TRIG.AP.ELEV:M:3'].sort().join(), 'Apply → ' + ov.join(' · '));
     await shot(tp, 'T214_08_applied_ipad');
     check(await tp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'iPad: no sideways scroll');
     check(E.errors.length === 0, 'no page errors' + (E.errors.length ? ': ' + E.errors.join(' | ').slice(0, 200) : ''));

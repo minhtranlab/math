@@ -120,6 +120,13 @@ function teacherSetAngles(code, student, angles) {
 /** #221 (once, at the update): every saved path row that is a whole skill → its sub-skills as they are today (exactly the
  *  same path), the skill row switched off. Run again it finds nothing. */
 /** #225 the units of a course preset ({names, subs} — the Students.path_units shape), or null. */
+/** #226b (Minh 12/12) grade 9 starts radians (grade 8 may not): choosing one of these courses sets Angles = Radians. By label,
+ *  so a rebuilt Presets.gs (new ids) keeps it. */
+var COURSE_ANGLES_ = { 'G9 Extended': 'radians', 'SSIS G9 GSP': 'radians' };
+function courseAngles_(id) {
+  var co = (PRESETS_.courses || []).filter(function (x) { return x.id === String(id || ''); })[0];
+  return co ? COURSE_ANGLES_[co.label] || co.angles || '' : '';
+}
 function courseUnits_(id) {
   var co = (PRESETS_.courses || []).filter(function (x) { return x.id === String(id || ''); })[0];
   return co && co.units && Object.keys(co.units.subs || {}).length ? co.units : null;
@@ -186,9 +193,11 @@ function teacherSetPath(code, student, subIds, on, filter, course) {
     dataAppend_(TAB.PATHS, add);
     var cu = courseUnits_(course);                                                // #225 Path → Course → Save: the course's units come with it (as Copy path)
     if (cu) dataUpdate_(TAB.STUDENTS, st._row, { path_units: JSON.stringify(cu) });
+    var ang = courseAngles_(course);                                              // #226b a grade 9 course: Angles = Radians (still editable in Path)
+    if (ang && clean_(st.angles) !== ang) dataUpdate_(TAB.STUDENTS, st._row, { angles: ang });
     var subs = pathSubskills_(c);
     var st2 = findStudent_(c), f2 = st2 && poolFilter_(st2.path_filter);
-    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', notes: !!(f2 && f2.notes), packs: f2 ? f2.packs : [], added: add.length, removed: off, back: on2 };
+    return { ok: true, student: c, path: subs, on: on === true || on === false ? on : clean_(st.path_on) !== 'No', filter: f2 ? f2.base : '', angles: ang || clean_(st.angles), notes: !!(f2 && f2.notes), packs: f2 ? f2.packs : [], added: add.length, removed: off, back: on2 };
   } finally { lock.releaseLock(); }
 }
 

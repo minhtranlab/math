@@ -3,7 +3,7 @@
 // screen), teacher-side prefetch of the student's next question (Refresh after the student's Next = drawn from memory, the
 // key ready), Control the same, Present A− / A+ zoom (remembered, ink stays on the question), one bar less (no Q bar; A− A+ ·
 // Refresh · "Q<n> · updated" in the bottom bar). Shots → SHOTS (T86_*).
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -19,7 +19,7 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await tp.addInitScript(() => { try { localStorage.removeItem('msb_present_zoom'); } catch (e) {} });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
+    await goTab(tp, 'with'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
     E.st.fnLatency = Object.assign({}, LAT);
     const timed = (page, sel, cond) => page.evaluate(([sel, cond]) => new Promise(res => { const t0 = performance.now(); document.querySelector(sel).click(); const ok = new Function('return (' + cond + ')');
       const iv = setInterval(() => { let r = false; try { r = ok(); } catch (e) {} if (r) { clearInterval(iv); res(Math.round(performance.now() - t0)); } else if (performance.now() - t0 > 20000) { clearInterval(iv); res(-1); } }, 10); }), [sel, cond]);
@@ -63,7 +63,7 @@ const { TEACHER } = require('./server');
     E.st.fnLatency = {};
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 1180, height: 820 });
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-q .ch'); await cp.waitForTimeout(500);
+    await goTab(cp, 'with'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-q .ch'); await cp.waitForTimeout(500);
     const cpre = await cp.evaluate(() => W.ctl.preQid);
     const a2 = q2.aid;
     await sp.evaluate(() => S.cur.attempt_id);
@@ -94,7 +94,7 @@ const { TEACHER } = require('./server');
     check(await tp.evaluate(() => document.getElementById('tp-zval').textContent === '80%' && document.getElementById('tp-zout').disabled), 'A− stops at 80 %');
     await tp.click('#tp-zin'); await tp.click('#tp-zin');
     await tp.reload(); await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
+    await goTab(tp, 'with'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
     check(await tp.evaluate(() => document.getElementById('tp-zval').textContent === '100%' && String(getComputedStyle(document.querySelector('#tp-work .tpq')).zoom) === '1'), 'reopened: the size this device chose (100 %)');
     check(E.errors.length === 0, 'no page errors (' + E.errors.slice(0, 2).join(' | ') + ')');
   } catch (e) { console.error(e); check(false, 'exception ' + e.message); }

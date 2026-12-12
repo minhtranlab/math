@@ -56,6 +56,8 @@ var API = (function () {
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
+    nextBranches: function (code, opts) { return run('nextBranches', [code, opts || {}]); },          // #226b read-only: the next question for each outcome (no key)
+  studentLogMore: function (code, student, offset) { return run('studentLogMore', [code, student, offset], true); },   // #226 answers log: Load more
     teacherSetPath: function (code, student, subIds, on, filter, course) { return run('teacherSetPath', [code, student, subIds, on === undefined ? null : on, filter === undefined ? null : filter, course || '']); },   // #225 course = its units too   // #92 filter   // #79 on = Path On / Off
     teacherGrid: function (code, fresh) { return read('teacherGrid', [code, !!fresh]); },
     teacherAddStudent: function (code, name, newCode) { return run('teacherAddStudent', [code, name || '', newCode || '']); },   // #214

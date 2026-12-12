@@ -2,7 +2,7 @@
 // adds the hidden (test) students for a live check and a test student can be chosen; switching it off clears that choice.
 // The fixed-set builder has the same toggle. Shot T220_01.
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_215');
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -15,7 +15,7 @@ const { TEACHER } = require('./server');
     console.log('1. New homework: the "To" list');
     const tp = (await E.newPage('ipad')).page;
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new');
     await tp.click('#hw-new'); await tp.waitForSelector('#hwa');
     const opts = () => tp.$$eval('#ha-to option', o => o.map(x => x.value));
     let v = await opts();
@@ -33,7 +33,7 @@ const { TEACHER } = require('./server');
     check(!v.includes('st:FX-T01'), 'off again: the test student is gone and the choice cleared');
 
     console.log('2. the fixed-set builder: the same toggle');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-newfix');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-newfix');
     await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
     v = await tp.$$eval('#hwb-to option', o => o.map(x => x.value));
     check(!v.includes('st:FX-T01') && !!(await tp.$('[data-hwtest="hwb-to"]')), 'fixed set: test student hidden, toggle there');

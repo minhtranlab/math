@@ -3,6 +3,25 @@
  * score). The teacher clicks a student's name anywhere → everything about that student in ONE server call (read from the
  * snapshots, #42). Edit name / classes / active; change the code = renamed in EVERY tab in one locked operation.
  */
+var PF_LOG_N_ = 200;
+/** #226 the answers log rows (newest first), from offset, n rows. */
+function profileLog_(done, tries, away, offset, n) {
+  return done.slice().sort(function (a, b) { return toMs_(b.finished_at) - toMs_(a.finished_at) || b._row - a._row; }).slice(offset, offset + n).map(function (a) {
+    var tl = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
+    return { at: dateStr_(a.finished_at), day: fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'), qid: clean_(a.qid), sub_id: clean_(a.subskill), subskill: subskillName_(clean_(a.subskill)), difficulty: clean_(a.difficulty),
+             kind: clean_(a.kind), result: clean_(a.result), n_tries: Number(a.n_tries) || tl.length, time: Math.round(Number(a.time_try1_sec) || 0), hint: isYes_(a.hint_used),
+             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
+  });
+}
+/** #226 Browser call: more of a student's answers log (offset = how many the page has). */
+function studentLogMore(code, student, offset) {
+  cachedReads_(); requireTeacher_(code);
+  var c = normCode_(student); if (!findStudent_(c)) throw new Error('SESSION: Student not found.');
+  var away = Number(getSettings_().away_flag_sec) || 20, done = dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'done'; });
+  var tries = {}; dataFilter_(TAB.TRIES, function (t) { return normCode_(t.student_code) === c; }).forEach(function (t) { var k = clean_(t.attempt_id); if (k) (tries[k] = tries[k] || []).push(t); });
+  var off = Math.max(0, Math.round(Number(offset) || 0));
+  return { ok: true, log: profileLog_(done, tries, away, off, PF_LOG_N_), more: done.length > off + PF_LOG_N_ };
+}
 function studentProfile0_(code, student, fresh) {
   var T0 = Date.now(), TT = {}, tick = function (k) { TT[k] = Date.now() - T0; };    // #79 server timing (teacher only)
   if (fresh) freshReads_(); else cachedReads_();
@@ -35,7 +54,7 @@ function studentProfile0_(code, student, fresh) {
       if (t && sa && t > sa) slow++; else if (t && !isYes_(a.try1_correct) && t < normTarget_(clean_(a.difficulty), ty, u) / 2) rushed++; });   // #192 rushed = wrong first try + < ½ norm
     var ev0 = ((progressEvents_()[c + '|' + u] || [])[0] || {}).t || 0, tw = Date.now() - 7 * 864e5, tm = Date.now() - 30 * 864e5;   // #191 vs last week / month
     var pw = ev0 && ev0 < tw ? progressOf_(c, u, tw) : null, pm = ev0 && ev0 < tm ? progressOf_(c, u, tm) : null;
-    return { id: u, name: subskillName_(u), skill: skillName_(skillIdx_().subOf[u] || ''), topic: topicNameOf_(u), on_path: path.indexOf(u) >= 0, mix_wrong: mixW[u] || 0, level: p.level, steps: p.steps, need: p.need, solid: p.solid,
+    return { id: u, name: subskillName_(u), skill: skillName_(skillIdx_().subOf[u] || ''), skill_id: skillIdx_().subOf[u] || '', topic: topicNameOf_(u), on_path: path.indexOf(u) >= 0, mix_wrong: mixW[u] || 0, level: p.level, steps: p.steps, need: p.need, solid: p.solid,
              pos_w: pw ? pw.position : null, pos_m: pm ? pm.position : null, first_ms: ev0,
              position: p.position, reach: p.reach, help: p.help || '', started: !!(p.touched || p.n), n: t1.length, first_pc: t1.length ? Math.round(100 * t1.filter(function (a) { return clean_(a.result) === 'right_1'; }).length / t1.length) : null,
              hints: as.filter(function (a) { return isYes_(a.hint_used); }).length, wrong2: as.filter(function (a) { return clean_(a.result) === 'wrong_2'; }).length,
@@ -68,14 +87,16 @@ function studentProfile0_(code, student, fresh) {
              best: s.best_score === '' ? rows.filter(function (r) { return isYes_(r.best_correct); }).length : Number(s.best_score) || 0,
              min: Math.round(rows.reduce(function (x, r) { return x + (Number(r.time_total_sec) || 0); }, 0) / 60), progress: clean_(s.progress) };
   });
+  // #226 the assignments still open for this student (a Close button on the student page; the student no longer sees a closed one)
+  var asgOpen = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.assignment_id) && clean_(a.status) === 'published' && targetMembers_(a).indexOf(c) >= 0; })
+    .sort(function (a, b) { return toMs_(b.created_at) - toMs_(a.created_at); }).map(function (a) {
+      var set = sets.filter(function (x) { return clean_(x.assignment_id) === clean_(a.assignment_id); })[0];
+      return { assignment_id: clean_(a.assignment_id), title: clean_(a.title) || 'Assignment', from: fmtDay_(a.available_from), due: fmtDay_(a.due), placement: plIs_(a),
+               cls: clean_(a.target_type) !== 'student', started: !!set, progress: set ? clean_(set.progress) || clean_(set.status) : 'not started' };
+    });
   tick('activity');
   // Answers log (newest 200 finished questions) + mistakes
-  var log = done.slice().sort(function (a, b) { return toMs_(b.finished_at) - toMs_(a.finished_at) || b._row - a._row; }).slice(0, 200).map(function (a) {
-    var tl = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
-    return { at: dateStr_(a.finished_at), day: fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'), qid: clean_(a.qid), sub_id: clean_(a.subskill), subskill: subskillName_(clean_(a.subskill)), difficulty: clean_(a.difficulty),
-             kind: clean_(a.kind), result: clean_(a.result), n_tries: Number(a.n_tries) || tl.length, time: Math.round(Number(a.time_try1_sec) || 0), hint: isYes_(a.hint_used),
-             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
-  });
+  var log = profileLog_(done, tries, away, 0, PF_LOG_N_), log_more = done.length > PF_LOG_N_;   // #226 the rest comes with "Load more"
   tick('log');
   var mt = {}, wk = Date.now() - 7 * 864e5, wk2 = wk - 7 * 864e5;
   var addM = function (k, ms, src) { if (!k || k === 'Not A Mistake') return; var o = mt[k] = mt[k] || { tag: k, text: tagName_(k), n: 0, last7: 0, prev7: 0, auto: 0, teacher: 0 }; o.n++; if (ms >= wk) o.last7++; else if (ms >= wk2) o.prev7++; o[src]++; };
@@ -88,7 +109,7 @@ function studentProfile0_(code, student, fresh) {
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
            path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
-           skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, log: log,
+           skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, asg_open: asgOpen, log: log, log_more: log_more, log_total: done.length,
            week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
            mistakes: Object.keys(mt).map(function (k) { return mt[k]; }).sort(function (a, b) { return b.n - a.n; }),
            totals: { done: done.length, right1: done.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(done.reduce(function (s, a) { return s + (Number(a.time_total_sec) || 0); }, 0) / 60) } };

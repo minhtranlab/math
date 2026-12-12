@@ -472,7 +472,16 @@ function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580
            has_exam: questionRows_().some(function (r) { return clean_(r.exam) === '0580'; }), pack: packId_(pack), notes: !!notes,
            packs: exam ? packPresets_().map(function (p) { return { id: p.id, title: p.title, n: p.n }; }) : [],   // #98
            tree2: skillTree_(), path: pathUnion_(mem),   // #190 the Practice-with-teacher picker · #215 a class: every member's path (pickers show only these)
-           filters: examPresets_().map(function (x) { return { id: x.id, label: x.label }; }) };
+           filters: examPresets_().map(function (x) { return { id: x.id, label: x.label }; }),
+           levels: hwLevels_(mem), path_filter: mem.length === 1 ? clean_((findStudent_(memCode_(mem[0])) || {}).path_filter) : '' };   // #226 each row's default level · the 0580 choice only for a 0580 path
+}
+function memCode_(m) { return normCode_(typeof m === 'object' ? (m.code || m.student_code) : m); }
+/** #226 one student: the level of each sub-skill they have started (E / M / H), for the default level of a homework row. */
+function hwLevels_(mem) {
+  if (!mem || mem.length !== 1) return {};
+  var c = memCode_(mem[0]), out = {}, ev = progressEvents_();
+  Object.keys(ev).forEach(function (k) { var i = k.indexOf('|'); if (k.slice(0, i) !== c) return; var u = k.slice(i + 1), p = progressOf_(c, u); if (p && (p.n || p.touched)) out[u] = p.level; });
+  return out;
 }
 /** #215 the sub-skills on the paths of these students (a class: all of them), skill-map order. */
 function pathUnion_(mem) {

@@ -3,7 +3,7 @@
 // the SML test shell (Exit · title · icon tools · dashed line · question bar · footer "Question n of 5" + buttons),
 // teacher sample-question panel (E / M / H, Show answer, Next sample, Examples), Present (pen over the WHOLE screen,
 // 2 × start space, Example panel on top), "Your code has changed". Screenshots → SHOTS (T46_*).
-const { setup, login, check, summary, shot, practise } = require('./h');
+const { setup, login, check, summary, shot, practise } = require('./h'); const { goTab } = require('./h');
 const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
@@ -36,7 +36,7 @@ const { TEACHER } = require('./server');
     console.log('the 5 questions (SML shell)');
     for (let i = 1; i <= 5; i++) {
       await sp.waitForFunction(() => S.cur && S.spec && !S.busy && document.querySelector('#q-check'));
-      check(new RegExp('Question ' + i + ' of 5').test(await sp.textContent('#q-pos')) && (await sp.textContent('#q-no')) === String(i) && /^★/.test(await sp.textContent('#q-lv')), `Q${i}: footer "Question ${i} of 5", number bar ${i}, ★ level`);
+      check(new RegExp('Question ' + i + ' of 5').test(await sp.textContent('#q-pos')) && (await sp.textContent('#q-no')) === String(i) && (await sp.textContent('#q-lv')) === '', `Q${i}: footer "Question ${i} of 5", number bar ${i}, no ★ level (#226)`);
       const mcq = await sp.evaluate(() => S.cur.q.type === 'mcq'), k = await sp.evaluate(() => String(S.spec.k[0]));
       const wrong = i === 2;
       if (mcq) await sp.click(`.ch[data-l="${wrong ? (k === 'A' ? 'B' : 'A') : k}"]`); else await sp.fill('#q-num', wrong ? '9.99' : k);
@@ -73,7 +73,7 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     check(/Teacher/.test(await tp.textContent('.tbadge')), 'teacher top bar with the black "Teacher" badge (SML)');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T01"]'); await tp.click('[data-wform="FX-T01"]'); await tp.waitForSelector('#w-panel');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wform="FX-T01"]'); await tp.click('[data-wform="FX-T01"]'); await tp.waitForSelector('#w-panel');
     await wTick(tp, ['TRIG.RT.ANGLE']);
     await tp.click('#w-panel [data-preview="TRIG.RT.LABEL"]'); await tp.waitForSelector('#pv-modal:not(.hidden) .pvcol .stem');
     check((await tp.$$('#pv-modal .pvcol')).length === 3 && /E/.test(await tp.textContent('.pvcol[data-pvl="E"] .pvhd')) && !(await tp.isVisible('.pvcol[data-pvl="E"] .pvans')), 'panel: one sample for E / M / H, the key hidden');
@@ -86,14 +86,14 @@ const { TEACHER } = require('./server');
     await tp.click('#pv-x');
     check(await tp.$eval('input[data-wsub="TRIG.RT.ANGLE"]', x => x.checked) && await tp.$eval('#pv-modal', m => m.classList.contains('hidden')), 'Close → back to the ticks, unchanged');
     check((await tp.$$('[data-preview]')).length >= 3, 'the eye next to every sub-skill with questions');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb [data-preview]', { state: 'attached' });
     check(true, 'the eye also in the Assignments builder');
 
     console.log('Present');
     srv('tsStart', TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', 'TRIG.RT.LABEL', '');
     srv('nextQuestion', 'FX-T01', { teacher: gas().table('Teacher_Sessions').slice(-1)[0].session_id });
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     const geo = await tp.evaluate(() => { const w = document.querySelector('#tp-work').getBoundingClientRect(), q = document.querySelector('#tp-card').getBoundingClientRect(); return { ww: w.width, vw: innerWidth, below: w.bottom - q.bottom }; });
     check(geo.ww >= geo.vw - 20, 'the work area (= the pen layer) is the whole width (' + Math.round(geo.ww) + ' of ' + geo.vw + ' px)');
     check(geo.below >= 840, 'writing space under the question from the start: ' + Math.round(geo.below) + ' px (2 × the "More space" block)');

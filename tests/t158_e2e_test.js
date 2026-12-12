@@ -2,7 +2,7 @@
 // #172: nothing ticked by default ("Tick the path (N)"), one topic opens alone, "Find a skill…", Start always in view (iPad + phone) with
 // "N sub-skills · Easy · Steady"; starting a practice never changes the path; the profile's Save path asks
 // "Change …'s path? a → b sub-skills" first (Cancel = nothing saved). Shots T158_*.
-const { setup, login, check, summary, shot, SHOTS } = require('./h');
+const { setup, login, check, summary, shot, SHOTS } = require('./h'); const { goTab } = require('./h');
 const view = (p, n) => p.screenshot({ path: require('path').join(SHOTS, n + '.png') });   // what the teacher sees (the bar is stuck to the bottom)
 const { TEACHER } = require('./server');
 (async () => {
@@ -19,7 +19,7 @@ const { TEACHER } = require('./server');
       console.log('1. ' + dev + ': Practice with teacher → Assign');
       const { page: tp } = await E.newPage(dev);
       await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-      await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
+      await goTab(tp, 'with'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
       const f = await tp.evaluate(() => ({ tops: document.querySelectorAll('#w-tree > details.patop').length, open: document.querySelectorAll('#w-tree details[open]').length,
         ticked: [...document.querySelectorAll('#w-tree input[data-wsub]:checked')].map(x => x.getAttribute('data-wsub')).sort(),
         cnt: [...document.querySelectorAll('#w-tree > details.patop > summary')].map(s => s.textContent.replace(/\s+/g, ' ').trim()).filter(t => /ticked/.test(t)),

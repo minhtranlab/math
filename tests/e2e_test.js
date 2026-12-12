@@ -2,7 +2,7 @@
 // sample question with 2 tries → teacher ticks a path (Assign path) → student practises the path: Easy ×3 → "Level up: Medium"
 // → per-sub-skill Practise, Hint, wrong twice → answer + review → My skills ladder → teacher Status grid → cell → Set Solid
 // → Overview Refresh. Screenshots → SHOTS.
-const { setup, sleep, shot, login, check, summary, practise } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h'); const { goTab } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 (async () => {
   const E = await setup();
@@ -23,7 +23,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await page.waitForSelector('.fb.no'); check(/1 try left/.test(await page.textContent('#q-fb')), 'wrong → "Not quite — 1 try left" at once');
     await page.waitForFunction(() => /Saved/.test(document.querySelector('#q-sync').textContent));
     await shot(page, '02_q_wrong_once');
-    check(/Question 1 of 5/.test(await page.textContent('#q-pos')) && /★/.test(await page.textContent('#q-lv')), '#46 footer "Question 1 of 5"; the level as ★ (never "Easy")');
+    check(/Question 1 of 5/.test(await page.textContent('#q-pos')) && (await page.textContent('#q-lv')) === '', '#46 footer "Question 1 of 5"; #226 no level shown to the student (no ★)');
     const k1 = await page.evaluate(() => String(S.spec.k[0]));
     if (mcq1) await page.click('.ch[data-l="' + k1 + '"]'); else await page.fill('#q-num', k1);
     await page.click('#q-check'); await page.waitForSelector('.fb.ok');
@@ -32,7 +32,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     console.log('teacher: no Assign path tab (#71 C) — a path set the old way still works for Continue');
     const tp = (await E.newPage()).page;
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    check(!(await tp.$('[data-tab="path"]')) && (await tp.$$('#t-main .tabs [data-tab]')).length === 6, '#71 C: the Assign path tab is gone (6 tabs)');
+    check(!(await tp.$('[data-tab="path"]')) && (await tp.$$('#t-main .tabs [data-tab]')).length === 0, '#71 C · #226: no Assign path tab (the home has no tabs at all)');
     E.st.gas.fresh(); const rtSubs = E.st.gas.ctx.SKILLMAP_.rows.filter(r => r.skill === 'TRIG.RT').map(r => r.subskill);
     E.st.gas.call('teacherSetPath', ['TEACH-FX-9', 'FX-T01', rtSubs]);
     check(E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').length === rtSubs.length && E.st.gas.table('Paths').filter(r => r.student_code === 'FX-T01').every(r => r.target_type === 'subskill'), 'Paths data kept (hidden): one row per sub-skill (#221)');
@@ -73,7 +73,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(!E.st.rpcLog.some(r => r.fn !== 'teacherCell' && /"key"|accepted|mistake_type/.test(r.res)), 'no key / mistake type in any student payload (' + E.st.rpcLog.length + ' calls)');
 
     console.log('teacher: Status grid');
-    await tp.click('[data-tab="grid"]'); await tp.waitForSelector('table.grid');
+    await goTab(tp, 'grid'); await tp.waitForSelector('table.grid');
     check(/M 3\/9/.test(await tp.textContent('table.grid')) && !/Not started/.test(await tp.textContent('table.grid')) && /Trigonometry/.test(await tp.textContent('table.grid tr.tp')), '#71 grid: only worked sub-skills (topic → skill), LABEL "M 3/9"');
     await tp.click('[data-cell="FX-T01|TRIG.RT.LABEL"]'); await tp.waitForSelector('.panel table');
     check((await tp.$$('.panel tbody tr')).length === 2 && /→M/.test(await tp.textContent('.panel')), 'cell → 2 answers + history "→M" (#46: the first practice was another sub-skill)');
@@ -81,7 +81,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await tp.click('[data-set="SOLID"]'); await tp.waitForFunction(() => /Solid/.test((document.querySelector('[data-cell="FX-T01|TRIG.RT.LABEL"]') || {}).textContent || ''));
     check(/set Solid/.test(await tp.textContent('.panel')), 'Set Solid → grid cell Solid, history "set Solid"');
     await shot(tp, '09_teacher_set_solid');
-    await tp.click('[data-tab="overview"]'); await tp.waitForSelector('#t-refresh');
+    await goTab(tp, 'overview'); await tp.waitForSelector('#t-refresh');
     const before = await tp.textContent('.stamp'); await sleep(1100); await tp.click('#t-refresh');
     await tp.waitForFunction(b => document.querySelector('.stamp') && document.querySelector('.stamp').textContent !== b, before);
     check((await tp.$$('#t-main .tcard2')).length >= 1, 'Students (home) Refresh works: one card per student (#191)');

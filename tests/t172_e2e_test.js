@@ -1,7 +1,7 @@
 // #172 in the browser (made-up FX1): the student's card in Practice with teacher has no skill name (phone); Close → "Closing
 // — waiting for <name> to finish this question…" + End now; the student answers → Control shows the report by itself;
 // Assign next = a numbered tree (E · M · H counts, Find, Word problems). Screenshots → SHOTS (T172_*).
-const { setup, login, check, summary, shot, sleep } = require('./h');
+const { setup, login, check, summary, shot, sleep } = require('./h'); const { goTab } = require('./h');
 const { wTick } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
@@ -14,7 +14,7 @@ const { TEACHER } = require('./server');
     console.log('teacher: start a practice (nothing ticked by default)');
     const tp = (await E.newPage('ipad')).page;
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
+    await goTab(tp, 'with'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
     check((await tp.$$('#w-tree input[data-wsub]:checked')).length === 0, 'Start form: nothing ticked');
     await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE']);
     await tp.click('#w-word'); check(/word problems/.test(await tp.textContent('#w-sum')) && await tp.evaluate(() => document.querySelector('#w-tree').classList.contains('wordon')), '"Word problems only" → in the bar; the tree shows word counts');
@@ -33,7 +33,7 @@ const { TEACHER } = require('./server');
     console.log('teacher Control: Close → waiting → the report by itself');
     const cp = (await E.newPage('ipad')).page;
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.click(`[data-wcontrol="${ST}"]`); await cp.waitForSelector('#tc-upnext .upn li');
+    await goTab(cp, 'with'); await cp.click(`[data-wcontrol="${ST}"]`); await cp.waitForSelector('#tc-upnext .upn li');
     await cp.click('#tc-close'); await cp.click('#tc-close');
     await cp.waitForSelector('#tc-closing');
     const cl = (await cp.textContent('#tc-closing')).replace(/\s+/g, ' ');
@@ -52,7 +52,7 @@ const { TEACHER } = require('./server');
     check(true, 'student Next → "Your teacher has closed this practice."');
 
     console.log('Assign next: the numbered tree');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
+    await goTab(tp, 'with'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-panel');
     await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM']); await tp.click('#w-start'); await tp.waitForSelector('.okline');
     await cp.click('#tc-back2'); await cp.waitForSelector(`[data-wcontrol="${ST}"]`); await cp.click(`[data-wcontrol="${ST}"]`); await cp.waitForSelector('#tc-upnext .upn li');
     await cp.click('#tc-next'); await cp.waitForSelector('#nx-tree .nxrow'); await cp.waitForSelector('#nx-list .cand, #nx-list .empty');
@@ -74,7 +74,7 @@ const { TEACHER } = require('./server');
     await shot(cp, 'T172_04_assign_next_tree_ipad');
     const pp = (await E.newPage('phone')).page;
     await login(pp, E.url, TEACHER); await pp.waitForSelector('#t-refresh');
-    await pp.click('[data-tab="with"]'); await pp.click(`[data-wcontrol="${ST}"]`); await pp.waitForSelector('#tc-upnext .upn li');
+    await goTab(pp, 'with'); await pp.click(`[data-wcontrol="${ST}"]`); await pp.waitForSelector('#tc-upnext .upn li');
     await pp.click('#tc-next'); await pp.waitForSelector('#nx-tree .nxrow');
     await pp.evaluate(() => document.querySelector('#tc-nextpanel').scrollIntoView({ block: 'start' }));
     await shot(pp, 'T172_05_assign_next_tree_phone');

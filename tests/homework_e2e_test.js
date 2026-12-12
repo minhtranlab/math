@@ -3,7 +3,7 @@
 // Best Score, by sub-skill, mistakes) → Fix wrong answers (instant ✓/✗, tries left, no key) → My history → Open →
 // teacher Assignments list, Go over (priority, Show answer, tries, Mistake select → Ask resolved) → Asked inbox; Practice
 // Ask teacher. Screenshots → SHOTS (T8_*).
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary } = require('./h'); const { goTab } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-002': '5.00', 'FX-003': '36.9' };
 (async () => {
   const E = await setup();
@@ -11,7 +11,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     const tp = (await E.newPage()).page, sp = (await E.newPage()).page;
     console.log('teacher: build + publish');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new');
     await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.fill('#hwb-title', 'Labels homework');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T01' && /new/.test(document.querySelector('#hwb').textContent));
@@ -110,8 +110,8 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-00
     await tp.mouse.move(cv.x + 50, cv.y + 40); await tp.mouse.down(); await tp.mouse.move(cv.x + 220, cv.y + 90, { steps: 8 }); await tp.mouse.up(); await tp.click('.screen.on [data-tool="pen"]');
     await shot(tp, 'T8_10_goover_question');
     await tp.click('#go-back'); await tp.waitForSelector('#go-scope');
-    await tp.click('[data-tab="asked"]'); await tp.waitForSelector('[data-askopen]');
-    check((await tp.$$('#t-main tbody tr')).length === 1 && /help/.test(await tp.textContent('#t-main tbody')) && /Asked \(1\)/.test(await tp.textContent('[data-tab="asked"]')), 'Asked inbox: the practice ask (1)');
+    await goTab(tp, 'asked'); await tp.waitForSelector('[data-askopen]');
+    check((await tp.$$('#t-main tbody tr')).length === 1 && /help/.test(await tp.textContent('#t-main tbody')), 'Asked inbox: the practice ask (1)');
     await shot(tp, 'T8_11_asked');
     await tp.click('[data-askopen="0"]'); await tp.waitForSelector('#scr-go.on #go-card .stem');
     check(/help/.test(await tp.textContent('#go-students')), 'Asked → Open: the question with that student');

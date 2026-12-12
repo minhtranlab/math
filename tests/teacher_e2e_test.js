@@ -3,7 +3,7 @@
 // #29: Live is replaced by Present (the shared screen: question, tries, choice, tools, Show answer — no key/hint/status in
 // the DOM before Show answer) + Control (phone 375 px: status, key + hint, Assign next, Close) — each only on its own
 // Refresh → Assign next from Control shows on Present after Present's Refresh → Close. Also: no E/M/H ladder on the question screen; student tools. Screenshots → SHOTS (T9_*).
-const { setup, sleep, shot, login, check, summary } = require('./h');
+const { setup, sleep, shot, login, check, summary } = require('./h'); const { goTab } = require('./h');
 const { wTick, wOpen } = require('./h');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 async function draw(pg, sel, x0, y0, x1, y1) {
@@ -17,7 +17,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     const tp = (await E.newPage()).page, sp = (await E.newPage()).page;
     console.log('teacher: assign');
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wform="FX-T03"]');
     check(!(await tp.$('[data-wpresent="FX-T03"]')) && !(await tp.$('[data-wcontrol="FX-T03"]')), 'nothing assigned yet: no Present / Control buttons');
     await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
     await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.ANGLE']);
@@ -47,7 +47,7 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(!(await tp.$('[data-wlive]')) && !!(await tp.$('[data-wpresent="FX-T03"]')) && !!(await tp.$('[data-wcontrol="FX-T03"]')), 'the Live button is gone: Present + Control');
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 375, height: 812 });
     await login(cp, E.url, 'TEACH-FX-9'); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#scr-tc.on .clines');
+    await goTab(cp, 'with'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#scr-tc.on .clines');
     await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     check(await tp.$eval('#tp-card .ch[data-tl="A"]', e => e.classList.contains('tried')) && await tp.$eval('#tp-card .ch[data-tl="C"]', e => e.classList.contains('sel')), 'Present: the same question, A crossed out (tried), C marked (current choice)');
     const pHtml = await tp.evaluate(() => document.querySelector('#scr-tp').innerHTML + JSON.stringify(W.pres.d));

@@ -3,7 +3,7 @@
 // pack row); the Practice with teacher picker shows only the path ("Show all topics" for the rest) + Length 5; the student
 // (phone) — Refresh at the top, the hint at once, "k / 5" on the bar, the summary opens by itself after the 5th. Shots T215_*.
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_215');
-const { setup, login, check, summary, shot, sleep } = require('./h');
+const { setup, login, check, summary, shot, sleep } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -40,7 +40,7 @@ const { TEACHER } = require('./server');
     check(await tp.$eval('#pa-cust', d => d.open), 'tap Customize → the tree');
 
     console.log('3. Practice with teacher: path only + Length');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-tree');
+    await goTab(tp, 'with'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-tree');
     let subs = await tp.$$eval('#w-tree input[data-wsub]', xs => xs.map(x => x.getAttribute('data-wsub')));
     check(subs.slice().sort().join(',') === 'TRIG.RT.CALC,TRIG.RT.LABEL', 'the picker shows only the path: ' + subs.join(', '));
     await tp.click('[data-alltop="w"]'); await tp.waitForSelector('#w-tree');

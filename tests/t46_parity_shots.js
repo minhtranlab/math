@@ -1,6 +1,6 @@
 // #46 parity screenshots (not in CI): the Math Gym screens Minh compares with SML, at SML's sizes (laptop 1280×800,
 // iPad 1180×820 for Present, phone 390 for Control). Run with FONTS=1 SHOTS=<dir> for the real web fonts.
-const { setup, login, practise, homeOpen } = require('./h');
+const { setup, login, practise, homeOpen } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 const path = require('path'), DIR = process.env.SHOTS || path.join(__dirname, '.work', 'parity');
 require('fs').mkdirSync(DIR, { recursive: true });
@@ -29,7 +29,7 @@ const snap = (p, n, full) => p.screenshot({ path: path.join(DIR, n + '.png'), fu
     await sp.evaluate(() => openSkills()); await sp.waitForSelector('#ms-list .lad'); await snap(sp, 'mg_05_myskills', true);
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1280, height: 800 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh'); await tp.waitForTimeout(400); await snap(tp, 'mg_07_teacher_home');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-new'); await tp.waitForSelector('#hwb-to');
     await tp.selectOption('#hwb-to', 'st:FX-T01'); await tp.waitForSelector('#hwb [data-preview]'); await snap(tp, 'mg_11_builder');
     // go over: an assignment answered by FX-T03
     const set = srv('hwStart', 'FX-T03', gas().table('Assignments')[0].assignment_id, 'dev');
@@ -39,11 +39,11 @@ const snap = (p, n, full) => p.screenshot({ path: path.join(DIR, n + '.png'), fu
     srv('nextQuestion', 'FX-T01', { teacher: gas().table('Teacher_Sessions').slice(-1)[0].session_id });
     const ip = (await E.newPage()).page; await ip.setViewportSize({ width: 1180, height: 820 });
     await login(ip, E.url, TEACHER); await ip.waitForSelector('#t-refresh');
-    await ip.click('[data-tab="with"]'); await ip.waitForSelector('[data-wpresent="FX-T01"]'); await ip.click('[data-wpresent="FX-T01"]'); await ip.waitForSelector('#scr-tp.on #tp-card .stem');
+    await goTab(ip, 'with'); await ip.waitForSelector('[data-wpresent="FX-T01"]'); await ip.click('[data-wpresent="FX-T01"]'); await ip.waitForSelector('#scr-tp.on #tp-card .stem');
     await ip.waitForTimeout(400); await snap(ip, 'mg_09_present');
     const cp = (await E.newPage('phone')).page;
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T01"]'); await cp.click('[data-wcontrol="FX-T01"]'); await cp.waitForSelector('#tc-upnext .upn li');
+    await goTab(cp, 'with'); await cp.waitForSelector('[data-wcontrol="FX-T01"]'); await cp.click('[data-wcontrol="FX-T01"]'); await cp.waitForSelector('#tc-upnext .upn li');
     await cp.waitForTimeout(400); await snap(cp, 'mg_10_control');
   } catch (e) { console.error(e); } finally { await E.close(); }
 })();

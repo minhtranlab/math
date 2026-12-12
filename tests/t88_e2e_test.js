@@ -2,7 +2,7 @@
 // device, read only, only on the current question + visible tab), Back / Forward / Current (an earlier question as answered,
 // ink kept per question, Refresh paused), pen inside a CSS-zoomed box lands under the finger, Go over "A" + date + Checked ✓
 // (row, student, top bar; Undo), result grid "A" / ✓, "Practice" spelling. Shots T88_*.
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -17,7 +17,7 @@ const { TEACHER } = require('./server');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await tp.addInitScript(() => { try { localStorage.removeItem('msb_present_auto'); localStorage.removeItem('msb_present_zoom'); } catch (e) {} });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
+    await goTab(tp, 'with'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .ch');
     const live = () => E.st.rpcLog.filter(r => r.fn === 'tsLive').length;
 
     console.log('1. Present auto-refresh');
@@ -35,7 +35,7 @@ const { TEACHER } = require('./server');
     check(live() === n0 + 1, 'tab hidden → waits');
     await tp.evaluate(() => { delete document.visibilityState; });
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 1180, height: 820 });
-    await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh'); await cp.click('[data-tab="with"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-q .ch');
+    await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh'); await goTab(cp, 'with'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-q .ch');
     check(!(await cp.$('#scr-tc #tp-auto:not([hidden])')) || !(await cp.isVisible('#tp-auto')), 'Control: no auto-refresh (manual)');
     await tp.selectOption('#tp-auto', '0');
 

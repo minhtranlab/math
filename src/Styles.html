@@ -1041,6 +1041,13 @@ body.figz-open { overflow: hidden; }
 .pfset-t { font-size: 14px; color: var(--muted); }
 .pfset-n { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 14px; } .pfset-n .btn { margin-left: auto; }
 .pfskills { margin-top: 22px; } .pfskills .tbar { flex-wrap: wrap; } .pfvs { margin-left: auto; }
+/* #226 Skills box ticks · homework rows (count + level) · open assignments */
+.pfkt{display:inline-flex;align-items:center;gap:6px;cursor:pointer} .pfku{margin:0 4px 0 0;vertical-align:middle}
+.pfasg{margin-top:18px}
+.harows{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
+.harow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e3ddd2;border-radius:10px;background:#fffdf9}
+.harow .haname{flex:1 1 220px;min-width:0} .harow .han{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} .harow .nin{width:64px}
+.harow .hax{font-size:1.05em;color:#8a6d4b;padding:4px 6px} .hatree .pask>summary label{cursor:pointer}
 .pflegend { font-size: 13px; color: var(--muted); margin: 4px 0 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .pfb-k { display: inline-block; width: 14px; height: 10px; border-radius: 3px; } .pfb-k.base { background: #0f766e; } .pfb-k.gain { background: #f59e0b; } .pfb-k.new { background: #6366f1; }
 .pfbar { position: relative; display: inline-block; width: 120px; height: 12px; border-radius: 6px; background: #e5e7eb; vertical-align: middle; overflow: hidden; }
@@ -1067,4 +1074,7 @@ body.figz-open { overflow: hidden; }
 @media (max-width: 600px) { .srefresh .srl { display: none; } .srefresh { font-size: 20px; line-height: 1; padding: 0 4px; } }
 .hwform label.hwtest,.hwtest{display:flex;flex-direction:row;align-items:center;gap:6px;align-self:flex-end;padding-bottom:12px;font-size:.85em;font-weight:400;white-space:nowrap}
 .hwtest input{width:auto;margin:0}
+.tcard3{position:relative;min-height:0;padding:16px 18px}
+.tcard3 .tc-n{font-size:1.1em}
+.tc-ask{position:absolute;top:8px;right:10px;font-size:.72em;font-weight:600;line-height:1;padding:3px 7px;border-radius:999px;background:#fdebd8;color:#9a4a08}
 </style>

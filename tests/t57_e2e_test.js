@@ -4,7 +4,7 @@
 const path = require('path');
 process.env.LIB_DIR = path.join(__dirname, 'fixtures', 'library_geo');
 process.env.SKILLS_FILE = path.join(__dirname, 'fixtures', 'Skills_multi.gs');
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -68,7 +68,7 @@ const { TEACHER } = require('./server');
     await st.selectOption('#q-card select.pfsel[data-pb="0"]', 'R_DEF_BISECTOR'); await st.waitForTimeout(1200);
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card select.pfsel');
+    await goTab(tp, 'with'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card select.pfsel');
     check(await tp.$eval('#tp-card select.pfsel[data-pb="0"]', x => x.value === 'R_DEF_BISECTOR' && x.disabled), 'Present: the student\'s choice shows (read only)');
     await tp.click('#tp-ans'); await tp.waitForSelector('#tp-key:not(.hidden) .pfkey');
     check(/Row 4 · Statement:/.test(await tp.textContent('#tp-key')), 'Show answer: the missing cells');

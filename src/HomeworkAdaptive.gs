@@ -18,9 +18,10 @@ function hwaSpec_(a) {
   var o = {}; try { o = JSON.parse(clean_(a.spec) || '{}') || {}; } catch (e) { o = {}; }
   var idx = skillIdx_(), m = o.subs || {}, subs = Object.keys(m).filter(function (u) { return idx.sub[u]; })
     .sort(function (x, y) { return (idx.order[x] || 999) - (idx.order[y] || 999); })
-    .map(function (u) { return { id: u, n: Math.max(1, Math.min(HWA_MAX_N, Number(m[u]) || 1)) }; });
-  var lv = clean_(a.level).toUpperCase();
-  return { subs: subs, level: /^[EMH]$/.test(lv) ? lv : 'E', filter: clean_(a.filter), total: subs.reduce(function (s, x) { return s + x.n; }, 0) };
+    .map(function (u) { var l = String((o.lv || {})[u] || '').toUpperCase(); return { id: u, n: Math.max(1, Math.min(HWA_MAX_N, Number(m[u]) || 1)), level: /^[EMH]$/.test(l) ? l : '' }; });   // #226 a level per row
+  var lv = clean_(a.level).toUpperCase(); lv = /^[EMH]$/.test(lv) ? lv : 'E';
+  subs.forEach(function (u) { if (!u.level) u.level = lv; });
+  return { subs: subs, level: lv, rows: o.rows || null, filter: clean_(a.filter), total: subs.reduce(function (s, x) { return s + x.n; }, 0) };
 }
 function hwaSetOf_(code, setId) {
   var s = setRow_(setId);
@@ -41,7 +42,8 @@ function hwaPick_(code, s, mine) {
   for (var guard = 0; guard < 40; guard++) {
     var subs = left.filter(function (u) { return !stop[u]; });
     if (!subs.length) return rows.length ? { done: true } : { empty: true };
-    var nx = smNext_(ev, { order: smOrder_(subs, id), start: sp.level, mode: 'steady', prog: function (u) { return progressOf_(code, u); } });
+    var lvOf = {}; sp.subs.forEach(function (u) { lvOf[u.id] = u.level; });
+    var nx = smNext_(ev, { order: smOrder_(subs, id), start: function (u) { return lvOf[u] || sp.level; }, mode: 'steady', prog: function (u) { return progressOf_(code, u); } });   // #226 each row's own level
     var q = nx && smQuestion_(nx.sub, nx.level, mine, soft, hard);
     if (q && !used[q.qid]) return { sub: q.sub, level: q.level, qid: q.qid, why: nx.why };
     stop[nx ? nx.sub : subs[0]] = 1;                                         // every live question of it already used here
@@ -82,8 +84,8 @@ function hwaFloors_() {
   var out = [];
   dataRows_(TAB.SETS).forEach(function (s) {
     var a = clean_(s.kind) === 'adaptive' && asg[clean_(s.assignment_id)]; if (!a) return;
-    var sp = hwaSpec_(a); if (sp.level !== 'M' && sp.level !== 'H') return;
-    sp.subs.forEach(function (u) { out.push({ code: normCode_(s.student_code), sub: u.id, t: toMs_(s.created_at), floor: sp.level, row: s._row, set_id: clean_(s.set_id) }); });
+    var sp = hwaSpec_(a);
+    sp.subs.forEach(function (u) { if (u.level !== 'M' && u.level !== 'H') return; out.push({ code: normCode_(s.student_code), sub: u.id, t: toMs_(s.created_at), floor: u.level, row: s._row, set_id: clean_(s.set_id) }); });   // #226 the row's level
   });
   return out;
 }
@@ -108,9 +110,21 @@ function hwaPos_(p, s, mine) {
 /** Browser call body (hwPublish with mode 'adaptive', the caller holds the lock):
  *  a = {title, target, subs: {SUB: n}, level, filter, available_from, due}. */
 function hwaPublish_(a) {
-  var T = resolveTarget_(a.target), idx = skillIdx_(), m = a.subs || {}, spec = {};
+  var T = resolveTarget_(a.target), idx = skillIdx_(), m = a.subs || {}, spec = {}, lvs = {}, rows = null;
   var live = withAng_(T.members.length ? angOfMembers_(T.members) : null, function () { return withPoolF_(poolFilter_(a.filter), liveBySub_); });
-  Object.keys(m).forEach(function (u) { if (idx.sub[u] && live[u]) spec[u] = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(m[u]) || 0) || 1)); });
+  var LV = function (x) { x = String(x || '').toUpperCase(); return /^[EMH]$/.test(x) ? x : 'E'; };
+  if (a.rows && a.rows.length) {                                               // #226 rows: a skill (n spread evenly over its sub-skills) or one sub-skill, each with its level
+    rows = [];
+    a.rows.forEach(function (r) {
+      var n = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(r.n) || 0) || 1)), lv = LV(r.level), id = String(r.id || '');
+      var list = r.type === 'skill' ? Object.keys(idx.subOf).filter(function (u) { return idx.subOf[u] === id && live[u]; }).sort(function (x, y) { return (idx.order[x] || 999) - (idx.order[y] || 999); })
+               : idx.sub[id] && live[id] ? [id] : [];
+      if (!list.length) return;
+      list = list.slice(0, n);                                                  // fewer questions than sub-skills: the first ones (map order)
+      list.forEach(function (u, i) { var k = Math.floor(n / list.length) + (i < n % list.length ? 1 : 0); spec[u] = Math.min(HWA_MAX_N, (spec[u] || 0) + k); lvs[u] = lv; });
+      rows.push({ type: r.type === 'skill' ? 'skill' : 'sub', id: id, n: n, level: lv });
+    });
+  } else Object.keys(m).forEach(function (u) { if (idx.sub[u] && live[u]) spec[u] = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(m[u]) || 0) || 1)); });
   var subs = Object.keys(spec);
   if (!subs.length) throw new Error('SESSION: Tick at least one sub-skill that has questions.');
   var lv = String(a.level || '').toUpperCase(); if (!/^[EMH]$/.test(lv)) lv = 'E';
@@ -120,6 +134,6 @@ function hwaPublish_(a) {
   if (due && due < from) throw new Error('SESSION: Due is before "available from".');
   var id = newId_('H'), total = subs.reduce(function (t, u) { return t + spec[u]; }, 0), pf = poolFilter_(a.filter);
   dataAppend_(TAB.ASSIGNMENTS, [{ assignment_id: id, title: txt_(title), target_type: T.kind, target_id: txt_(T.id), topics: '', qids: '', available_from: txt_(from), due: txt_(due),
-                                   status: 'published', created_at: nowIso_(), created_in: 'app', note: '', mode: 'adaptive', level: lv, spec: txt_(JSON.stringify({ subs: spec })), filter: pf ? pf.key : '' }]);
+                                   status: 'published', created_at: nowIso_(), created_in: 'app', note: '', mode: 'adaptive', level: lv, spec: txt_(JSON.stringify(rows ? { subs: spec, lv: lvs, rows: rows } : { subs: spec })), filter: pf ? pf.key : '' }]);
   return { ok: true, assignment_id: id, n: total, title: title, list: hwListCore_() };
 }

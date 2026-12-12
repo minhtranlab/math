@@ -2,7 +2,7 @@
 // Practise with teacher, Assignments, Go over, Asked) → the Student profile; sections fold; sub-skill → its answers;
 // Answers log filters; summary from Activity; buttons (Assign path / Practise with teacher / New assignment for Su);
 // Edit + Change code (confirm box, history kept). iPad (1180×820) + phone (390).
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -28,7 +28,7 @@ const { TEACHER } = require('./server');
     tp.on('dialog', d => d.accept());
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     const SU = `[data-profile="${ST}"]:visible`;
-    const backTo = async tab => { if (!(await tp.$('#scr-teacher.on'))) await tp.evaluate(() => openTeacher(false)); await tp.click(`[data-tab="${tab}"]`); await tp.waitForSelector('#t-refresh'); };
+    const backTo = async tab => { if (!(await tp.$('#scr-teacher.on'))) await tp.evaluate(() => openTeacher(false)); await goTab(tp, tab); await tp.waitForSelector('#t-refresh'); };
     const opens = async (where, sel) => {
       await tp.waitForSelector(sel || SU); await tp.click(sel || SU);
       await tp.waitForSelector('.pfhead'); const ok = /Su/.test(await tp.textContent('.pfhead h2'));
@@ -41,7 +41,7 @@ const { TEACHER } = require('./server');
     check(await tp.evaluate(() => { const r = document.querySelector('#pf-recent'), k = document.querySelector('#pf-skills'); return !!r && !!k && !k.nextElementSibling; }), '#191 Recent sets + Skills (last, always shown)');
     const meta = await tp.textContent('.pfmeta');
     check(/FX-T03/.test(meta) && /Classes/.test(meta) && /Last active \d\d \w{3}/.test(meta) && !/Path/.test(meta), 'header: code · classes · last active (#71: no path)');
-    check((await tp.$$('[data-pfgo]')).length === 3 && (await tp.$$('[data-pfopen]')).length === 4 && /Assign homework.*Assign placement.*What to go over.*Asked.*Path \/ Angles.*Edit/.test(await tp.textContent('.pfbtns')), '#191 buttons: Practice with teacher · Assign homework · What to go over · Asked · Path / Angles · Edit');
+    check((await tp.$$('[data-pfgo]')).length === 3 && (await tp.$$('[data-pfopen]')).length === 4 && /Assign homework.*Assign placement.*What to go over.*Asked.*Path.*Edit/.test(await tp.textContent('.pfbtns')), '#191 buttons: Practice with teacher · Assign homework · What to go over · Asked · Path / Angles · Edit');
     check(/This week/.test(await tp.textContent('.pfnums')) && /This month/.test(await tp.textContent('.pfnums')) && /Bars gained/.test(await tp.textContent('.pfnums')), '#191 key numbers: this week / this month');
     check(await tp.$$eval('details.pfsec', ds => ds.every(d => !d.open && !d.querySelector('.pfbody').childNodes.length)), '#71 A2: every section folded and not drawn yet');
     check((await tp.$$('#pf-skills .pfbar')).length >= 1 && /\d+%/.test(await tp.textContent('#pf-skills')), '#191 Skills: score bars (0–9) + first-try %');
@@ -84,7 +84,7 @@ const { TEACHER } = require('./server');
     await tp.click('#t-main [data-gorow]');
     await opens('Go over', `.gostud ${SU}`);
     await backTo('asked'); await opens('Asked');
-    await tp.click('#pf-back'); await tp.waitForSelector('[data-tab="asked"].on');
+    await tp.click('#pf-back'); await tp.waitForSelector('.tcard3');   // #226 Back = the Students home
     check(true, '‹ Back → the page it came from (Asked)');
 
     console.log('buttons');

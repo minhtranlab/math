@@ -4,7 +4,7 @@
 // (student sees nothing; teacher "Left: …" + ⚠); teacher mistake tags on the student's result / history / Open; Asked with
 // times + Done ✓ + Show done; the app is called Math Gym; site manifest (iPad full screen). Screenshots → SHOTS (T19_*).
 const fs = require('fs'), path = require('path');
-const { setup, sleep, shot, login, check, summary, practise } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A', 'FX-002': '5.00', 'FX-003': '36.9' };
 async function stroke(page, pts) {                                // a pen stroke (mouse = the "pen" on a laptop)
@@ -134,7 +134,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     console.log('teacher: Left line, Go over, highlight extras, Asked');
     gas.call('askTeacher', ['FX-T03', { set_id: sid, qid: q0 }, true, 'Why?']);
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('.hwrow');
+    await goTab(tp, 'hw'); await tp.waitForSelector('.hwrow');
     const lt = await tp.textContent('.hwrow .leftbox');
     check(/Left: 1× · 30 s · at Q1/.test(lt) && /⚠/.test(lt), 'Assignments: "Left: 1× · 30 s · at Q1" ⚠ (left 30 s, then answered Q1 right)');
     await shot(tp, 'T19_06_teacher_left');
@@ -153,7 +153,7 @@ const visibleHl = page => page.$$eval('#hl-toolbar button', bs => bs.filter(b =>
     check(gas.table('Asks').find(a => a.note === 'Why?').status === 'resolved', 'Done ✓ in Go over → resolved');
     gas.call('askTeacher', ['FX-T03', { set_id: sid, qid: q1 }, true, 'Second one']);
     await tp.click('#go-back'); await tp.waitForSelector('[data-gorow]');
-    await tp.click('[data-tab="asked"]'); await tp.waitForSelector('.askwhen');
+    await goTab(tp, 'asked'); await tp.waitForSelector('.askwhen');
     check(/^\w{3} \d\d\/\d\d \d\d:\d\d$/.test((await tp.textContent('#t-main tbody .askwhen')).trim()) && /Done ✓/.test(await tp.textContent('#t-main')) && !/Resolve/.test(await tp.textContent('#t-main')), 'Asked: each ask shows when ("Mon 30/11 09:12" style), "Done ✓" (no "Resolve")');
     await shot(tp, 'T19_08_asked_times');
     await tp.click('[data-askres]');

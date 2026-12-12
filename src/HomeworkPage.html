@@ -176,7 +176,7 @@ function rvHtml(q, no, back, who) {
   var ST = { right: ['ok', 'Right on the first try'], later: ['ok', 'Right on try ' + q.tries.length], wrong: ['no', 'Not right'], blank: ['blank', 'Left blank'], skipped: ['blank', 'Skipped by the teacher (key problem)'], slow: ['ok', 'Right but very slow (+1 point)'] };   // #88
   var st = ST[q.status] || ST.wrong;
   var h = '<div class="rpage rvpage"><div class="rvtop">' + (back || '<button class="btn ghost" type="button" id="rv-back">← Back to results</button>') + '' +
-    '<span class="rvmeta">Question ' + esc(no) + ' · ' + esc(q.subskill) + (q.level ? ' · ' + (LVN[q.level] || esc(q.level)) : '') + '</span></div>' +
+    '<span class="rvmeta">Question ' + esc(no) + ' · ' + esc(q.subskill) + '' + '</span></div>' +
     '<div class="rcard rvq">' + qHtml(q, q.type === 'mcq' ? '' : '', q.type === 'mcq' ? '' : last, true, q.type === 'proof' && q.key_ids ? msbProofMarks_(last, q.key_ids.join('|')) : null) + '</div>' +
     '<div class="rcard rvinfo"><div class="rvres ' + st[0] + '">' + esc(st[1]) + '</div>' +
     '<div class="rvtries"><b>' + (who || 'Your') + ' answer' + (q.tries.length > 1 ? 's' : '') + ':</b> ' + (q.tries.length ? q.tries.map(function (t, i) {

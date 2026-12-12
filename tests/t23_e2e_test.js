@@ -2,7 +2,7 @@
 // time, then the answer + common mistake, Show all, pen + Notes), the Example box at the top of the practice screen and
 // "See example" after a wrong try (panel, the question stays), nothing in assignments; teacher view from Assign path and
 // from Live: the same example with NO steps and NO answer + the book source + pen with Select. Screenshots → T23_*.
-const { setup, sleep, shot, login, check, summary, practise, homeOpen } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise, homeOpen } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 (async () => {
@@ -82,7 +82,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await tp.click('.screen.on [data-tool="pen"]'); await tp.click('#tex-back'); await tp.waitForSelector('#scr-teacher.on');
     gas.call('tsStart', [TEACHER, 'FX-T01', ['TRIG.RT.LABEL'], 'E', '', '']);
     gas.call('nextQuestion', ['FX-T01', { teacher: gas.table('Teacher_Sessions').slice(-1)[0].session_id }]);
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wpresent="FX-T01"]'); await tp.click('[data-wpresent="FX-T01"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     check(!(await tp.$eval('#tp-ex', b => b.classList.contains('hidden'))), 'Present (was Live): an "Example" button for the student\'s sub-skill');
     await tp.click('#scr-tp [data-tool="pen"]'); await tp.click('#scr-tp [data-tool="space"]');
     { const bx = await (await tp.$('#tp-work .pen-cv')).boundingBox(); await tp.mouse.move(bx.x + 60, bx.y + 120); await tp.mouse.down(); await tp.mouse.move(bx.x + 240, bx.y + 180, { steps: 6 }); await tp.mouse.up(); }
