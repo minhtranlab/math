@@ -49,7 +49,7 @@ check(JSON.stringify(plv).indexOf('dont_know') >= 0, 'the teacher\'s result tabl
 console.log('3. #226b the next question for EACH outcome; the save names the server\'s choice');
 q = call('nextQuestion', ST, { hw: stt.set_id });
 const br = call('nextBranches', ST, { hw: stt.set_id, after: q.q.qid, device: 't' });
-check(br.ok && ['F', 'R', 'S', 'W'].every(c => c in br.b) && br.list.length >= 2 && br.list.every(p => !p.k && p.attempt_id === '' && p.q && p.q.qid), 'branches: F / R / S / W, content only (no key, no attempt): ' + JSON.stringify(br.b));
+check(br.ok && ['F', 'N', 'S', 'R2', 'W'].every(c => c in br.b) && br.list.length >= 2 && br.list.every(p => p.k && /^A/.test(p.attempt_id) && p.branch && p.q && p.q.qid), '#226c branches: F / N / S / R2 / W, each with its key + attempt id: ' + JSON.stringify(br.b));
 const nAtt = T('Attempts').length;
 check(T('Attempts').length === nAtt && T('Attempts').filter(a => a.status === 'open' && a.scope === 'hw:' + stt.set_id).length === 1, 'nothing written by the branches');
 const wantW = br.b.W;
@@ -60,8 +60,8 @@ q = call('nextQuestion', ST, { hw: stt.set_id, from: q.attempt_id });
 check(q.ok && q.q.qid === wantW && q.attempt_id === r.next.attempt_id, 'Next opens exactly that question');
 const br2 = call('nextBranches', ST, { hw: stt.set_id, after: q.q.qid });
 r = call('submitTry', ST, q.attempt_id, key(q.q.qid), { n: 1, sec: 8 }, true, { hw: stt.set_id, device: 't', have: [] });
-if (r.hw && r.hw.set_done) check(br2.b.F === '' && br2.b.R === '', 'right → the placement ends: the right branches said so (no question)');
-else check(r.next && r.next.q && !r.next.slim && [br2.b.F, br2.b.R].indexOf(r.next.q.qid) >= 0, 'right fast, no branch held → the full question (one of the right branches: ' + (r.next && r.next.q && r.next.q.qid) + ' · ' + JSON.stringify(br2.b) + ')');
+if (r.hw && r.hw.set_done) check(br2.b.F === '' && br2.b.N === '', 'right → the placement ends: the right branches said so (no question)');
+else check(r.next && r.next.q && !r.next.slim && [br2.b.F, br2.b.N].indexOf(r.next.q.qid) >= 0, 'right fast, no branch held → the full question (one of the right branches: ' + (r.next && r.next.q && r.next.q.qid) + ' · ' + JSON.stringify(br2.b) + ')');
 check(!call('nextBranches', ST, { pset: 'x', after: 'y' }).ok, 'only for homework / placement');
 
 console.log('4. D9: homework rows — a skill = n spread over its sub-skills; a sub-skill = its own row; each its own level');

@@ -128,6 +128,7 @@ function plState_(spec, rows, avail) {
     }).filter(function (q) { return q.ans; });
     var start = L;
     o.prereq.forEach(function (p) { if (placed[p] !== undefined) start = Math.min(start, lvI(placed[p]) + 1); });
+    var capped = !o.prereq.length && Math.max(0, Math.min(2, start)) === 2;   // #226c the running level was H, the rule below starts it at M
     if (!o.prereq.length) start = Math.min(start, 1);                          // #226 no prerequisite in the unit: never start at H (at most M)
     start = Math.max(0, Math.min(2, start));
     var q1 = o.qs[0];
@@ -142,7 +143,8 @@ function plState_(spec, rows, avail) {
     var q2 = o.qs[1], lv, need = -1;
     if (q1.ans === 'R') {
       lv = start;
-      if (lv < 2 && i < 2 && B > 0 && (q2 || subAt(lv + 1))) {                 // calibrate on the first two skills
+      var upOk = i < 2 || (capped && lv === 1 && q1.pace === 'fast');          // calibrate on the first two skills · #226c a FAST right at the capped M may try H (spare)
+      if (lv < 2 && upOk && B > 0 && (q2 || subAt(lv + 1))) {
         if (!q2) need = lv + 1;
         else { B--; o.extra = 'up'; if (q2.ans === 'R' || q2.ans === 'S') lv = lv + 1; }
       }

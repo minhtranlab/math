@@ -46,26 +46,28 @@ const { TEACHER } = require('./server');
     await sleep(100);
     await cp.click('[data-nxpick="FX-006"]'); await cp.click('#tc-refresh').catch(() => {});   // … teacher: Assign next + Refresh
     await sp.waitForSelector('#q-next'); await sp.click('#q-next');        // the student presses Next at once (before "Saved")
-    await sp.waitForFunction(() => S.cur && S.cur.q.qid === 'FX-006' && !S.cur.pending, null, { timeout: 20000 });   // #71/#77 · #221: a question shows first; the teacher's FX-006 replaces it
+    await sp.waitForFunction(() => S.cur && S.cur.q.qid !== 'FX-001' && S.spec, null, { timeout: 20000 });   // #226c the question that came with the save, at once
+    const shown37 = await sp.evaluate(() => S.cur.q.qid); await sleep(3500);
     E.st.latency = 0;
-    await cp.waitForFunction(() => /Next: FX-006|FX-006/.test(document.querySelector('#tc-state').textContent) || true);
     const tr = gas().table('Tries').filter(t => t.attempt_id === aid1);
     check(tr.length === 1 && tr[0].correct === 'Yes' && gas().table('Attempts').find(a => a.attempt_id === aid1).status === 'done', 'the student\'s answer is saved (1 try, right, done)');
-    check(await sp.evaluate(() => S.cur.q.qid) === 'FX-006' && gas().table('Teacher_Sessions').find(x => x.session_id === H.students.find(s => s.code === 'FX-T03').open.session_id).next_qid === '', 'Next waited for the save → the assigned FX-006 (not FX-001 again)');
+    const sess = gas().table('Teacher_Sessions').find(x => x.session_id === H.students.find(s => s.code === 'FX-T03').open.session_id);
+    check(await sp.evaluate(q => S.cur.q.qid === q, shown37) && (shown37 === 'FX-006' || sess.next_qid === 'FX-006' || /FX-006/.test(sess.plan)), '#226c the question on screen (' + shown37 + ') stays; the teacher\'s FX-006 is ' + (shown37 === 'FX-006' ? 'it' : 'still next (it comes after this one)'));
     const rl = E.st.rpcLog.map(r => r.fn), iT = rl.lastIndexOf('submitTry'), iN = rl.lastIndexOf('nextQuestion');
     check(iT >= 0 && iN > iT, 'order on the server: submitTry before nextQuestion');
     await cp.click('#tc-refresh'); await cp.waitForFunction(() => /FX-006/.test(document.querySelector('#scr-tc').textContent), null, { timeout: 10000 });
-    check(/FX-006/.test(await cp.textContent('#scr-tc')), 'Control Refresh → the student is on FX-006');
+    check(/FX-006/.test(await cp.textContent('#scr-tc')), 'Control Refresh → FX-006 shows (Now or Up next 1)');
     const bx221 = await sp.$('#msgbox:not(.hidden)') ? await sp.textContent('#mb-p') : '';
     check(!bx221 || /Your teacher chose a different question/.test(bx221), 'no box, or (#221) "Your teacher chose a different question" (the teacher assigned it while the answer was saving)');
     if (bx221) await sp.click('#mb-ok');
 
     console.log('a stale Check (another tab moved on) → "This question has changed"');
     const aid2 = await sp.evaluate(() => S.cur.attempt_id);
-    srv('submitTry', 'FX-T03', aid2, 'C', { sec: 10, answer_sec: 8 }, true);      // the other tab answers FX-006 …
+    const q37 = await sp.evaluate(() => S.cur.q.qid); gas().fresh(); const k37 = String(gas().ctx.answerSpec_(gas().ctx.libQuestion_(q37)).k[0]);
+    srv('submitTry', 'FX-T03', aid2, k37, { sec: 10, answer_sec: 8 }, true);      // the other tab answers it (right) …
     const cur = srv('nextQuestion', 'FX-T03', { teacher: H.students.find(s => s.code === 'FX-T03').open.session_id });   // … and goes on
     const nTr = gas().table('Tries').length;
-    await sp.click('.ch[data-l="A"]'); await sp.click('#q-check');
+    if (await sp.$('.ch[data-l="A"]')) await sp.click('.ch[data-l="A"]'); else await sp.fill('#q-num', '1'); await sp.click('#q-check');
     await sp.waitForSelector('#msgbox:not(.hidden)');
     check(await sp.textContent('#mb-t') === 'This question has changed' && /not saved/.test(await sp.textContent('#mb-p')), 'box: "This question has changed" — "Your answer was not saved. Here is your current question." + OK');
     const ok = await sp.$eval('#mb-ok', b => { const r = b.getBoundingClientRect(); return r.height >= 44 && b.textContent === 'OK'; });
