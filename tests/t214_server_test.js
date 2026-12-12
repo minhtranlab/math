@@ -23,17 +23,17 @@ function play(spec, answer) {
 }
 const lin = n => ({ skills: Array.from({ length: n }, (_, i) => ({ skill: 'K' + i, rep: 'k' + i })) });
 let pr = play(lin(3), () => [R]);
-check(pr.asked === 'k0:ER k0:MR k1:HR k2:HR' && pr.placed === 'K0=M K1=H K2=H', 'all right: E, then one more a level up (a first-two skill) → M; the level carries over: next skills at H (' + pr.asked + ')');
+check(pr.asked === 'k0:ER k0:MR k1:MR k1:HR k2:MR' && pr.placed === 'K0=M K1=H K2=M', 'all right: E, then one more a level up (a first-two skill) → M; #226 a skill with no prerequisite starts at M at most (K1: M + one more H → H; K2: M) (' + pr.asked + ')');
 pr = play(lin(4), nx => [nx.level === 'H' ? W : R]);
-check(pr.asked === 'k0:ER k0:MR k1:HW k1:MR k2:MR k3:HW k3:MR' && pr.placed === 'K0=M K1=M K2=M K3=M', 'wrong at H → one more at M (a spare) → M; the level carries (K2 at M, right → M, L up to H) (' + pr.asked + ')');
+check(pr.asked === 'k0:ER k0:MR k1:MR k1:HW k2:MR k3:MR' && pr.placed === 'K0=M K1=M K2=M K3=M', '#226 no prerequisite → starts at M; wrong at H (the first-two extra) → M ('  + pr.asked + ')');
 pr = play(lin(6), () => [W]);
 check(pr.asked === 'k0:EW k0:EW k1:EW k1:EW k2:EW k2:EW k3:EW k3:EW k4:EW k5:EW' && /^(K\d=N ){5}K5=N$/.test(pr.placed), 'all wrong: at E one more E → Not learned yet; 4 spares in all → 6 skills use 10 questions');
 pr = play(lin(3), () => [R, 'slow']);
 check(pr.asked === 'k0:ES k1:ES k2:ES' && pr.placed === 'K0=E K1=E K2=E', 'right but slow → that level, the level does not go up, no extra question');
 pr = play(lin(3), (nx, n) => [n === 1 ? W : R]);
-check(pr.asked === 'k0:ER k0:MW k1:MR k1:HR k2:HR' && pr.placed === 'K0=E K1=H K2=H', 'first skill: right at E, one more at M wrong → E; 2nd skill at M right + one more at H right → H; 3rd skill: no extra (' + pr.asked + ')');
+check(pr.asked === 'k0:ER k0:MW k1:MR k1:HR k2:MR' && pr.placed === 'K0=E K1=H K2=M', 'first skill: right at E, one more at M wrong → E; 2nd skill at M right + one more at H right → H; 3rd skill: no extra (' + pr.asked + ')');
 pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c' }] }, nx => [nx.skill === 'A' && nx.level === 'M' ? W : R]);
-check(pr.asked === 'a:ER a:MW b:MR b:HR c:HR' && pr.placed === 'A=E B=H C=H', 'start = min(L, a direct prerequisite\'s level + 1): A = E → B starts at M (' + pr.asked + ')');
+check(pr.asked === 'a:ER a:MW b:MR b:HR c:MR' && pr.placed === 'A=E B=H C=M', 'start = min(L, a direct prerequisite\'s level + 1): A = E → B starts at M (' + pr.asked + ')');
 pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'B', rep: 'b', prereq: ['A'] }, { skill: 'C', rep: 'c', prereq: ['B'] }, { skill: 'D', rep: 'd' }] }, nx => [nx.skill === 'A' ? W : R]);
 check(pr.placed === 'A=N B=N* C=E D=M' && /c:E/.test(pr.asked), 'A Not learned yet → B (needs A) skipped; C (needs only B, skipped) still asked, from E (no chain, #214b): ' + pr.asked);
 pr = play({ skills: [{ skill: 'A', rep: 'a' }, { skill: 'T.MIX', rep: 'm' }, { skill: 'B', rep: 'b' }] }, () => [R]);
@@ -68,7 +68,7 @@ function runNewWith(askFn) {                                                  //
   SK.forEach((s, i) => {
     const pl = PRE[s].map(x => [x, placed[x]]);
     if (pl.some(([x, v]) => v === -1 && !skipped[x])) { placed[s] = -1; skipped[s] = 1; return; }
-    const start = Math.max(0, Math.min(2, Math.min(L, ...pl.map(([x, v]) => v + 1))));
+    const start = Math.max(0, Math.min(2, Math.min(L, ...pl.map(([x, v]) => v + 1), pl.length ? 2 : 1)));   // #226 no prerequisite → at most M
     const [r, slow] = ask(start);
     if (r && !slow) { let lv = start; if (lv < 2 && i < 2 && B > 0) { B--; const [r2] = ask(lv + 1); if (r2) lv++; } placed[s] = lv; L = Math.min(lv + 1, 2); }
     else if (r) { placed[s] = start; L = start; }

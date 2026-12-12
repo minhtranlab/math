@@ -2,7 +2,7 @@
 // finger scrolls), the user's choice is kept on the device; THE RACE with slow saves: the teacher presses Assign next +
 // Refresh on Control while the student's Check is still saving → the answer is saved, Next waits for the save and gives the
 // assigned question; a stale Check (another tab moved on) → box "This question has changed" + OK → the current question.
-const { setup, sleep, shot, login, check, summary, practise } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -37,7 +37,7 @@ const { TEACHER } = require('./server');
     await login(sp, E.url, 'FX-T03'); await sp.waitForSelector('[data-start="teacher"]'); await sp.click('[data-start="teacher"]'); await sp.waitForSelector('.ch');
     check(await sp.evaluate(() => S.cur.q.qid) === 'FX-001', 'student on FX-001');
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#scr-tc.on .clines');
+    await goTab(cp, 'with'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#scr-tc.on .clines');
     await cp.click('#tc-next'); await cp.waitForSelector('#nx-list .cands, #nx-list .empty');
     await cp.click('[data-nxlv="H"]'); await cp.waitForSelector('[data-nxpick="FX-006"]');
     const aid1 = await sp.evaluate(() => S.cur.attempt_id);

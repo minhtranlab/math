@@ -1,7 +1,7 @@
 // #42 in the browser (made-up FX1). Practise with teacher: no Ask teacher, "try again" (no limit), Control (phone 375) Up next
 // Change / Swap, Skip — key problem (tap twice), Present Show answer → the student's Check closes it, Close → Present = summary.
 // Go over: fold the bar (kept), blank paper under the question, Resolve / Resolve all + Undo, "Gone over (n)" group.
-const { setup, sleep, login, check, summary, shot } = require('./h');
+const { setup, sleep, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -24,7 +24,7 @@ const { TEACHER } = require('./server');
     console.log('Control (phone 375)');
     const cp = (await E.newPage()).page; await cp.setViewportSize({ width: 375, height: 812 });
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-upnext .upn li');
+    await goTab(cp, 'with'); await cp.waitForSelector('[data-wcontrol="FX-T03"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-upnext .upn li');
     check((await cp.$$('#tc-upnext .upn li')).length === 5, '#47 Up next: 5 questions');
     await cp.click('[data-upchg="1"]'); await cp.selectOption('#tc-upnext li[data-upi="1"] [data-upsub]', 'TRIG.RT.SIDE_NUM'); await cp.click('#tc-upnext li[data-upi="1"] [data-uplv="E"]');
     await cp.click('[data-upgo="1"]'); await cp.waitForFunction(() => /FX-002/.test(document.querySelector('#tc-upnext li[data-upi="1"]').textContent));
@@ -40,7 +40,7 @@ const { TEACHER } = require('./server');
     console.log('Present: Show answer → the student');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wpresent="FX-T03"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wpresent="FX-T03"]'); await tp.click('[data-wpresent="FX-T03"]'); await tp.waitForSelector('#scr-tp.on #tp-card .stem');
     await tp.click('#tp-ans'); await tp.waitForSelector('#tp-key:not(.hidden) .lab');
     await sp.click(`.ch[data-l="${await sp.evaluate(() => S.spec.k[0])}"]`); await sp.click('#q-check');
     await sp.waitForFunction(() => /teacher had shown/.test(document.querySelector('#q-fb').textContent));
@@ -82,7 +82,7 @@ const { TEACHER } = require('./server');
     const set = srv('hwStart', 'FX-T01', pub.assignment_id, 'd'), ans = { 'FX-001': 'A', 'FX-007': 'B', 'FX-005': 'A' };
     srv('askTeacher', 'FX-T01', { set_id: set.set_id, qid: 'FX-001' }, true, 'opposite?'); srv('askTeacher', 'FX-T01', { set_id: set.set_id, qid: 'FX-007' }, true, '');
     srv('hwSubmit', 'FX-T01', set.set_id, { copy: set.copy, state: { ans, t: { 'FX-001': 20, 'FX-007': 20, 'FX-005': 20 }, at: {} } }); srv('homeData', 'FX-T01');
-    await tp.click('#tp-back'); await tp.waitForSelector('#t-refresh'); await tp.click('[data-tab="go"]').catch(() => {}); await tp.waitForSelector('#go-scope');
+    await tp.click('#tp-back'); await tp.waitForSelector('#t-refresh'); await goTab(tp, 'go').catch(() => {}); await tp.waitForSelector('#go-scope');
     await tp.selectOption('#go-scope', 'a:' + pub.assignment_id); await tp.waitForSelector('[data-gorow]');
     await tp.click('[data-gorow="0"]'); await tp.waitForSelector('#go-card .stem');
     const paper = await tp.$eval('#go-work .gopaper', e => e.getBoundingClientRect().height), vh = await tp.evaluate(() => innerHeight);

@@ -2,7 +2,7 @@
 // teacher ticking a Mixed sub-skill + Mode Revise / Master, Control in Master ("Sub-skill 1 of 4" + Next sub-skill, Up next
 // follows the mode), a multi-part question ("Part 1 of 3"), Assignments builder taking whole problems. Shots → SHOTS (T51_*).
 process.env.LIB_DIR = require('path').join(__dirname, 'fixtures', 'library_mix');
-const { setup, login, check, summary, shot } = require('./h');
+const { setup, login, check, summary, shot } = require('./h'); const { goTab } = require('./h');
 const { wTick, wOpen } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
@@ -36,7 +36,7 @@ const { TEACHER } = require('./server');
     console.log('teacher: assign with a Mixed sub-skill + Stretch (#189)');
     const tp = (await E.newPage()).page; await tp.setViewportSize({ width: 1180, height: 820 });
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wform="FX-T03"]'); await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wform="FX-T03"]'); await tp.click('[data-wform="FX-T03"]'); await tp.waitForSelector('#w-panel');
     if (await tp.$('[data-alltop="w"]')) { await tp.click('[data-alltop="w"]'); await tp.waitForSelector('#w-tree'); }   // #215 the picker shows the path only; Mixed is not on it
     await wTick(tp, ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM', 'TRIG.RT.ANGLE', 'TRIG.MIX.RT']);
     check(!(await tp.$eval('input[data-wsub="TRIG.MIX.RT"]', x => x.disabled)), 'teacher: the Mixed sub-skill can be ticked');
@@ -52,7 +52,7 @@ const { TEACHER } = require('./server');
     console.log('Control (phone): Stretch + the scores');
     const cp = (await E.newPage('phone')).page;
     await login(cp, E.url, TEACHER); await cp.waitForSelector('#t-refresh');
-    await cp.click('[data-tab="with"]'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-scores');
+    await goTab(cp, 'with'); await cp.click('[data-wcontrol="FX-T03"]'); await cp.waitForSelector('#tc-scores');
     const ml = (await cp.textContent('.mline')).replace(/\s+/g, ' ');
     check(/Stretch/.test(ml) && !(await cp.$('#tc-mnext')), 'Control: "' + ml.trim() + '" — no Next sub-skill');
     await cp.click('#tc-scores summary');
@@ -61,7 +61,7 @@ const { TEACHER } = require('./server');
     await shot(cp, 'T189_02_control_scores_phone');
 
     console.log('Assignments: whole problems');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForFunction(() => document.querySelector('#hwb-to') && document.querySelector('#hwb-to').value === 'st:FX-T03' && /new/.test((document.querySelector('#hwb') || {}).textContent || ''));
     await tp.fill('#hwb-title', 'Mixed problems');
     if (await tp.$('[data-alltop="hwb"]')) { await tp.click('[data-alltop="hwb"]'); await tp.waitForSelector('#hwb [data-sub="TRIG.MIX.RT"]', { state: 'attached' }); await tp.fill('#hwb-title', 'Mixed problems'); }   // #215 the picker shows the path only

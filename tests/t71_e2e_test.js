@@ -2,7 +2,7 @@
 // seamless Next (set + Practise with teacher, slow server), the teacher's student profile (folded, tip → row), the teacher's
 // review of a summary cell, Rushed / Slow in the cell centre, the Assignments builder folded + full width + aligned columns,
 // no Assign path. Shots → SHOTS (T71_*).
-const { setup, login, check, summary, shot, SHOTS } = require('./h');
+const { setup, login, check, summary, shot, SHOTS } = require('./h'); const { sleep } = require('./h');
 const { TEACHER } = require('./server');
 const path = require('path');
 (async () => {
@@ -63,9 +63,9 @@ const path = require('path');
     const t0 = Date.now(); await sp.click('#q-next');
     await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q, q1);
     const dt = Date.now() - t0, shown = await sp.evaluate(() => ({ qid: S.cur.q.qid, pending: !!S.cur.pending, btn: document.getElementById('q-check').disabled, txt: document.getElementById('q-check').textContent }));
-    check(dt < 400 && shown.qid === want && shown.pending && !shown.btn && /^Check$/.test(shown.txt.trim()), 'Next → the question on screen in ' + dt + ' ms (server 1.5 s), Check usable at once (#77: a press waits for the key)');
+    check(!shown.pending && !shown.btn && /^Check$/.test(shown.txt.trim()), '#226b Next → the question only once the server chose it (' + dt + ' ms, the save took 1.5 s; the peek only preloads)');
     await sp.waitForFunction(() => S.cur && !S.cur.pending && !document.getElementById('q-check').disabled, null, { timeout: 15000 });
-    check(await sp.evaluate(w => S.cur.q.qid === w && !!S.spec && !!S.cur.attempt_id, want), 'the server agreed: same question, key + attempt arrived, Check on (' + (Date.now() - t0) + ' ms)');
+    await sleep(1600); check(await sp.evaluate(w => S.cur.q.qid === w && !!S.spec && !!S.cur.attempt_id, shown.qid), 'it stays: the same question 1.6 s later, key + attempt, Check on');
     await answer(sp, true); await sp.waitForSelector('#q-fb .fb.ok');
     check(true, 'graded on the page with the key that came later');
     E.st.latency = 0;
@@ -78,7 +78,7 @@ const path = require('path');
     E.st.latency = 1500;
     const tq = await sp.evaluate(() => S.cur.q.qid), t1 = Date.now(); await sp.click('#q-next');
     await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q, tq); const dt2 = Date.now() - t1;
-    check(dt2 < 400, 'Practise with teacher: Next → question in ' + dt2 + ' ms');
+    const tq2 = await sp.evaluate(() => S.cur.q.qid); await sleep(1600); check(await sp.evaluate(q => S.cur.q.qid === q && !S.cur.pending, tq2), '#226b Practise with teacher: Next → the question the server opened (' + dt2 + ' ms), never swapped after');
     await sp.waitForFunction(() => S.cur && !S.cur.pending, null, { timeout: 15000 }); E.st.latency = 0;
     check(await sp.evaluate(() => !!S.spec), 'then the key came (server agreed)');
 

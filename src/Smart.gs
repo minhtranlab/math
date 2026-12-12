@@ -54,7 +54,8 @@ function smNext_(events, opts) {
   if (st.ptr < order.length) {                                             // b. round 1 (sweep)
     var s0 = order[st.ptr], p0 = smProg_(opts, s0), lv;
     if (stretch) lv = p0.reach === 'Solid' ? 'H' : SM_LV.indexOf(p0.reach) >= 0 ? p0.reach : p0.level;
-    else lv = opts.start && /^[EMH]$/.test(opts.start) && SM_LV.indexOf(opts.start) > SM_LV.indexOf(p0.level) ? opts.start : p0.level;   // #192 Q2: the HIGHER of the teacher's level and the score's
+    else { var st0 = typeof opts.start === 'function' ? opts.start(s0) : opts.start;   // #226 a start level per sub-skill (homework rows)
+      lv = st0 && /^[EMH]$/.test(st0) && SM_LV.indexOf(st0) > SM_LV.indexOf(p0.level) ? st0 : p0.level; }   // #192 Q2: the HIGHER of the teacher's level and the score's
     if (stretch && st.fastRun >= 2 && !p0.n && !p0.touched && lv !== 'H') return { sub: s0, level: smUp_(lv), why: 'probe' };
     return { sub: s0, level: lv, why: 'sweep' };
   }

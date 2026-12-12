@@ -128,6 +128,7 @@ function plState_(spec, rows, avail) {
     }).filter(function (q) { return q.ans; });
     var start = L;
     o.prereq.forEach(function (p) { if (placed[p] !== undefined) start = Math.min(start, lvI(placed[p]) + 1); });
+    if (!o.prereq.length) start = Math.min(start, 1);                          // #226 no prerequisite in the unit: never start at H (at most M)
     start = Math.max(0, Math.min(2, start));
     var q1 = o.qs[0];
     if (!q1) {                                                                 // the first question of this skill: at start; none there → the nearest level that has one

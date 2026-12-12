@@ -2,7 +2,7 @@
 // the path, Word problems) + start level + questions per sub-skill (topic number, own number) + the total → Assign; the
 // student's Home card "About n questions" → one question at a time ("Homework", no skill name) → the result; the teacher's
 // list shows per sub-skill the score before → after. iPad + phone. Screenshots → SHOTS (T190_*).
-const { setup, login, check, summary, shot, sleep } = require('./h');
+const { setup, login, check, summary, shot, sleep } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
   const E = await setup();
@@ -14,38 +14,39 @@ const { TEACHER } = require('./server');
     console.log('teacher (iPad): New homework');
     const tp = (await E.newPage('ipad')).page;
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="hw"]'); await tp.waitForSelector('#hw-new');
+    await goTab(tp, 'hw'); await tp.waitForSelector('#hw-new');
     await tp.click('#hw-new'); await tp.waitForSelector('#hwa');
     check((await tp.$$('#ha-tree details.patop[open]')).length === 0 && (await tp.$$('#ha-tree input[data-hasub]:checked')).length === 0, 'the tree: topics closed, nothing ticked');
     await tp.selectOption('#ha-to', 'st:' + ST); await tp.waitForSelector('[data-hapath]');
     const pathTxt = await tp.textContent('[data-hapath]');
     await tp.click('[data-hapath]');
-    const nTick = (await tp.$$('#ha-tree input[data-hasub]:checked')).length;
-    check(nTick > 0 && /Tick the path \(\d+\)/.test(pathTxt), '"' + pathTxt + '" → ' + nTick + ' sub-skills ticked');
-    check(new RegExp(nTick + ' sub-skills? · ' + nTick * 5 + ' questions').test(await tp.textContent('#ha-sum')), 'the bar: "' + (await tp.textContent('#ha-sum')).trim() + '" (5 each by default)');
+    const nRow = (await tp.$$('.harow')).length;
+    check(nRow > 0 && /Tick the path \(\d+\)/.test(pathTxt), '"' + pathTxt + '" → ' + nRow + ' rows (#226: a whole skill on the path = one skill row)');
+    check(new RegExp('^' + nRow * 5 + ' questions · ' + nRow + ' rows?').test((await tp.textContent('#ha-sum')).trim()), 'the bar: "' + (await tp.textContent('#ha-sum')).trim() + '" (5 a row by default)');
     await tp.click('[data-hanone]');
     await tp.fill('#ha-find', 'label'); await sleep(150);
     check(await tp.evaluate(() => [...document.querySelectorAll('#ha-tree .pasub:not(.hidden)')].every(r => /label/i.test(r.textContent))), 'Find a skill… "label" → only matches');
     await tp.fill('#ha-find', '');
-    await tp.evaluate(() => { for (const id of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM']) { const x = document.querySelector('#ha-tree input[data-hasub="' + id + '"]'); x.checked = true; x.dispatchEvent(new Event('change', { bubbles: true })); let d = x.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } } });
+    await tp.evaluate(() => { for (const id of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM']) { const x = document.querySelector('#ha-tree input[data-hasub="' + id + '"]'); x.checked = true; x.dispatchEvent(new Event('change', { bubbles: true })); } });
     await sleep(100);
-    await tp.fill('#ha-tree input[data-hatn]:visible', '3'); await tp.dispatchEvent('#ha-tree input[data-hatn]:visible', 'change'); await sleep(100);
-    await tp.fill('#ha-tree input[data-han="TRIG.RT.SIDE_NUM"]', '2'); await tp.dispatchEvent('#ha-tree input[data-han="TRIG.RT.SIDE_NUM"]', 'change'); await sleep(100);
+    await tp.fill('[data-harn="s:TRIG.RT.LABEL"]', '3'); await tp.dispatchEvent('[data-harn="s:TRIG.RT.LABEL"]', 'change');
+    await tp.fill('[data-harn="s:TRIG.RT.SIDE_NUM"]', '2'); await tp.dispatchEvent('[data-harn="s:TRIG.RT.SIDE_NUM"]', 'change'); await sleep(100);
+    await tp.click('[data-harl="s:TRIG.RT.LABEL|M"]'); await tp.click('[data-harl="s:TRIG.RT.SIDE_NUM|M"]');
+    await tp.click('#ha-word'); await tp.click('#ha-word');
     const sum = (await tp.textContent('#ha-sum')).replace(/\s+/g, ' ');
-    check(/2 sub-skills · 5 questions/.test(sum), 'topic number 3, SIDE_NUM own number 2 → "' + sum.trim() + '"');
-    await tp.click('[data-halv="M"]'); await tp.click('#ha-word'); await tp.click('#ha-word');
-    check(/start Medium/.test(await tp.textContent('#ha-sum')), 'start level Medium in the bar');
+    check(/^5 questions · 2 rows/.test(sum.trim()), 'two sub-skill rows: LABEL 3, SIDE_NUM 2, both Medium → "' + sum.trim() + '"');
+    check(!/Start level|Questions per sub-skill/.test(await tp.textContent('#hwa')), '#226 no "Start level", no "Questions per sub-skill"');
     await tp.fill('#ha-title', 'Trig HW');
     await shot(tp, 'T190_01_new_homework_ipad');
     await tp.click('#ha-go'); await tp.waitForSelector('.okline');
     check(/Assigned "Trig HW" · about 5 questions/.test(await tp.textContent('.okline')), 'Assign → "' + (await tp.textContent('.okline')) + '"');
-    const A = gas().table('Assignments').slice(-1)[0];
-    check(A.mode === 'adaptive' && A.level === 'M' && JSON.parse(A.spec).subs['TRIG.RT.SIDE_NUM'] === 2, 'Sheet: adaptive · M · LABEL 3, SIDE_NUM 2');
+    const A = gas().table('Assignments').slice(-1)[0], SP = JSON.parse(A.spec);
+    check(A.mode === 'adaptive' && SP.subs['TRIG.RT.LABEL'] === 3 && SP.subs['TRIG.RT.SIDE_NUM'] === 2 && SP.lv['TRIG.RT.LABEL'] === 'M' && SP.lv['TRIG.RT.SIDE_NUM'] === 'M', 'Sheet: adaptive · LABEL 3, SIDE_NUM 2 · both M');
 
     console.log('teacher (phone): the same form at 390 px');
     const pp = (await E.newPage('phone')).page;
     await login(pp, E.url, TEACHER); await pp.waitForSelector('#t-refresh');
-    await pp.click('[data-tab="hw"]'); await pp.waitForSelector('#hw-new'); await pp.click('#hw-new'); await pp.waitForSelector('#hwa');
+    await goTab(pp, 'hw'); await pp.waitForSelector('#hw-new'); await pp.click('#hw-new'); await pp.waitForSelector('#hwa');
     await pp.selectOption('#ha-to', 'st:' + ST); await pp.waitForSelector('[data-hapath]'); await pp.click('[data-hapath]');
     check(await pp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'phone: no sideways scroll');
     await shot(pp, 'T190_02_new_homework_phone');

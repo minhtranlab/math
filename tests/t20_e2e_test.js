@@ -3,7 +3,7 @@
 // the sub-skill → "Practise: … in Math Gym" + Learn on Khan; Practise opens Practice for it), Types of mistakes with
 // "Could be a lucky guess", time under every question number, S / R badges and the orange try badge 2 / 3 at the top-right
 // of the cell; My history lists practice days → Summary; teacher Go over / Status grid / Live show the try badge.
-const { setup, sleep, shot, login, check, summary, practise } = require('./h');
+const { setup, sleep, shot, login, check, summary, practise } = require('./h'); const { goTab } = require('./h');
 const { TEACHER } = require('./server');
 const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
 (async () => {
@@ -79,7 +79,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     gas.call('submitTry', ['FX-T01', tq.attempt_id, KEY[tq.q.qid], { sec: 20 }, true]);
     const nTry = tw[1] ? 3 : 2;
     await login(tp, E.url, 'TEACH-FX-9'); await tp.waitForSelector('#t-refresh');
-    await tp.click('[data-tab="with"]'); await tp.waitForSelector('[data-wcontrol="FX-T01"]'); await tp.click('[data-wcontrol="FX-T01"]'); await tp.waitForSelector('#scr-tc.on .clines');
+    await goTab(tp, 'with'); await tp.waitForSelector('[data-wcontrol="FX-T01"]'); await tp.click('[data-wcontrol="FX-T01"]'); await tp.waitForSelector('#scr-tc.on .clines');
     check((await tp.textContent('#tc-state .trybadge')) === String(nTry), 'Control (was Live): "Right on try ' + nTry + '" + the orange badge');
     await shot(tp, 'T20_04_live_badge');
     await tp.click('#tc-back');

@@ -78,3 +78,9 @@ async function wTick(page, subs) {
   for (const u of subs) await wOpen(page, u);
 }
 module.exports.wOpen = wOpen; module.exports.wTick = wTick;
+/** #226 the teacher home has no tabs any more: go to a former tab's screen the way its button did (Practice with teacher,
+ *  Assignments, Go over, Asked, Status grid stay reachable from the student page; tests jump there directly). */
+async function goTab(page, tab) {
+  await page.evaluate(t => { if (!document.querySelector('#scr-teacher.on')) show('scr-teacher'); T.tab = t; T.cell = null; T.retProf = ''; T.askStu = ''; $('#t-main').innerHTML = tabsBar() + '<div class="spinner"></div>'; openTeacher(false); }, tab);
+}
+module.exports.goTab = goTab;

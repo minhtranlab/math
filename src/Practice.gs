@@ -140,6 +140,23 @@ function peekNext(code, opts) {
   var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from;
   try { return nextQuestion_(code, o); } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
 }
+/** #226b (Minh 12/12) placement + adaptive homework: the next question is prepared for EACH possible outcome of the open one
+ *  (right fast · right · right slow · wrong / don't know), content only (no key, no attempt, nothing written, no lock). The
+ *  page keeps them ready; after the save the server's own choice comes back (by qid) and the page shows that branch — it never
+ *  shows a question before the server has decided, so a shown question never changes. opts = {hw, after: open qid}. */
+var PRE_BR_ = { F: { result: 'right_1', pace: 'fast' }, R: { result: 'right_1', pace: '' }, S: { result: 'right_slow', pace: 'slow' }, W: { result: 'wrong_2', pace: '' } };
+function nextBranches(code, opts) {
+  opts = opts || {}; if (!opts.hw || !opts.after) return { ok: false, msg: 'Only for a homework.' };
+  var out = { ok: true, after: String(opts.after), b: {}, list: [] }, seen = {};
+  Object.keys(PRE_BR_).forEach(function (c) {
+    var o = {}; Object.keys(opts).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; o.as = c; delete o.from; delete o.have;
+    try {
+      var p = nextQuestion_(code, o);
+      if (p && p.ok && p.q) { out.b[c] = p.q.qid; if (!seen[p.q.qid]) { seen[p.q.qid] = 1; out.list.push(p); } } else out.b[c] = '';
+    } catch (e) { out.b[c] = ''; }
+  });
+  return out;
+}
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save.
  *  #92 the pool: a Practice with teacher → the session's filter; review → every question; else the student's path filter. */
 function nextQuestion_(code, opts) {
@@ -160,7 +177,7 @@ function nextQuestionF_(code, opts) {
     var mine = attemptsOf_(code); profMark_('attempts');
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
     if (opts.dry && open && clean_(open.qid) === String(opts.after || '')) {     // #71 peek: the open question counts as done (nothing is written)
-      var was = open; mine = mine.map(function (a) { if (a !== was) return a; var c = {}; Object.keys(a).forEach(function (k) { c[k] = a[k]; }); c.status = 'done'; c.finished_at = nowIso_(); return c; }); open = null;
+      var was = open, br = PRE_BR_[opts.as] || null; mine = mine.map(function (a) { if (a !== was) return a; var c = {}; Object.keys(a).forEach(function (k) { c[k] = a[k]; }); c.status = 'done'; c.finished_at = nowIso_(); if (br) { c.result = br.result; c.pace = br.pace; c.hint_used = ''; } return c; }); open = null;   // #226b as = one possible outcome of the open question
     }
     if (open && !opts.dry && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
@@ -337,6 +354,7 @@ function mistakeOf_(q, answer) {
 
 /** Seconds from the browser: a number (old pages) or {sec: to Check, answer_sec: to the last change of the answer = the
  *  "final answer" time (SML #16), away_n / away_sec: times the window was left this try (silent log, SML #16 / lesson 13)}. */
+var DONT_KNOW_ = "(don't know)";   // #226 the answer a placement "Don't know" stores
 function timing_(t) {
   var clamp = function (x) { return Math.max(0, Math.min(3600, Math.round(Number(x) || 0))); };
   if (t && typeof t === 'object') { var sec = clamp(t.sec); return { sec: sec, answer: Math.min(sec, clamp(t.answer_sec === undefined ? t.sec : t.answer_sec)), away_n: clamp(t.away_n), away_sec: clamp(t.away_sec) }; }
@@ -354,22 +372,26 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (clean_(a.status) === 'skipped' && clean_(a.result) === 'key_skip')            // #42 the teacher skipped it (key problem): nothing counted
       return { ok: true, skipped: true, finished: true, msg: 'Your teacher skipped this question. It does not count.' };
     var tries = triesOf_(attemptId), max = maxTries_(a);
+    var dk = !!(nextOpts && typeof nextOpts === 'object' && nextOpts.dont_know);   // #226 placement "Don't know": one tap = wrong, no 2nd try
+    if (dk && clean_(a.kind) !== 'placement') return { ok: false, msg: '"Don\'t know" is only for a placement.' };
+    if (dk) answer = DONT_KNOW_;
     var dup = tryAgain_(a, tries, max, answer, timeSec); if (dup) return dup;          // #77: the page sent this try again (its answer was lost on the way) → saved once
     if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
       return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
     profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
     if (!q) throw new Error('SESSION: This question could not be loaded.');
-    if (q.type === 'proof_fill') { answer = proofClean_(q, String(answer === undefined || answer === null ? '' : answer)); if (answer === null) return { ok: false, msg: 'Choose from the lists.' }; }   // #57
+    if (dk) answer = DONT_KNOW_;
+    else if (q.type === 'proof_fill') { answer = proofClean_(q, String(answer === undefined || answer === null ? '' : answer)); if (answer === null) return { ok: false, msg: 'Choose from the lists.' }; }   // #57
     else answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, ANS_MAX_);   // #36 lists · #73 maths (LaTeX)
     if (!answer) return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : 'Type an answer first.' };
-    var gx = msbGradeX_(answerSpec_(q), answer);
+    var gx = dk ? { ok: false } : msbGradeX_(answerSpec_(q), answer);
     if (gx.form) {                                                             // #73 right value, not the asked form: the try is not used up
       dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
       return { ok: true, form_retry: true, finished: false, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) };
     }
-    var tm = timing_(timeSec), correct = gx.ok, tryNo = tries.length + 1, sec = tm.sec;
+    var tm = timing_(timeSec), correct = gx.ok, tryNo = dk ? Math.max(max, tries.length + 1) : tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
-                              correct: correct ? 'Yes' : 'No', mistake_type: correct ? '' : mistakeOf_(q, answer), time_sec: sec,
+                              correct: correct ? 'Yes' : 'No', mistake_type: correct || dk ? '' : mistakeOf_(q, answer), time_sec: sec,
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
                               time_answer_sec: tm.answer }]);
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
@@ -383,7 +405,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
-    var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : 'wrong_2';
+    var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : dk ? 'dont_know' : 'wrong_2';
     var screen = Math.max(0, times.reduce(function (s, x) { return s + x; }, 0) - awaySec);   // #88 time on screen − time away (rule 2)
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
     var work = screen + (inTs ? awaySec : 0) + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
@@ -428,7 +450,9 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     // #35 speed: Practice (not Practice with teacher) gets its next question in the same call — Next then needs no server call
     if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done) && !(hwo && hwo.set_done)) {
       try { var no = {}; ['subskill', 'review', 'device', 'pset', 'hw'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
-            out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id); } catch (e) { out.next = null; }
+            out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id);
+            var have = Array.isArray(nextOpts.have) ? nextOpts.have.map(String) : [];      // #226b the page already holds this branch's content
+            if (out.next && out.next.ok && out.next.q && have.indexOf(String(out.next.q.qid)) >= 0) { out.next.slim = String(out.next.q.qid); delete out.next.q; } } catch (e) { out.next = null; }
     }
     if (nextOpts && typeof nextOpts === 'object' && nextOpts.teacher && clean_(a.kind) === 'teacher' && out.finished && !out.ts_ended && tsr && clean_(tsr.status) === 'open' &&
         String(nextOpts.teacher) === clean_(tsr.session_id)) {                    // #221 Practice with teacher: the next question with the save too (held until opened)

@@ -5,8 +5,14 @@
 var RES_TEXT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', key_skip: 'Skipped — key problem', wrong_2: 'Wrong twice', wrong_1: 'Wrong (assignment)', blank: 'Blank (assignment)' };
 var T = { tab: 'overview', student: '', path: null, cell: null, prof: '', then: null, tpOpen: {} };
 var TABS = [['overview', 'Students'], ['with', 'Practice with teacher'], ['hw', 'Assignments'], ['go', 'Go over'], ['asked', 'Asked'], ['grid', 'Status grid']];   // #71 C: no Assign path tab (Minh 02/12; Paths data kept, hidden)
-function tabsBar() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
-function tbar(title, stamp) { return tabsBar() + '<div class="tbar"><h2 class="h2" style="margin:0">' + title + '</h2><button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">' + stamp + '</span></div>'; }
+function tabsBar() { return ''; }   // #226 the teacher home = Students only (no tabs); the other screens open from a student's page
+function tabsBarOld() { return '<div class="tabs">' + TABS.map(function (t) { return '<button type="button" class="tab' + (T.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
+/** #226 a screen opened from a student's page (Practice with teacher, homework, Go over, Asked) has "‹ Back" to that page. */
+function tBack() {
+  if (T.tab === 'overview' || T.tab === 'profile') return '';
+  return '<button type="button" class="btn ghost small" id="t-backstu">‹ ' + (T.retProf ? 'Back to ' + esc(T.retName || T.retProf) : 'Students') + '</button>';
+}
+function tbar(title, stamp) { return tabsBar() + '<div class="tbar">' + tBack() + '<h2 class="h2" style="margin:0">' + title + '</h2><button class="btn ghost small" id="t-refresh" type="button">Refresh</button><span class="stamp">' + stamp + '</span></div>'; }
 function openTeacher(fresh) {
   if (!S.teacher) { show('scr-login'); return; }
   show('scr-teacher');
@@ -67,12 +73,8 @@ function tTable(cols, rows, empty) {
 function renderTeacher(d) {
   if (d.cards) {
     var h0 = tbar('Students', 'Updated ' + esc(d.read_at)) + (d.cards.length ? '<div class="tcards">' + d.cards.map(function (c) {
-      var w = c.week || {};
-      return '<button type="button" class="tcard2" data-profile="' + esc(c.code) + '"><span class="tc-n">' + esc(c.name) + (c.active ? '' : ' <span class="muted">(locked)</span>') + (c.open_ts ? ' <span class="chip pr">practice now</span>' : '') + '</span>' +
-        '<span class="tc-l muted">' + (c.last ? 'Last active ' + esc(c.last) : 'Not started yet') + '</span>' +
-        '<span class="tc-w"><b>' + (w.q || 0) + '</b> question' + (w.q === 1 ? '' : 's') + ' this week' + (w.q ? ' · ' + w.pct + '% right 1st try' : '') + '</span>' +
-        '<span class="tc-x">' + (w.bars ? '<span class="tc-bars">+' + half(w.bars) + ' bars</span>' : '<span class="muted">no new bars</span>') +
-        (c.asks ? '<span class="tc-ask">' + c.asks + ' asked</span>' : '') + (w.help ? '<span class="chip help">' + w.help + ' needs help</span>' : '') + '</span></button>';
+      return '<button type="button" class="tcard2 tcard3" data-profile="' + esc(c.code) + '"><span class="tc-n">' + esc(c.name) + (c.active ? '' : ' <span class="muted">(locked)</span>') + '</span>' +   // #226 the name only
+        (c.asks ? '<span class="tc-ask">Asked</span>' : '') + '</button>';   // #226b a small "Asked" label: an open asked question
     }).join('') + '</div>' : '<p class="empty">No students yet.</p>');
     h0 += '<div class="addstu" id="t-addstu"><button type="button" class="btn ghost" id="t-addbtn">+ Add student</button>' +   // #214.1
       '<div class="hwform addstu-f hidden" id="t-addf"><label>Name <input class="field sel" id="t-addname" maxlength="40" autocomplete="off"></label>' +
@@ -197,6 +199,7 @@ function renderCell(d) {
 }
 
 $('#t-main').addEventListener('click', function (ev) {
+  if (ev.target.closest('#t-backstu')) { if (T.retProf) { T.tab = 'profile'; T.prof = T.retProf; } else T.tab = 'overview'; T.askStu = ''; openTeacher(false); return; }   // #226
   if (ev.target.closest('#t-refresh')) { openTeacher(true); if ((T.tab === 'grid' || T.tab === 'profile') && T.cell) setTimeout(function () { if ($('#t-panel')) openCell(T.cell[0], T.cell[1], true); }, 50); return; }
   var tb = ev.target.closest('[data-tab]'); if (tb) { T.tab = tb.getAttribute('data-tab'); T.cell = null; $('#t-main').innerHTML = tabsBar() + '<div class="spinner"></div>'; openTeacher(false); return; }
   var st = ev.target.closest('[data-stu]'); if (st) { T.student = st.getAttribute('data-stu'); renderPath(T.path); return; }

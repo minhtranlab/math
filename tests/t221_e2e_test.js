@@ -1,7 +1,6 @@
-// #221 browser (made-up FX1; every nextQuestion slowed by 2.5 s like the real link): Practice with teacher — after a saved
-// answer, Next gives a question the student can Check at once (it came with the save); the server is told in the
-// background. The teacher changes Up next 1 during the feedback → the screen switches to the teacher's question with
-// "Your teacher chose a different question". Shot T221_01.
+// #221 + #226b browser (made-up FX1; every nextQuestion slowed by 2.5 s like the real link): Practice with teacher — the
+// question that came with the save is opened by the server BEFORE it is shown; if the teacher changed Up next 1 meanwhile,
+// the teacher's question is shown instead (nothing on screen is ever replaced, no box). Shot T221_01.
 const { setup, login, check, summary, shot } = require('./h');
 const { TEACHER } = require('./server');
 (async () => {
@@ -20,19 +19,19 @@ const { TEACHER } = require('./server');
       return S.cur.attempt_id; });
     E.st.fnLatency = { nextQuestion: 2500 };
 
-    console.log('1. Next after a saved answer: a question the student can Check at once');
+    console.log('1. #226b Next after a saved answer: the server opens the question that came with the save, then it is shown');
     let a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
     await sp.waitForFunction(a => S.next && S.next.from === a, a0, { timeout: 15000 });
     const held = await sp.evaluate(() => S.next.attempt_id);
+    const seen = [];
     const t = await sp.evaluate(() => new Promise(res => { const t0 = performance.now(), a = S.cur.attempt_id; document.querySelector('#q-next').click();
       const iv = setInterval(() => { const b = document.querySelector('#q-check'); if (S.cur && S.cur.attempt_id && S.cur.attempt_id !== a && !S.cur.pending && b && !b.disabled) { clearInterval(iv); res(Math.round(performance.now() - t0)); } }, 10); }));
-    check(t < 1000, 'Next → a question with Check ready in ' + t + ' ms (nextQuestion itself is slowed to 2.5 s here)');
+    check(t >= 2400, 'Next waits for the server (nextQuestion slowed to 2.5 s here): ' + t + ' ms');
     check(await sp.evaluate(() => S.cur.attempt_id) === held, 'it is the question that came with the save');
-    await new Promise(r => setTimeout(r, 3500));
-    check(!/^pre:/.test(String(att(held).device)), 'the server was told in the background: opened (no longer held)');
+    check(!/^pre:/.test(String(att(held).device)), 'opened on the server before it was shown');
     check(!(await sp.evaluate(() => !document.querySelector('#msgbox').classList.contains('hidden'))), 'no box');
 
-    console.log('2. the teacher changes Up next 1 while the student reads the feedback');
+    console.log('2. the teacher changes Up next 1 while the student reads the feedback → the teacher\'s question, nothing swapped');
     a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
     await sp.waitForFunction(a => S.next && S.next.from === a, a0, { timeout: 15000 });
     const held2 = await sp.evaluate(() => ({ aid: S.next.attempt_id, qid: S.next.q.qid }));
@@ -40,21 +39,20 @@ const { TEACHER } = require('./server');
     const X = gas().ctx.livePool_().filter(r => SUBS.includes(r.subskill) && !used.includes(r.qid) && r.qid !== held2.qid && !r.group_id).map(r => r.qid)[0];
     srv('tsAssignNext', TEACHER, 'FX-T03', X);
     await sp.click('#q-next');
-    check(await sp.evaluate(() => S.cur.attempt_id) === held2.aid, 'Next shows the question that came with the save first');
-    await sp.waitForFunction(x => S.cur && S.cur.q && S.cur.q.qid === x && !S.cur.pending, X, { timeout: 15000 });
-    const box = await sp.evaluate(() => ({ on: !document.querySelector('#msgbox').classList.contains('hidden'), t: document.querySelector('#mb-p').textContent }));
-    check(box.on && /Your teacher chose a different question/.test(box.t), 'then switches to the teacher\'s ' + X + ' with "' + box.t + '"');
+    for (let i = 0; i < 40; i++) { seen.push(await sp.evaluate(() => S.cur && S.cur.q ? S.cur.q.qid : '…')); await new Promise(r => setTimeout(r, 100)); }
+    const shown = [...new Set(seen.filter(x => x !== '…'))];
+    check(shown.length === 1 && shown[0] === X && !seen.includes(held2.qid), 'Next → the teacher\'s ' + X + ' only (the one that came with the save is never shown): ' + seen.filter((x, i) => x !== seen[i - 1]).join(' → '));
+    const box = await sp.evaluate(() => !document.querySelector('#msgbox').classList.contains('hidden'));
+    check(!box, 'no box (nothing on screen was replaced)');
     check(att(held2.aid).status === 'skipped', 'the replaced one is skipped on the server');
     await shot(sp, 'T221_01_teacher_chose_phone');
-    await sp.click('#mb-ok');
     a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
     check(await sp.evaluate(() => /✓|Right|Correct/.test(document.querySelector('#q-fb').textContent)), 'the teacher\'s question can be answered (right)');
-    console.log('3. the student answers before the "open" call is back: the feedback stays, no box');
+    console.log('3. once shown it stays');
     await sp.waitForFunction(a => S.next && S.next.from === a, a0, { timeout: 15000 });
-    await sp.click('#q-next'); a0 = await answerRight(); await sp.click('#q-check'); await sp.waitForSelector('#q-next');
-    await new Promise(r => setTimeout(r, 4500));
-    const st3 = await sp.evaluate(() => ({ box: !document.querySelector('#msgbox').classList.contains('hidden'), next: !!document.querySelector('#q-next'), same: S.cur.attempt_id }));
-    check(!st3.box && st3.next && st3.same === a0, 'still on its feedback with Next, no box');
+    await sp.click('#q-next'); await sp.waitForFunction(a => S.cur && S.cur.attempt_id && S.cur.attempt_id !== a, a0, { timeout: 15000 });
+    const a3 = await sp.evaluate(() => S.cur.attempt_id); await new Promise(r => setTimeout(r, 4500));
+    check(await sp.evaluate(a => S.cur && S.cur.attempt_id === a, a3), 'the same question 4.5 s later');
     check(E.errors.length === 0, 'no page errors' + (E.errors.length ? ': ' + E.errors.join(' | ').slice(0, 200) : ''));
   } catch (e) { check(false, 'EXCEPTION ' + e.message); console.log(e.stack); }
   finally { await E.close(); process.exit(summary() ? 1 : 0); }
