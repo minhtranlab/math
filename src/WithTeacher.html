@@ -348,6 +348,7 @@ function renderControl(d) {
   if (c.status === 'open') lines.push(c.typed ? 'Now ' + (c.q.type === 'mcq' || c.q.type === 'proof' ? 'chosen' : 'typed') + ': <b>' + (c.q.type !== 'proof' ? ansM(c.typed) : '') + esc(c.q.type === 'proof' ? c.typed.split('|').filter(String).length + ' of ' + c.q.proof.blanks.length + ' blanks' : '') + '</b>' + (c.typed_ago !== null ? ' <span class="muted">(' + secText(c.typed_ago) + ' ago)</span>' : '') : '<span class="muted">Nothing chosen yet</span>');
   lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
+  if (c.kept) lines.push('<span class="keptl">This question was already on the student\'s screen when you changed Up next — your pick (Up next 1) comes after it.</span>');   // #226c
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practice with teacher)</span>');
   if (c.ref || c.notes || c.pack) lines.push('<span class="muted">' + esc([c.ref, c.pack].filter(Boolean).join(' · ')) + '</span>' + notesBadge(c.notes));   // #98 "Pack 24"   // #92 the 0580 paper reference · #96 "notes" (teacher only)

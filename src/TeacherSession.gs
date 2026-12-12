@@ -357,6 +357,7 @@ function tsLive(code, student, mode, have) {
   if (clean_(cur.result) === 'key_skip') out.current.status = 'key_skip';
   out.current.shown = isYes_(cur.answer_shown) && open;
   out.current.qid = clean_(cur.qid);
+  out.current.kept = open && /^kept:/.test(clean_(cur.note));                                // #226c on screen before the teacher changed Up next
   out.current.no = out.current.in_session ? inTs.indexOf(cur) + 1 : 0;                       // #86 "Q<n>" on Present's bottom bar
   if ((have || []).map(String).indexOf(out.current.qid) >= 0) {                              // #86 (SML #126): the screen holds this question
     out.current.same = true; delete out.current.q; delete out.current.answer; delete out.current.hint_html;   // → live info only, drawn from memory

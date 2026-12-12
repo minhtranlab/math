@@ -140,22 +140,81 @@ function peekNext(code, opts) {
   var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from;
   try { return nextQuestion_(code, o); } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
 }
-/** #226b (Minh 12/12) placement + adaptive homework: the next question is prepared for EACH possible outcome of the open one
- *  (right fast · right · right slow · wrong / don't know), content only (no key, no attempt, nothing written, no lock). The
- *  page keeps them ready; after the save the server's own choice comes back (by qid) and the page shows that branch — it never
- *  shows a question before the server has decided, so a shown question never changes. opts = {hw, after: open qid}. */
-var PRE_BR_ = { F: { result: 'right_1', pace: 'fast' }, R: { result: 'right_1', pace: '' }, S: { result: 'right_slow', pace: 'slow' }, W: { result: 'wrong_2', pace: '' } };
+/** #226b / #226c (Minh 12/12 22:40 — FAST AND CORRECT, NEVER SWAP) placement + adaptive homework: the SERVER prepares the
+ *  next question with the real algorithm for EACH outcome of the open one — right 1st try fast / normal / slow, right on a later
+ *  try, wrong or don't know (PRE_BR_: exactly the inputs the placement ladder and the homework rule read). Each branch comes
+ *  with its content, its encoded key and the attempt id it will get, so the page shows the branch of its own outcome at once
+ *  (the page grades with the same Grade.gs code and decides the pace band with its own timer; the save sends both and the
+ *  server uses the page's band) and the save ACCEPTS that branch (want) — a shown question is never replaced.
+ *  stamp = what the branches depend on (the student's attempts in this set, the teacher's level / path / assignment edits,
+ *  the item list): the page asks again every so often with its stamp; same stamp → {same: true}, nothing recomputed.
+ *  band = the pace limits of the open question for the page's timer {f, n (seconds of working time), prior}. Nothing written. */
+var PRE_BR_ = { F: { result: 'right_1', pace: 'fast' }, N: { result: 'right_1', pace: 'normal' }, S: { result: 'right_1', pace: 'slow' },
+                R2: { result: 'right_2', pace: '' }, W: { result: 'wrong_2', pace: '' } };
+/** what the branches depend on, read from the data itself (stable across calls): this set's attempts, the student's row
+ *  (path, angles, filter), the set + its assignment (teacher edits / Close), the student's level overrides + skill status
+ *  (teacher level changes / Apply), and the live item list (an item retired / added). */
+function brStamp_(code, scope) {
+  var c = normCode_(code), sid = scope.replace(/^hw:/, ''), set = setRow_(sid), asg = set ? asgRow_(clean_(set.assignment_id)) : null, st = findStudent_(c);
+  var rowTxt = function (r) { if (!r) return ''; var o = {}; Object.keys(r).filter(function (k) { return k !== '_row'; }).sort().forEach(function (k) { o[k] = clean_(r[k]); }); return JSON.stringify(o); };
+  var mineOf = function (tab) { return dataRows_(tab).filter(function (r) { return normCode_(r.student_code) === c; }).map(rowTxt).join(''); };
+  var t = attemptsOf_(c).filter(function (a) { return clean_(a.scope) === scope; }).map(function (a) { return clean_(a.attempt_id) + ':' + clean_(a.status) + ':' + clean_(a.result); }).join(',') +
+          '#' + rowTxt(st) + '#' + rowTxt(set && { status: set.status, n: set.n }) + '#' + rowTxt(asg && { status: asg.status, spec: asg.spec, filter: asg.filter, level: asg.level }) +
+          '#' + mineOf(TAB.LEVEL_OVERRIDES) + '#' + mineOf(TAB.SKILL_STATUS) + '#' + livePool_().length;
+  var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36) + '.' + t.length.toString(36);
+}
 function nextBranches(code, opts) {
   opts = opts || {}; if (!opts.hw || !opts.after) return { ok: false, msg: 'Only for a homework.' };
-  var out = { ok: true, after: String(opts.after), b: {}, list: [] }, seen = {};
+  requireStudent_(code);
+  var scope = 'hw:' + String(opts.hw), stamp = brStamp_(code, scope);
+  if (opts.stamp && String(opts.stamp) === stamp) return { ok: true, same: true, stamp: stamp, after: String(opts.after) };
+  var out = { ok: true, after: String(opts.after), stamp: stamp, b: {}, list: [] }, seen = {};
   Object.keys(PRE_BR_).forEach(function (c) {
-    var o = {}; Object.keys(opts).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; o.as = c; delete o.from; delete o.have;
+    var o = {}; Object.keys(opts).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; o.as = c; ['from', 'have', 'stamp', 'want', 'band'].forEach(function (k) { delete o[k]; });
     try {
       var p = nextQuestion_(code, o);
-      if (p && p.ok && p.q) { out.b[c] = p.q.qid; if (!seen[p.q.qid]) { seen[p.q.qid] = 1; out.list.push(p); } } else out.b[c] = '';
+      if (p && p.ok && p.q) {
+        out.b[c] = p.q.qid;
+        if (!seen[p.q.qid]) {
+          var lq = libQuestion_(p.q.qid); if (!lq) { out.b[c] = ''; return; }
+          var bid = newId_('A'); seen[p.q.qid] = 1;
+          p.attempt_id = bid; p.k = encKey_(answerSpec_(lq), bid + '|' + lq.qid); p.branch = true; delete p.peek;
+          out.list.push(p);
+        }
+      } else out.b[c] = '';
     } catch (e) { out.b[c] = ''; }
   });
+  var open = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope && clean_(a.qid) === String(opts.after); })[0];
+  if (open) {
+    var oq = libQuestion_(clean_(open.qid)), cfg = p189Cfg_(), n = normTarget_(open.difficulty, oq ? oq.type : '', clean_(open.subskill));   // = submitTry's own band
+    out.band = { f: n * cfg.fast, n: n * cfg.normal, prior: groupPriorFor_(code, open), aid: clean_(open.attempt_id) };
+  }
   return out;
+}
+/** #226c Practice with teacher: while the student reads the feedback, the page asks every few seconds whether the question
+ *  that came with the save (held, not shown yet) is still the teacher's Up next 1. Same → {same}. The teacher changed it →
+ *  the held one is dropped (never seen) and the teacher's pick comes back as the new held question — so the teacher's pick is
+ *  shown when it arrives before Next. Read-only unless it changed. */
+function tsHeldCheck(code, aid, device) {
+  requireStudent_(code);
+  var chk = function () {
+    var ts = tsActiveFor_(code); if (!ts) return { ok: true, same: true };
+    var mine = attemptsOf_(code), h = mine.filter(function (x) { return clean_(x.attempt_id) === String(aid); })[0];
+    if (!h || clean_(h.session_id) !== clean_(ts.session_id) || !/^pre:/.test(clean_(h.device)) || triesOf_(h.attempt_id).length) return { ok: true, same: true };
+    if (clean_(h.status) === 'skipped') return { ok: true, same: false, ts: ts, h: h, gone: true };   // the teacher's Assign next dropped it already
+    if (!tsHeld_(h)) return { ok: true, same: true };
+    var hk = tsPick_(ts, code, mine);
+    return { ok: true, same: !hk.qid || hk.qid === clean_(h.qid), ts: ts, h: h };
+  };
+  var c0 = chk(); if (c0.same) return { ok: true, same: true };
+  var lock = scriptLock_(20000);
+  try {
+    var c1 = chk(); if (c1.same) return { ok: true, same: true };
+    if (!c1.gone) dataUpdate_(TAB.ATTEMPTS, c1.h._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No' });
+    var nt = nextQuestion_(code, { teacher: clean_(c1.ts.session_id), after: clean_(c1.h.qid), prefetch: true, device: 'pre:' + String(device || '').slice(0, 30) });
+    return nt && nt.ok ? { ok: true, same: false, next: nt } : { ok: true, same: false, next: null };
+  } finally { lock.releaseLock(); }
 }
 /** The body of nextQuestion (call it under the lock). #35: also used by submitTry to hand back the next question with the save.
  *  #92 the pool: a Practice with teacher → the session's filter; review → every question; else the student's path filter. */
@@ -183,9 +242,16 @@ function nextQuestionF_(code, opts) {
       dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
       mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
     }
-    var heldOpened = false, replaced = false;
+    var heldOpened = false, replaced = false, brNote = '', kept = false;
     if (opts.confirm && ts && !opts.dry) {                                       // #221 the page tells: the question that came with the save is on screen
       var ca = mine.filter(function (x) { return clean_(x.attempt_id) === String(opts.confirm); })[0];
+      if (ca && opts.shown && clean_(ca.status) === 'skipped' && /^pre:/.test(clean_(ca.device)) && (!clean_(ca.result) || clean_(ca.result) === 'pre_replaced') && clean_(ca.session_id) === clean_(ts.session_id) && !triesOf_(ca.attempt_id).length) {   // #226c it was replaced by the
+        mine.filter(function (x) { return x !== ca && clean_(x.status) === 'open' && tsHeld_(x) && clean_(x.session_id) === clean_(ts.session_id); }).forEach(function (x) {   // teacher's pick (tsHeldCheck) just as
+          dataUpdate_(TAB.ATTEMPTS, x._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No' });   // the student pressed Next: the shown one stays,
+        });                                                                                                                                         // the teacher's pick stays Up next 1
+        dataUpdate_(TAB.ATTEMPTS, ca._row, { status: 'open', result: '', finished_at: '', counted: '' }); mine = attemptsOf_(code);
+        ca = mine.filter(function (x) { return clean_(x.attempt_id) === String(opts.confirm); })[0];
+      }
       if (!ca || !tsHeld_(ca)) return { ok: true, attempt_id: String(opts.confirm), confirmed: true };   // already opened by its save (or gone): nothing to do, nothing new
       open = ca;
     }
@@ -194,6 +260,9 @@ function nextQuestionF_(code, opts) {
       if (hk.qid && hk.qid === clean_(open.qid)) {
         dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')), started_at: nowIso_() });
         tsUsed_(ts, clean_(open.qid)); heldOpened = true;                        // the plan moves up only now (Control saw it as Up next 1 until here)
+      } else if (opts.shown) {                                                   // #226c it is already on the student's screen: it stays; the teacher's pick (Up next 1) comes after it
+        dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')), started_at: nowIso_(), note: txt_('kept: on screen before the teacher changed Up next') });
+        heldOpened = true; kept = true;                                          // (the plan is not moved: the teacher's pick stays Up next 1)
       } else {
         dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No' });
         mine = attemptsOf_(code); open = null; replaced = true;                  // → the teacher's choice below, with a line for the student
@@ -211,6 +280,7 @@ function nextQuestionF_(code, opts) {
       if (ps) { op.n = Number(ps.n) || 5; op.pos = psDone_(code, clean_(ps.pset_id)).length + 1; op.pset_id = clean_(ps.pset_id); }
       if (hs) hwaPos_(op, hs, mine);
       if (ts && tsNMax_(ts)) tsPos_(op, ts, mine, open);   // #215 k / N
+      if (kept) op.kept = true;
       if (opts.dry) return peekOut_(op);                                       // #71 peek: already handed out (with the save) → its content
       if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device)) && !heldOpened) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
@@ -230,6 +300,13 @@ function nextQuestionF_(code, opts) {
       var hdue = groupDue_(mine.filter(function (x) { return clean_(x.scope) === scope; }));   // #51 a started multi-part problem is finished first
       var hpl = clean_(hs.kind) === 'placement';
       var hp = hdue ? { sub: clean_(hdue.subskill), level: clean_(hdue.difficulty).toUpperCase(), qid: clean_(hdue.qid) } : (hpl ? plPick_ : hwaPick_)(code, hs, mine);   // #214
+      if (opts.want && !opts.dry && (!hp.qid || hp.qid !== opts.want.qid)) {    // #226c the page already shows its branch: the server ACCEPTS it (never replaces a shown question) and logs the disagreement
+        var wr = questionRow_(opts.want.qid), usedW = mine.some(function (x) { return clean_(x.scope) === scope && clean_(x.qid) === opts.want.qid; });
+        if (wr && libQuestion_(opts.want.qid) && !usedW) {
+          brNote = 'br≠server: the server would give ' + (hp.qid || (hp.done ? 'the end' : 'nothing')); console.warn('branch disagreement: ' + code + ' ' + opts.want.qid + ' vs ' + (hp.qid || hp.done));
+          hp = { sub: clean_(wr.subskill), level: clean_(wr.difficulty).toUpperCase(), qid: opts.want.qid };
+        }
+      }
       if (hp.done || hp.empty) {
         if (hp.done && !opts.dry && !isSubmitted_(hs)) dataUpdate_(TAB.SETS, hs._row, { status: 'submitted', submitted_at: nowIso_(), post_done: nowIso_() });
         return hp.done ? { ok: false, empty: true, hw_done: true, hw_set_id: clean_(hs.set_id), msg: 'This homework is finished.' } : { ok: false, empty: true, msg: 'No questions here yet. Tell your teacher.' };
@@ -273,7 +350,8 @@ function nextQuestionF_(code, opts) {
       if (kind === 'teacher' && tsNMax_(ts)) tsPos_(pv, ts, mine, null);   // #215
       return peekOut_(pv);
     }
-    var a = { attempt_id: newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, subskill: txt_(clean_(pick.subskill)),
+    var wantId = opts.want && opts.want.qid === q.qid && /^A[0-9A-Z]{6,24}$/.test(opts.want.aid || '') && !mine.some(function (x) { return clean_(x.attempt_id) === opts.want.aid; }) ? opts.want.aid : '';   // #226c the id the page already uses
+    var a = { attempt_id: wantId || newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, note: brNote ? txt_(brNote) : '', subskill: txt_(clean_(pick.subskill)),
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
  dataAppend_(TAB.ATTEMPTS, [a]); profMark_('write');
@@ -285,6 +363,7 @@ function nextQuestionF_(code, opts) {
     if (hs) hwaPos_(out, hs, mine);
     if (ts && tsNMax_(ts)) tsPos_(out, ts, mine, a);   // #215 k / N
     if (replaced) out.teacher_changed = true;                                   // #221 "Your teacher chose a different question"
+    if (opts.want) { out.br_ok = !!wantId; if (brNote) out.br_disagree = brNote; }   // #226c
     return out;
   }
 }
@@ -411,7 +490,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var work = screen + (inTs ? awaySec : 0) + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
     if (inTs && result === 'right_1' && work > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
     if (shown) { out.shown = true; out.answer = answerText_(q); }
-    var band = bandOfTime_(work, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
+    var pageBand = nextOpts && typeof nextOpts === 'object' && /^[FNS]$/.test(String(nextOpts.band || '')) ? String(nextOpts.band) : '';   // #226c the page's timer decides the band (= the branch it shows)
+    var band = pageBand || bandOfTime_(work, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
@@ -448,8 +528,12 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     }
     profMark_('progress');
     // #35 speed: Practice (not Practice with teacher) gets its next question in the same call — Next then needs no server call
+    if (hwo && hwo.set_done && nextOpts && typeof nextOpts === 'object' && nextOpts.want && nextOpts.want.qid) {   // #226c the page showed a branch but the set is over (should never happen): logged
+      dataUpdate_(TAB.ATTEMPTS, a._row, { note: txt_('br≠server: the page showed ' + String(nextOpts.want.qid) + ', the set ended') }); console.warn('branch disagreement (set ended): ' + a.attempt_id); out.br_disagree = 'set_done';
+    }
     if (nextOpts && typeof nextOpts === 'object' && !nextOpts.teacher && clean_(a.kind) !== 'teacher' && !(pso && pso.set_done) && !(hwo && hwo.set_done)) {
       try { var no = {}; ['subskill', 'review', 'device', 'pset', 'hw'].forEach(function (k) { if (nextOpts[k]) no[k] = nextOpts[k]; }); no.after = q.qid; no.prefetch = true; no.device = 'pre:' + String(nextOpts.device || '').slice(0, 30);
+            if (nextOpts.want && typeof nextOpts.want === 'object' && nextOpts.want.qid) no.want = { qid: String(nextOpts.want.qid), aid: String(nextOpts.want.aid || '') };   // #226c the branch the page shows
             out.next = nextQuestion_(code, no); out.next.from = clean_(a.attempt_id);
             var have = Array.isArray(nextOpts.have) ? nextOpts.have.map(String) : [];      // #226b the page already holds this branch's content
             if (out.next && out.next.ok && out.next.q && have.indexOf(String(out.next.q.qid)) >= 0) { out.next.slim = String(out.next.q.qid); delete out.next.q; } } catch (e) { out.next = null; }

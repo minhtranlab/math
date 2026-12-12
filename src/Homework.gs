@@ -581,7 +581,7 @@ function hwListCore_() {
       if (ad && s) { o.n = parseInt(clean_(s.progress), 10) || 0; o.subs = hwaTeacherRows_(s); }   // #190 per sub-skill: level reached, score before → after
       return o;
     });
-    return { assignment_id: aid, title: String(a.title), n: ad ? sp.total : setQids_(a).length, adaptive: ad, level: ad ? sp.level : '', word: ad && /(^|\|)word$/.test(sp.filter), who: clean_(a.target_type) === 'student' ? names[normCode_(a.target_id)] || clean_(a.target_id) : cls[clean_(a.target_id)] || clean_(a.target_id),
+    return { assignment_id: aid, title: String(a.title), n: ad ? sp.total : setQids_(a).length, adaptive: ad, level: ad ? sp.level : '', rows: ad && sp.rows ? sp.rows.length : 0, word: ad && /(^|\|)word$/.test(sp.filter), who: clean_(a.target_type) === 'student' ? names[normCode_(a.target_id)] || clean_(a.target_id) : cls[clean_(a.target_id)] || clean_(a.target_id),
              from: fmtDay_(a.available_from), due: fmtDay_(a.due), status: clean_(a.status), started: mine.length, students: studs,
              done: studs.filter(function (x) { return x.state === 'done'; }).length };
   }).reverse();

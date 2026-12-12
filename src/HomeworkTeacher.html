@@ -20,7 +20,7 @@ function renderHw(l) {
   var rowsOf = function (list, past) {
     if (!list.length) return '<p class="empty">' + (past ? 'Nothing here.' : 'No assignments yet.') + '</p>';
     return list.map(function (a) {
-      return '<div class="panel hwrow"><div class="tbar"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.who) + ' · ' + (a.adaptive ? 'about ' : '') + a.n + ' questions' + (a.adaptive ? ' · start ' + esc(LVL[a.level] || a.level) + (a.word ? ' · word problems' : '') : '') + ' · from ' + esc(a.from) + (a.due ? ' · due ' + esc(a.due) : '') +
+      return '<div class="panel hwrow"><div class="tbar"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.who) + ' · ' + (a.adaptive && a.rows ? a.rows + ' row' + (a.rows === 1 ? '' : 's') + ' · ' : a.adaptive ? 'about ' : '') + a.n + ' questions' + (a.adaptive && a.word ? ' · word problems' : '') + ' · from ' + esc(a.from) + (a.due ? ' · due ' + esc(a.due) : '') +
         ' · done ' + a.done + '/' + a.students.length + '</span><span class="wbtns" style="margin-left:auto">' +
         '<button class="btn ghost small" type="button" data-hwgo="' + esc(a.assignment_id) + '">Go over</button>' +
         (past ? '<button class="link" type="button" data-hwact="reopen" data-aid="' + esc(a.assignment_id) + '">Reopen</button>' : '<button class="link" type="button" data-hwact="close" data-aid="' + esc(a.assignment_id) + '">Close</button>') +

@@ -12,15 +12,16 @@
  * Browser → server calls (only these): login · homeData · mySkills · nextQuestion · peekNext (#71) · submitTry · useHint · reviewList ·
  *   teacherHome · teacherPathData · teacherSetPath · teacherSetAngles · teacherGrid · teacherCell · teacherSetLevel ·
  *   Practice with teacher (#9 v2): liveTyping (student) · tsHome · tsStart · tsClose · tsLive · tsCandidates · tsAssignNext (teacher)
- * The answer key never leaves the server except the ONE open question, encoded (Grade.gs encKey_); the server re-grades
- * every try (submitTry) and that is what is stored.
+ * The answer key never leaves the server except the open question and (#226c, placement / adaptive homework) the few prepared
+ * next-question branches, each encoded with its own attempt id (Grade.gs encKey_); the server re-grades every try (submitTry)
+ * and that is what is stored.
  * Source of truth: github.com/minhtranlab/math (PUBLIC: code only). Question data + keys live in the private Drive folder.
  */
 
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.42.0 (2026-12-12, #226 batch App E: placement Don’t know · no-prerequisite skills start at M at most · no difficulty stars for students · #226b the next question prepared for every outcome, never swapped once shown · teacher home = student name cards (+ Asked) · everything from the student page · Angles inside Path · answers log filter + Load more · homework rows (count + level per skill / sub-skill) · Close an assignment · assign from the Skills box · grade 9 courses = radians · #225 units come with every Course (placement by unit) · a path without units → placement by topic · #221 Practice with teacher: the next question comes with the save (the teacher can still change it; an answer before its open call is no switch; per-answer tabs read again under the lock) · paths store single sub-skills · #220 next question fast: compact question index, small gzip tab snapshots, library no longer cached whole · test students behind a toggle · prefetch only the student pages and never during a practice with teacher · #215 batch D · library re-sync with hints reviewed after Tony 10/12: speed (whole-answer cache + browser copy, prefetch), path-only pickers and My skills, path panel Course · Suggestions · Customize, session length, Mixed spillover, hidden test accounts, student Refresh, hint with the question, GAP211 + second tags + word_problem)';
+var APP_VERSION = 'v0.43.0 (2026-12-12, #226c Next at once: the server prepares the next question for every outcome (key + attempt id), the page shows the branch of its own outcome and the save accepts it (never swapped; disagreements logged) · page band = stored pace · Practice with teacher: Next at once, the teacher pick before Next is shown, after Next it comes after · placement: fast right at the capped M may try H · Assignments: rows instead of start level)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

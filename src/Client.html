@@ -2,7 +2,7 @@
 /* ===================== MSB — student screens: sign-in, home (my path, review list), one question =====================
    Talks to the server only through API (Api.html). Grading for the instant ✓/✗ = msbGrade_ (Grade.gs, the server's own
    function sent as text); the server re-grades every try and its answer wins (mismatch → the screen follows the server). */
-var S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', shownAt: 0, busy: false, scope: {} };
+var S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', shownAt: 0, busy: false, scope: {}, brSent: {} };
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -302,14 +302,16 @@ function openQuestion(after, from, first) {
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId();
-  // #226b a question is shown only once the server has chosen it (never a guess that may be swapped);
+  var held = null;   // #226b/c a question is shown only once it is final: the server's choice, a branch the save makes the server accept, or the held teacher question
   S.pre = null;                                                      // the peek / the branches only preload content + figures
+  var bn = from && S.brNext && S.brNext.from === from ? S.brNext.r : null; S.brNext = null;
+  if (bn) { S.br = null; S.next = null; renderQuestion(bn); return; }   // #226c the branch of the page's own outcome: at once (the save makes the server accept it)
   Promise.resolve(S.saving).then(function () {                       // #37: Next never overtakes the last Check
     if (first) { S.next = null; return first; }                                               // #51: Start brought its first question
     var pre = from && S.next && S.next.from === from ? S.next : null; S.next = null;          // #35: the next question came with the save
     if (pre && pre.slim) { var bq = brQ(pre.slim); if (bq) pre.q = bq; else pre = null; }      // #226b the branch already here: its content (else ask the server)
     S.br = null;
-    if (pre && S.scope.teacher) pre = null;                                                   // #226b Practice with teacher: the server opens it now — the teacher's choice if it changed meanwhile (nothing shown is ever replaced)
+    if (pre && S.scope.teacher) held = pre;                                                   // #226c Practice with teacher: at once (#221); the server keeps it even if the teacher changes Up next now
     return pre || API.nextQuestion(S.code, opts);
   }).then(function (r) {
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
@@ -317,17 +319,17 @@ function openQuestion(after, from, first) {
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
+    if (held && held === r) heldConfirm(r, opts);
     if (r.changed && !r.teacher_changed) msgBox(CHANGED_T, 'Here is your current question.');   // (#226b the teacher's change came before anything was shown: no box)
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
 }
-/** (#226b not used any more: the held question is opened by the server BEFORE it is shown.) #221 Practice with teacher: the question that came with the save is on screen (Check works at once). The server is told
+/** #221 / #226c Practice with teacher: the question that came with the save is on screen (Check works at once). The server is told
  *  it is opened; if the teacher chose another question meanwhile (or closed the practice), the screen switches to that. */
 function heldConfirm(r, opts) {
-  var aid = r.attempt_id, o2 = {}; Object.keys(opts).forEach(function (k) { o2[k] = opts[k]; }); o2.confirm = aid;
+  var aid = r.attempt_id, o2 = {}; Object.keys(opts).forEach(function (k) { o2[k] = opts[k]; }); o2.confirm = aid; o2.shown = true;   // #226c it is on screen: the server keeps it
   API.nextQuestion(S.code, o2).then(function (c) {
     if (!S.cur || S.cur.attempt_id !== aid || !$('#scr-q.on') || (S.cur.tries && S.cur.tries.length) || S.busy) return;   // answered / moved on meanwhile (the save opens it on the server)
-    if (c && c.ok && c.attempt_id === aid) return;                           // the same question: nothing to do
-    if (c && c.ok && c.q) { renderQuestion(c); msgBox('New question', 'Your teacher chose a different question.'); return; }
+    if (c && c.ok) return;                                                   // kept (#226c a shown question never changes; the teacher's pick comes after it)
     if (c && !c.ok && c.ts_done) { openPracticeSummary({ session: c.session }); return; }
     if (c && !c.ok) $('#q-card').innerHTML = '<p class="empty">' + esc(c.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (/closed/.test(c.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + '</div>';
   }).catch(function () {});
@@ -348,13 +350,63 @@ function prePeek(after) {
 /** #226b placement + adaptive homework: while the student works on this question, the next one for EACH outcome (right fast /
  *  right / right slow / wrong or don't know) is fetched and kept (content; figures preloaded). The save brings the server's
  *  choice (only its qid when we hold that branch); Next shows it. A branch the server did not choose is never shown. */
-function preBranch() {
+function preBranch(again) {
+  if (!S.cur || !S.scope.hw || S.cur.pending) return;
   var aid = S.cur.attempt_id, opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
+  if (again && S.br && S.br.from === aid) opts.stamp = S.br.stamp;
   API.nextBranches(S.code, opts).then(function (p) {
     if (!S.cur || S.cur.attempt_id !== aid || !p || !p.ok) return;
-    S.br = { from: aid, list: p.list || [] };
+    if (p.same && S.br && S.br.from === aid) return;                     // nothing it depends on changed
+    S.br = { from: aid, list: p.list || [], b: p.b || {}, band: p.band || null, stamp: p.stamp || '' };
     S.br.list.forEach(function (x) { (x.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); });
   }).catch(function () {});
+  clearTimeout(S.brT); S.brT = setTimeout(function () { if (S.cur && S.cur.attempt_id === aid && !S.busy && $('#scr-q.on')) preBranch(true); }, BR_EVERY);   // (b) asked again every so often
+}
+var BR_EVERY = 25000;
+/** #226c the save's answer for a question whose branch the page already shows (or will show on Next). The server accepts it
+ *  (br_ok, the same attempt id). Only if it could not (the item is gone) the server's own question is used: shown at once if
+ *  the student is still on the feedback; if the branch is already on screen it is replaced — logged (S.brSwaps), should be 0. */
+function brCheckSave(aid, r) {
+  var bid = S.brSent[aid]; if (!bid) return; delete S.brSent[aid];
+  if (!r || !r.next || r.next.from !== aid) {
+    if (r && r.ok && r.finished && !(r.hw && r.hw.set_done)) return;
+    if (S.brNext && S.brNext.from === aid) S.brNext = null;             // the set ended / nothing came: Next asks the server
+    if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; openQuestion(); }
+    return;
+  }
+  if (r.next.attempt_id === bid) return;                               // accepted (the normal case)
+  if (S.brNext && S.brNext.from === aid) S.brNext = null;               // not shown yet: Next shows the server's
+  if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; var nq = r.next; if (nq.slim) nq.q = brQ(nq.slim); S.next = null; if (nq.q) renderQuestion(nq); else openQuestion(); }
+}
+/** #226c Practice with teacher: while the student reads the feedback, the question that came with the save waits (held). Every
+ *  3 s the page asks if it is still the teacher's Up next 1; if the teacher picked another, that one replaces it BEFORE it is
+ *  shown. Stops at Next (from then on the shown question stays; a later teacher pick comes after it). */
+function heldWatch(aid) {
+  clearInterval(S.hwT);
+  S.hwT = setInterval(function () {
+    if (!S.cur || S.cur.attempt_id !== aid || !S.next || S.next.from !== aid || !S.scope.teacher || !$('#scr-q.on')) { clearInterval(S.hwT); return; }
+    if (S.hwBusy || document.hidden) return; S.hwBusy = true; var hid = S.next.attempt_id;
+    API.tsHeldCheck(S.code, hid, deviceId()).then(function (c) {
+      S.hwBusy = false;
+      if (!c || c.same || !c.next || !c.next.ok) return;
+      if (S.cur && S.cur.attempt_id === aid && S.next && S.next.attempt_id === hid) { c.next.from = aid; S.next = c.next; (c.next.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }
+    }).catch(function () { S.hwBusy = false; });
+  }, HELD_EVERY);
+}
+var HELD_EVERY = 3000;
+/** #226c the outcome class of a finished question — the SAME inputs the placement ladder / homework rule read (Practice.gs
+ *  PRE_BR_): right 1st try F / N / S by the page's own timer (working time vs the server's limits), right later R2, else W. */
+function brBand(sec) {
+  var b = S.br && S.br.band; if (!b) return '';
+  var work = Math.max(0, (Number(sec.sec) || 0) - (Number(sec.away_sec) || 0)) + (Number(b.prior) || 0);
+  return work <= b.f ? 'F' : work <= b.n ? 'N' : 'S';
+}
+function brClass(ok, tryNo, band) { return ok ? (tryNo === 1 ? band : 'R2') : 'W'; }
+/** The branch to show for this outcome (content + key + its attempt id), or null → Next waits for the server (c). */
+function brFor(aid, cls) {
+  if (!cls || !S.br || S.br.from !== aid) return null;
+  var qid = S.br.b[cls]; if (!qid) return null;
+  return S.br.list.filter(function (x) { return x.q.qid === qid && x.k && x.attempt_id; })[0] || null;
 }
 function brHave(aid) { return S.br && S.br.from === aid ? S.br.list.map(function (x) { return x.q.qid; }) : []; }
 function brQ(qid) { var hit = S.br && S.br.list.filter(function (x) { return x.q.qid === qid; })[0]; return hit ? hit.q : null; }
@@ -458,9 +510,10 @@ function dontKnow() {
   S.busy = true;
   var aid = S.cur.attempt_id, qid = S.cur.q.qid, sec = timing(); sec.n = tryCount() + 1;
   var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.dont_know = true; nx.have = brHave(aid);
+  var bb = brFor(aid, 'W'); if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: aid, r: bb }; S.brSent[aid] = bb.attempt_id; }   // #226c = wrong: its branch at once
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, "(don't know)", sec, false, nx); });
   S.saving = sp.catch(function () {});
-  sp.then(function (r) { if (r && r.next && r.next.from === aid) S.next = r.next; }).catch(function () {});
+  sp.then(function (r) { if (r && r.next && r.next.from === aid) S.next = r.next; brCheckSave(aid, r); }).catch(function () {});
   openQuestion(qid, aid);
 }
 function check() {
@@ -483,11 +536,18 @@ function check() {
   syncText('Saving…');
   var aid = S.cur.attempt_id;
   var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); if (S.scope.hw) nx.have = brHave(S.cur.attempt_id);   // #35: the next question comes back with the save (#221: in Practice with teacher too)
+  if (S.scope.hw && ok !== null && (ok || tryNo >= max)) {          // #226c finished here: the page's band + the branch of its own outcome (shown on Next at once; the server accepts it)
+    var band = brBand(sec); if (band && ok && tryNo === 1) nx.band = band;
+    var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
+    if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; S.brSent[S.cur.attempt_id] = bb.attempt_id; }
+  }
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
   sp.then(function (r) {
     if (r && r.next && r.next.from === aid) { S.next = r.next; if (r.next.q) (r.next.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }   // #35: Next shows it without another server call (even if Next was already pressed)
+    brCheckSave(aid, r);                                              // #226c the server took the branch the page shows (else: logged; the rare fallback)
+    if (r && r.next && r.next.from === aid && S.scope.teacher && r.next.ok) heldWatch(aid);   // #226c the teacher may change Up next while the student reads the feedback
     if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher && !(r.next && r.next.from === aid)) prePeek();   // (#221 not needed when the next came with the save)   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
