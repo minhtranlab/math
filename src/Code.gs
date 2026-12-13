@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.44.0 (2026-12-13, #216: skill map with 9 blocks, opened in place (My skills + the teacher\'s Skills) · student page: This week + Focus now cards · in-session board: look back with your answers, squares by 20, Mark for review)';
+var APP_VERSION = 'v0.44.1 (2026-12-13, #216 fix: a week with under 5 answers showed "undefined%" on the live app · #216: skill map with 9 blocks, opened in place (My skills + the teacher\'s Skills) · student page: This week + Focus now cards · in-session board: look back with your answers, squares by 20, Mark for review)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

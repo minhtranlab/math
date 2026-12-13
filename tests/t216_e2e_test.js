@@ -35,6 +35,8 @@ const { TEACHER } = require('./server');
     check(/^11 questions · \d+% right first try$/.test(hl.trim()), 'headline: "' + hl.trim() + '"');
     const fo = await tp.$$eval('.pfc-fo', x => x.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
     check(fo.length >= 1 && /Find a side/.test(fo[0]) && /20%$/.test(fo[0]), 'Focus now: ' + fo.join(' | '));
+    check(await tp.evaluate(() => { const d = JSON.parse(JSON.stringify(PF.d)); d.prog.weeks = [{ q: 3, right1: 2 }, { q: 0, right1: 0 }, { q: 6, right1: 3 }, { q: 4, right1: 4 }]; const h = pfKeyNums(d); return !/undefined|NaN/.test(h) && /3 q/.test(h) && /4 q/.test(h); }),
+      'live data drops null (pct missing): "3 q" / "4 q", never "undefined%"');
     await shot(tp, 'T216_01_student_page_cards_ipad');
 
     console.log('2. 1D: the teacher\'s Skills = one row per skill, ▸ opens the sub-skills, ticks kept');
