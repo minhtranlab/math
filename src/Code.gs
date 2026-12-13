@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.43.0 (2026-12-12, #226c Next at once: the server prepares the next question for every outcome (key + attempt id), the page shows the branch of its own outcome and the save accepts it (never swapped; disagreements logged) · page band = stored pace · Practice with teacher: Next at once, the teacher pick before Next is shown, after Next it comes after · placement: fast right at the capped M may try H · Assignments: rows instead of start level)';
+var APP_VERSION = 'v0.43.1 (2026-12-13, #226c fix: a wrong-twice answer kept the branch on screen only until the first save came back — now only the save that carries the branch is checked; branches are asked for after that save · v0.43.0: Next at once: the server prepares the next question for every outcome (key + attempt id), the page shows the branch of its own outcome and the save accepts it (never swapped; disagreements logged) · page band = stored pace · Practice with teacher: Next at once, the teacher pick before Next is shown, after Next it comes after · placement: fast right at the capped M may try H · Assignments: rows instead of start level)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

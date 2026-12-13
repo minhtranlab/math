@@ -70,6 +70,8 @@ const hs = call('hwStart', ST, pa.assignment_id, 't'), sc = { hw: hs.set_id };
 console.log('1b. the band limits the page gets = the server\'s own band');
 let q = call('nextQuestion', ST, Object.assign({ device: 't' }, sc));
 let br = call('nextBranches', ST, Object.assign({ after: q.q.qid }, sc));
+const early = call('nextBranches', ST, Object.assign({ after: 'NOT-OPEN-YET' }, sc));
+check(early.ok && Object.values(early.b).every(v => v === '') && !early.list.length, 'branches for a question the server has not opened yet (the page is ahead of its save) → none (the page waits)');
 g.fresh(); const lq = X.libQuestion_(q.q.qid), A0 = T('Attempts').find(a => a.attempt_id === q.attempt_id);
 let bandSame = 0, bandN = 0;
 for (let w = 0; w <= 600; w += 1) { bandN++; const pageB = w <= br.band.f ? 'F' : w <= br.band.n ? 'N' : 'S'; if (pageB === X.bandOfTime_(w + br.band.prior, A0.difficulty, lq.type, A0.subskill)) bandSame++; }
