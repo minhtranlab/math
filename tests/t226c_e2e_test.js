@@ -44,6 +44,19 @@ const ST = 'FX-T03';
       check(prev && ['fast', 'normal', 'slow'].includes(prev.pace) && prev.result === 'right_1', 'the page\'s band stored as the pace of the answered question: ' + prev.pace);
       if (k === 0) await shot(sp, 'T226c_01_placement_next_at_once_phone');
     }
+    console.log('1b. wrong twice (two saves, each 2.5 s, one after the other) → Next: the W branch at once, it stays');
+    for (let k = 0; k < 2; k++) {
+      await sp.waitForFunction(() => S.br && S.cur && S.br.from === S.cur.attempt_id && S.br.band, null, { timeout: 20000 });
+      const b1 = await sp.evaluate(() => ({ aid: S.cur.attempt_id, W: S.br.b.W, t: S.cur.q.type }));
+      const wrong1 = async (v) => { if (b1.t === 'mcq') { const k0 = keyOf(await sp.evaluate(() => S.cur.q.qid)); await sp.click('#q-card .ch:not([data-l="' + k0 + '"]):not(.no)'); } else await sp.fill('#q-num', v); await sp.click('#q-check'); };
+      await wrong1('123456'); await sleep(300); if (!(await sp.$('#q-next'))) await wrong1('654321');
+      await sp.waitForSelector('#q-next'); const t0 = Date.now(); await sp.click('#q-next');
+      await sp.waitForFunction(a => S.cur && S.cur.attempt_id && S.cur.attempt_id !== a && S.spec, b1.aid, { timeout: 15000 });
+      const dt = Date.now() - t0, shown = await sp.evaluate(() => S.cur.q.qid);
+      const seen = [...new Set(await watch(6000))];
+      check(dt < 600 && shown === b1.W && seen.length === 1, 'wrong ×2 → Next → the W branch ' + shown + ' in ' + dt + ' ms; it stays while both saves come back (' + seen.join(' → ') + ')');
+    }
+    check(await sp.evaluate(() => (S.brSwaps || 0) === 0), 'S.brSwaps = 0');
     console.log('2. Don\'t know → at once');
     await sp.waitForFunction(() => S.br && S.cur && S.br.from === S.cur.attempt_id, null, { timeout: 20000 });
     let a0 = await sp.evaluate(() => ({ aid: S.cur.attempt_id, W: S.br.b.W }));

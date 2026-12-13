@@ -235,6 +235,7 @@ function nextQuestionF_(code, opts) {
     var scope = ts ? 'teacher:' + clean_(ts.session_id) : ps ? 'ps:' + clean_(ps.pset_id) : hs ? 'hw:' + clean_(hs.set_id) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path';
     var mine = attemptsOf_(code); profMark_('attempts');
     var open = mine.filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope; })[0];
+    if (opts.as && opts.dry && open && clean_(open.qid) !== String(opts.after || '')) return { ok: false, empty: true, msg: 'not yet' };   // #226c branches asked for a question the server has not opened yet: none
     if (opts.dry && open && clean_(open.qid) === String(opts.after || '')) {     // #71 peek: the open question counts as done (nothing is written)
       var was = open, br = PRE_BR_[opts.as] || null; mine = mine.map(function (a) { if (a !== was) return a; var c = {}; Object.keys(a).forEach(function (k) { c[k] = a[k]; }); c.status = 'done'; c.finished_at = nowIso_(); if (br) { c.result = br.result; c.pace = br.pace; c.hint_used = ''; } return c; }); open = null;   // #226b as = one possible outcome of the open question
     }

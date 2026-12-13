@@ -2,7 +2,7 @@
 /* ===================== MSB — student screens: sign-in, home (my path, review list), one question =====================
    Talks to the server only through API (Api.html). Grading for the instant ✓/✗ = msbGrade_ (Grade.gs, the server's own
    function sent as text); the server re-grades every try and its answer wins (mismatch → the screen follows the server). */
-var S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', shownAt: 0, busy: false, scope: {}, brSent: {} };
+var S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', shownAt: 0, busy: false, scope: {} };
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -354,7 +354,10 @@ function preBranch(again) {
   if (!S.cur || !S.scope.hw || S.cur.pending) return;
   var aid = S.cur.attempt_id, opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
   if (again && S.br && S.br.from === aid) opts.stamp = S.br.stamp;
-  API.nextBranches(S.code, opts).then(function (p) {
+  Promise.resolve(S.saving).then(function () {                       // the save that creates this question's attempt goes first (a branch shown at once)
+    if (!S.cur || S.cur.attempt_id !== aid) return null;
+    return API.nextBranches(S.code, opts);
+  }).then(function (p) {
     if (!S.cur || S.cur.attempt_id !== aid || !p || !p.ok) return;
     if (p.same && S.br && S.br.from === aid) return;                     // nothing it depends on changed
     S.br = { from: aid, list: p.list || [], b: p.b || {}, band: p.band || null, stamp: p.stamp || '' };
@@ -366,8 +369,7 @@ var BR_EVERY = 25000;
 /** #226c the save's answer for a question whose branch the page already shows (or will show on Next). The server accepts it
  *  (br_ok, the same attempt id). Only if it could not (the item is gone) the server's own question is used: shown at once if
  *  the student is still on the feedback; if the branch is already on screen it is replaced — logged (S.brSwaps), should be 0. */
-function brCheckSave(aid, r) {
-  var bid = S.brSent[aid]; if (!bid) return; delete S.brSent[aid];
+function brCheckSave(aid, r, bid) {
   if (!r || !r.next || r.next.from !== aid) {
     if (r && r.ok && r.finished && !(r.hw && r.hw.set_done)) return;
     if (S.brNext && S.brNext.from === aid) S.brNext = null;             // the set ended / nothing came: Next asks the server
@@ -510,10 +512,10 @@ function dontKnow() {
   S.busy = true;
   var aid = S.cur.attempt_id, qid = S.cur.q.qid, sec = timing(); sec.n = tryCount() + 1;
   var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.dont_know = true; nx.have = brHave(aid);
-  var bb = brFor(aid, 'W'); if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: aid, r: bb }; S.brSent[aid] = bb.attempt_id; }   // #226c = wrong: its branch at once
+  var bb = brFor(aid, 'W'); if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: aid, r: bb }; }   // #226c = wrong: its branch at once
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, "(don't know)", sec, false, nx); });
   S.saving = sp.catch(function () {});
-  sp.then(function (r) { if (r && r.next && r.next.from === aid) S.next = r.next; brCheckSave(aid, r); }).catch(function () {});
+  sp.then(function (r) { if (r && r.next && r.next.from === aid) S.next = r.next; if (bb) brCheckSave(aid, r, bb.attempt_id); }).catch(function () {});
   openQuestion(qid, aid);
 }
 function check() {
@@ -539,14 +541,14 @@ function check() {
   if (S.scope.hw && ok !== null && (ok || tryNo >= max)) {          // #226c finished here: the page's band + the branch of its own outcome (shown on Next at once; the server accepts it)
     var band = brBand(sec); if (band && ok && tryNo === 1) nx.band = band;
     var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
-    if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; S.brSent[S.cur.attempt_id] = bb.attempt_id; }
+    if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; }
   }
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
   sp.then(function (r) {
     if (r && r.next && r.next.from === aid) { S.next = r.next; if (r.next.q) (r.next.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }   // #35: Next shows it without another server call (even if Next was already pressed)
-    brCheckSave(aid, r);                                              // #226c the server took the branch the page shows (else: logged; the rare fallback)
+    if (nx.want) brCheckSave(aid, r, nx.want.aid);                    // #226c only THIS save carries the branch: did the server take it? (else: logged; the rare fallback)
     if (r && r.next && r.next.from === aid && S.scope.teacher && r.next.ok) heldWatch(aid);   // #226c the teacher may change Up next while the student reads the feedback
     if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher && !(r.next && r.next.from === aid)) prePeek();   // (#221 not needed when the next came with the save)   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
