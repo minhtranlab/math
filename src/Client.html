@@ -217,7 +217,42 @@ function msRow(x) {
          (x.gain ? ' <span class="gain">+' + half(x.gain) + '</span>' : '') + '</span>' +
          (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practice</button>' : '<span></span>') + '</div>';
 }
+/** #216 (Minh picked 1D, like SML's skill map): 9 blocks (Easy · Medium · Hard), the app colour = where the student is,
+ *  GREEN blocks = gained in the chosen period (+n beside them). Halves are half blocks. Used for skills and sub-skills. */
+function blocks9(pos, gain, small) {
+  var P = Math.max(0, Math.min(9, Math.round((Number(pos) || 0) * 2) / 2)), G = Math.max(0, Math.min(P, Math.round((Number(gain) || 0) * 2) / 2)), B = P - G, h = '<span class="b9' + (small ? ' sm' : '') + '" aria-label="' + half(P) + ' of 9' + (G ? ', +' + half(G) : '') + '">';
+  for (var L = 0; L < 3; L++) { h += '<span class="g">'; for (var j = 0; j < 3; j++) { var k = 3 * L + j, c = '';
+    if (k + 1 <= B) c = 'f'; else if (k + 0.5 <= B) c = k + 1 <= P ? 'fn' : 'h'; else if (k + 1 <= P) c = 'n'; else if (k + 0.5 <= P) c = 'hn';
+    h += '<i class="' + c + '"></i>'; } h += '</span>'; }
+  return h + '</span>';
+}
+function b9plus(g) { return '<span class="b9p">' + (g > 0 ? '+' + half(g) : '') + '</span>'; }
+function msAvg(subs, f) { if (!subs.length) return 0; return Math.round(subs.reduce(function (t, x) { return t + (Number(f(x)) || 0); }, 0) / subs.length * 2) / 2; }
+MS.vs = 'w'; MS.open = {};
+/** #216 1D: topic headings → one row per skill (its 9 blocks = the mean of its sub-skills on the path) → ▸ opens its sub-skills
+ *  right under it as small 9-block strips (+ Example / Learn on Khan / Practice), and "Practise 5 · this skill". */
 function msPathHtml(d) {
+  var p = d.path, g = function (x) { return MS.vs === 'm' ? x.gain_m : x.gain; };
+  var tot = p.skills.reduce(function (t, k) { return t + k.subs.reduce(function (a, x) { return a + (Number(g(x)) || 0); }, 0); }, 0);
+  var h = '<div class="ms9-top"><p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + ((tot = MS.vs === 'm' ? tot : d.week_gain) ? ' · <span class="gain">+' + half(tot) + (MS.vs === 'm' ? ' this month' : ' this week') + '</span>' : '') + '</p>' +
+    '<span class="seg ms9vs" role="group" aria-label="Gained since">' + [['w', 'vs last week'], ['m', 'vs last month']].map(function (o) { return '<button type="button" class="mini' + (MS.vs === o[0] ? ' on' : '') + '" data-msvs="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
+  if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practiced.</p>';
+  if (!p.n) return h + '<p class="empty">Nothing practiced yet — tick sub-skills on Home and press Start.</p>';
+  h += '<div class="rcard ms9">';
+  var lastT = null;
+  p.skills.forEach(function (k) {
+    if (k.topic !== lastT) { lastT = k.topic; var ks = p.skills.filter(function (x) { return x.topic === k.topic; });
+      h += '<p class="ms9-t"><span>' + esc(k.topic || 'Skills') + '</span><span>' + ks.filter(function (x) { return x.subs.some(function (u) { return u.started; }); }).length + ' of ' + ks.length + ' started</span></p>'; }
+    var open = !!MS.open[k.id], pos = msAvg(k.subs, function (x) { return x.position; }), gn = msAvg(k.subs, g), live = k.subs.filter(function (u) { return u.n_live; });
+    h += '<button type="button" class="ms9-r' + (open ? ' on' : '') + '" data-ms9="' + esc(k.id) + '" aria-expanded="' + open + '"><span class="car">' + (open ? '▾' : '▸') + '</span><span class="nm">' + esc(k.name) + '</span>' + blocks9(pos, gn) + b9plus(gn) + '</button>';
+    if (open) h += '<div class="ms9-subs">' + k.subs.map(function (x) {
+      return '<div class="ms9-s' + (x.started ? '' : ' ns') + '"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' +
+        blocks9(x.position, g(x), true) + b9plus(g(x)) + (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practice</button>' : '<span></span>') + '</div>'; }).join('') +
+      (live.length ? '<div class="ms9-go"><button class="btn small" type="button" data-start="skill" data-ids="' + esc(live.map(function (u) { return u.id; }).join(',')) + '">Practise 5 · this skill</button></div>' : '') + '</div>';
+  });
+  return h + '</div>';
+}
+function msPathHtmlOld(d) {
   var p = d.path, h = '<p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
   if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practiced.</p>';
   if (!p.n) return h + '<p class="empty">Nothing practiced yet — tick sub-skills on Home and press Start.</p>';
@@ -255,9 +290,12 @@ function openSkills(fresh) {
 }
 $('#ms-list').addEventListener('click', function (ev) {
   var t = ev.target.closest('[data-mstab]'); if (t) { MS.tab = t.getAttribute('data-mstab'); msDraw(); return; }
+  if ((t = ev.target.closest('[data-msvs]'))) { MS.vs = t.getAttribute('data-msvs'); msDraw(); return; }                       // #216 gains vs last week / month
+  if ((t = ev.target.closest('[data-ms9]'))) { var k = t.getAttribute('data-ms9'); MS.open[k] = !MS.open[k]; msDraw(); return; }   // #216 ▸ opens the sub-skills in place
   var b = ev.target.closest('[data-start]'); if (!b) return;
   b.disabled = true;                                                   // #46: Practice = a set of 5 on that sub-skill (like SML)
-  startSet([b.getAttribute('data-id')], 5, function () { b.disabled = false; });   // #51: errors show on the question screen
+  var ids = b.getAttribute('data-start') === 'skill' ? b.getAttribute('data-ids').split(',') : [b.getAttribute('data-id')];   // #216 Practise 5 · this skill
+  startSet(ids, 5, function () { b.disabled = false; });   // #51: errors show on the question screen
 });
 $('#home-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-start]'); if (!b) return;
@@ -297,6 +335,7 @@ function startSet(ids, n, done) {
 }
 function openQuestion(after, from, first) {
   location.hash = 'q'; show('scr-q'); S.cur = null;                 // a late reply for the last question is ignored from here on
+  bdClose();   // #216 a board / look-back sheet never stays over a new question
   $('#q-card').innerHTML = '<div class="spinner"></div>'; $('#q-sub').textContent = ''; $('#q-cnt').textContent = ''; $('#q-fr').innerHTML = '';
   $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
   toolsHost('q-work', '');
@@ -416,7 +455,7 @@ function brQ(qid) { var hit = S.br && S.br.list.filter(function (x) { return x.q
 function preConfirm(r) {
   var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
   if (r.pos) $('#q-no').textContent = r.pos;
-  $('#q-pos').textContent = qPosText(r);   // #214 · #215
+  $('#q-pos').textContent = qPosText(r); bdSync();   // #214 · #215 · #216 board
   if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
   var b = $('#q-check'); if (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.removeAttribute('title'); b.textContent = 'Check'; }
   var h = $('#q-hint'); if (h) h.disabled = false;
@@ -434,7 +473,7 @@ function renderQuestion(r) {
   if (!S.qk || S.qkScope !== JSON.stringify(S.scope)) { S.qk = 0; S.qkScope = JSON.stringify(S.scope); }
   if (S.qkAid !== r.attempt_id) { S.qk++; S.qkAid = r.attempt_id; }
   $('#q-no').textContent = r.pos || S.qk; $('#q-lv').textContent = '';   // #226 no difficulty stars on the question screen
-  $('#q-pos').textContent = qPosText(r);   // #214 · #215
+  $('#q-pos').textContent = qPosText(r); bdSync();   // #214 · #215 · #216 board
   $('#q-fname').textContent = S.name || '';
   var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
@@ -642,6 +681,77 @@ function finish() {
   var last = S.cur && S.cur.n && S.cur.pos >= S.cur.n && !S.scope.hw && !(S.cur.q && S.cur.q.part && S.cur.q.part.k < S.cur.q.part.n); // #46 the last question of a practice set → its result (#190 a homework: Next shows it) · #215 a practice with teacher of N questions too (a multi-part: after its last part)
   if (!$('#q-next')) a.innerHTML = '<span class="sync" id="q-sync">' + sync + '</span>' + (last ? '<button class="btn" id="q-res" type="button">See results</button>' : '<button class="btn" id="q-next" type="button">Next</button>');
 }
+/* ===================== #216 the in-session board (Minh picked 3A, like Bluebook) =====================
+   Practice with teacher / practice: ‹ looks at the question before (and the parts before, of a multi-part question) with the
+   student's own answers, read-only; › goes forward again (to the current question at the end); the "16 ▴ · 15 done" button
+   opens the board (squares by 20, how each went, ⚑ marks); ⚑ Mark flags a question for review. The current question
+   stays as it is underneath (nothing is lost). */
+var BD = { list: [], i: -1, scope: '' };
+function bdOn() { return !!(S.scope && !S.scope.hw && !S.scope.review && S.cur && S.cur.q); }
+function bdSync() {
+  var on = bdOn(), p = $('#q-pos');
+  $('#q-bk').classList.toggle('hidden', !on); $('#q-fwd').classList.toggle('hidden', !on); $('#q-mark').classList.toggle('hidden', !on);
+  p.classList.toggle('qboard', on); p.tabIndex = on ? 0 : -1;
+  if (on && p.textContent && !/▴/.test(p.textContent)) p.textContent = p.textContent + ' ▴';
+  if (on && !p.textContent) p.textContent = 'Board ▴';
+  var m = $('#q-mark'), mk = !!(S.cur && S.cur.marked); m.classList.toggle('on', mk); m.setAttribute('aria-pressed', mk); m.textContent = mk ? '⚑ Marked' : '⚑ Mark';
+  $('#q-bk').disabled = !on;
+}
+function bdLoad() {
+  var sc = JSON.stringify(S.scope);
+  return Promise.resolve(S.saving).then(function () { var o = {}; for (var k in S.scope) o[k] = S.scope[k]; o.cur = S.cur && S.cur.attempt_id || ''; return API.sessionBoard(S.code, o); }).then(function (r) { BD.list = (r && r.list) || []; BD.scope = sc; return BD.list; });
+}
+function bdBox() {
+  var b = $('#qbd'); if (!b) { b = document.createElement('div'); b.id = 'qbd'; b.className = 'qbd hidden'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); document.body.appendChild(b); }
+  return b;
+}
+function bdClose() { var b = $('#qbd'); if (b) { b.classList.add('hidden'); b.innerHTML = ''; } BD.i = -1; }
+function bdCur() { var a = S.cur && S.cur.attempt_id; for (var i = 0; i < BD.list.length; i++) if (BD.list[i].aid === a || BD.list[i].status === 'now') return i; return BD.list.length; }
+var BD_ST = { right: 'right 1st try', later: 'right later', wrong: 'not right', skipped: 'skipped', now: 'now' };
+function bdSheet(tab) {
+  var b = bdBox(), L = BD.list, cur = bdCur(), nums = [], by = {};
+  L.forEach(function (x, i) { if (!by[x.no]) { by[x.no] = []; nums.push(x.no); } by[x.no].push(i); });
+  var pages = Math.max(1, Math.ceil(nums.length / 20)), curNo = (L[cur] || {}).no || nums.length, pg = tab !== undefined ? tab : Math.floor((Math.max(1, curNo) - 1) / 20);
+  var done = L.filter(function (x) { return x.status !== 'now'; }).length;
+  var sq = function (i) { var x = L[i]; return '<button type="button" class="bd-c ' + x.status + (i === cur ? ' cur' : '') + '" data-bdv="' + i + '" aria-label="Question ' + x.no + x.part + ', ' + BD_ST[x.status] + (x.marked ? ', marked' : '') + '">' + x.no + x.part + (x.marked ? '<span class="bd-fl">⚑</span>' : '') + (i === cur ? '<small>now</small>' : '') + '</button>'; };
+  var h = '<div class="bd-sheet"><div class="bd-top"><b>This session · ' + done + ' done</b><button type="button" class="link bd-x" data-bdx>✕</button></div>';
+  if (pages > 1) { h += '<div class="bd-tabs">'; for (var p = 0; p < pages; p++) h += '<button type="button" class="' + (p === pg ? 'on' : '') + '" data-bdtab="' + p + '">' + (p * 20 + 1) + '–' + Math.min(nums.length, p * 20 + 20) + '</button>'; h += '</div>'; }
+  h += '<div class="bd-grid">' + nums.slice(pg * 20, pg * 20 + 20).map(function (n) { var ix = by[n]; return ix.length > 1 ? '<span class="bd-grp" style="grid-column:span ' + Math.min(5, ix.length) + '">' + ix.map(sq).join('') + '</span>' : sq(ix[0]); }).join('') + '</div>';
+  if (!L.length) h += '<p class="muted">No questions yet in this session.</p>';
+  h += '<p class="bd-leg"><span><i class="right"></i>right 1st try</span><span><i class="later"></i>right later</span><span><i class="wrong"></i>not right</span><span class="bd-flk">⚑ marked</span><span><i class="now"></i>now</span></p>' +
+       '<p class="bd-hint">Tap a square to look at that question again with your answers.</p></div>';
+  b.innerHTML = h; b.classList.remove('hidden'); BD.i = -1;
+}
+function bdOpenBoard() { var b = bdBox(); b.innerHTML = '<div class="bd-sheet"><div class="spinner"></div></div>'; b.classList.remove('hidden'); bdLoad().then(function () { bdSheet(); }).catch(function (e) { b.innerHTML = '<div class="bd-sheet"><p class="err">' + esc(API.msg(e)) + '</p><button type="button" class="btn ghost" data-bdx>Close</button></div>'; }); }
+/** One earlier question, read-only (its text, the student's answers and tries, right / wrong, the key for practice), with
+ *  ‹ › along the session and "Back to question N". */
+function bdView(i) {
+  var L = BD.list, x = L[i], cur = bdCur();
+  if (!x || x.status === 'now' || i >= cur) { bdClose(); return; }
+  BD.i = i; var b = bdBox(), curX = L[cur] || {}, back = '<button class="btn bd-back" type="button" data-bdx>Back to question ' + (curX.no ? curX.no + (curX.part || '') : 'now') + ' ›</button>';
+  var nav = '<div class="bd-nav"><button type="button" class="qnavb" data-bdv="' + (i - 1) + '"' + (i ? '' : ' disabled') + ' aria-label="Before">‹</button><button type="button" class="btn ghost small bd-mk' + (x.marked ? ' on' : '') + '" data-bdmk="' + i + '">' + (x.marked ? '⚑ Marked' : '⚑ Mark') + '</button><button type="button" class="qnavb" data-bdv="' + (i + 1) + '" aria-label="Forward">›</button></div>';
+  b.innerHTML = '<div class="bd-view"><div class="rpage rvpage"><div class="bd-banner"><b>Looking back at question ' + x.no + x.part + '</b> · your answers are kept</div><div class="spinner"></div></div></div>'; b.classList.remove('hidden');
+  API.reviewQuestion(S.code, { attempt_id: x.aid }).then(function (d) {
+    if (BD.i !== i) return;
+    b.innerHTML = '<div class="bd-view">' + rvHtml(d.q, x.no + x.part, back) .replace('<div class="rpage rvpage">', '<div class="rpage rvpage"><div class="bd-banner"><b>Looking back at question ' + x.no + x.part + '</b> · your answers are kept</div>') + nav + '</div>';
+    rvDecorate(b, d.q);
+  }).catch(function (e) { if (BD.i === i) b.innerHTML = '<div class="bd-view"><div class="rpage rvpage">' + back + '<p class="err">' + esc(API.msg(e)) + '</p></div></div>'; });
+}
+function bdMark(aid, on, after) {
+  S.saving = Promise.resolve(S.saving).then(function () { return API.markAttempt(S.code, aid, on); }).then(function (r) { if (after) after(r); }).catch(function () {});
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest ? ev.target : null; if (!t) return;
+  if (t.closest('#q-pos')) { if (bdOn()) bdOpenBoard(); return; }
+  if (t.closest('#q-bk')) { if (!bdOn()) return; var b = bdBox(); b.innerHTML = '<div class="bd-view"><div class="spinner"></div></div>'; b.classList.remove('hidden'); bdLoad().then(function () { var c = bdCur(); if (c > 0) bdView(c - 1); else bdClose(); }); return; }
+  if (t.closest('#q-mark')) { if (!S.cur || !S.cur.attempt_id) return; var on = !S.cur.marked, aid = S.cur.attempt_id; S.cur.marked = on; bdSync(); bdMark(aid, on); return; }
+  if (!t.closest('#qbd')) return;
+  var v;
+  if (t.closest('[data-bdx]') || t.id === 'qbd') { bdClose(); return; }
+  if ((v = t.closest('[data-bdtab]'))) { bdSheet(Number(v.getAttribute('data-bdtab'))); return; }
+  if ((v = t.closest('[data-bdmk]'))) { var k = Number(v.getAttribute('data-bdmk')), x = BD.list[k]; if (!x) return; x.marked = !x.marked; v.classList.toggle('on', x.marked); v.textContent = x.marked ? '⚑ Marked' : '⚑ Mark'; bdMark(x.aid, x.marked); return; }
+  if ((v = t.closest('[data-bdv]'))) { var j = Number(v.getAttribute('data-bdv')), y = BD.list[j]; if (!y || y.status === 'now') { bdClose(); return; } bdView(j); return; }
+});
 /** "See results": a practice set's result · #215 a practice with teacher of N questions: its summary. */
 /** #215 Mixed spillover in a report: "Mixed problems also helped: Sine rule +0.5 from mixed · …". */
 function mixedLine(r) { var m = (r && r.mixed) || []; return m.length ? '<p class="mixline">Mixed problems also helped: ' + m.map(function (x) { return esc(x.name) + ' <b>+' + half(x.pts) + ' from mixed</b>'; }).join(' · ') + '</p>' : ''; }

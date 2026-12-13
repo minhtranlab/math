@@ -31,7 +31,8 @@ const { TEACHER } = require('./server');
     check(E.st.gas.ctx.clientQuestion_({ qid: 'X', type: 'mcq', stem_html: '', choices: [], source_display: 'Source: Corbettmaths', source: { private: true, file: 'x' } }).source_display === 'Source: Corbettmaths' &&
           !('source' in E.st.gas.ctx.clientQuestion_({ qid: 'X', source: { private: true } })), 'server: only source_display goes to the browser, never the source record');
     await sp.click('#scr-q .qexit'); await sp.waitForSelector('#scr-home.on .ptree');
-    await sp.click('[data-go="skills"].btn'); await sp.waitForSelector('#ms-list .row');
+    await sp.click('[data-go="skills"].btn'); await sp.waitForSelector('#ms-list .ms9-r');
+    await sp.evaluate(() => { document.querySelectorAll('.ms9-r').forEach(b => { MS.open[b.dataset.ms9] = 1; }); msDraw(); });   // #216 1D: Khan links sit in the opened rows
     check((await sp.$$('#ms-list details.khan')).length >= 2, 'My skills: "Learn on Khan" on the rows that have links');
     await shot(sp, 'T16_02_myskills_khan');
     console.log('teacher side');

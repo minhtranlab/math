@@ -87,9 +87,10 @@ const { TEACHER } = require('./server');
     check(sub === homeData.cont.id, 'Start → a question of ' + sub);
 
     console.log('4. My skills: the path only (#215: no "All maths" while a path is on)');
-    await sp.evaluate(() => openSkills()); await sp.waitForSelector('#ms-list .smap');
-    const m1 = await sp.evaluate(() => ({ tabs: !!document.querySelector('.mstabs'), rows: document.querySelectorAll('#ms-list .row.ms').length, h3: document.querySelector('#ms-list .smap h3') ? document.querySelector('#ms-list .smap h3').textContent : '' }));
-    check(!m1.tabs && m1.rows === nPath && /My path/.test(m1.h3), '"My path" only: ' + m1.rows + ' rows = the path, no "All maths" tab');
+    await sp.evaluate(() => openSkills()); await sp.waitForSelector('#ms-list .ms9-r');
+    await sp.evaluate(() => { document.querySelectorAll('.ms9-r').forEach(b => { MS.open[b.dataset.ms9] = 1; }); msDraw(); });   // #216 1D: skill rows open in place
+    const m1 = await sp.evaluate(() => ({ tabs: !!document.querySelector('.mstabs'), rows: document.querySelectorAll('#ms-list .ms9-s').length }));
+    check(!m1.tabs && m1.rows === nPath, 'the path only: ' + m1.rows + ' sub-skill rows = the path, no "All maths" tab');
     await shot(sp, 'T79_06_student_myskills_path_phone');
     const ip = (await E.newPage()).page; await ip.setViewportSize({ width: 1180, height: 820 });
     await login(ip, E.url, ST); await ip.waitForSelector('#scr-home.on'); await shot(ip, 'T79_08_student_home_path_ipad');

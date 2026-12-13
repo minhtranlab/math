@@ -45,27 +45,13 @@ function renderProfile(d) {
   d.path.subs.forEach(function (u) { PF.pa.ticks[u] = 1; });
   h += pfSec('path', 'Path <span class="muted" id="pa-sum">' + paSumText() + '</span>', paBody);
   h += pfSec('pl', 'Placement', plBody);                                         // #214 unit placement (assigned, done alone)
-  // Skills
-  var on = d.skills.filter(function (u) { return u.on_path; }).length;
-  var sk = '', lastSk = '';
-  if (d.skills.length) {
-    sk = '<div class="tscroll"><table class="tbl pfsk"><thead><tr><th>Sub-skill</th><th>Score (0–9)</th><th class="r">1st try</th><th class="r">Done</th><th class="r">Hints</th><th class="r">Wrong twice</th><th class="r">Slow / rushed</th><th>Last</th></tr></thead><tbody>';
-    var lastTp = '';
-    d.skills.forEach(function (u) {
-      if (u.topic && u.topic !== lastTp) { lastTp = u.topic; lastSk = ''; sk += '<tr class="tp"><td colspan="8">' + esc(u.topic) + '</td></tr>'; }   // #71 C topic → skill
-      if (u.skill !== lastSk) { lastSk = u.skill; sk += '<tr class="sk"><td colspan="8"><label class="pfkt"><input type="checkbox" data-pfks="' + esc(u.skill_id) + '"' + (PF.ks[u.skill_id] ? ' checked' : '') + ' aria-label="Tick ' + esc(u.skill) + '"> ' + esc(u.skill) + '</label></td></tr>'; }   // #226 tick → Assign homework
-      sk += '<tr data-sub="' + esc(u.id) + '"><td><input type="checkbox" class="pfku" data-pfku="' + esc(u.id) + '" data-pfkof="' + esc(u.skill_id) + '"' + (PF.ku[u.id] || PF.ks[u.skill_id] ? ' checked' : '') + (PF.ks[u.skill_id] ? ' disabled' : '') + ' aria-label="Tick ' + esc(u.name) + '"> <button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>' + ' <span class="muted pfid">' + esc(u.id) + '</span>' +
-          (u.mix_wrong ? ' <span class="qchip mixq" title="wrong in a mixed problem">✗ ' + u.mix_wrong + ' in a mixed problem</span>' : '') + '</td>' +   // #51
-        '<td>' + (u.started || u.n ? pfBar(u) + ' <b class="pfsc">' + half(u.position) + '</b><span class="muted">/9</span>' + (u.help ? ' <span class="chip help">Needs help</span>' : '') : '<span class="chip ns">Not started</span>') + '</td><td class="r">' + (u.n ? pfPc(u.first_pc) : '') + '</td><td class="r">' + (u.n || '') + '</td>' +
-        '<td class="r">' + (u.hints || '') + '</td><td class="r">' + (u.wrong2 || '') + '</td><td class="r">' + (u.slow || u.rushed ? u.slow + ' / ' + u.rushed : '') + '</td><td class="pfwhen">' + esc(u.last) + '</td></tr>';
-    });
-    sk += '</tbody></table></div>';
-  } else sk = '<p class="empty">No answers yet.</p>';
+  // Skills — #216 (Minh picked 1D, like SML): topic → one row per skill (9 blocks, green = gained, tick box) → ▸ its sub-skills
+  var sk = d.skills.length ? pfSkillsHtml(d) : '<p class="empty">No answers yet.</p>';
   var nHelp = d.skills.filter(function (u) { return u.help; }).length;                       // #189 needs help (3+ wrongs in a day)
   var skH = '<section class="pfskills" id="pf-skills"><div class="tbar"><h2 class="h2" style="margin:0">Skills <span class="muted">' + d.skills.length + ' sub-skill' + (d.skills.length === 1 ? '' : 's') + '</span>' + (nHelp ? ' <span class="chip help">' + nHelp + ' needs help</span>' : '') + '</h2>' +
     '<button type="button" class="btn small" id="pf-skassign"' + (pfKtN() ? '' : ' disabled') + '>Assign homework (' + pfKtN() + ')</button>' +   // #226 from the ticked skills / sub-skills
     '<div class="seg pfvs" role="group" aria-label="Compare with">' + [['w', 'vs last week'], ['m', 'vs last month']].map(function (o) { return '<button type="button" class="mini' + (PF.vs === o[0] ? ' on' : '') + '" data-pfvs="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
-    '<p class="pflegend"><span class="pfb-k base"></span> before <span class="pfb-k gain"></span> gained ' + (PF.vs === 'm' ? 'in the last 30 days' : 'in the last 7 days') + ' <span class="pfb-k new"></span> started in that time</p>' + sk + '<div id="t-panel"></div></section>';   // #191 always shown, at the bottom
+    '<p class="pflegend">' + blocks9(2, 1, true) + ' <b class="pfl-a">where the student is</b> · <b class="pfl-g">green = gained</b> ' + (PF.vs === 'm' ? 'in the last 30 days' : 'in the last 7 days') + ' · ▸ opens the sub-skills</p>' + sk + '<div id="t-panel"></div></section>';   // #191 always shown, at the bottom
   // What to go over
   var go = '';
   go += '<h3 class="h3">What to practice first <span class="muted">(practice, last 30 days)</span></h3>' + (d.tips.length ? '<ul class="tips">' + d.tips.map(function (t) {
@@ -114,14 +100,28 @@ function renderProfile(d) {
   $('#t-main').innerHTML = h;
 }
 /* ---------- #191 key numbers · recent sets · skill bars vs last week / month ---------- */
+/** #216 (Minh picked 2B, like SML's My skills): two cards instead of the "This week" line + the table.
+ *  This week: questions + right first try (with the change vs last week) + level-ups, and a 4-week column chart of right
+ *  first try. Focus now: the weakest path sub-skills (5+ answers in 30 days, under 80 %) + the level-ups this week. */
 function pfKeyNums(d) {
-  var w = d.week || {}, m = d.month || {}, pc = function (x) { return x.pct === null || x.pct === undefined ? '—' : x.pct + '%'; };
-  var row = function (lab, f) { return '<tr><th>' + lab + '</th><td>' + f(w) + '</td><td>' + f(m) + '</td></tr>'; };
-  var mot = w.q ? '<p class="pfmot">This week: ' + (w.bars ? '<b>+' + half(w.bars) + ' bars</b> · ' : '') + w.q + ' question' + (w.q === 1 ? '' : 's') + ' · ' + pc(w) + ' right first try' + (w.solid_new ? ' · ' + w.solid_new + ' new Solid' : '') + '</p>' : '<p class="pfmot muted">No questions this week yet.</p>';
-  return mot + '<div class="tscroll"><table class="tbl pfnums"><thead><tr><th></th><th>This week</th><th>This month</th></tr></thead><tbody>' +
-    row('Questions', function (x) { return x.q || 0; }) + row('Right first try', pc) + row('Bars gained', function (x) { return x.bars ? '+' + half(x.bars) : '0'; }) +
-    row('Solid', function (x) { return (x.solid || 0) + (x.solid_new ? ' <span class="haup">(+' + x.solid_new + ' new)</span>' : ''); }) +
-    row('Needs help', function (x) { return x.help ? '<span class="chip help">' + x.help + ' sub-skill' + (x.help === 1 ? '' : 's') + '</span>' : '0'; }) + '</tbody></table></div>';
+  var P = d.prog || { weeks: [], focus: [], ups: [] }, w = P.weeks[3] || {}, lw = P.weeks[2] || {};
+  var dif = w.pct !== null && w.pct !== undefined && lw.pct !== null && lw.pct !== undefined ? w.pct - lw.pct : null;
+  var head = w.q ? '<p class="pfc-hl">' + w.q + ' question' + (w.q === 1 ? '' : 's') + (w.pct !== null ? ' · <span class="pfc-g">' + w.pct + '%</span> right first try' : '') + '</p>' : '<p class="pfc-hl muted">No questions this week yet</p>';
+  var sub = [];
+  if (dif !== null) sub.push(dif > 0 ? '<span class="pfc-up">▲</span> ' + dif + ' points better than last week' : dif < 0 ? '▼ ' + (-dif) + ' points below last week' : 'the same as last week');
+  if (P.ups.length) sub.push(P.ups.length + ' sub-skill' + (P.ups.length === 1 ? '' : 's') + ' levelled up');
+  if (w.q && w.pct === null) sub.push('a % shows from 5 answers');
+  var LB = ['3 wk ago', '2 wk ago', 'last week', 'this week'];
+  var cols = '<div class="pfc-cols">' + P.weeks.map(function (x, i) {
+    return '<div class="pfc-col' + (i === 3 ? ' now' : '') + '"><b>' + (x.pct === null ? (x.q ? '<span class="muted">' + x.q + ' q</span>' : '<span class="muted">—</span>') : x.pct + '%') + '</b><i style="height:' + (x.pct || 0) + '%"></i></div>'; }).join('') + '</div>' +
+    '<div class="pfc-xl">' + LB.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>';
+  var left = '<div class="pfc card"><h3 class="pfc-t">This week</h3>' + head + (sub.length ? '<p class="pfc-sub">' + sub.join(' · ') + '</p>' : '') + '<p class="pfc-cap">Right on the first try, week by week</p>' + cols + '</div>';
+  var fo = P.focus.length ? P.focus.map(function (o) { var c = o.pct < 50 ? 'r' : 'a';
+    return '<div class="pfc-fo"><button type="button" class="link pftip" data-pftip="' + esc(o.id) + '">' + esc(o.name) + '</button><span class="pfc-fb"><i class="' + c + '" style="width:' + o.pct + '%"></i></span><b class="' + c + '">' + o.pct + '%</b></div>'; }).join('')
+    : '<p class="empty">Nothing to focus on: no path sub-skill with 5+ answers under 80 % (last 30 days).</p>';
+  var ups = P.ups.length ? '<p class="pfc-lab">Level-ups this week</p><p class="pfc-ups">' + P.ups.map(function (u) { return '<span><span class="pfc-up">▲</span> ' + esc(u.name) + ' <b>' + u.from + ' → ' + u.to + '</b></span>'; }).join('') + '</p>' : '';
+  var right = '<div class="pfc card"><h3 class="pfc-t">Focus now</h3><p class="pfc-cap">Weakest sub-skills on the path (5+ answers, last 30 days)</p>' + fo + ups + '</div>';
+  return '<div class="pfcards">' + left + right + '</div>';
 }
 var PF_KIND = { homework: 'Homework', teacher: 'Practice with teacher', set: 'Practice set', own: 'Own practice', placement: 'Placement' };
 /** #226 the assignments still open for this student, each with Close (the student no longer sees it; the answers are kept). */
@@ -154,6 +154,35 @@ function pfRecentHtml(d) {
 }
 /** The score bar 0–9 (the levels at 3 and 6): the part before the period teal, the rise in the period orange; a sub-skill
  *  started in the period all in the "new" colour (SML's profile idea). */
+/** #216 the gain of a sub-skill in the chosen period (vs last week / month): started in that time → all of it. */
+function pfGain(u) {
+  var now = Math.max(0, Math.min(9, u.position || 0)), then = PF.vs === 'm' ? u.pos_m : u.pos_w, span = (PF.vs === 'm' ? 30 : 7) * 864e5;
+  if (then === null || then === undefined) return u.first_ms && PF.d && PF.d.now_ms - u.first_ms <= span ? now : 0;
+  return Math.max(0, now - then);
+}
+PF.skOpen = PF.skOpen || {};
+function pfSkillsHtml(d) {
+  var onP = d.skills.filter(function (u) { return u.on_path; }), off = d.skills.filter(function (u) { return !u.on_path; });
+  var list = d.path.subs.length && onP.length ? onP : d.skills;               // only the path's sub-skills (all when there is no path)
+  var groups = [], by = {};
+  list.forEach(function (u) { var g = by[u.skill_id]; if (!g) { g = by[u.skill_id] = { id: u.skill_id, name: u.skill, topic: u.topic, subs: [] }; groups.push(g); } g.subs.push(u); });
+  var avg = function (xs, f) { return xs.length ? Math.round(xs.reduce(function (t, x) { return t + (Number(f(x)) || 0); }, 0) / xs.length * 2) / 2 : 0; };
+  var h = '<div class="pf9">', lastT = null;
+  groups.forEach(function (g) {
+    if (g.topic !== lastT) { lastT = g.topic; h += '<p class="ms9-t"><span>' + esc(g.topic || 'Skills') + '</span></p>'; }
+    var open = !!PF.skOpen[g.id], pos = avg(g.subs, function (u) { return u.position; }), gn = avg(g.subs, pfGain), help = g.subs.some(function (u) { return u.help; });
+    h += '<div class="pf9-r' + (open ? ' on' : '') + '"><input type="checkbox" data-pfks="' + esc(g.id) + '"' + (PF.ks[g.id] ? ' checked' : '') + ' aria-label="Tick ' + esc(g.name) + '">' +
+      '<button type="button" class="pf9-h" data-pfsk9="' + esc(g.id) + '" aria-expanded="' + open + '"><span class="car">' + (open ? '▾' : '▸') + '</span><span class="nm">' + esc(g.name) + (help ? ' <span class="chip help">Needs help</span>' : '') + '</span>' + blocks9(pos, gn) + b9plus(gn) + '</button></div>';
+    if (open) h += '<div class="pf9-subs">' + g.subs.map(function (u) {
+      var st = u.n ? [pfPc(u.first_pc) + ' 1st try', u.n + ' done', u.hints ? u.hints + ' hint' + (u.hints === 1 ? '' : 's') : '', u.wrong2 ? u.wrong2 + ' wrong twice' : '', u.slow || u.rushed ? u.slow + ' slow / ' + u.rushed + ' rushed' : '', esc(u.last)].filter(String).join(' · ') : '<span class="muted">Not started</span>';
+      return '<div class="pf9-s" data-sub="' + esc(u.id) + '"><input type="checkbox" class="pfku" data-pfku="' + esc(u.id) + '" data-pfkof="' + esc(u.skill_id) + '"' + (PF.ku[u.id] || PF.ks[u.skill_id] ? ' checked' : '') + (PF.ks[u.skill_id] ? ' disabled' : '') + ' aria-label="Tick ' + esc(u.name) + '">' +
+        '<span class="nm"><button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button> <span class="muted pfid">' + esc(u.id) + '</span>' + (u.help ? ' <span class="chip help">Needs help</span>' : '') +
+        (u.mix_wrong ? ' <span class="qchip mixq" title="wrong in a mixed problem">✗ ' + u.mix_wrong + ' in a mixed problem</span>' : '') + '<span class="pf9-st">' + st + '</span></span>' +
+        blocks9(u.position, pfGain(u), true) + b9plus(pfGain(u)) + '</div>'; }).join('') + '</div>';
+  });
+  if (list !== d.skills && off.length) h += '<p class="pf9-off muted small">+ ' + off.length + ' sub-skill' + (off.length === 1 ? '' : 's') + ' practised outside the path: ' + off.map(function (u) { return '<button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>'; }).join(', ') + '</p>';
+  return h + '</div>';
+}
 function pfBar(u) {
   var now = Math.max(0, Math.min(9, u.position || 0)), then = PF.vs === 'm' ? u.pos_m : u.pos_w, span = (PF.vs === 'm' ? 30 : 7) * 864e5;
   var isNew = (then === null || then === undefined) && u.first_ms && PF.d && PF.d.now_ms - u.first_ms <= span;
@@ -440,6 +469,7 @@ $('#t-main').addEventListener('click', function (ev) {
   if ((t = ev.target.closest('[data-pfopen]'))) { pfOpen(t.getAttribute('data-pfopen')); return; }                                   // #191
   if ((t = ev.target.closest('[data-pfview]'))) { pfView(Number(t.getAttribute('data-pfview'))); return; }
   if (ev.target.closest('#pf-setmore')) { PF.nsets += 10; var rs = $('#pf-recent'); if (rs) rs.outerHTML = pfRecentHtml(PF.d); return; }
+  if ((t = ev.target.closest('[data-pfsk9]'))) { var g9 = t.getAttribute('data-pfsk9'); PF.skOpen[g9] = !PF.skOpen[g9]; renderProfile(PF.d); var r9 = document.querySelector('[data-pfsk9="' + g9 + '"]'); if (r9) r9.scrollIntoView({ block: 'center' }); return; }   // #216 ▸ a skill's sub-skills
   if ((t = ev.target.closest('[data-pfvs]'))) { PF.vs = t.getAttribute('data-pfvs'); renderProfile(PF.d); var sk = $('#pf-skills'); if (sk) sk.scrollIntoView({ block: 'start' }); return; }
   if (ev.target.closest('#pf-save')) { pfSave(); return; }
   if (ev.target.closest('#pf-rename')) { pfRename(); return; }
@@ -455,8 +485,10 @@ $('#t-main').addEventListener('toggle', function (ev) {
 }, true);
 /** #71 A3: a tip's sub-skill name → open Skills, scroll to that row and light it up. */
 function pfToRow(sub) {
-  var tr = document.querySelector('.pfsk tr[data-sub="' + (window.CSS && CSS.escape ? CSS.escape(sub) : sub) + '"]'); if (!tr) return;
-  $$('.pfsk tr.pfhl').forEach(function (x) { x.classList.remove('pfhl'); });
+  var u = PF.d && PF.d.skills.filter(function (x) { return x.id === sub; })[0];   // #216 open its skill first (the sub-skills are under a ▸)
+  if (u && !PF.skOpen[u.skill_id]) { PF.skOpen[u.skill_id] = 1; renderProfile(PF.d); }
+  var tr = document.querySelector('.pf9 [data-sub="' + (window.CSS && CSS.escape ? CSS.escape(sub) : sub) + '"]'); if (!tr) return;
+  $$('.pf9 .pfhl').forEach(function (x) { x.classList.remove('pfhl'); });
   tr.classList.add('pfhl'); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
   setTimeout(function () { tr.classList.remove('pfhl'); }, 4000);
 }

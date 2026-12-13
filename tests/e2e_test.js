@@ -63,8 +63,9 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     check(/Answer: 5\.00 cm/.test(await page.textContent('#q-fb')) && /★ · 0 of 9/.test(await page.textContent('#q-prog')), 'wrong twice → "Answer: 5.00 cm" + review; ★ · 0 of 9');
     await sleep(300); await shot(page, '06_wrong_twice_hint');
     await page.click('#scr-q .qexit'); await page.waitForSelector('#scr-home.on .ptree');
-    await page.click('#scr-home .hlinks [data-go="skills"]'); await page.waitForSelector('.lad');
-    const lad = await page.$$eval('.row.ms', rs => rs.map(r => r.querySelectorAll('b.f').length));
+    await page.click('#scr-home .hlinks [data-go="skills"]'); await page.waitForSelector('.ms9-r');
+    await page.evaluate(() => { document.querySelectorAll('.ms9-r').forEach(b => { MS.open[b.dataset.ms9] = 1; }); msDraw(); });   // #216 1D: open every skill
+    const lad = await page.$$eval('.ms9-s', rs => rs.map(r => r.querySelectorAll('.b9 i.f, .b9 i.n').length));
     check(lad[0] === 3 && /of 12 solid/.test(await page.textContent('#ms-list')), 'My skills: LABEL ladder 3 blocks (Medium), "0 of 12 solid"');
     check(/\+6 this week/.test(await page.textContent('#ms-list .rmeta')), 'My skills: "+6 this week" (LABEL +3 · #192 Q1: ANGLE has only M items, so its first answer starts at the M floor +3)');
     await shot(page, '07_my_skills');
@@ -92,7 +93,7 @@ const KEY = { 'FX-001': 'B', 'FX-005': 'A', 'FX-006': 'C', 'FX-007': 'A' };
     await login(ph, E.url, 'FX-T01'); await ph.waitForSelector('#scr-home.on .ptree');
     check(/1 of 12 solid/.test(await ph.textContent('#home-list')), 'phone home: "1 of 12 solid" after the override');
     await shot(ph, '11_phone_home');
-    await ph.click('#scr-home .hlinks [data-go="skills"]'); await ph.waitForSelector('.lad'); await shot(ph, '12_phone_my_skills');
+    await ph.click('#scr-home .hlinks [data-go="skills"]'); await ph.waitForSelector('.ms9-r'); await shot(ph, '12_phone_my_skills');
     check(E.errors.length === 0, 'no page errors (' + E.errors.length + ')');
   } catch (e) { console.log('  ✗ FAIL: exception ' + e.stack); check(false, 'no exception'); }
   await E.close();
