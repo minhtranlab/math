@@ -106,14 +106,14 @@ function renderProfile(d) {
 function pfKeyNums(d) {
   var P = d.prog || { weeks: [], focus: [], ups: [] }, w = P.weeks[3] || {}, lw = P.weeks[2] || {};
   var dif = w.pct !== null && w.pct !== undefined && lw.pct !== null && lw.pct !== undefined ? w.pct - lw.pct : null;
-  var head = w.q ? '<p class="pfc-hl">' + w.q + ' question' + (w.q === 1 ? '' : 's') + (w.pct !== null ? ' · <span class="pfc-g">' + w.pct + '%</span> right first try' : '') + '</p>' : '<p class="pfc-hl muted">No questions this week yet</p>';
+  var head = w.q ? '<p class="pfc-hl">' + w.q + ' question' + (w.q === 1 ? '' : 's') + (w.pct != null ? ' · <span class="pfc-g">' + w.pct + '%</span> right first try' : '') + '</p>' : '<p class="pfc-hl muted">No questions this week yet</p>';
   var sub = [];
   if (dif !== null) sub.push(dif > 0 ? '<span class="pfc-up">▲</span> ' + dif + ' points better than last week' : dif < 0 ? '▼ ' + (-dif) + ' points below last week' : 'the same as last week');
   if (P.ups.length) sub.push(P.ups.length + ' sub-skill' + (P.ups.length === 1 ? '' : 's') + ' levelled up');
-  if (w.q && w.pct === null) sub.push('a % shows from 5 answers');
+  if (w.q && w.pct == null) sub.push('a % shows from 5 answers');
   var LB = ['3 wk ago', '2 wk ago', 'last week', 'this week'];
   var cols = '<div class="pfc-cols">' + P.weeks.map(function (x, i) {
-    return '<div class="pfc-col' + (i === 3 ? ' now' : '') + '"><b>' + (x.pct === null ? (x.q ? '<span class="muted">' + x.q + ' q</span>' : '<span class="muted">—</span>') : x.pct + '%') + '</b><i style="height:' + (x.pct || 0) + '%"></i></div>'; }).join('') + '</div>' +
+    return '<div class="pfc-col' + (i === 3 ? ' now' : '') + '"><b>' + (x.pct == null ? (x.q ? '<span class="muted">' + x.q + ' q</span>' : '<span class="muted">—</span>') : x.pct + '%') + '</b><i style="height:' + (x.pct || 0) + '%"></i></div>'; }).join('') + '</div>' +
     '<div class="pfc-xl">' + LB.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>';
   var left = '<div class="pfc card"><h3 class="pfc-t">This week</h3>' + head + (sub.length ? '<p class="pfc-sub">' + sub.join(' · ') + '</p>' : '') + '<p class="pfc-cap">Right on the first try, week by week</p>' + cols + '</div>';
   var fo = P.focus.length ? P.focus.map(function (o) { var c = o.pct < 50 ? 'r' : 'a';
