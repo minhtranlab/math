@@ -167,6 +167,41 @@ function mixedGains_(c, list) {
  *  The question + figure, the student's answer(s) and tries, right / wrong, the teacher's tag. The CORRECT ANSWER only for
  *  practice and sessions — an assignment never shows it (SML rule: "Correct answers are never shown"). */
 function reviewQuestion(code, ref) { cachedReads_(); return reviewQuestion_(code, ref, false); }
+/** #216 (Minh picked 3A, like Bluebook) the board of this practice: every question of the session in order — a multi-part
+ *  question is one number with its parts (a, b, c) — with how it went and the student's ⚑ mark. Practice with teacher / a
+ *  practice set: the whole session; own practice (a sub-skill, the path): today's questions in it. Read-only. */
+function sessionBoard(code, opts) {
+  cachedReads_(); opts = opts || {};
+  var st = requireStudent_(code), c = normCode_(st.student_code);
+  var scope = opts.teacher ? 'teacher:' + String(opts.teacher) : opts.pset ? 'ps:' + String(opts.pset) : opts.subskill ? 'sub:' + String(opts.subskill) : opts.hw || opts.review ? '' : 'path';
+  if (!scope) return { ok: true, list: [] };
+  var day = fmtDate_(new Date(), 'yyyy-MM-dd'), own = /^(sub:|path$)/.test(scope);
+  var rows = attemptsOf_(c).filter(function (a) {
+    if (clean_(a.scope) !== scope) return false;
+    var s0 = clean_(a.status), r = clean_(a.result);
+    if (s0 === 'skipped' && (r === 'pre_replaced' || !triesOf_(a.attempt_id).length)) return false;   // handed out but never seen
+    if (s0 === 'open' && /^pre:/.test(clean_(a.device)) && clean_(a.attempt_id) !== String(opts.cur || '')) return false;   // the next one, not shown yet (the one on screen may still say pre:)
+    if (own && fmtDate_(new Date(toMs_(a.started_at) || toMs_(a.finished_at)), 'yyyy-MM-dd') !== day) return false;
+    return s0 === 'done' || s0 === 'open' || s0 === 'skipped';
+  }).sort(function (a, b) { return (toMs_(a.started_at) || 0) - (toMs_(b.started_at) || 0) || a._row - b._row; });
+  var list = [], no = 0, lastG = '';
+  rows.forEach(function (a) {
+    var qr = questionRow_(clean_(a.qid)) || {}, g = clean_(qr.group_id), r = clean_(a.result), s0 = clean_(a.status);
+    var part = g ? Number(qr.group_order) || 1 : 0;
+    if (!g || g !== lastG || part === 1) no++;
+    lastG = g;
+    list.push({ no: no, part: g ? String.fromCharCode(96 + part) : '', aid: clean_(a.attempt_id), qid: clean_(a.qid),
+                status: s0 === 'open' ? 'now' : s0 === 'skipped' ? 'skipped' : r === 'right_1' || r === 'right_slow' ? 'right' : /^right/.test(r) ? 'later' : 'wrong',
+                marked: isYes_(a.marked) });
+  });
+  return { ok: true, scope: scope, list: list, n_done: list.filter(function (x) { return x.status !== 'now'; }).length };
+}
+/** #216 the student's "⚑ Mark for review" on one of their questions (on / off). */
+function markAttempt(code, attemptId, on) {
+  var st = requireStudent_(code), a = attemptRow_(st.student_code, attemptId);
+  dataUpdate_(TAB.ATTEMPTS, a._row, { marked: on ? 'Yes' : '' });
+  return { ok: true, attempt_id: String(attemptId), marked: !!on };
+}
 /** #71 A4 browser call (teacher): the same review for one of the teacher's students — with the key (assignments too). */
 function teacherReviewQuestion(tcode, studentCode, ref) {
   cachedReads_(); requireTeacher_(tcode);

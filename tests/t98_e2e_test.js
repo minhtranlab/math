@@ -62,6 +62,7 @@ const { TEACHER } = require('./server');
     gas().fresh(); gas().call('teacherSetPath', [TEACHER, 'FX-T01', ['TRIG.RT.ANGLE', 'TRIG.RT.SIDE_NUM', 'TRIG.NR.AREA'], true, '0580:Extended|notes|p:24,35']);   // a path saved with packs (before #215) keeps them
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35', 'a path with packs + notes (saved earlier) is kept: "0580:Extended|notes|p:24,35"');
     await tp.evaluate(c => openProfile(c, true), 'FX-T01'); await tp.waitForSelector('.pfhead');
+    await tp.waitForFunction(() => /0580 · 24, 35 only/.test((document.querySelector('#pa-sum') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});   // #216 wait for the reload (CI was flaky)
     check(/0580 · 24, 35 only/.test(await tp.textContent('#pa-sum')), 'the Path line still says "' + (await tp.textContent('#pa-sum')).trim() + '"');
     await shot(tp, 'T98_06_path_packs_notes_ipad');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');

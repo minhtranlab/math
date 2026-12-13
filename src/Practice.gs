@@ -114,6 +114,7 @@ function questionPayload0_(a, q, scope) {
   var tries = triesOf_(a.attempt_id).map(function (t) { return { try_no: Number(t.try_no), answer: clean_(t.answer), correct: isYes_(t.correct) }; });
   return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)),
            k: encKey_(answerSpec_(q), clean_(a.attempt_id) + '|' + q.qid), max_tries: maxTries_(a), tries: tries,
+           marked: isYes_(a.marked),   // #216 ⚑
            hint_used: isYes_(a.hint_used), hint_html: isYes_(a.hint_used) ? (q.hint_html || '') : '', hint_pre: q.hint_html || '', khan: khanStudent_(clean_(a.subskill)),   // #215 the hint comes with the question (shown on Hint, every press still logged)
            sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), lv: clean_(a.difficulty).toUpperCase() };   // #46 lv → ★ on the question bar            // #23 Example box + "See example"
 }

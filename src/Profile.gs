@@ -45,6 +45,7 @@ function studentProfile0_(code, student, fresh) {
     mixComps_(libQuestion_(clean_(a.qid)), u).forEach(function (cpt) { mixW[cpt] = (mixW[cpt] || 0) + 1; if (subs.indexOf(cpt) < 0) subs.push(cpt); }); });
   Object.keys(progressEvents_()).forEach(function (k) { var i = k.indexOf('|'); if (k.slice(0, i) === c && subs.indexOf(k.slice(i + 1)) < 0 && skillIdx_().sub[k.slice(i + 1)]) subs.push(k.slice(i + 1)); });   // #189 a start level (floor) counts too
   var qt = {}, qtype = function (q) { if (!(q in qt)) { var x = questionRow_(q) || {}; qt[q] = (clean_(x.type) || 'mcq') === 'mcq' ? 'mcq' : 'num'; } return qt[q]; };   // #79 the type from the Questions row (was one cache read per question: ~25 s)
+  path.forEach(function (u) { if (subs.indexOf(u) < 0 && skillIdx_().sub[u]) subs.push(u); });   // #216 1D: the path's sub-skills not started yet show too ("Not started")
   var ord = skillIdx_().order; subs.sort(function (a, b) { return (ord[a] || 999) - (ord[b] || 999); });
   var gpr = groupPrior_(done);                                                  // #192 group time
   var skills = subs.map(function (u) {
@@ -110,7 +111,8 @@ function studentProfile0_(code, student, fresh) {
            path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, asg_open: asgOpen, log: log, log_more: log_more, log_total: done.length,
-           week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
+           week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), prog: profileProgress_(c, done),   // #216 the two cards (This week · Focus now)
+            sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
            mistakes: Object.keys(mt).map(function (k) { return mt[k]; }).sort(function (a, b) { return b.n - a.n; }),
            totals: { done: done.length, right1: done.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(done.reduce(function (s, a) { return s + (Number(a.time_total_sec) || 0); }, 0) / 60) } };
 }
@@ -183,6 +185,31 @@ function periodStats_(c, days, done) {
     if (now.help) help++;
   });
   return { days: days, q: mine.length, right1: r1, pct: mine.length ? Math.round(100 * r1 / mine.length) : null, bars: Math.round(bars * 2) / 2, solid: solidNow, solid_new: solidNew, help: help };
+}
+/** #216 (Minh picked mockup 2B, like SML): the student page's two cards.
+ *  weeks  = 4 buckets of 7 days ending now (3 wk ago … this week): questions + right-first-try % (a % only with 5+ answers).
+ *  focus  = the weakest sub-skills on the path: 5+ answers in the last 30 days, under 80 % right first try, lowest first (3).
+ *  ups    = sub-skills whose level went up in the last 7 days (Easy → Medium → Hard → Solid), from the progress rule. */
+var PF_WEEK_MIN_ = 5;
+function profileProgress_(c, done) {
+  var now = Date.now(), DAY = 864e5, cnt = function (a) { return clean_(a.kind) !== 'sample' && clean_(a.result) !== 'key_skip'; };
+  var weeks = [3, 2, 1, 0].map(function (k) {
+    var t1 = now - k * 7 * DAY, t0 = t1 - 7 * DAY, x = done.filter(function (a) { var t = toMs_(a.finished_at); return t > t0 && t <= t1 && cnt(a); });
+    var r1 = x.filter(function (a) { return clean_(a.result) === 'right_1'; }).length;
+    return { q: x.length, right1: r1, pct: x.length >= PF_WEEK_MIN_ ? Math.round(100 * r1 / x.length) : null };
+  });
+  var on = {}; pathActive_(c).forEach(function (u) { on[u] = 1; });
+  var by = {}; done.forEach(function (a) { if (!cnt(a) || now - toMs_(a.finished_at) > 30 * DAY) return; var u = clean_(a.subskill); if (!u || (Object.keys(on).length && !on[u])) return;
+    var o = by[u] = by[u] || { id: u, n: 0, r1: 0 }; o.n++; if (clean_(a.result) === 'right_1') o.r1++; });
+  var focus = Object.keys(by).map(function (u) { var o = by[u]; o.pct = Math.round(100 * o.r1 / o.n); o.name = subskillName_(u); return o; })
+    .filter(function (o) { return o.n >= 5 && o.pct < 80; }).sort(function (a, b) { return a.pct - b.pct || b.n - a.n; }).slice(0, 3);
+  var rank = function (p) { return p.solid ? 3 : ({ E: 0, M: 1, H: 2 })[p.level] || 0; }, NM = ['Easy', 'Medium', 'Hard', 'Solid'], ev = progressEvents_(), wk = now - 7 * DAY, ups = [];
+  scoredSubs_(c).forEach(function (u) {
+    var first = ((ev[c + '|' + u] || [])[0] || {}).t || 0; if (!first || first >= wk) return;   // started this week: not a level-up
+    var p = progressOf_(c, u), q = progressOf_(c, u, wk);
+    if (rank(p) > rank(q)) ups.push({ id: u, name: subskillName_(u), from: NM[rank(q)], to: NM[rank(p)] });
+  });
+  return { weeks: weeks, focus: focus, ups: ups };
 }
 /** Browser call (teacher home, #191): one card per student (hidden test accounts left out). */
 function teacherCards_() {

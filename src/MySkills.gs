@@ -16,6 +16,7 @@ function mySkills0_(code) {
 function mySkillsOf_(c) {
   var s = getSettings_(), now = Date.now(), win = (Number(s.ms_window_days) || 60) * 86400000;
   var weekAgo = new Date(fmtDate_(new Date(now - 7 * 86400000), 'yyyy-MM-dd') + 'T23:59:59+07:00').getTime();
+  var monthAgo = new Date(fmtDate_(new Date(now - 30 * 86400000), 'yyyy-MM-dd') + 'T23:59:59+07:00').getTime();   // #216 vs last month
   var att = dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.status) === 'done'; });
   // #46 (BRAIN §5 #73): every practised sub-skill + the path ones ("From your teacher"), skill-map order, grouped by skill
   var idx = skillIdx_(), live = liveBySub_(), onPath = {}, want = {};
@@ -25,14 +26,14 @@ function mySkillsOf_(c) {
   var subs = Object.keys(want).sort(function (a, b) { return (idx.order[a] || 999) - (idx.order[b] || 999); });
   var skills = [], byId = {};
   subs.forEach(function (u) {
-    var k = idx.subOf[u], K = byId[k]; if (!K) { K = byId[k] = { id: k, name: skillName_(k), n: 0, solid: 0, subs: [] }; skills.push(K); }
+    var k = idx.subOf[u], K = byId[k]; if (!K) { K = byId[k] = { id: k, name: skillName_(k), topic: idx.topic[idx.topicOf[k]] || '', n: 0, solid: 0, subs: [] }; skills.push(K); }   // #216 topic heading
     var p = progressOf_(c, u), recent = att.filter(function (a) { return clean_(a.subskill) === u && now - toMs_(a.finished_at) <= win && !noCount_(a); });   // #88
     var r1 = recent.filter(function (a) { return isYes_(a.try1_correct); }).length;
-    var then = progressOf_(c, u, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2;
+    var then = progressOf_(c, u, weekAgo), gain = Math.round((p.position - then.position) * 2) / 2, gainM = Math.round((p.position - progressOf_(c, u, monthAgo).position) * 2) / 2;
     K.n++; if (p.solid) K.solid++;
     K.subs.push({ id: u, name: subskillName_(u), level: p.level, steps: p.steps, need: p.need, solid: p.solid, position: p.position, label: progressLabel_(p),
                   status: p.status, ft_n: recent.length, ft_pct: recent.length ? Math.round(100 * r1 / recent.length) : null,
-                  gain: gain > 0 ? gain : 0, n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), from_teacher: !!onPath[u], started: !!(p.touched || p.n) });
+                  gain: gain > 0 ? gain : 0, gain_m: gainM > 0 ? gainM : 0, n_live: live[u] || 0, khan: khanStudent_(u), n_ex: nExamples_(u), from_teacher: !!onPath[u], started: !!(p.touched || p.n) });
   });
   var all = []; skills.forEach(function (k) { all = all.concat(k.subs); });
   var gains = all.reduce(function (t, x) { return t + x.gain; }, 0);

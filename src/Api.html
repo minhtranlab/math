@@ -105,6 +105,8 @@ var API = (function () {
     hwReview: function (code, setId) { return read('hwReview', [code, setId]); },
     warmUp: function () { return run('warmUp', []); },                                    // #51 background cache warm-up
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
+    sessionBoard: function (code, opts) { return run('sessionBoard', [code, opts || {}], true); },     // #216 the in-session board
+    markAttempt: function (code, aid, on) { return run('markAttempt', [code, aid, !!on]); },          // #216 ⚑ mark for review
     teacherReviewQuestion: function (tcode, stu, ref) { return read('teacherReviewQuestion', [tcode, stu, ref]); },   // #71 A4
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },
     hwBuilder: function (code, target, fresh, exam, pack, notes) { return read('hwBuilder', [code, target || '', !!fresh, exam || '', pack || '', !!notes]); },   // #92 exam · #98 pack, notes

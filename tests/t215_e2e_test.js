@@ -60,7 +60,7 @@ const { TEACHER } = require('./server');
     check(!!(await sp.$('#scr-home .srefresh')), 'Home: a Refresh button at the top');
     await sp.click('#scr-home .srefresh'); await sp.waitForSelector('[data-start="teacher"]');
     await sp.click('[data-start="teacher"]'); await sp.waitForFunction(() => S.cur && !S.cur.pending && document.querySelector('#q-stem'));
-    check((await sp.textContent('#q-pos')).trim() === '1 / 5', 'the bar: "' + (await sp.textContent('#q-pos')).trim() + '"');
+    check((await sp.textContent('#q-pos')).trim() === '1 / 5 ▴', 'the bar: "' + (await sp.textContent('#q-pos')).trim() + '"');
     E.st.latency = 2000;
     t0 = Date.now(); await sp.click('#q-hint'); await sp.waitForSelector('#q-hintbox .hint'); ms = Date.now() - t0;
     check(ms < 800, 'Hint shows at once (' + ms + ' ms, server 2 s)');
@@ -73,7 +73,7 @@ const { TEACHER } = require('./server');
       const qid = await sp.evaluate(() => S.cur.q.qid);
       await sp.evaluate(k => numBoxSet(document.getElementById('q-num'), k), key(qid));
       await sp.click('#q-check');
-      if (i < 5) { await sp.waitForSelector('#q-next'); await sp.click('#q-next'); await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q && !S.cur.pending, qid, { timeout: 20000 }); check((await sp.textContent('#q-pos')).trim() === (i + 1) + ' / 5', 'question ' + (i + 1) + ': "' + (await sp.textContent('#q-pos')).trim() + '"'); }
+      if (i < 5) { await sp.waitForSelector('#q-next'); await sp.click('#q-next'); await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q && !S.cur.pending, qid, { timeout: 20000 }); check((await sp.textContent('#q-pos')).trim() === (i + 1) + ' / 5 ▴', 'question ' + (i + 1) + ': "' + (await sp.textContent('#q-pos')).trim() + '"'); }
     }
     await sp.waitForSelector('#q-res'); check(true, 'the 5th: "See results"');
     await sp.waitForSelector('#scr-hw.on #hw-main .rpage, #scr-hw.on #hw-main table', { timeout: 15000 });

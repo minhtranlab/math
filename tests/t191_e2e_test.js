@@ -44,7 +44,7 @@ const { TEACHER } = require('./server');
     await tp.click(`.tcard2[data-profile="${ST}"]`); await tp.waitForSelector('.pfhead');
     const btns = (await tp.textContent('.pfbtns')).replace(/\s+/g, ' ');
     check(/Practice with teacher.*Assign homework.*What to go over.*Asked \(1\).*Path.*Edit/.test(btns), 'controls on top: ' + btns.trim());
-    check(/This week:/.test(await tp.textContent('.pfmot')) && (await tp.$$('.pfnums tbody tr')).length === 5, 'motivation line + key numbers (5 rows · week / month)');
+    check(/This week/.test(await tp.textContent('.pfcards')) && (await tp.$$('.pfc-col')).length === 4, '#216 2B: This week card (4 weeks) + Focus now');
     const rs = await tp.$$eval('.pfset', x => x.map(e => e.querySelector('.pfset-a b').textContent));
     check(rs.length === 5 && rs[0] === 'Homework' && rs.slice(-2).every(x => x === 'Own practice') && rs.includes('Practice with teacher') && rs.includes('Own practice'), 'Recent sets (newest first): ' + rs.join(' · '));
     await shot(tp, 'T191_03_student_page_ipad');
@@ -61,12 +61,14 @@ const { TEACHER } = require('./server');
 
     console.log('skills vs last week / month');
     await tp.evaluate(() => document.querySelector('#pf-skills').scrollIntoView({ block: 'start' }));
-    const bw = await tp.$$eval('#pf-skills tr[data-sub]', rs => rs.map(r => r.getAttribute('data-sub') + ':' + [...r.querySelectorAll('.pfbar i')].filter(i => parseFloat(i.style.width) > 0).map(i => i.className).join('+')));
-    check(bw.some(x => /LABEL:base\+gain/.test(x)) && bw.some(x => /:new/.test(x)), 'vs last week: LABEL = before (teal) + rise (orange); a sub-skill started this week = new colour (' + bw.join(' | ') + ')');
+    await tp.evaluate(() => { document.querySelectorAll('[data-pfsk9]').forEach(b => { PF.skOpen[b.dataset.pfsk9] = 1; }); }); await tp.click('[data-pfsk9]'); await tp.click('[data-pfsk9]');   // #216 1D: open the skill rows
+    const b9 = sel => tp.$$eval(sel, rs => rs.map(r => r.getAttribute('data-sub') + ':' + [...new Set([...r.querySelectorAll('.b9 i')].map(i => i.className).filter(String))].sort().join('+')));
+    const bw = await b9('#pf-skills .pf9-s[data-sub]');
+    check(bw.some(x => /LABEL:f\+.*n/.test(x)) && bw.some(x => !/LABEL/.test(x) && /:(h?n\+?)+$/.test(x)), '#216 vs last week: LABEL = before (app colour) + gained (green); a sub-skill started this week = all green (' + bw.join(' | ') + ')');
     await shot(tp, 'T191_05_skills_vs_week_ipad');
     await tp.click('[data-pfvs="m"]'); await tp.waitForSelector('[data-pfvs="m"].on'); await tp.evaluate(() => document.querySelector('#pf-skills').scrollIntoView({ block: 'start' }));
-    const bm = await tp.$$eval('#pf-skills tr[data-sub="TRIG.RT.LABEL"] .pfbar i', is => is.filter(i => parseFloat(i.style.width) > 0).map(i => i.className).join('+'));
-    check(bm === 'new', 'vs last month: LABEL started within the month → new colour (' + bm + ')');
+    const bm = (await b9('#pf-skills .pf9-s[data-sub="TRIG.RT.LABEL"]'))[0];
+    check(/^TRIG\.RT\.LABEL:(h?n\+?)+$/.test(bm), 'vs last month: LABEL started within the month → all green (' + bm + ')');
     await shot(tp, 'T191_06_skills_vs_month_ipad');
     await pp.click(`.tcard2[data-profile="${ST}"]`); await pp.waitForSelector('.pfhead');
     check(await pp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'phone: the student page, no sideways scroll');

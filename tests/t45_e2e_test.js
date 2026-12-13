@@ -42,9 +42,10 @@ const { TEACHER } = require('./server');
     const meta = await tp.textContent('.pfmeta');
     check(/FX-T03/.test(meta) && /Classes/.test(meta) && /Last active \d\d \w{3}/.test(meta) && !/Path/.test(meta), 'header: code · classes · last active (#71: no path)');
     check((await tp.$$('[data-pfgo]')).length === 3 && (await tp.$$('[data-pfopen]')).length === 4 && /Assign homework.*Assign placement.*What to go over.*Asked.*Path.*Edit/.test(await tp.textContent('.pfbtns')), '#191 buttons: Practice with teacher · Assign homework · What to go over · Asked · Path / Angles · Edit');
-    check(/This week/.test(await tp.textContent('.pfnums')) && /This month/.test(await tp.textContent('.pfnums')) && /Bars gained/.test(await tp.textContent('.pfnums')), '#191 key numbers: this week / this month');
+    check(/This week/.test(await tp.textContent('.pfcards')) && /Focus now/.test(await tp.textContent('.pfcards')) && (await tp.$$('.pfc-col')).length === 4, '#216 2B key numbers: This week (4 weeks) + Focus now');
     check(await tp.$$eval('details.pfsec', ds => ds.every(d => !d.open && !d.querySelector('.pfbody').childNodes.length)), '#71 A2: every section folded and not drawn yet');
-    check((await tp.$$('#pf-skills .pfbar')).length >= 1 && /\d+%/.test(await tp.textContent('#pf-skills')), '#191 Skills: score bars (0–9) + first-try %');
+    await tp.evaluate(() => { document.querySelectorAll('[data-pfsk9]').forEach(b => { PF.skOpen[b.dataset.pfsk9] = 1; }); }); await tp.click('[data-pfsk9]'); await tp.click('[data-pfsk9]');   // #216 1D: open the skill rows
+    check((await tp.$$('#pf-skills .pf9-r .b9')).length >= 1 && /\d+% 1st try/.test(await tp.textContent('#pf-skills')), '#216 Skills: 9 blocks per skill, opened → first-try %');
     const t0 = Date.now(); await tp.click('#t-refresh'); await tp.waitForFunction(() => !document.querySelector('#t-refresh').disabled && document.querySelector('.pfhead'));
     check(Date.now() - t0 < 3000, 'Refresh (one call) in ' + (Date.now() - t0) + ' ms on the mock');
     await tp.click('[data-pfcell="TRIG.RT.LABEL"]'); await tp.waitForSelector('#t-panel .panel h3');

@@ -87,6 +87,8 @@ run node t226_server_test.js        # #226 Don't know · no-prereq start ≤ M �
 run node t226_e2e_test.js           # #226 browser: Don't know, no swap on a slow save, home names + Asked, student page, homework rows, Skills box, Close
 run node t226c_server_test.js       # #226c page grading = server grading (all fixture libraries) · branches accepted / logged · held teacher question
 run node t226c_e2e_test.js          # #226c browser: Next at once with the branch, never swapped; Practice with teacher; Assignments rows
+run node t216_server_test.js        # #216 two cards (4 weeks · Focus now · level-ups), skill map data, session board order / parts / today, Mark
+run node t216_e2e_test.js           # #216 browser: student page cards, teacher + student skill map (open in place), board ‹ look back · squares · Mark (shots T216_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page

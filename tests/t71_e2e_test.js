@@ -97,8 +97,8 @@ const path = require('path');
     const tip = await tp.$('[data-pftip]');
     if (tip) {
       const sub = await tip.getAttribute('data-pftip'); await tip.click();
-      await tp.waitForSelector('.pfsk tr.pfhl'); await tp.waitForTimeout(900);   // #191 smooth scroll to the always-shown Skills
-      check(await tp.$eval('.pfsk tr.pfhl', (r, s) => r.getAttribute('data-sub') === s && r.getBoundingClientRect().top > 0 && r.getBoundingClientRect().bottom < innerHeight, sub), 'tip "' + sub + '" → Skills opens, its row scrolled into view + lit');
+      await tp.waitForSelector('.pf9 .pfhl'); await tp.waitForTimeout(900);   // #191 smooth scroll to the always-shown Skills
+      check(await tp.$eval('.pf9 .pfhl', (r, s) => r.getAttribute('data-sub') === s && r.getBoundingClientRect().top > 0 && r.getBoundingClientRect().bottom < innerHeight, sub), 'tip "' + sub + '" → Skills opens, its row scrolled into view + lit');
       await shot(tp, 'T71_02_tip_to_row_ipad');
     } else check(false, 'a tip with a sub-skill name');
     const di = await tp.evaluate(() => PF.d.sets.findIndex(x => x.kind === 'own' && x.n));
