@@ -180,7 +180,7 @@ function hwSubmit(code, setId, payload) {
       var lq = st.lv.filter(function (x) { return x.q === i + 1; });
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
-      var screen = Math.max(0, Math.round((tSec - lq.reduce(function (t, x) { return t + x.s; }, 0)) * 10) / 10);   // #88 time on screen − away inside its visits (rule 2)
+      var screen = Math.max(0, Math.round(tSec * 10) / 10);   // #231 (#230 F) the full time on the question; time away stays a note (left_sec) — rule 3
       var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
       if (ok) right++; if (!ans) blank++;
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
@@ -188,7 +188,7 @@ function hwSubmit(code, setId, payload) {
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
                   mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
                   left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
-                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 2, time_screen_sec: screen });
+                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen });
     });
     var gp = groupPrior_(resp, null, true);                                  // #192 parts 2+ of a multi-part question: the group's time so far
     resp.forEach(function (r) { if (gp[r.qid] && Number(r.try1_correct) === 1) { var qr = questionRow_(r.qid) || {}; r.pace = paceWord_(bandOfTime_(Number(r.time_screen_sec) + gp[r.qid], r.difficulty, clean_(qr.type) || r.type, r.subskill)); } });

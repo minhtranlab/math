@@ -456,6 +456,7 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .numrow .mqans { display: inline-block; min-width: 180px; min-height: 44px; padding: 8px 10px; font-size: 20px; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; vertical-align: middle; }
 .numrow .mqans.mq-focused { border-color: var(--teal, #12806f); box-shadow: 0 0 0 3px rgba(18,128,111,.15); }
 .numrow .mqans.off { pointer-events: none; opacity: .6; }
+.mqans span:not([class]) + .mq-fraction, .cvmq span:not([class]) + .mq-fraction { margin-left: .28em; }   /* #231 a number right before a fraction = a mixed number ("2 5/12"): a small gap so it reads that way */
 .numrow input.mqhide { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }   /* #228 kept in the page (its value is what Check reads), never seen */
 .numrow .cvec { display: inline-flex; flex-direction: column; gap: 6px; padding: 6px 12px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 16px; vertical-align: middle; }   /* #102 column vector */
 .numrow .cvec input.cv { width: 104px; min-height: 44px; padding: 6px 8px; font-size: 20px; text-align: center; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; color: var(--ink); }

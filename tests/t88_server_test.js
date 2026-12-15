@@ -53,13 +53,13 @@ check(at.ok && at.current.attempt_id === aid1 && at.current.q && at.current.trie
 check(writes(ev).length === 0 && !ev.some(e => e.t === 'lock'), 'read only');
 check(/LOGIN/.test(err('tsLiveAt', 'FX-T01', 'FX-T01', aid1)) && call('tsLiveAt', TEACHER, 'FX-T01', pr.attempt_id).ok === false, 'teacher only; a question outside the session → refused');
 
-console.log('3. assignments: time on screen − away (rule 2)');
+console.log('3. assignments: the full time on the question, away only a note (#231 rule 3)');
 const pub = call('hwPublish', TEACHER, { title: 'T88', target: 'st:FX-T01', qids: ['FX-001', 'FX-007', 'FX-005'], due: '2099-01-01' }).assignment_id;
 const set = call('hwStart', 'FX-T01', pub, 'd88');
 call('askTeacher', 'FX-T01', { set_id: set.set_id, qid: 'FX-007' }, true, 'why?');
 call('hwSubmit', 'FX-T01', set.set_id, { copy: set.copy, state: { ans: { 'FX-001': key('FX-001'), 'FX-007': wrongOf('FX-007'), 'FX-005': key('FX-005') }, t: { 'FX-001': 300, 'FX-007': 40, 'FX-005': 20 }, at: { 'FX-001': 10 }, lv: [{ q: 1, s: 250, a: '' }] } });
 const r1 = T('Responses').find(x => x.set_id === set.set_id && x.qid === 'FX-001');
-check(Number(r1.time_rule) === 2 && Number(r1.time_screen_sec) === 50 && r1.pace === 'normal' && Number(r1.time_try1_sec) === 10, 'FX-001: 300 s on screen − 250 s away = 50 s (#189 NORMAL: > 45 s norm, ≤ 67.5 s); time to the final answer kept (10 s)');
+check(Number(r1.time_rule) === 3 && Number(r1.time_screen_sec) === 300 && Number(r1.left_sec) === 250 && r1.pace === 'slow' && Number(r1.time_try1_sec) === 10, '#231 FX-001: the full 300 s (250 s away kept as a note) → ' + r1.pace + '; time to the final answer kept (10 s)');
 call('hwSubmitPost', 'FX-T01', set.set_id);
 
 console.log('4. Go over: every OPEN Ask; dates; Checked ✓');
