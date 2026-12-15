@@ -40,7 +40,7 @@ const { TEACHER } = require('./server');
     await open('FX-P07');
     const ck = await sp.$$eval('#q-card .mqkeys .mqk', xs => xs.map(x => x.textContent));
     check(ck[0] === '( , )' && ck[1] === ',', 'coordinate keys: "( , )" "," first (' + ck.join(' ') + ')');
-    await sp.click('#q-card .mqans'); for (const k of ['(', '4', ',', '5']) await sp.click('#mkpad [data-kp="' + k + '"]');   // #228 a phone: the keypad
+    await sp.tap('#q-card .mqans'); await sp.waitForSelector('#mkpad:not(.hidden) [data-kp="("]', { state: 'visible', timeout: 10000 }); for (const k of ['(', '4', ',', '5']) await sp.click('#mkpad [data-kp="' + k + '"]');   // #228 a phone: the keypad
     const cv = (await sp.inputValue('#q-num')).replace(/\\left|\\right|\s/g, '');
     check(cv === '(4,5)', 'typed (4, 5) → "' + cv + '"');
     await shot(sp, 'T98_04_coordinate_typed_phone');
