@@ -39,7 +39,8 @@ const { setup, login, check, summary, shot } = require('./h');
     const mq = async () => { await p.waitForSelector('.numrow .mqans', { timeout: 15000 }); };
     const clear = async () => { await p.evaluate(() => { const i = document.getElementById('q-num'); if (i._mf) i._mf.latex(''); i.value = ''; }); await p.click('.numrow .mqans'); };
     const type = async t => { await p.keyboard.type(t, { delay: 15 }); };
-    const key = async k => { await p.click('.mqkeys [data-mk="' + k + '"]'); };
+    const KP = { lpar: '(', lbrk: '[', eq: '=', vx: 'x', vy: 'y', comma: ',', pair: '(' };
+    const key = async k => { const kk = KP[k] || k; if (await p.$('#mkpad:not(.hidden) [data-kp="' + kk + '"]')) await p.click('#mkpad [data-kp="' + kk + '"]'); else await p.click('.mqkeys [data-mk="' + k + '"]'); };   // #228 a phone: the keypad (the key row under the box when a hardware key was typed)
     const latex = () => p.evaluate(() => document.getElementById('q-num').value);
     const fbText = () => p.evaluate(() => (document.querySelector('#q-fb') || {}).innerText || '');
     const checkNow = async () => { await p.click('#q-check'); await p.waitForFunction(() => (document.querySelector('#q-fb') || {}).innerText, null, { timeout: 15000 }); await p.waitForTimeout(120); };
@@ -47,9 +48,9 @@ const { setup, login, check, summary, shot } = require('./h');
 
     console.log('1. surd: the key row, "simplest form" (no try used), then right on the FIRST try');
     await open('NUM.SURD.SIMP'); await mq();
-    const keys = await p.$$eval('.mqkeys .mqk', bs => bs.map(b => b.getAttribute('data-mk')).join(' '));
-    const w = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: innerWidth, kh: Math.min(...[...document.querySelectorAll('.mqk')].map(b => b.getBoundingClientRect().height)) }));
-    check(keys === 'sqrt frac sf pow pi right' && w.sw <= w.vw && w.kh >= 44, 'key row √ a/b ×10ⁿ xⁿ π → (' + keys + '), keys ≥ 44 px, no sideways scroll on a phone');
+    const keys = await p.$$eval('#mkpad [data-kp]', bs => bs.map(b => b.getAttribute('data-kp')));
+    const w = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: innerWidth, kh: Math.min(...[...document.querySelectorAll('#mkpad .mkk')].map(b => b.getBoundingClientRect().height)) }));
+    check(['sqrt', 'frac', 'pow', 'pi', 'right', 'minus'].every(k => keys.includes(k)) && w.sw <= w.vw && w.kh >= 44, '#228 the keypad: √ a/b xⁿ π → − … (' + keys.length + ' keys), keys ≥ 44 px, no sideways scroll on a phone');
     let aid = await p.evaluate(() => S.cur.attempt_id);
     await clear(); await key('sqrt'); await type('48');
     check(await latex() === '\\sqrt{48}', '√ key → \\sqrt{48} in the box');

@@ -20,7 +20,7 @@ const { TEACHER } = require('./server');
     await tp.selectOption('#ha-to', 'st:' + ST); await tp.waitForSelector('[data-hapath]');
     const pathTxt = await tp.textContent('[data-hapath]');
     await tp.click('[data-hapath]');
-    const nRow = (await tp.$$('.harow')).length;
+    const nRow = (await tp.$$('[data-haset]')).length;   // #230 the settings right under each ticked line
     check(nRow > 0 && /Tick the path \(\d+\)/.test(pathTxt), '"' + pathTxt + '" → ' + nRow + ' rows (#226: a whole skill on the path = one skill row)');
     check(new RegExp('^' + nRow * 5 + ' questions · ' + nRow + ' rows?').test((await tp.textContent('#ha-sum')).trim()), 'the bar: "' + (await tp.textContent('#ha-sum')).trim() + '" (5 a row by default)');
     await tp.click('[data-hanone]');
@@ -31,7 +31,7 @@ const { TEACHER } = require('./server');
     await sleep(100);
     await tp.fill('[data-harn="s:TRIG.RT.LABEL"]', '3'); await tp.dispatchEvent('[data-harn="s:TRIG.RT.LABEL"]', 'change');
     await tp.fill('[data-harn="s:TRIG.RT.SIDE_NUM"]', '2'); await tp.dispatchEvent('[data-harn="s:TRIG.RT.SIDE_NUM"]', 'change'); await sleep(100);
-    await tp.click('[data-harl="s:TRIG.RT.LABEL|M"]'); await tp.click('[data-harl="s:TRIG.RT.SIDE_NUM|M"]');
+    for (const u of ['TRIG.RT.LABEL', 'TRIG.RT.SIDE_NUM']) { await tp.click('[data-harl="s:' + u + '|M"]'); await tp.click('[data-harl="s:' + u + '|E"]'); }   // #230 chips: Medium on, Easy off
     await tp.click('#ha-word'); await tp.click('#ha-word');
     const sum = (await tp.textContent('#ha-sum')).replace(/\s+/g, ' ');
     check(/^5 questions · 2 rows/.test(sum.trim()), 'two sub-skill rows: LABEL 3, SIDE_NUM 2, both Medium → "' + sum.trim() + '"');

@@ -419,6 +419,7 @@ document.addEventListener('pointerdown', function (ev) {
   if (KP.el && KP.el.contains(ev.target)) { ev.preventDefault(); return; }             // the box keeps its focus
   var inp = kpInpOf(ev.target); if (inp) { KP.hw = false; KP.tapAt = Date.now(); setTimeout(function () { kpShow(inp); }, 0); }   // a tap on a box: the keypad (again)
 }, true);
+document.addEventListener('click', function (ev) { var inp = kpInpOf(ev.target); if (inp && kpTouch()) { KP.hw = false; KP.tapAt = Date.now(); kpShow(inp); } });   // (a click = a tap too)
 document.addEventListener('keydown', function (ev) {                                   // a hardware keyboard (iPad with keys, laptop): typing as now, no keypad
   if (ev.isTrusted && kpInpOf(ev.target) && (ev.key.length === 1 || ev.key === 'Backspace')) { KP.hw = true; kpHide(); }
 }, true);

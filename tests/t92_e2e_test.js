@@ -15,21 +15,17 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
-    const gx = await tp.$$eval('.pagrades .pagx', xs => xs.map(x => x.textContent));
-    check(gx.join(',') === 'GCSE 0580 · Extended,GCSE 0580 · Core', 'two GCSE buttons after the grades: ' + gx.join(' · '));
-    const fl0 = await tp.$$eval('.pafl [data-pafl]', xs => xs.map(x => x.textContent + (x.classList.contains('on') ? '*' : '')));
-    check(fl0.join('|') === 'Every question*|GCSE 0580 · Extended only|GCSE 0580 · Core only', '"Questions": Every question (on) / … only');
-    await tp.click('[data-paexam="0580:Extended"]'); await tp.waitForTimeout(150);
-    const a1 = await tp.evaluate(() => ({ n: document.querySelectorAll('#pa-tree input[data-pasub]:checked').length, on: (document.querySelector('.pafl .on') || {}).textContent, hint: document.getElementById('pa-flhint').textContent, sum: document.getElementById('pa-sum').textContent, msg: document.getElementById('pa-msg').textContent }));
-    check(a1.n === 4 && a1.on === 'GCSE 0580 · Extended only' && /Not saved/.test(a1.msg), 'GCSE 0580 · Extended → 4 sub-skills ticked, "Questions: GCSE 0580 · Extended only", not saved yet');
-    check(/never sees the paper/.test(a1.hint) && /Extended only/.test(a1.sum), 'hint: "' + a1.hint.slice(0, 70) + '…" · summary "' + a1.sum + '"');
-    await tp.check('#pa-notes');                                       // #98 FX-P01 / FX-P04 are in the paper notes: include them
-    await tp.evaluate(() => { document.querySelectorAll('#pa-tree details').forEach(d => { if (d.querySelector('input[data-pasub]:checked')) d.open = true; }); document.querySelector('.pathed').scrollIntoView(); });
+    // #230 B7 (Minh 15/12) the GCSE buttons and the "Questions" filter are no longer on the Path page; a path saved with the
+    // filter keeps working (Dat's path): set here as it was saved, the page shows it as a kept note
+    const ex = srv('studentProfile', TEACHER, ST, true).path.exam.find(x => x.id === '0580:Extended');
+    srv('teacherSetPath', TEACHER, ST, ex.subs, true, '0580:Extended|notes', '');
+    await tp.evaluate(c => openProfile(c, true), ST); await tp.waitForSelector('.pfhead');
+    await tp.click('[data-pfpage="path"]'); await tp.waitForSelector('.pp-name');
+    check(!(await tp.$('[data-paexam]')) && !(await tp.$('.pafl')), '#230 no GCSE buttons, no "Questions" filter on the Path page');
+    check(/questions: GCSE 0580 · Extended only \(set before, kept\)/.test(await tp.textContent('.pp-head')), 'the saved filter is shown as kept: "' + (await tp.textContent('.pp-head .muted')).trim() + '"');
     await shot(tp, 'T92_01_teacher_path_gcse_ipad');
-    await tp.click('#pa-save'); await tp.click('#pa-yes'); await tp.waitForFunction(() => /Saved/.test(document.getElementById('pa-msg').textContent));
     const stRow = gas().table('Students').find(s => s.student_code === ST);
-    check(stRow.path_filter === '0580:Extended|notes' && /GCSE 0580 · Extended only \+ notes questions/.test(await tp.textContent('#pa-msg')), 'Save → Students.path_filter = 0580:Extended|notes · "' + (await tp.textContent('#pa-msg')) + '"');
+    check(stRow.path_filter === '0580:Extended|notes' && ex.subs.length === 4, 'Students.path_filter = 0580:Extended|notes · 4 sub-skills');
 
     console.log('2. student, phone: Home = the 0580 sub-skills only; a question with a cropped image');
     const { page: sp } = await E.newPage('phone');

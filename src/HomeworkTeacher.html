@@ -117,7 +117,7 @@ $('#t-main').addEventListener('click', function (ev) {
   if (hwaClick(ev)) return;
   if ((t = ev.target.closest('[data-hwact]'))) {
     t.disabled = true;
-    API.hwSetStatus(S.teacher, t.getAttribute('data-aid'), t.getAttribute('data-hwact')).then(renderHw).catch(function (e) { t.disabled = false; alertLine(API.msg(e)); });
+    API.hwSetStatus(S.teacher, t.getAttribute('data-aid'), t.getAttribute('data-hwact')).then(function (l) { SWR.drop(/^t\|(studentProfile|overview)/); renderHw(l); }).catch(function (e) { t.disabled = false; alertLine(API.msg(e)); });
     return;
   }
   if ((t = ev.target.closest('[data-hwgo]'))) { TB.target = ''; TB.scope = 'a:' + t.getAttribute('data-hwgo'); T.tab = 'go'; openTeacher(true); return; }
@@ -202,12 +202,26 @@ function hwaDefLv(type, id) {
 }
 function hwaAddRow(type, id) {
   var F = TB.ha, key = (type === 'skill' ? 'k:' : 's:') + id; if (F.rows[key]) return;
-  F.rows[key] = { type: type, id: id, n: HA_N, level: hwaDefLv(type, id) }; F.order.push(key);
+  var dl = hwaDefLv(type, id); F.rows[key] = { type: type, id: id, n: HA_N, level: dl, levels: [dl] }; F.order.push(key);   // #230 levels = chips (any combination)
   if (type === 'skill') { var k = hwaSkillOf(id); (k ? k.subs : []).forEach(function (u) { hwaDelRow('s:' + u.id); }); }   // the skill row covers its sub-skills
 }
 function hwaDelRow(key) { var F = TB.ha; if (!F.rows[key]) return; delete F.rows[key]; F.order = F.order.filter(function (k) { return k !== key; }); }
 function hwaOnSet() { var F = TB.ha, o = {}; F.order.forEach(function (key) { var r = F.rows[key]; if (r.type === 'sub') o[r.id] = 1; else { var k = hwaSkillOf(r.id); (k ? k.subs : []).forEach(function (u) { o[u.id] = 1; }); } }); return o; }
 function hwaName(r) { if (r.type === 'skill') { var k = hwaSkillOf(r.id); return k ? k.name : r.id; } var n = r.id; (TB.hb.tree2 || []).forEach(function (t) { t.skills.forEach(function (k) { k.subs.forEach(function (u) { if (u.id === r.id) n = u.name; }); }); }); return n; }
+/** #230 D9–D10 the settings of a ticked skill / sub-skill, right under it: number of questions + level chips (multi-select) */
+function hwaSetHtml(key) {
+  var r = TB.ha.rows[key]; if (!r) return '';
+  var lv = r.levels || [r.level];
+  return '<div class="haset" data-haset="' + esc(key) + '"><label class="han"><input type="number" min="1" max="30" class="nin" data-harn="' + esc(key) + '" value="' + r.n + '" aria-label="Questions"> questions</label>' +
+    '<span class="hachips" role="group" aria-label="Levels">' + ['E', 'M', 'H'].map(function (L) { var on = lv.indexOf(L) >= 0; return '<button type="button" class="chipb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-harl="' + esc(key) + '|' + L + '">' + LVL[L] + '</button>'; }).join('') + '</span>' +
+    '<span class="muted small hahow">' + esc(hwaHowLine(r)) + '</span></div>';
+}
+function hwaHowLine(r) {
+  var lv = ['E', 'M', 'H'].filter(function (x) { return (r.levels || [r.level]).indexOf(x) >= 0; });
+  if (TB.ha.how === 'adaptive') return lv.length > 1 ? 'moves between ' + lv.map(function (x) { return LVL[x]; }).join(' and ') + ' with the student' : 'all ' + LVL[lv[0]];
+  var k = lv.length, parts = lv.map(function (L, i) { return (Math.floor(r.n / k) + (i < r.n % k ? 1 : 0)) + ' ' + LVL[L]; }).filter(function (x) { return !/^0 /.test(x); });
+  return parts.join(' then ');
+}
 function hwaRowsHtml() {
   var F = TB.ha;
   if (!F.order.length) return '<p class="empty">Tick a skill or a sub-skill above.</p>';
@@ -219,7 +233,7 @@ function hwaRowsHtml() {
       '<button type="button" class="link hax" data-harx="' + esc(key) + '" aria-label="Remove">✕</button></div>';
   }).join('') + '</div>';
 }
-function hwaRender() {
+function hwaRender(keep) {
   var b = TB.hb, F = TB.ha, path = b.path || [], on = hwaOnSet();
   var show0580 = /^0580/.test(b.path_filter || '') && b.filters.length;            // #226 the 0580 choice only for a student whose path filter is 0580
   if (!show0580) F.filter = '';
@@ -228,29 +242,31 @@ function hwaRender() {
     '<label>To <select class="field sel" id="ha-to">' + toOptions(b.targets, F.target) + '</select></label>' + toTestBox(b.targets, 'ha-to', F.target) +
     '<label>Available from <input class="field sel" type="date" id="ha-from" value="' + esc(F.from || b.today) + '"></label>' +
     '<label>Due <input class="field sel" type="date" id="ha-due" value="' + esc(F.due || '') + '"></label></div>' +
-    '<p class="eyebrow">1 · Tick skills or sub-skills <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
+    '<div class="hamode"><span class="palab">How</span><div class="seg" role="group" aria-label="Fixed or Adaptive">' + [['fixed', 'Fixed'], ['adaptive', 'Adaptive']].map(function (o) { return '<button type="button" class="mini' + ((F.how || 'fixed') === o[0] ? ' on' : '') + '" data-hahow="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    '<span class="muted small">' + ((F.how || 'fixed') === 'adaptive' ? 'Adaptive: starts at the student\'s level; Easy → 1 right → Medium; Medium → 2 right in a row → Hard; a wrong answer steps back (inside the levels you chose).' : 'Fixed: the levels you chose, split evenly, easiest first.') + '</span></div>' +
+    '<p class="eyebrow">1 · Tick skills or sub-skills — the number of questions and the levels sit right under each <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
     '<p class="muted small wnote">A ticked skill = one row: its questions are spread over its sub-skills. A ticked sub-skill = its own row.</p>' +
     '<input type="search" class="field wfind" id="ha-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
     '<p class="alltopln">' + allTopicsHtml('ha', F.all, hwOnly(b, on)) + '</p>' +
     '<div class="tree patree wtree hatree' + (F.word ? ' wordon' : '') + '" id="ha-tree">' + treeOnly(b.tree2, hwOnly(b, on), F.all).map(function (t) {
       var tid = t.topic || t.name;
-      return '<details class="patop" data-hat="' + esc(tid) + '"><summary><span class="pa-nm">' + esc(t.name) + '</span></summary>' + t.skills.map(function (k) {
-        var kOn = !!F.rows['k:' + k.id], anyLive = k.subs.some(function (u) { return u.n_live; });
-        return '<details class="pask"><summary><label class="sr-n" onclick="event.stopPropagation()"><input type="checkbox" data-hask="' + esc(k.id) + '"' + (kOn ? ' checked' : '') + (anyLive ? '' : ' disabled') + '> <span class="pa-nm">' + esc(k.name) + '</span></label></summary>' + k.subs.map(function (u) {
+      var tOn = t.skills.some(function (k) { return F.rows['k:' + k.id] || k.subs.some(function (u) { return F.rows['s:' + u.id]; }); });
+      return '<details class="patop" data-hat="' + esc(tid) + '"' + (tOn ? ' open' : '') + '><summary><span class="pa-nm">' + esc(t.name) + '</span></summary>' + t.skills.map(function (k) {
+        var kOn = !!F.rows['k:' + k.id], anyLive = k.subs.some(function (u) { return u.n_live; }), kAny = kOn || k.subs.some(function (u) { return F.rows['s:' + u.id]; });
+        return '<details class="pask"' + (kAny ? ' open' : '') + '><summary><label class="sr-n" onclick="event.stopPropagation()"><input type="checkbox" data-hask="' + esc(k.id) + '"' + (kOn ? ' checked' : '') + (anyLive ? '' : ' disabled') + '> <span class="pa-nm">' + esc(k.name) + '</span></label></summary>' + (kOn ? hwaSetHtml('k:' + k.id) : '') + k.subs.map(function (u) {
           var sOn = !!F.rows['s:' + u.id];
           return '<div class="pasub wrow hasubrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" data-hasub="' + esc(u.id) + '"' + (sOn || kOn ? ' checked' : '') + (u.n_live && !kOn ? '' : ' disabled') + '> ' + esc(u.name) + '</label>' +
-            '<span class="sr-c muted">' + (kOn ? 'in the skill row' : u.n_live ? u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span>' : 'no questions') + '</span></div>';
+            '<span class="sr-c muted">' + (kOn ? 'in the skill row' : u.n_live ? u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span>' : 'no questions') + '</span></div>' + (sOn && !kOn ? hwaSetHtml('s:' + u.id) : '');
         }).join('') + '</details>';
       }).join('') + '</details>';
     }).join('') + '<p class="empty hidden" id="ha-none">No skill matches.</p></div>' +
-    '<p class="eyebrow">2 · Questions and level for each row</p><div id="ha-rows">' + hwaRowsHtml() + '</div>' +
-    '<p class="muted small">The first question of a row comes at its level (or the student\'s own level if higher); then right answers climb, wrong ones step back. Medium / Hard is also a floor for the score.</p>' +
+    '<div id="ha-rows" class="hidden"></div>' +
     (show0580 ? '<p class="eyebrow">3 · Questions</p><div class="seg" id="ha-fl">' + [['', 'Every question']].concat(b.filters.map(function (x) { return [x.id, x.label + ' only']; })).map(function (o) {
       return '<button type="button" class="mini' + (F.filter === o[0] ? ' on' : '') + '" data-hafl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' : '') +
     '<label class="nxword"><input type="checkbox" id="ha-word"' + (F.word ? ' checked' : '') + '> Word problems only</label>' +
     '<div class="wbar" id="ha-bar"><span class="wsum" id="ha-sum"></span><span class="stamp" id="ha-msg"></span><button class="btn big" type="button" id="ha-go">Assign</button></div></div>';
   $('#hw-builder').innerHTML = h; hwaSum();
-  $('#hwa').scrollIntoView({ block: 'start' });
+  if (!keep) $('#hwa').scrollIntoView({ block: 'start' });
 }
 function hwaRead() {
   var F = TB.ha;
@@ -283,16 +299,22 @@ function hwaClick(ev) {
     hwaRead(); hwaRender(); return true;
   }
   if (ev.target.closest('[data-hanone]')) { TB.ha.rows = {}; TB.ha.order = []; hwaRead(); hwaRender(); return true; }
-  if ((t = ev.target.closest('[data-harl]'))) { var p = t.getAttribute('data-harl').split('|'); TB.ha.rows[p[0]].level = p[1]; hwaRowsRedraw(); return true; }
+  if ((t = ev.target.closest('[data-harl]'))) {                               // #230 D10 levels: any combination (at least one)
+    var p = t.getAttribute('data-harl').split('|'), rr = TB.ha.rows[p[0]], lv = (rr.levels || [rr.level]).slice(), j = lv.indexOf(p[1]);
+    if (j >= 0) { if (lv.length > 1) lv.splice(j, 1); } else lv.push(p[1]);
+    rr.levels = ['E', 'M', 'H'].filter(function (x) { return lv.indexOf(x) >= 0; }); rr.level = rr.levels[0];
+    var box = t.closest('[data-haset]'); if (box) box.outerHTML = hwaSetHtml(p[0]); hwaSum(); return true;
+  }
+  if ((t = ev.target.closest('[data-hahow]'))) { hwaRead(); TB.ha.how = t.getAttribute('data-hahow'); var y2 = window.scrollY; hwaRender(true); window.scrollTo(0, y2); return true; }   // #230 D11 Fixed / Adaptive
   if ((t = ev.target.closest('[data-harx]'))) { hwaDelRow(t.getAttribute('data-harx')); hwaRead(); hwaRender(); return true; }
   if ((t = ev.target.closest('[data-hafl]'))) { TB.ha.filter = t.getAttribute('data-hafl'); $$('[data-hafl]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }
   if ((t = ev.target.closest('#ha-go'))) {
     var F = hwaRead(), target = $('#ha-to').value;
     if (!target) { $('#ha-msg').textContent = 'Choose a student or a class.'; return true; }
     if (!F.order.length) { $('#ha-msg').textContent = 'Tick at least one skill or sub-skill.'; return true; }
-    var rows = F.order.map(function (k) { var r = F.rows[k]; return { type: r.type, id: r.id, n: r.n, level: r.level }; });
+    var rows = F.order.map(function (k) { var r = F.rows[k]; return { type: r.type, id: r.id, n: r.n, level: (r.levels || [r.level])[0], levels: r.levels || [r.level] }; });
     t.disabled = true; t.setAttribute('data-busy', '1'); $('#ha-msg').textContent = 'Assigning…';
-    API.hwPublish(S.teacher, { mode: 'adaptive', title: F.title, target: target, rows: rows, filter: F.filter ? F.filter + (F.word ? '|word' : '') : (F.word ? 'word' : ''), available_from: F.from, due: F.due }).then(function (r) {
+    API.hwPublish(S.teacher, { mode: 'adaptive', how: F.how || 'fixed', title: F.title, target: target, rows: rows, filter: F.filter ? F.filter + (F.word ? '|word' : '') : (F.word ? 'word' : ''), available_from: F.from, due: F.due }).then(function (r) {
       TB.ha = null; r.list.read_at = 'now'; renderHw(r.list);
       $('#hw-builder').innerHTML = '<p class="okline">Assigned "' + esc(r.title) + '" · about ' + r.n + ' questions. It is on the student\'s home page now.</p>';
     }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#ha-msg').textContent = API.msg(e); });
@@ -304,10 +326,10 @@ function hwaChange(ev) {
   var t = ev.target; if (!$('#hwa') || !t.closest('#hwa')) return false;
   if (t.matches('#ha-to')) { hwaRead(); TB.ha.target = t.value; hwaBuilderOpen(t.value); return true; }
   if (t.matches('#ha-word')) { TB.ha.word = t.checked; $('#ha-tree').classList.toggle('wordon', t.checked); hwaSum(); return true; }
-  if (t.matches('[data-hask]')) { var k = t.getAttribute('data-hask'); if (t.checked) hwaAddRow('skill', k); else hwaDelRow('k:' + k); hwaRead(); var op = $$('#ha-tree details[open]').map(function (d) { return d.querySelector('summary').textContent; }); hwaRender();
+  if (t.matches('[data-hask]')) { var k = t.getAttribute('data-hask'); if (t.checked) hwaAddRow('skill', k); else hwaDelRow('k:' + k); hwaRead(); var op = $$('#ha-tree details[open]').map(function (d) { return d.querySelector('summary').textContent; }); var y3 = window.scrollY; hwaRender(true); window.scrollTo(0, y3);
     $$('#ha-tree details').forEach(function (d) { if (op.indexOf(d.querySelector('summary').textContent) >= 0) d.open = true; }); return true; }
-  if (t.matches('[data-hasub]')) { var u = t.getAttribute('data-hasub'); if (t.checked) hwaAddRow('sub', u); else hwaDelRow('s:' + u); hwaRowsRedraw(); return true; }
-  if (t.matches('[data-harn]')) { var key = t.getAttribute('data-harn'), w = Math.max(1, Math.min(30, Math.round(Number(t.value) || HA_N))); t.value = w; TB.ha.rows[key].n = w; hwaSum(); return true; }
+  if (t.matches('[data-hasub]')) { var u = t.getAttribute('data-hasub'); if (t.checked) hwaAddRow('sub', u); else hwaDelRow('s:' + u); hwaRead(); var y = window.scrollY; hwaRender(true); window.scrollTo(0, y); return true; }
+  if (t.matches('[data-harn]')) { var key = t.getAttribute('data-harn'), w = Math.max(1, Math.min(30, Math.round(Number(t.value) || HA_N))); t.value = w; TB.ha.rows[key].n = w; var hl = t.closest('[data-haset]'); if (hl) hl.querySelector('.hahow').textContent = hwaHowLine(TB.ha.rows[key]); hwaSum(); return true; }
   return false;
 }
 $('#t-main').addEventListener('input', function (ev) { if (ev.target.id === 'ha-find') hwaFind(ev.target.value); });
@@ -458,7 +480,7 @@ function goStudents(r) {
   $('#go-students').innerHTML = '<h2 class="h2">Students (' + r.students.length + ')</h2>' + r.students.map(function (s, i) {
     var tries = s.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + ansM(t.a) + '</span>'; }).join(' · ') || '<span class="muted">no answer</span>';
     return '<div class="gostud' + (s.ck ? ' ck' : '') + '" data-si="' + i + '"><div class="tbar">' + ckBtn(s.ck, 'data-stuck="' + i + '"', 'Checked — ' + s.name) + '<b>' + stuLink(s.code, s.name) + '</b>' + (s.ask ? amark() : '') + '<span class="muted">' + esc(s.where) + ' · ' + esc(s.date) + '</span>' +
-      '<span>' + tries + '</span>' + goBadges(s) + '<span class="muted">' + s.time_s + ' s' + (s.pace === 'slow' ? ' · slow' : '') + (s.locked ? ' · no tries left' : '') + '</span>' +
+      '<span>' + tries + '</span>' + goBadges(s) + '<span class="muted">' + secStr(s.time_s) + (s.away ? ' <span class="awaynote">away ' + secStr(s.away) + '</span>' : '') + (s.pace === 'slow' ? ' · slow' : '') + (s.locked ? ' · no tries left' : '') + '</span>' +
       (s.auto ? '<span class="chip ns" title="from the wrong answer">' + esc(tagText[s.auto] || s.auto) + '</span>' : '') + '</div>' +
       (s.left ? '<p class="' + (s.left.long ? 'leftln' : 'leftsh') + '">Left the window ' + s.left.n + '× · ' + secStr(s.left.sec) + ' on this question' + (s.left.warn ? ' <span class="leftw" title="Left ≥ 20 s, then answered it right">⚠</span>' : '') + '</p>' : '') +
       (s.ask ? '<p class="asknote"><span class="askwhen">' + esc(s.ask_when || '') + '</span> Asked: ' + esc(s.ask_note || '(no note)') + ' <button type="button" class="btn ghost small" data-godone="' + esc(s.ask_id) + '">Done ✓</button></p>' : '') +
@@ -485,7 +507,9 @@ $('#go-students').addEventListener('click', function (ev) {
 });
 $('#go-prev').addEventListener('click', function () { openGo(TB.gi - 1); });
 $('#go-next').addEventListener('click', function () { openGo(TB.gi + 1); });
-$('#go-back').addEventListener('click', function () { var back = TB.gopen ? 'asked' : 'go'; TB.gopen = null; T.tab = back; openTeacher(true); });
+$('#go-back').addEventListener('click', function () {
+  if (T.goRet) { var r = T.goRet; T.goRet = null; TB.gopen = null; PF.page = r.page; PF.px = r.px; PF.keepPage = true; openProfile(r.code, true); return; }   // #230 back to the student's page it came from
+  var back = TB.gopen ? 'asked' : 'go'; TB.gopen = null; T.tab = back; openTeacher(true); });
 $('#go-ans').addEventListener('click', function () {
   var k = $('#go-key'); if (!k) return;
   var on = k.classList.toggle('hidden') === false, r = (TB.gopen || TB.go.rows)[TB.gi], g = TB.gq[r.qid];

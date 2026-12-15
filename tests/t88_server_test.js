@@ -27,7 +27,7 @@ check(a.result === 'right_slow' && Number(a.step_credit) === 1 && a.pace === 'sl
 const aid1 = q.attempt_id, qid1 = q.q.qid;
 q = call('nextQuestion', 'FX-T01', { teacher: sid, after: qid1, from: aid1 });
 r = call('submitTry', 'FX-T01', q.attempt_id, key(q.q.qid), { sec: lim - 20, answer_sec: 30, away_n: 1, away_sec: 30 }, true);
-check(att(q.attempt_id).result === 'right_1' && Number(att(q.attempt_id).time_screen_sec) === lim - 50, 'time on screen = ' + (lim - 20) + ' − 30 s away = ' + (lim - 50) + ' s; #192 in a session the away time still counts as working time (' + (lim - 20) + ' s ≤ 2 × norm) → right_1');
+check(att(q.attempt_id).result === 'right_1' && Number(att(q.attempt_id).time_screen_sec) === lim - 20 && Number(att(q.attempt_id).away_sec) === 30, '#230 F the full time = ' + (lim - 20) + ' s (30 s away kept as a note, no longer taken off); working time ' + (lim - 20) + ' s ≤ 2 × norm → right_1');
 const aid2 = q.attempt_id;
 const ms = call('mySkills', 'FX-T01'), lab = ms.skills.reduce((x, k) => x.concat(k.subs), []).find(u => u.id === att(aid1).subskill);
 check(lab && lab.ft_n === T('Attempts').filter(x => x.student_code === 'FX-T01' && x.subskill === att(aid1).subskill && x.status === 'done' && x.result !== 'right_slow').length, 'My skills: first tries leave the slow-right out');

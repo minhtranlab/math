@@ -31,15 +31,14 @@ const { TEACHER } = require('./server');
     check(X().pathSubskills_('NovaLee').length === 10 && X().findStudent_('NovaLee').path_units === X().findStudent_(FROM).path_units, 'click 3 "Yes, copy" → 10 sub-skills + the units on the new student');
 
     console.log('2. Assign placement');
-    await tp.click('[data-pfgo="pl"]'); await tp.waitForSelector('#pl-assign');
+    await tp.click('#pf-pback').catch(() => {}); await tp.evaluate(() => pfPage('pl')); await tp.waitForSelector('#pl-assign');
     const units2 = await tp.$$eval('[data-plunit]', xs => xs.map(x => x.textContent));
     check(units2.join('|') === 'Unit 1 · Pythagoras|Unit 2 · Trigonometry', 'units: ' + units2.join(' · '));
     await tp.click('[data-plunit="2"]'); await sleep(100);
-    const reps = await tp.$$eval('.plsk tbody tr', rs => rs.map(r => r.children[1].textContent.trim()));
-    check(reps.length === 3, 'Unit 2: one row per skill (3), the representative sub-skill shown: ' + reps.join(' · '));
+    check(!(await tp.$('.plsk')), '#230 C8 Unit 2 picked: no skill table on the placement page');
     await shot(tp, 'T214_03_assign_placement_ipad');
     await tp.click('#pl-assign'); await tp.click('#pl-yes'); await tp.waitForFunction(() => /Assigned/.test(document.getElementById('pl-msg').textContent));
-    check(/not started/.test(await tp.textContent('#pl-box')), 'Assign → "Placement — Trigonometry" in the list (not started)');
+    check(/Assigned/.test(await tp.textContent('#pl-msg')) && /Recent sets/.test(await tp.textContent('#pl-box')), 'Assign → "Assigned ✓" (it shows in Recent sets once started)');
 
     console.log('3. the student (phone), alone');
     const sp = (await E.newPage('phone')).page;
@@ -75,8 +74,8 @@ const { TEACHER } = require('./server');
 
     console.log('4. teacher: the result table → change a row → Apply');
     await tp.click('#t-refresh'); await tp.waitForSelector('.pfhead');
-    await tp.click('[data-pfgo="pl"]'); await tp.waitForSelector('[data-plres]');
-    await tp.click('[data-plres]'); await tp.waitForSelector('.plrt');
+    await tp.evaluate(c => openProfile(c, true), 'NovaLee'); await tp.waitForSelector('[data-pfview]');
+    await tp.click('[data-pfview]'); await tp.waitForSelector('.plrt', { timeout: 15000 });   // #230 C8 Recent sets → Result + Apply (the result page)
     const placed = await tp.$$eval('[data-plsk]', xs => xs.map(x => x.getAttribute('data-plsk') + '=' + x.value));
     check(placed.join() === 'TRIG.RT=M,TRIG.AP=H,TRIG.BR=N', 'placed: ' + placed.join(' · '));
     check((await tp.$$('.plq')).length === 5, 'the questions with level, ✓ / ✗ and time (5)');

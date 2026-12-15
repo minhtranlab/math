@@ -91,27 +91,19 @@ const path = require('path');
     const mw = await tp.$eval('#t-main', m => m.getBoundingClientRect().width);
     check(mw >= 1100, '#71 B7: teacher page uses the full width (' + Math.round(mw) + ' of 1180 px)');
     await tp.evaluate(() => openProfile('FX-T01', true)); await tp.waitForSelector('.pfhead');
-    check(await tp.$$eval('details.pfsec', ds => ds.length === 6 && ds.every(d => !d.open)), 'profile: every folded section closed (6 with #214 Placement; #191 Recent sets + Skills always shown)');
+    check(await tp.$$eval('details.pfsec', ds => ds.length === 2 && ds.every(d => !d.open)), 'profile: Answer log + Mistakes folded (#230: Recent sets on top, Skills always shown)');
     await shot(tp, 'T71_01_profile_folded_ipad');
-    await tp.click('details[data-pf="go"] > summary'); await tp.waitForSelector('[data-pfb="go"] .tips', { timeout: 5000 }).catch(() => {});
-    const tip = await tp.$('[data-pftip]');
-    if (tip) {
-      const sub = await tip.getAttribute('data-pftip'); await tip.click();
-      await tp.waitForSelector('.pf9 .pfhl'); await tp.waitForTimeout(900);   // #191 smooth scroll to the always-shown Skills
-      check(await tp.$eval('.pf9 .pfhl', (r, s) => r.getAttribute('data-sub') === s && r.getBoundingClientRect().top > 0 && r.getBoundingClientRect().bottom < innerHeight, sub), 'tip "' + sub + '" → Skills opens, its row scrolled into view + lit');
-      await shot(tp, 'T71_02_tip_to_row_ipad');
-    } else check(false, 'a tip with a sub-skill name');
     const di = await tp.evaluate(() => PF.d.sets.findIndex(x => x.kind === 'own' && x.n));
-    await tp.click('[data-pfview="' + di + '"]'); await tp.waitForSelector('#pf-sum .rgrid[data-rvstu] .rcell.rvable');   // #191 Recent sets → View result
-    const cells = await tp.$$eval('#pf-sum .rcell', cs => cs.map(c => ({ p: c.getAttribute('data-pace'), mid: !!c.querySelector('.rs .bdg'), top: !c.querySelector('.qbadges .bdg'), b: (c.querySelector('.trybadge') || {}).textContent || '' })));
+    await tp.click('[data-pfview="' + di + '"]'); await tp.waitForSelector('#pf-res .rgrid[data-rvstu] .rcell.rvable');   // #191 Recent sets → View result
+    const cells = await tp.$$eval('#pf-res .rcell', cs => cs.map(c => ({ p: c.getAttribute('data-pace'), mid: !!c.querySelector('.rs .bdg'), top: !c.querySelector('.qbadges .bdg'), b: (c.querySelector('.trybadge') || {}).textContent || '' })));
     check(cells.some(c => c.p === 'R' && c.mid) && cells.every(c => c.top && (!!c.p === c.mid)), '#71 A5: Rushed / Slow in the CENTRE of the cell, try badge top-right (' + cells.map(c => (c.p || '·') + (c.b ? c.b : '')).join(' ') + ')');
-    await tp.evaluate(() => document.querySelector('#pf-sum').scrollIntoView({ block: 'start' }));
+    await tp.evaluate(() => document.querySelector('#pf-res').scrollIntoView({ block: 'start' }));
     await shot(tp, 'T71_03_cells_tags_centre_ipad');
-    await tp.click('#pf-sum .rcell.rvable'); await tp.waitForSelector('#trv:not(.hidden) .rvinfo', { timeout: 8000 });
+    await tp.click('#pf-res .rcell.rvable.right'); await tp.waitForSelector('#trv:not(.hidden) .rvinfo', { timeout: 8000 });
     const rv = (await tp.textContent('#trv')).replace(/\s+/g, ' ');
     check(/Correct answer:/.test(rv) && /Try 1/.test(rv) && /Su's answer|answer/.test(rv) && !!(await tp.$('#trv .rvq .stem')), '#71 A4: tap a cell → the question in review (question, the student\'s tries, the key)');
     await shot(tp, 'T71_07_teacher_review_ipad');
-    await tp.click('#trv-x'); check(await tp.$eval('#trv', b => b.classList.contains('hidden')) && !!(await tp.$('#pf-sum .rgrid')), 'Close → back on the profile, same place');
+    await tp.click('#trv-x'); check(await tp.$eval('#trv', b => b.classList.contains('hidden')) && !!(await tp.$('#pf-res .rgrid')), 'Close → back on the profile, same place');
 
     console.log('Assignments builder: folded, full width, aligned');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-newfix'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb-to');

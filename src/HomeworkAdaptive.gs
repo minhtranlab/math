@@ -21,7 +21,9 @@ function hwaSpec_(a) {
     .map(function (u) { var l = String((o.lv || {})[u] || '').toUpperCase(); return { id: u, n: Math.max(1, Math.min(HWA_MAX_N, Number(m[u]) || 1)), level: /^[EMH]$/.test(l) ? l : '' }; });   // #226 a level per row
   var lv = clean_(a.level).toUpperCase(); lv = /^[EMH]$/.test(lv) ? lv : 'E';
   subs.forEach(function (u) { if (!u.level) u.level = lv; });
-  return { subs: subs, level: lv, rows: o.rows || null, filter: clean_(a.filter), total: subs.reduce(function (s, x) { return s + x.n; }, 0) };
+  var rows = (o.rows || null);
+  if (rows) rows.forEach(function (r) { r.levels = (r.levels || []).filter(function (x) { return /^[EMH]$/.test(x); }); if (!r.levels.length) r.levels = [r.level || lv]; r.subs = (r.subs || []).filter(function (u) { return idx.sub[u]; }); });
+  return { subs: subs, level: lv, rows: rows, how: o.how || '', filter: clean_(a.filter), total: o.how ? (rows || []).reduce(function (s, r) { return s + (Number(r.n) || 0); }, 0) : subs.reduce(function (s, x) { return s + x.n; }, 0) };
 }
 function hwaSetOf_(code, setId) {
   var s = setRow_(setId);
@@ -35,6 +37,7 @@ function hwaRows_(mine, setId) { var sc = 'hw:' + setId; return mine.filter(func
 function hwaPick_(code, s, mine) {
   var a = asgRow_(clean_(s.assignment_id)); if (!a) return { empty: true };
   var sp = hwaSpec_(a), id = clean_(s.set_id), rows = hwaRows_(mine, id), live = liveBySub_();
+  if (sp.how) return hwbPick_(code, sp, rows, mine, live, toMs_(s.created_at) - 1);                   // #230 D (Minh 15/12) Fixed / Adaptive rows with chosen levels
   var cnt = {}, used = {}, soft = {}, hard = {};
   rows.forEach(function (x) { if (clean_(x.status) === 'done') cnt[clean_(x.subskill)] = (cnt[clean_(x.subskill)] || 0) + 1; used[clean_(x.qid)] = 1; soft[clean_(x.qid)] = 1; hard[clean_(x.qid)] = 1; });
   var left = sp.subs.filter(function (u) { return live[u.id] && (cnt[u.id] || 0) < u.n; }).map(function (u) { return u.id; });
@@ -116,13 +119,14 @@ function hwaPublish_(a) {
   if (a.rows && a.rows.length) {                                               // #226 rows: a skill (n spread evenly over its sub-skills) or one sub-skill, each with its level
     rows = [];
     a.rows.forEach(function (r) {
-      var n = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(r.n) || 0) || 1)), lv = LV(r.level), id = String(r.id || '');
+      var n = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(r.n) || 0) || 1)), lvl = (r.levels || []).map(function (x) { return String(x).toUpperCase(); }).filter(function (x) { return /^[EMH]$/.test(x); }),
+          lv = lvl.length ? HWB_LV.filter(function (x) { return lvl.indexOf(x) >= 0; })[0] : LV(r.level), id = String(r.id || '');   // #230 the lowest chosen level = the floor
       var list = r.type === 'skill' ? Object.keys(idx.subOf).filter(function (u) { return idx.subOf[u] === id && live[u]; }).sort(function (x, y) { return (idx.order[x] || 999) - (idx.order[y] || 999); })
                : idx.sub[id] && live[id] ? [id] : [];
       if (!list.length) return;
       list = list.slice(0, n);                                                  // fewer questions than sub-skills: the first ones (map order)
       list.forEach(function (u, i) { var k = Math.floor(n / list.length) + (i < n % list.length ? 1 : 0); spec[u] = Math.min(HWA_MAX_N, (spec[u] || 0) + k); lvs[u] = lv; });
-      rows.push({ type: r.type === 'skill' ? 'skill' : 'sub', id: id, n: n, level: lv });
+      rows.push({ type: r.type === 'skill' ? 'skill' : 'sub', id: id, n: n, level: lv, levels: lvl.length ? HWB_LV.filter(function (x) { return lvl.indexOf(x) >= 0; }) : [lv], subs: list, how: a.how === 'adaptive' || a.how === 'fixed' ? a.how : '' });
     });
   } else Object.keys(m).forEach(function (u) { if (idx.sub[u] && live[u]) spec[u] = Math.max(1, Math.min(HWA_MAX_N, Math.round(Number(m[u]) || 0) || 1)); });
   var subs = Object.keys(spec);
@@ -134,6 +138,59 @@ function hwaPublish_(a) {
   if (due && due < from) throw new Error('SESSION: Due is before "available from".');
   var id = newId_('H'), total = subs.reduce(function (t, u) { return t + spec[u]; }, 0), pf = poolFilter_(a.filter);
   dataAppend_(TAB.ASSIGNMENTS, [{ assignment_id: id, title: txt_(title), target_type: T.kind, target_id: txt_(T.id), topics: '', qids: '', available_from: txt_(from), due: txt_(due),
-                                   status: 'published', created_at: nowIso_(), created_in: 'app', note: '', mode: 'adaptive', level: lv, spec: txt_(JSON.stringify(rows ? { subs: spec, lv: lvs, rows: rows } : { subs: spec })), filter: pf ? pf.key : '' }]);
+                                   status: 'published', created_at: nowIso_(), created_in: 'app', note: '', mode: 'adaptive', level: lv, spec: txt_(JSON.stringify(rows ? { subs: spec, lv: lvs, rows: rows, how: a.how === 'adaptive' || a.how === 'fixed' ? a.how : undefined } : { subs: spec })), filter: pf ? pf.key : '' }]);
   return { ok: true, assignment_id: id, n: total, title: title, list: hwListCore_() };
+}
+
+/* ---------------- #230 D (Minh 15/12, BRAIN §5 #212–#213) homework rows: number of questions + chosen levels + Fixed / Adaptive ----------------
+ *  Fixed     the chosen levels split evenly, easiest first (6 questions E+M → 3 Easy then 3 Medium); the row's sub-skills in turn.
+ *  Adaptive  the level moves inside the chosen levels: start = the student's level of the sub-skill (kept inside the chosen
+ *            levels); Easy: 1 right → Medium · Medium: 2 right in a row → Hard · wrong at Medium → Easy · wrong at Hard → Medium
+ *            (then 2 right in a row again for Hard). Down or the same level again → ANOTHER sub-skill of the row where there is
+ *            one (easy sin → easy cos → tan); never the same item twice. "Right" = right on the first try (not a hint).
+ *  Rows one after the other (the teacher's order). Old adaptive homework (no "how") keeps the #190 / #226 ladder. */
+var HWB_LV = ['E', 'M', 'H'];
+function hwbLevels_(r) { return HWB_LV.filter(function (x) { return (r.levels || []).indexOf(x) >= 0; }); }
+function hwbFixedSeq_(n, lv) { var out = [], k = lv.length; lv.forEach(function (L, i) { var m = Math.floor(n / k) + (i < n % k ? 1 : 0); for (var j = 0; j < m; j++) out.push(L); }); return out; }
+function hwbRight_(a) { var r = clean_(a.result); return (r === 'right_1' || r === 'right_slow') && !isYes_(a.hint_used); }
+/** the adaptive state of a row from its answers (in order): {level, streak} — pure (the tests call it) */
+function hwbWalk_(lv, start, answers) {
+  var i = Math.max(0, lv.indexOf(start)); if (lv.indexOf(start) < 0) { var si = HWB_LV.indexOf(start); i = 0; lv.forEach(function (x, j) { if (HWB_LV.indexOf(x) <= si) i = j; }); }
+  var L = lv[i], streak = 0;
+  answers.forEach(function (x) {
+    var ok = typeof x === 'object' ? !!x.ok : !!x;
+    if (typeof x === 'object' && lv.indexOf(x.lv) >= 0 && x.lv !== L) { L = x.lv; streak = 0; }   // the level actually served (an item may be missing at the planned one)
+    var up = function () { var j = lv.indexOf(L); if (j < lv.length - 1) L = lv[j + 1]; }, down = function () { var j = lv.indexOf(L); if (j > 0) L = lv[j - 1]; };
+    if (L === 'E') { if (ok) { up(); streak = 0; } }
+    else if (L === 'M') { if (ok) { streak++; if (streak >= 2) { up(); streak = 0; } } else { down(); streak = 0; } }
+    else { if (!ok) { down(); streak = 0; } }
+  });
+  return { level: L, streak: streak };
+}
+function hwbPick_(code, sp, rows, mine, live, t0) {
+  var done = rows.filter(function (x) { return clean_(x.status) === 'done'; }).sort(function (x, y) { return toMs_(x.finished_at) - toMs_(y.finished_at) || x._row - y._row; });
+  var used = {}; rows.forEach(function (x) { used[clean_(x.qid)] = 1; });
+  for (var ri = 0; ri < (sp.rows || []).length; ri++) {
+    var R = sp.rows[ri], subs = (R.subs || []).filter(function (u) { return live[u]; }), lv = hwbLevels_(R); if (!subs.length || !lv.length) continue;
+    var mineR = done.filter(function (x) { return subs.indexOf(clean_(x.subskill)) >= 0; }), k = mineR.length; if (k >= (Number(R.n) || 0)) continue;
+    var last = mineR[k - 1], level, sub;
+    if (R.how === 'fixed') { level = hwbFixedSeq_(Number(R.n) || 0, lv)[k] || lv[lv.length - 1]; sub = subs[k % subs.length]; }
+    else {
+      var p0 = progressOf_(code, subs[0], t0), st = hwbWalk_(lv, p0 && (p0.touched || p0.n) && p0.level ? p0.level : 'E', mineR.map(function (x) { return { ok: hwbRight_(x), lv: clean_(x.difficulty).toUpperCase() }; }));   // the level when the homework started
+      level = st.level;
+      var li = last ? subs.indexOf(clean_(last.subskill)) : -1, lastLv = last ? clean_(last.difficulty).toUpperCase() : '';
+      sub = !last ? subs[0] : (HWB_LV.indexOf(level) <= HWB_LV.indexOf(lastLv) && subs.length > 1) ? subs[(li + 1) % subs.length] : subs[Math.max(0, li)];   // down / same level → another sub-skill
+    }
+    var tries = [sub].concat(subs.slice(subs.indexOf(sub) + 1), subs.slice(0, subs.indexOf(sub)));
+    for (var pass = 0; pass < 3; pass++) for (var t = 0; t < tries.length; t++) {   // the level first (this sub-skill, then the others), then the nearest chosen level,
+      var q = hwbQ_(tries[t], level, pass === 0 ? [level] : pass === 1 ? lv : HWB_LV, mine, used); if (q) return { sub: q.sub, level: q.level, qid: q.qid, why: R.how };   // then (no item left there) the nearest level
+    }
+  }
+  return rows.length ? { done: true } : { empty: true };
+}
+function hwbQ_(sub, level, lv, mine, used) {
+  var pool = orderPool_(livePool_().filter(function (r) { return clean_(r.subskill) === sub && startable_(r) && !used[clean_(r.qid)]; }), mine, level, '');
+  var near = lv.slice().sort(function (a, b) { return Math.abs(HWB_LV.indexOf(a) - HWB_LV.indexOf(level)) - Math.abs(HWB_LV.indexOf(b) - HWB_LV.indexOf(level)); });
+  for (var i = 0; i < near.length; i++) { var p = pool.filter(function (r) { return clean_(r.difficulty).toUpperCase() === near[i]; })[0]; if (p) return { qid: clean_(p.qid), sub: sub, level: near[i] }; }
+  return null;
 }

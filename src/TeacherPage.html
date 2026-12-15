@@ -221,7 +221,7 @@ $('#t-main').addEventListener('click', function (ev) {
   if (ev.target.closest('#t-addx')) { $('#t-addf').classList.add('hidden'); $('#t-addbtn').classList.remove('hidden'); return; }
   if (ev.target.closest('#t-addgo')) {
     var b = $('#t-addgo'), m = $('#t-addmsg'); b.disabled = true; m.textContent = 'Adding…';
-    API.teacherAddStudent(S.teacher, $('#t-addname').value, $('#t-addcode').value).then(function (r) { openProfile(r.code, true); PF.fold.path = 0; })   // the Path opens: Copy from another student
+    API.teacherAddStudent(S.teacher, $('#t-addname').value, $('#t-addcode').value).then(function (r) { PF.page = 'path'; PF.ppMode = 'copy'; PF.keepPage = true; openProfile(r.code, true); })   // the Path opens: Copy from another student
       .catch(function (e) { b.disabled = false; m.textContent = API.msg(e); });
   }
 });

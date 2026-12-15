@@ -28,16 +28,16 @@ const { TEACHER } = require('./server');
     E.st.latency = 0;
     await tp.click(`[data-profile="${ST}"]`); await tp.waitForSelector('.pfhead');
 
-    console.log('2. the path panel: Course · Suggestions · Customize');
-    await tp.evaluate(() => { const d = document.querySelector('details.pfsec[data-pf="path"]'); if (d && !d.open) d.querySelector('summary').click(); });
-    await tp.waitForSelector('#pa-cust');
-    const parts = await tp.$$eval('.pathed .papart', xs => xs.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-    check(parts.length === 3 && /^1 · Course/.test(parts[0]) && /^2 · Suggestions/.test(parts[1]) && /^3 · Customize/.test(parts[2]), 'three parts: ' + parts.join(' | '));
-    check(!(await tp.$('#pa-pkrow')) && !(await tp.$('[data-papack]')), 'no "0580 packs" row in the path panel');
-    check(!(await tp.$eval('#pa-cust', d => d.open)), 'Customize (the tree) is folded');
-    await shot(tp, 'T215_01_path_panel_ipad', '#pa-cust');
-    await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');
-    check(await tp.$eval('#pa-cust', d => d.open), 'tap Customize → the tree');
+    console.log('2. the Path page (#230): the current path + Change path · Customize · Copy path · Angles');
+    await tp.click('[data-pfpage="path"]'); await tp.waitForSelector('.pp-name');
+    const parts = await tp.$$eval('[data-ppmode]', xs => xs.map(x => x.textContent.trim()));
+    check(parts.join(' | ') === 'Change path | Customize | Copy path | Angles', 'buttons: ' + parts.join(' | '));
+    check(!(await tp.$('#pa-pkrow')) && !(await tp.$('[data-papack]')), 'no "0580 packs" row on the Path page');
+    check(!(await tp.$('#pa-tree')), 'Customize (the tree) is closed');
+    await shot(tp, 'T215_01_path_panel_ipad');
+    await tp.click('[data-ppmode="cust"]'); await tp.waitForSelector('#pa-tree');
+    check(true, 'tap Customize → the tree');
+    await tp.click('#pf-pback'); await tp.waitForSelector('.pfbtns');
 
     console.log('3. Practice with teacher: path only + Length');
     await goTab(tp, 'with'); await tp.waitForSelector(`[data-wform="${ST}"]`); await tp.click(`[data-wform="${ST}"]`); await tp.waitForSelector('#w-tree');

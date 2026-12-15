@@ -40,7 +40,7 @@ const { TEACHER } = require('./server');
     await open('FX-P07');
     const ck = await sp.$$eval('#q-card .mqkeys .mqk', xs => xs.map(x => x.textContent));
     check(ck[0] === '( , )' && ck[1] === ',', 'coordinate keys: "( , )" "," first (' + ck.join(' ') + ')');
-    await sp.click('#q-card .mqans'); await sp.click('.mqk[data-mk="pair"]'); await sp.keyboard.type('4'); await sp.click('.mqk[data-mk="comma"]'); await sp.keyboard.type('5');
+    await sp.click('#q-card .mqans'); for (const k of ['(', '4', ',', '5']) await sp.click('#mkpad [data-kp="' + k + '"]');   // #228 a phone: the keypad
     const cv = (await sp.inputValue('#q-num')).replace(/\\left|\\right|\s/g, '');
     check(cv === '(4,5)', 'typed (4, 5) → "' + cv + '"');
     await shot(sp, 'T98_04_coordinate_typed_phone');
@@ -57,13 +57,14 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
+    await tp.evaluate(() => pfOpen('path')); await tp.waitForSelector('#pa-tree');   // #230 the Path page, Customize
     check(!(await tp.$('.papacks')) && !(await tp.$('[data-papack]')), '#215: no "0580 packs" row in the path panel (packs stay in the homework builder)');
     gas().fresh(); gas().call('teacherSetPath', [TEACHER, 'FX-T01', ['TRIG.RT.ANGLE', 'TRIG.RT.SIDE_NUM', 'TRIG.NR.AREA'], true, '0580:Extended|notes|p:24,35']);   // a path saved with packs (before #215) keeps them
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|notes|p:24,35', 'a path with packs + notes (saved earlier) is kept: "0580:Extended|notes|p:24,35"');
     await tp.evaluate(c => openProfile(c, true), 'FX-T01'); await tp.waitForSelector('.pfhead');
-    await tp.waitForFunction(() => /0580 · 24, 35 only/.test((document.querySelector('#pa-sum') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});   // #216 wait for the reload (CI was flaky)
-    check(/0580 · 24, 35 only/.test(await tp.textContent('#pa-sum')), 'the Path line still says "' + (await tp.textContent('#pa-sum')).trim() + '"');
+    await tp.click('[data-pfpage="path"]'); await tp.waitForSelector('.pp-head');
+    await tp.waitForFunction(() => /0580 · 24, 35 only/.test((document.querySelector('.pp-head') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});   // #216 wait for the reload (CI was flaky)
+    check(/0580 · 24, 35 only/.test(await tp.textContent('.pp-head')), '#230 the Path page still says "' + (await tp.textContent('.pp-head .muted')).trim() + '"');
     await shot(tp, 'T98_06_path_packs_notes_ipad');
     await tp.evaluate(() => { T.tab = 'hw'; openTeacher(true); }); await tp.waitForSelector('#hw-new'); await tp.click('#hw-newfix'); await tp.waitForSelector('#hwb');
     await tp.selectOption('#hwb-to', 'st:FX-T03'); await tp.waitForSelector('#hwb-exam'); await tp.check('#hwb-exam'); await tp.waitForSelector('#hwb-pack');
