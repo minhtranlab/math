@@ -388,9 +388,10 @@ function batchLive_() {
 /** Questions a student can be served: status live (its hint reviewed), version A, batch live. #92: while a path / session
  *  filter is in force (POOL_F, see withPoolF_) only the items that match it ("only 0580 items", "only 0580 Core"). */
 function livePool_() {
-  var live = batchLive_(), f = POOL_F, ang = ANG_MODE;
+  var live = batchLive_(), f = POOL_F, ang = ANG_MODE, x = POOL_X;
   var rows = questionRows_().filter(function (r) {
-    return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)] && (!f || poolMatch_(r, f));
+    return clean_(r.status || 'live').toLowerCase() === 'live' && clean_(r.version || 'A').toUpperCase() !== 'B' && live[clean_(r.batch)] && (!f || poolMatch_(r, f))
+      && (!x || !x[clean_(r.qid)]);   // #233 the items the student's course leaves out
   });
   if (ang) {
     var rad = {}; rows.forEach(function (r) { if (clean_(r.variant) === 'radian') rad[clean_(r.subskill)] = 1; });   // #164 sub-skills that HAVE radian items
@@ -425,7 +426,32 @@ function varOf_(q) { var v = String(q.variant || (q.tags && q.tags.variant) || '
 function angOf_(code) { var st = code ? findStudent_(code) : null; return st && /^rad/i.test(clean_(st.angles)) ? 'rad' : 'deg'; }
 function withAng_(mode, fn) { var was = ANG_MODE; ANG_MODE = mode || null; try { return fn(); } finally { ANG_MODE = was; } }
 /** The pool of a student: their angles + (when given) the path / session filter. */
-function withStu_(code, f, fn) { return withAng_(angOf_(code), function () { return withPoolF_(f, fn); }); }
+function withStu_(code, f, fn) { return withAng_(angOf_(code), function () { return withPoolF_(f, function () { return withX_(excludeOf_(code), fn); }); }); }
+/* ---------------- #233 (#232b) a course's left-out items ---------------- */
+/** The items left out for this call: null = none; {qid: 1}. Set only through withX_ (the student's course, see excludeOf_). */
+var POOL_X = null;
+function withX_(x, fn) { var was = POOL_X; POOL_X = x || null; try { return fn(); } finally { POOL_X = was; } }
+/** The course a student's path comes from: the same sub-skills as a course, or that course's units (customized). */
+function pathCourse_(st, path) {
+  if (!st || !(path || []).length) return null;
+  var set = {}; path.forEach(function (x) { set[x] = 1; });
+  var cs = PRESETS_.courses || [], same = cs.filter(function (c) { return c.subs.length === path.length && c.subs.every(function (x) { return set[x]; }); })[0];
+  if (same) return same;
+  var u = clean_(st.path_units);
+  return (u && cs.filter(function (c) { return c.units && JSON.stringify(c.units) === u; })[0]) || null;
+}
+/** A student's left-out items: their course's "exclude" list while the path is on (any course may carry one). */
+function excludeOf_(code) {
+  var st = code ? findStudent_(code) : null; if (!st || clean_(st.path_on) === 'No') return null;
+  if (!(PRESETS_.courses || []).some(function (c) { return c.exclude && c.exclude.length; })) return null;
+  var co = pathCourse_(st, withX_(null, function () { return pathSubskills_(code); }));
+  if (!co || !co.exclude || !co.exclude.length) return null;
+  var o = {}; co.exclude.forEach(function (q) { o[q] = 1; }); return o;
+}
+/** Homework for several students: an item left out for any of them is left out. */
+function excludeOfMembers_(mem) {
+  var o = null; (mem || []).forEach(function (m) { var x = excludeOf_(typeof m === 'object' ? (m.code || m.student_code) : m); if (x) { o = o || {}; for (var k in x) o[k] = 1; } }); return o;
+}
 /* ---------------- #92 exam-source filter (GCSE 0580 path) ---------------- */
 /** The filter in force for this call: null = every question; {exam: '0580', tier: 'Extended' | 'Core'}. Set only through
  *  withPoolF_ (a student's own calls: their path filter; a Practice with teacher: the session's filter). */

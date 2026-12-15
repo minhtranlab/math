@@ -11,7 +11,7 @@ const ST = 'FX-T03', C = g.ctx;
 
 console.log('1. maps + presets v1.6');
 const M = C.SKILLMAP_, Pr = C.PRESETS_;
-check(M.rows.length === 387 && M.rows.filter(r => r.topic === 'COORD').length === 13 && M.rows.some(r => r.subskill === 'COORD.MIX.ALL'), '387 sub-skills (#172b); topic COORD (13, incl. COORD.MIX.ALL)');
+check(M.rows.length === 388 && M.rows.filter(r => r.topic === 'COORD').length === 13 && M.rows.some(r => r.subskill === 'COORD.MIX.ALL'), '388 sub-skills (#172b); topic COORD (13, incl. COORD.MIX.ALL)');
 check(M.rows.find(r => r.topic === 'RPM').topic_name === 'Ratio, percentages, money and time' && M.rows.find(r => r.topic === 'RPM').skill === 'RPM.TM', 'RPM renamed; RPM.TM first');
 check(M.rows.some(r => r.subskill === 'PROB.COUNT.RULE'), 'the #155 sub-skills are approved now (#163) and built');
 check(/^1\.[78]/.test(Pr.version) && Pr.grades.find(x => x.grade === 9).subs.length === 156, 'presets v1.8: Grade 9 → 156');
