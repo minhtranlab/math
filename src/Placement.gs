@@ -61,10 +61,11 @@ function plSkills_(code, subs) {
       .filter(function (c) { return c.n > 0; });
     var firstFull = cand.filter(function (c) { return c.full; })[0];                // #214b the FIRST sub-skill in path order with E, M and H (the basic one)
     cand.sort(function (a, b) { return (b.full - a.full) || (b.nLv - a.nLv) || (b.n - a.n) || (Math.abs(a.i - mid) - Math.abs(b.i - mid)) || (a.i - b.i); });
-    var rep = firstFull || cand[0] || null, pre = {};
-    list.forEach(function (u) { (idx.pre[u] || []).forEach(function (p) { var pk = inUnit[p]; if (pk && pk !== k) pre[pk] = 1; }); });
+    var rep = firstFull || cand[0] || null, pre = {}, skp = {};
+    list.forEach(function (u) { (idx.pre[u] || []).forEach(function (p) { var pk = inUnit[p]; if (pk && pk !== k) pre[pk] = 1; }); });   // (order of asking + the level carried: every sub-skill, as #214c)
+    if (rep) (idx.pre[rep.u] || []).forEach(function (p) { var pk = inUnit[p]; if (pk && pk !== k) skp[pk] = 1; });   // #228b skip only for what the ASKED question needs (BRAIN §5 #208)
     return { skill: k, name: skillName_(k), subs: list, rep: rep ? rep.u : '', low: rep ? (rep.L.E ? 'E' : rep.L.M ? 'M' : 'H') : 'E', rep_name: rep ? subskillName_(rep.u) : '', full: !!(rep && rep.full), live: rep ? rep.L : { E: 0, M: 0, H: 0 },
-             prereq: order.filter(function (x) { return pre[x]; }) };
+             prereq: order.filter(function (x) { return pre[x]; }), skip_pre: order.filter(function (x) { return skp[x]; }) };
   }));
 }
 /** #214b the order of asking: a prerequisite always before the skills that need it (ties → path order).
@@ -111,11 +112,12 @@ function plState_(spec, rows, avail) {
   var lvI = function (x) { return x === 'N' ? -1 : PL_LV.indexOf(x); };
   spec.skills.filter(function (k) { return !plIsMix_(k.skill); }).forEach(function (k) {
     var o = { skill: k.skill, rep: k.rep, prereq: (k.prereq || []).filter(function (p) { return !plIsMix_(p); }), qs: [], start: '', placed: '', skipped: false, extra: '' };
+    var skipOn = (k.skip_pre || k.prereq || []).filter(function (p) { return !plIsMix_(p); });   // #228b a placement assigned before keeps its saved spec (no skip_pre → as before)
     out.push(o);
     if (next) return;                                                          // a skill before this one is still being asked
     var i = idx++;                                                             // the place of the skill in the order ("first two skills")
     if (!k.rep) { o.placed = 'N'; o.skipped = true; o.no_items = true; placed[k.skill] = 'N'; skipped[k.skill] = 1; return; }
-    if (o.prereq.some(function (p) { return placed[p] === 'N' && !skipped[p]; })) { o.placed = 'N'; o.skipped = true; placed[k.skill] = 'N'; skipped[k.skill] = 1; return; }
+    if (skipOn.some(function (p) { return placed[p] === 'N' && !skipped[p]; })) { o.placed = 'N'; o.skipped = true; placed[k.skill] = 'N'; skipped[k.skill] = 1; return; }
     var subs = (k.subs || []).indexOf(k.rep) >= 0 ? k.subs : [k.rep].concat(k.subs || []), mine = {};
     subs.forEach(function (u) { mine[u] = 1; });
     var subAt = function (lv) {                                                // the representative; else another sub-skill of the skill (Brain, Bao_cao/214b Q2)
@@ -229,7 +231,7 @@ function plAssign(code, student, unit, due) {
     if (open) throw new Error('SESSION: A placement of this unit is already waiting for ' + String(st.name || c) + '.');
     var d = /^\d{4}-\d{2}-\d{2}$/.test(String(due || '')) ? String(due) : '';
     var id = newId_('H'), title = 'Placement — ' + (u.name || 'Unit ' + u.unit);
-    var spec = { unit: u.unit, unit_name: u.name, skills: plSkills_(c, u.subs).map(function (k) { return { skill: k.skill, rep: k.rep, low: k.low, subs: k.subs, prereq: k.prereq }; }) };
+    var spec = { unit: u.unit, unit_name: u.name, skills: plSkills_(c, u.subs).map(function (k) { return { skill: k.skill, rep: k.rep, low: k.low, subs: k.subs, prereq: k.prereq, skip_pre: k.skip_pre }; }) };
     dataAppend_(TAB.ASSIGNMENTS, [{ assignment_id: id, title: txt_(title), target_type: 'student', target_id: txt_(c), topics: '', qids: '', available_from: today_(), due: txt_(d),
                                      status: 'published', created_at: nowIso_(), created_in: 'app', note: '', mode: 'placement', level: '', spec: txt_(JSON.stringify(spec)), filter: '' }]);
     return { ok: true, assignment_id: id, title: title, list: plList_(c) };
