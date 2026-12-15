@@ -118,7 +118,7 @@ details.scores { margin: 6px 0 2px; } details.scores summary { cursor: pointer; 
 .ch.tried { opacity: .55; text-decoration: line-through; }
 .ch.right { border-color: var(--green); box-shadow: 0 0 0 2px var(--green) inset; }
 .ch.right .lt { background: var(--green); border-color: var(--green); color: #fff; }
-.numrow { display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.numrow { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
 .num { width: 220px; max-width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 500 20px var(--sans); color: var(--ink); outline: none; background: #fff; }
 .num:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
 .unit { font-size: 18px; color: var(--muted); }
@@ -456,9 +456,10 @@ span.hl-s { text-decoration: line-through; text-decoration-thickness: 2px; text-
 .numrow .mqans { display: inline-block; min-width: 180px; min-height: 44px; padding: 8px 10px; font-size: 20px; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; vertical-align: middle; }
 .numrow .mqans.mq-focused { border-color: var(--teal, #12806f); box-shadow: 0 0 0 3px rgba(18,128,111,.15); }
 .numrow .mqans.off { pointer-events: none; opacity: .6; }
-.numrow input.num.mqhide { display: none; }
+.numrow input.mqhide { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }   /* #228 kept in the page (its value is what Check reads), never seen */
 .numrow .cvec { display: inline-flex; flex-direction: column; gap: 6px; padding: 6px 12px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 16px; vertical-align: middle; }   /* #102 column vector */
 .numrow .cvec input.cv { width: 104px; min-height: 44px; padding: 6px 8px; font-size: 20px; text-align: center; border: 1px solid #c9ced6; border-radius: 10px; background: #fff; color: var(--ink); }
+.numrow .cvec .mqans.cvmq { min-width: 104px; min-height: 44px; font-size: 20px; text-align: center; justify-content: center; }   /* #228 each part a maths box */
 .numrow .cvec input.cv:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
 .numrow .cvec input.cv:disabled { opacity: .6; }
 .numrow .pibtn { min-width: 48px; min-height: 44px; font-size: 20px; margin-left: 8px; }
@@ -1166,4 +1167,23 @@ body.figz-open { overflow: hidden; }
 .qplace-box{background:#fff;border:1px solid var(--line,#dfe3e8);border-radius:16px;box-shadow:0 10px 30px rgba(20,40,60,.12);padding:22px 24px;max-width:360px;width:100%;text-align:center}
 .qplace-t{font-size:1.15rem;font-weight:700;margin:0 0 6px}
 .qplace-box .btn{margin-top:14px;min-width:160px}
+/* #228 the maths keypad (touch devices): docked at the bottom, the question footer sticks just above it */
+.mkpad{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#eef1f4;border-top:1px solid #d5dbe1;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,40,60,.08);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.mkpad.hidden{display:none}
+.mkpad .mk-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-width:560px;margin:0 auto}
+.mkpad .mk-x,.mkpad .mk-abc{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:560px;margin:0 auto 5px}
+.mkpad .mk-abc .mkk{flex:0 0 calc(10% - 5px);min-width:0;padding:0}
+.mkpad .mk-x .mkk{flex:1 1 0;min-width:40px}
+.mkpad .mk-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:5px;max-width:560px;margin:5px auto 0}
+.mkk{min-width:0;margin:0;height:42px;border:0;border-radius:8px;background:#fff;color:#1e1e1e;font:500 18px/1 inherit;box-shadow:0 1px 0 #c9d0d7;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.mkk.num{font-weight:600;font-size:20px}
+.mkk:active{background:#dde3e9}
+.mkk.wide{background:#dfe5eb;font-size:15px}
+.mkk.go{background:var(--teal,#0f7a6c);color:#fff;font-weight:700;font-size:17px}
+.mkk sup{font-size:.6em}
+.mkk .kfr{display:inline-flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.05}.mkk .kfr i:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+body.kp-on .qfoot{bottom:var(--kph,0px)}
+body.kp-on{padding-bottom:var(--kph,0px)}
+body.kp-on .mqkeys{display:none}   /* the keypad has these keys */
+@media (min-width:700px){.mkk{height:48px}}
 </style>

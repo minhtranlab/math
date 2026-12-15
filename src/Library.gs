@@ -133,6 +133,7 @@ function clientQuestion_(q) {
       return { src: o.src, alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
+    kp: kpOf_(q),                                                                                  // #228 the maths keypad's extra keys: the item's letters + standard form
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 120) : '',  // "Source: Corbettmaths" (#16); #92 0580 items: never a source · #164 "Source: Flipped Math — AP Precalculus 3.12A …" (no link)
     calc: noCalc_(q) ? 'off' : calcMax_(q.calculator, calcOf_((q.tags && q.tags.subskill) || q.subskill)),   // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden) · #164 an item's own basic / stats counts when it is more
     variant: varOf_(q),                                                                            // #164
@@ -672,4 +673,14 @@ function syncSkills_() {
   dataRewrite_(TAB.SKILLS, function () { return false; }, rows);
   _skillIdx = null;
   return 'skills: ' + map.rows.length + ' sub-skills from map ' + map.version + (rows.length > map.rows.length ? ', ' + (rows.length - map.rows.length) + ' old row(s) kept as active = No' : '');
+}
+
+/** #228 what the on-screen maths keypad needs to know about an item (no answer in it): its letters (answer.vars, items' vars) and
+ *  whether it is a standard-form item (×10ⁿ key). */
+function kpOf_(q) {
+  var a = q.answer || {}, v = {};
+  (a.vars || []).concat.apply(a.vars || [], (a.items || []).map(function (x) { return (x && x.vars) || []; })).forEach(function (x) { x = String(x || ''); if (/^[a-zA-Zθ]$/.test(x)) v[x] = 1; });
+  var k = String(Array.isArray(q.key) ? q.key.join(' ') : q.key === undefined || q.key === null ? '' : q.key);
+  var sf = /standard form/i.test(String(q.stem_html || '')) || /(×|\\times|\*|x)\s*10\s*\^|×\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/.test(k);
+  return { v: Object.keys(v), sf: sf ? 1 : 0 };
 }

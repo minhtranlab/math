@@ -209,7 +209,7 @@ function loadMQ() {
 /* ---------- #36 answer box for the new answer types: "list" (commas) · "pi_expr" / "pi_list" (π button; MathQuill like Notes) ----------
    The plain <input class="num"> stays the ONE value everybody reads (Check, autosave, typing for the teacher); the MathQuill
    field only writes its text into it ((4)/(3)π, π/6, …). If MathQuill cannot load, the plain box + the π button still work. */
-var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).', pi_expr: 'Use the π button (or type pi).', pi_list: 'Use the π button (or type pi); separate answers with commas.',
+var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).', pi_expr: 'Use the π key (or type pi).', pi_list: 'Use the π key (or type pi); separate answers with commas.',
   exact: 'Exact answer: use the keys √  a/b  ×10ⁿ  xⁿ (→ moves out of a fraction or power).',                       // #73
   interval: 'Interval (−∞, −2) ∪ (3, ∞) or inequality x < −2 or x > 3: use the keys ∞ ∪ ( [ ≤ ≥ (or type <=, >=).',
   xlist: 'Give every answer, separated by commas — 2 ± √3 is fine.',
@@ -218,13 +218,15 @@ var ANS_HELP = { list: 'Give every answer, separated by commas (e.g. 30, 150).',
   coordinate: 'Write the point as (x, y), e.g. (3, −2); several points: (3, −2), (1, 4).',
   colvec: 'Top number in the top box, bottom number in the bottom box.' };                                   // #102 column vector
 /** #73 answer boxes typed in maths (MathQuill): the key row under the box. → = move out of a fraction / power (#44). */
-var MQ_TYPES = { pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 };   // #111 eqlist   // #98
+var MQ_TYPES = { '': 1, list: 1, pi_expr: 1, pi_list: 1, exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 };   // #111 eqlist   // #98 · #228 every box (number + list too)
 var MQ_KEYS = [['sqrt', '√', 'Square root'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sf', '×10<sup>n</sup>', '× 10 to a power'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'], ['right', '→', 'Move out of a fraction or power']];
 var MQ_IV_KEYS = [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['lpar', '(', 'Open bracket: not included'], ['lbrk', '[', 'Square bracket: included'], ['le', '≤', 'Less than or equal to'], ['ge', '≥', 'Greater than or equal to']];   // #85 ≤ ≥ (typing <= >= still works)
 var MQ_EQ_KEYS = [['eq', '=', 'Equals'], ['vx', '<i>x</i>', 'x'], ['vy', '<i>y</i>', 'y']];                                // #98 equation
 var MQ_PT_KEYS = [['pair', '( , )', 'A point (x, y)'], ['comma', ',', 'Comma']];                                         // #98 coordinate
 function mqKeysHtml(at, ro) {
-  if (ro || !{ exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 }[at]) return '';
+  if (ro) return '';
+  if (at === '' || at === 'list') return '<div class="mqkeys" role="group" aria-label="Maths keys">' + MQ_KEYS.filter(function (k) { return k[0] !== 'sqrt'; }).map(function (k) { return '<button type="button" class="mqk" data-mk="' + k[0] + '" title="' + k[2] + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('') + '</div>';   // #228 number / list boxes: a/b ×10ⁿ xⁿ π →
+  if (!{ exact: 1, interval: 1, xlist: 1, equation: 1, eqlist: 1, coordinate: 1 }[at]) return '';
   var ks = at === 'coordinate' ? MQ_PT_KEYS.concat(MQ_KEYS.filter(function (k) { return k[0] !== 'sf' && k[0] !== 'pow'; })) :
     at === 'equation' ? MQ_EQ_KEYS.concat(MQ_KEYS.filter(function (k) { return k[0] !== 'sf'; })) :
     at === 'eqlist' ? MQ_EQ_KEYS.concat([['comma', ',', 'Comma']], MQ_KEYS.filter(function (k) { return k[0] !== 'sf'; })) :   // #111
@@ -250,13 +252,13 @@ document.addEventListener('input', function (ev) { var t = ev.target; if (t && t
 document.addEventListener('keydown', function (ev) {
   var t = ev.target; if (ev.key !== 'Enter' || !t || !t.classList || !t.classList.contains('cv')) return;
   ev.preventDefault(); var row = t.closest('.numrow'), b = row.querySelectorAll('input.cv'), inp = row.querySelector('input.num');
-  if (t.getAttribute('data-cv') === '0' && !b[1].value.trim()) { b[1].focus(); return; }
+  if (t.getAttribute('data-cv') === '0' && !b[1].value.trim()) { if (b[1]._mf) b[1]._mf.focus(); else b[1].focus(); return; }
   cvSync(row); if (inp) inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 });
 function numBoxHtml(q, cls, idAttr, val, ro) {
   var at = q.atype || '', pi = /^pi/.test(at);
   if (at === 'colvec') return cvBoxHtml(q, cls, idAttr, val, ro);
-  return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="' + (at ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
+  return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
     (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button><button type="button" class="btn ghost small pibtn" data-rt title="Move out of a fraction or power" aria-label="Move out of a fraction or power"' + (ro ? ' disabled' : '') + '>→</button>' : '') +   // #44
     (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + mqKeysHtml(at, ro) + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at] || '') + '</p>' : '');
 }
@@ -270,33 +272,58 @@ function mqText(l) {
   function clean(x) { return x.replace(/\\pi\s*/g, 'π').replace(/\\left|\\right/g, '').replace(/\\cdot|\\times/g, '*').replace(/\\[,;! ]/g, '').replace(/[{}]/g, '').replace(/\\/g, '').replace(/\s+/g, ' ').trim(); }
   return clean(frac(s.replace(/\\pi/g, '\\pi ')));
 }
+/** #228 number / list boxes: MathQuill LaTeX → the text the student would have typed: \frac{3}{4} → 3/4 · -\frac{3}{4} → -3/4 ·
+ *  3\times10^{5} → 3*10^5 · 1,\ 2 → 1, 2 · 12\ cm → 12 cm · \sin → sin · 50\% → 50% (the grader reads exactly what it read before). */
+function mqPlain(l) { return mqText(String(l || '').replace(/\\ /g, '\u2423').replace(/(\d)\\frac/g, '$1\u2423\\frac')).replace(/\u2423/g, ' ').replace(/\s+/g, ' ').trim(); }
+/** #228 LaTeX boxes: a one-character power in braces (x^2 → x^{2}) — the grader reads ±√(…^{2}) only so (4 items of the library) */
+function mqTex(l) { return String(l || '').replace(/\^([0-9a-zA-Z])/g, '^{$1}'); }
+/** a comma / space typed while the cursor may be inside a fraction: the fraction ends first (the whole box is rewritten from its text) */
+function mqEndFrac(mf, add, conv) { mf.latex(mqLatex(conv(mf.latex())) + add); mf.moveToRightEnd(); }
 function mqLatex(t) { return String(t || '').replace(/([0-9.]*π|[0-9.]+)\/([0-9.]+)/g, function (m, a, b) { return '\\frac{' + a + '}{' + b + '}'; }).replace(/π/g, '\\pi '); }
 function numBoxUp(root) {
   (root || document).querySelectorAll('.numrow[data-atype]').forEach(function (row) {
     var at = row.getAttribute('data-atype');
-    if (at === 'colvec') { var c0 = row.querySelector('input.cv'); if (c0 && !c0.disabled && !row._cvF) { row._cvF = 1; c0.focus(); } return; }   // #102
+    if (at === 'colvec') {                                             // #102 two boxes stacked · #228 each one a maths box (same keypad)
+      var cvs0 = row.querySelectorAll('input.cv'); if (!cvs0.length || row._cvMq) return; row._cvMq = 1;
+      loadMQ().then(function (MQ) {
+        if (!row.isConnected) return;
+        cvs0.forEach(function (cv, i) {
+          var sp = document.createElement('span'); sp.className = 'mqans cvmq'; cv.parentNode.insertBefore(sp, cv.nextSibling); sp._inp = cv;
+          var cfg = { autoCommands: 'pi sqrt', handlers: { edit: function () { var v = mqPlain(f.latex()); if (cv.value !== v) { cv.value = v; cv.dispatchEvent(new Event('input', { bubbles: true })); } },
+            enter: function () { cv.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } } };
+          if (kpTouch()) cfg.substituteTextarea = kpTextarea;
+          var f = MQ.MathField(sp, cfg); cv._mf = f; cv._plain = true; cv._at = 'colvec'; cv._conv = mqPlain; if (cv.value) f.latex(mqLatex(cv.value));
+          cv.classList.add('mqhide'); cv.tabIndex = -1; if (cv.disabled) sp.classList.add('off');
+        });
+        if (!cvs0[0].disabled && !row._cvF) { row._cvF = 1; cvs0[0]._mf.focus(); kpShow(cvs0[0]); }
+      }).catch(function () { var c0 = cvs0[0]; if (c0 && !c0.disabled && !row._cvF) { row._cvF = 1; c0.focus(); } });
+      return;
+    }
     if (!MQ_TYPES[at]) return;
-    var tex = !/^pi/.test(at);                                         // #73: exact / interval / xlist send the LaTeX itself (the server reads it)
+    var plain = at === '' || at === 'list', tex = !/^pi/.test(at) && !plain;   // #73: exact / interval / xlist send the LaTeX itself (the server reads it) · #228 number / list: plain text
     var inp = row.querySelector('input.num'); if (!inp || inp._mfTried) return; inp._mfTried = true;
     loadMQ().then(function (MQ) {
       if (!row.isConnected) return;
       var span = document.createElement('span'); span.className = 'mqans'; row.insertBefore(span, inp);
-      var mf = MQ.MathField(span, { spaceBehavesLikeTab: !tex, autoCommands: tex ? 'pi sqrt pm' : 'pi', handlers: {
-        edit: function () { var v = tex ? mf.latex() : mqText(mf.latex()); if (inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
-        enter: function () { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } } });
-      inp._mf = mf; inp._tex = tex; if (inp.value) mf.latex(tex ? inp.value : mqLatex(inp.value));
-      span.addEventListener('keydown', function (e) {                    // a comma always ends the fraction first (π/3, π/2 …)
-        if (e.key !== ',' || tex) return; e.preventDefault(); e.stopPropagation();
-        mf.latex(mqLatex(mqText(mf.latex())) + ','); mf.moveToRightEnd(); mf.focus();
+      var conv = tex ? mqTex : plain ? mqPlain : mqText;
+      var cfg = { spaceBehavesLikeTab: !tex && !plain, autoCommands: tex ? 'pi sqrt pm' : plain ? 'pi sqrt' : 'pi', handlers: {
+        edit: function () { var v = conv(mf.latex()); if (inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
+        enter: function () { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } } };
+      if (kpTouch()) cfg.substituteTextarea = kpTextarea;                // #228 a phone / tablet: the app's maths keypad, not the phone keyboard
+      var mf = MQ.MathField(span, cfg);
+      inp._mf = mf; inp._tex = tex; inp._plain = plain; inp._at = at; inp._conv = conv; if (inp.value) mf.latex(tex ? inp.value : mqLatex(inp.value));
+      span.addEventListener('keydown', function (e) {                    // a comma (or a space in a number box) always ends the fraction first (π/3, π/2 …)
+        if (tex || !(e.key === ',' || (plain && e.key === ' ')) || !/\\frac/.test(mf.latex())) return; e.preventDefault(); e.stopPropagation();
+        mqEndFrac(mf, e.key === ',' ? ',' : '\\ ', conv); mf.focus();
       }, true);
-      inp.classList.add('mqhide'); if (inp.disabled) span.classList.add('off'); else mf.focus();
+      inp.classList.add('mqhide'); inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true'); if (inp.disabled) span.classList.add('off'); else { mf.focus(); kpShow(inp); }
     }).catch(function () {});
   });
 }
 function numBoxSet(inp, v, off) {                     // reset / lock the box (and its MathQuill field)
   if (!inp) return; if (v !== undefined) inp.value = v; if (off !== undefined) inp.disabled = off;
   var cvs = inp.parentNode ? inp.parentNode.querySelectorAll('input.cv') : [];
-  if (cvs.length) { var pp = cvParts(inp.value); cvs.forEach(function (b, i) { if (v !== undefined) b.value = pp[i] || ''; b.disabled = !!inp.disabled; }); if (!inp.disabled) cvs[0].focus(); return; }   // #102 column vector
+  if (cvs.length) { var pp = cvParts(inp.value); cvs.forEach(function (b, i) { if (v !== undefined) { b.value = pp[i] || ''; if (b._mf) b._mf.latex(mqLatex(b.value)); } b.disabled = !!inp.disabled; var bs = b.nextSibling; if (bs && bs.classList && bs.classList.contains('cvmq')) bs.classList.toggle('off', b.disabled); }); if (!inp.disabled) { if (cvs[0]._mf) cvs[0]._mf.focus(); else cvs[0].focus(); } return; }   // #102 column vector
   if (inp._mf) { if (v !== undefined) inp._mf.latex(inp._tex ? v : mqLatex(v)); var sp = inp.parentNode.querySelector('.mqans'); if (sp) sp.classList.toggle('off', !!inp.disabled); if (!inp.disabled) inp._mf.focus(); }
   else if (!inp.disabled) inp.focus();
 }
@@ -328,6 +355,79 @@ document.addEventListener('click', function (ev) {
   inp.value = inp.value.slice(0, a) + 'π' + inp.value.slice(z); inp.focus(); try { inp.setSelectionRange(a + 1, a + 1); } catch (e) {}
   inp.dispatchEvent(new Event('input', { bubbles: true }));
 });
+/* ---------- #228 the maths keypad on screen (phones / tablets, Desmos-style) ----------
+ * Every answer box is a MathQuill box. On a touch device (pointer: coarse) the phone keyboard never opens (MathQuill's textarea
+ * has inputmode="none"); this keypad docks at the bottom instead, above the question's footer (‹ › · Don't know · Check stay
+ * reachable), and the page scrolls so the box stays above it. A key on a hardware keyboard hides it until the next tap.
+ * Plain HTML/CSS, no new library. kpPress() is the one place a key acts (the tests type through it too). */
+var KP = { inp: null, hw: false, abc: false, el: null };
+function kpTouch() { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0); } catch (e) { return false; } }   // a touch screen (also an iPad with a keyboard: the keypad hides while keys are typed)
+function kpTextarea() { var t = document.createElement('textarea'); t.setAttribute('inputmode', 'none'); t.setAttribute('autocapitalize', 'off'); t.setAttribute('autocomplete', 'off'); t.setAttribute('autocorrect', 'off'); t.setAttribute('spellcheck', 'false'); return t; }
+var KP_MAIN = [['7'], ['8'], ['9'], ['div', '÷', 'Divide (a fraction of what is before)'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sqrt', '√', 'Square root'],
+  ['4'], ['5'], ['6'], ['times', '×', 'Times'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'],
+  ['1'], ['2'], ['3'], ['minus', '−', 'Minus / negative'], ['(', '(', 'Open bracket'], [')', ')', 'Close bracket'],
+  ['0'], ['.', '.', 'Decimal point'], [',', ',', 'Comma'], ['+', '+', 'Plus'], ['left', '←', 'Move left'], ['right', '→', 'Move right (out of a fraction or power)']];
+var KP_X = { interval: [['inf', '∞', 'Infinity'], ['cup', '∪', 'Union (or)'], ['[', '[', 'Square bracket: included'], [']', ']', 'Square bracket: included'], ['le', '≤', 'Less than or equal to'], ['ge', '≥', 'Greater than or equal to'], ['<', '&lt;', 'Less than'], ['>', '&gt;', 'Greater than']],
+  xlist: [['pm', '±', 'Plus or minus']], equation: [['=', '=', 'Equals']], eqlist: [['=', '=', 'Equals']] };
+function kpBtn(k) { var lab = k[1] || k[0], t = k[2] || k[0]; return '<button type="button" class="mkk' + (/^\d$/.test(k[0]) ? ' num' : '') + '" data-kp="' + esc(k[0]) + '" aria-label="' + esc(t) + '" title="' + esc(t) + '">' + lab + '</button>'; }
+function kpHtml(inp) {
+  var at = inp._at || '', q = (typeof S !== 'undefined' && S.cur && S.cur.q) || (typeof H !== 'undefined' && H.set && typeof hwQ === 'function' && hwQ()) || {}, kp = q.kp || { v: [], sf: 0 };
+  var vars = (kp.v || []).slice(); if ((at === 'equation' || at === 'eqlist') && !vars.length) vars = ['x', 'y'];
+  var xs = (KP_X[at] || []).concat(vars.map(function (v) { return [v, '<i>' + esc(v) + '</i>', v]; })).concat(kp.sf ? [['sf', '×10<sup>n</sup>', '× 10 to a power']] : []);
+  if (KP.abc) {
+    var L = 'qwertyuiopasdfghjklzxcvbnm'.split('').map(function (c) { return [c, c, c]; }).concat([['θ', 'θ', 'theta'], [' ', '␣', 'Space'], ['=', '=', 'Equals'], [':', ':', 'Colon']]);
+    return '<div class="mk-abc">' + L.map(kpBtn).join('') + '</div><div class="mk-b"><button type="button" class="mkk wide" data-kp="abc">123</button>' + kpBtn(['bksp', '⌫', 'Delete']) + '<button type="button" class="mkk go" data-kp="check">Check</button></div>';
+  }
+  return (xs.length ? '<div class="mk-x">' + xs.map(kpBtn).join('') + '</div>' : '') + '<div class="mk-g">' + KP_MAIN.map(kpBtn).join('') + '</div>' +
+    '<div class="mk-b"><button type="button" class="mkk wide" data-kp="abc" aria-label="Letters">abc</button>' + kpBtn(['bksp', '⌫', 'Delete']) + '<button type="button" class="mkk go" data-kp="check">Check</button></div>';
+}
+/** one key on the MathQuill box mf (also used by the tests: keystrokes → LaTeX → text) */
+function kpPress(inp, k) {
+  var mf = inp && inp._mf; if (!mf) return;
+  var plain = !!inp._plain, tex = !!inp._tex;
+  var cmds = { frac: '\\frac', sqrt: '\\sqrt', pow: '^', pi: '\\pi', times: '\\times', inf: '\\infty', cup: '\\cup', le: '\\le', ge: '\\ge', pm: '\\pm' };
+  if (k === 'check') { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return; }
+  if (k === 'abc') { KP.abc = !KP.abc; kpDraw(); return; }
+  if (k === 'left' || k === 'right') { mf.keystroke(k === 'left' ? 'Left' : 'Right'); return; }
+  if (k === 'bksp') { mf.keystroke('Backspace'); return; }
+  if (k === 'minus') { mf.typedText('-'); return; }
+  if (k === 'div') { mf.typedText('/'); return; }                                     // ÷ = a fraction of what is before (like typing "/")
+  if (k === 'sf') { mf.cmd('\\times'); mf.typedText('10'); mf.cmd('^'); return; }
+  if ((k === ',' || k === ' ') && !tex && /\\frac/.test(mf.latex())) { mqEndFrac(mf, k === ',' ? ',' : '\\ ', inp._conv || mqText); return; }   // ends a fraction first (as typed)
+  if (cmds[k]) { mf.cmd(cmds[k]); return; }
+  if (k === ' ') { if (plain) mf.typedText(' '); else mf.keystroke('Right'); return; }
+  mf.typedText(k);
+}
+function kpDraw() { if (KP.el && KP.inp) KP.el.innerHTML = kpHtml(KP.inp); kpFit(); }
+function kpShow(inp) {
+  if (!inp || inp.disabled || !kpTouch() || KP.hw) return;
+  KP.inp = inp;
+  if (!KP.el) { KP.el = document.createElement('div'); KP.el.id = 'mkpad'; KP.el.className = 'mkpad'; KP.el.setAttribute('role', 'group'); KP.el.setAttribute('aria-label', 'Maths keypad'); document.body.appendChild(KP.el); }
+  KP.el.innerHTML = kpHtml(inp); KP.el.classList.remove('hidden'); document.body.classList.add('kp-on'); kpFit();
+  var sp = inp.parentNode && inp.parentNode.querySelector('.mqans');
+  if (sp) setTimeout(function () {                                                    // the box stays above the keypad and the footer
+    var r = sp.getBoundingClientRect(), f = document.querySelector('.screen.on .qfoot'), bottom = window.innerHeight - KP.el.offsetHeight - (f ? f.offsetHeight : 0) - 12;
+    if (r.bottom > bottom) window.scrollBy(0, r.bottom - bottom); else if (r.top < 60) window.scrollBy(0, r.top - 70);
+  }, 30);
+}
+function kpFit() { if (KP.el) document.documentElement.style.setProperty('--kph', KP.el.offsetHeight + 'px'); }
+function kpHide() { if (KP.el) KP.el.classList.add('hidden'); document.body.classList.remove('kp-on'); KP.abc = false; document.documentElement.style.setProperty('--kph', '0px'); }
+function kpInpOf(el) { var sp = el && el.closest && el.closest('.mqans'); return sp ? sp._inp || (sp.parentNode ? sp.parentNode.querySelector('input.num') : null) : null; }
+document.addEventListener('focusin', function (ev) { var inp = kpInpOf(ev.target); if (inp) kpShow(inp); });
+document.addEventListener('focusout', function () { setTimeout(function () { if (Date.now() - (KP.tapAt || 0) > 400 && !kpInpOf(document.activeElement) && !(KP.el && KP.el.contains(document.activeElement))) kpHide(); }, 250); });   // (a tap on a box blurs it for a moment)
+document.addEventListener('pointerdown', function (ev) {
+  if (KP.el && KP.el.contains(ev.target)) { ev.preventDefault(); return; }             // the box keeps its focus
+  var inp = kpInpOf(ev.target); if (inp) { KP.hw = false; KP.tapAt = Date.now(); setTimeout(function () { kpShow(inp); }, 0); }   // a tap on a box: the keypad (again)
+}, true);
+document.addEventListener('keydown', function (ev) {                                   // a hardware keyboard (iPad with keys, laptop): typing as now, no keypad
+  if (ev.isTrusted && kpInpOf(ev.target) && (ev.key.length === 1 || ev.key === 'Backspace')) { KP.hw = true; kpHide(); }
+}, true);
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('#mkpad [data-kp]'); if (!b) return;
+  if (!KP.inp || !KP.inp.isConnected) { KP.inp = kpInpOf(document.activeElement) || kpInpOf(document.querySelector('.screen.on .mqans')); if (!KP.inp) { kpHide(); return; } }
+  kpPress(KP.inp, b.getAttribute('data-kp')); if (KP.inp && KP.inp._mf && b.getAttribute('data-kp') !== 'check') KP.inp._mf.focus();
+});
+window.addEventListener('load', function () { setTimeout(function () { loadMQ().catch(function () {}); }, 0); });   // #228 MathQuill at app start: the first question's box is not slower
 function notesSave() {
   if (!TL.notesKey) return;
   TL.notes[TL.notesKey] = $$('#notes-lines .nl').map(function (el) { var ta = el.querySelector('textarea'); return el._mf ? { m: el._mf.latex() } : ta ? { t: ta.value } : el.classList.contains('nm') ? { m: '' } : null; }).filter(Boolean);   // a math line still loading: kept, not a crash
