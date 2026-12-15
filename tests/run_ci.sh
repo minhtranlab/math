@@ -91,6 +91,11 @@ run node t216_server_test.js        # #216 two cards (4 weeks · Focus now · le
 run node t216_e2e_test.js           # #216 browser: student page cards, teacher + student skill map (open in place), board ‹ look back · squares · Mark (shots T216_*)
 run node t229_server_test.js        # #229 a shown question is never replaced by a second page (pre: handed out, same-qid save, #35 path only), one place at a time
 run node t229_e2e_test.js           # #229 browser: two devices on one placement → the cover + Use here, typed answer kept, a covered Check saved (shots T229_*)
+run node t228_grade_test.js         # #228 every key / accepted answer typed through the maths box (keypad keys) → page grade = server grade, graded right (fixture libraries; the full library by hand with LIB_DIR)
+run node t228_e2e_test.js           # #228 browser: the keypad on touch (no phone keyboard), − a/b, √, interval keys, iPad, laptop typing as before (shots T228_*)
+run node t228b_placement_sim_test.js # #228b placement skips only what the asked (representative) question needs: course units, "knows the first half" → 0 wrong skips
+run node t230_server_test.js        # #230 homework rows Fixed / Adaptive ladder, Go over of one set, 7 mistake types, full time, path name
+run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override
 run node t123_e2e_test.js          # #123 browser: small figure at 260 px on a phone, accepted decimal on the page

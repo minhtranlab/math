@@ -859,24 +859,30 @@ function secTxt(n) { n = Math.round(n || 0); return n >= 60 ? Math.floor(n / 60)
 function reportHtml(rep, teacher, ctx) {                            // #71 ctx {stu, set_id}: a teacher view → tap a cell = the teacher's review
   var CELL = { right: '✓', later: '✓', wrong: '✗', blank: '—', open: '✗' }, qc = function (n) { return '<span class="qchip">Q' + n + '</span>'; };
   var xy = function (r, n) { return '<span class="xy">' + r + '/' + n + '</span>'; }, pct = function (r, n) { return n ? Math.round(100 * r / n) : 0; };
-  var h = '<h2 class="res-h">Results by sub-skill</h2>' + rep.skills.map(function (S) {
+  var pg = !!(ctx && ctx.page);                                             // #230 E13 the teacher's result PAGE: questions first, by sub-skill folded
+  var h = (pg ? '<details class="res-fold"><summary><h2 class="res-h">Result by sub-skill</h2></summary>' : '<h2 class="res-h">Results by sub-skill</h2>') + rep.skills.map(function (S) {
     return '<div class="rcard skill-card"><h3><span>' + esc(S.name) + '</span>' + xy(S.right, S.n) + '</h3>' + S.subs.map(function (u) {
       var mx = (u.mix || []).map(function (n) { return '<span class="qchip mixq" title="wrong in a mixed problem">' + esc(n) + ' · mixed</span>'; }).join('');   // #51
       return '<div class="rsub"><span class="rsn">' + esc(u.name) + (u.mix && u.mix.length ? ' <span class="mixnote">in a mixed problem</span>' : '') + '</span><span class="rmiss">' + u.missed.map(qc).join('') + mx + '</span>' +
              (u.n ? xy(u.right, u.n) + '<span class="bar"><i style="width:' + pct(u.right, u.n) + '%"></i></span>' : '<span class="xy">—</span><span class="bar"></span>') + '</div>';
     }).join('') + '</div>';
-  }).join('');
+  }).join('') + (pg ? '</details>' : '');
   var tips = rep.tips.filter(function (t) { return teacher || t.kind !== 'speed'; });
   h += '<h2 class="res-h">What to practice first</h2><ol class="res-list tips">' + tips.map(function (t, i) {
     var line = t.subskill ? '<div class="tipline hidden" id="tipl-' + i + '">Practice: <button type="button" class="btn small" data-practise="' + esc(t.subskill) + '">' + esc(t.name) + '</button> in ' + esc(rep.app) +
       (t.khan && t.khan.length ? ' · ' + khanHtml(t.khan) : '') + '</div>' : '';
+    if (pg) line = t.subskill ? ' <button type="button" class="btn small" data-pfassign="' + esc(t.subskill) + '">Assign</button>' : '';   // #230 E13 → the homework picker (count + levels + mode)
     return '<li class="tip tip-' + esc(t.kind) + '"><b>' + esc(t.label) + ':</b> ' + (t.subskill ? '<button type="button" class="link subchip" data-tip="' + i + '">' + esc(t.name) + '</button> — ' : '') + esc(t.text) + line + '</li>';
   }).join('') + '</ol>';
+  if (pg && !tips.some(function (t) { return t.subskill; })) {                // #230 E13 no sub-skill to name: Assign more of what was in the set
+    var su = []; rep.skills.forEach(function (S) { S.subs.forEach(function (u) { if (u.subskill && su.indexOf(u.subskill) < 0) su.push(u.subskill); }); });
+    if (su.length) h += '<p>' + su.slice(0, 4).map(function (u) { var nm = ''; rep.skills.forEach(function (S) { S.subs.forEach(function (x) { if (x.subskill === u) nm = x.name; }); }); return '<button type="button" class="btn ghost small" data-pfassign="' + esc(u) + '">Assign ' + esc(nm) + '</button>'; }).join(' ') + '</p>';
+  }
   var ty = rep.types.filter(function (m) { return teacher || !/^slow/.test(m.kind); }).concat(rep.mistakes), tn = rep.teacher_notes || [];
   if (ty.length || tn.length) h += '<h2 class="res-h">Types of mistakes</h2><table class="res-types">' +
     ty.map(function (m) { return '<tr' + (m.kind === 'lucky' ? ' class="lucky"' : '') + '><td class="tl">' + esc(m.text) + '</td><td class="tn">' + m.n + '</td><td><span class="chips">' + m.nos.map(function (q) { return '<span class="qchip">' + esc(q) + '</span>'; }).join('') + '</span></td></tr>'; }).join('') +
     tn.map(function (m) { return '<tr class="tnote"><td class="tl">Teacher\'s note: ' + esc(m.text) + '</td><td class="tn">' + m.n + '</td><td><span class="chips">' + m.nos.map(function (q) { return '<span class="qchip">' + esc(q) + '</span>'; }).join('') + '</span></td></tr>'; }).join('') + '</table>';
-  var right = rep.cells.filter(function (c) { return c.status === 'right'; }).length;
+  var right = rep.cells.filter(function (c) { return c.status === 'right'; }).length, top = h; h = '';
   h += '<h2 class="res-h">Questions</h2><div class="rcard res-part"><h3><span>Right on the first try</span><span>' + right + ' / ' + rep.cells.length + '</span></h3><div class="rgrid"' + (ctx && ctx.stu ? ' data-rvstu="' + esc(ctx.stu) + '" data-rvset="' + esc(ctx.set_id || '') + '"' : '') + '>' + rep.cells.map(function (c) {
     var st = c.status === 'right' || c.status === 'later' ? 'right' : c.status === 'blank' ? 'blank' : 'wrong', pace = c.pace === 'S' && !teacher ? '' : c.pace;
     var rv = teacher && !(ctx && ctx.stu) ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
@@ -884,8 +890,8 @@ function reportHtml(rep, teacher, ctx) {                            // #71 ctx {
       '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') +
       (c.ask ? '<span class="ra" title="Asked">A</span>' : '') + (teacher && c.ck ? '<span class="rck" title="Checked">✓</span>' : '') +
       (teacher && c.fast ? '<span class="rfast" title="Fast">F</span>' : '') + (teacher && c.hint ? '<span class="rhint" title="Hint used">H</span>' : '') + '</div>';   // #88 review marks · #191 fast / hint (teacher)
-  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">Tap a question to look at it again.</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span><span class="pbadge r">R</span> rushed</span>' + (teacher ? '<span><span class="pbadge s">S</span> slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked</span><span><b class="lgm lgf">F</b> fast</span><span><b class="lgm lgh">H</b> hint</span>' : '') + '<span>seconds = time on the question</span></p></div>';
-  return h;
+  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">' + (pg ? 'Tap a wrong or asked question to go over it (pen, ‹ ›, mistake type, ✓ when gone over).' : 'Tap a question to look at it again.') + '</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span>' + bdg('R') + ' rushed</span>' + (teacher ? '<span>' + bdg('S') + ' slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked (gone over)</span><span><b class="lgm lgf">F</b> fast</span><span><b class="lgm lgh">H</b> hint</span>' : '') + '</p></div>';   // #230 E16 S / R as in the grid (no grey square), no "seconds = …"
+  return pg ? h + top : top + h;
 }
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-tip]');

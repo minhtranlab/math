@@ -20,7 +20,7 @@ const { TEACHER } = require('./server');
     check(true, '"150°,30" (any order, degree sign optional) → ✓');
     console.log('pi_expr (MathQuill + π button)');
     await open('TRIG.RAD.CONVERT'); await sp.waitForSelector('#q-card .mqans');
-    check(await sp.$eval('#q-num', i => getComputedStyle(i).display === 'none') && !!(await sp.$('.pibtn')), 'π box: MathQuill field + π button (the plain box hidden)');
+    check(await sp.$eval('#q-num', i => i.classList.contains('mqhide') && getComputedStyle(i).opacity === '0') && !!(await sp.$('.pibtn')), 'π box: MathQuill field + π button (the plain box hidden)');
     await sp.click('#q-card .mqans'); await sp.keyboard.type('4'); await sp.click('.pibtn'); await sp.keyboard.type('/3');
     check(await sp.$eval('#q-num', i => i.value) === '4π/3' && !!(await sp.$('#q-card .mqans .mq-fraction')), '4 + π button + "/3" → a fraction 4π/3 (the box sends "4π/3")');
     await shot(sp, 'T36_01_pi_box_ipad');

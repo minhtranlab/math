@@ -35,6 +35,7 @@ async function setup(opts = {}) {
   async function newPage(device) {
     const ctxOpts = device === 'phone' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
       : device === 'ipad' ? { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 }   // #90 iPad landscape (pen tests / bench)
+      : device === 'ipadt' ? { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }   // #228 an iPad held upright, touch only (the maths keypad)
       : { viewport: { width: 1366, height: 860 }, deviceScaleFactor: 1 };
     const ctx = await browser.newContext(ctxOpts);
     await routes(ctx);

@@ -180,7 +180,7 @@ function hwSubmit(code, setId, payload) {
       var lq = st.lv.filter(function (x) { return x.q === i + 1; });
       var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
       var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
-      var screen = Math.max(0, Math.round((tSec - lq.reduce(function (t, x) { return t + x.s; }, 0)) * 10) / 10);   // #88 time on screen − away inside its visits (rule 2)
+      var screen = Math.max(0, Math.round(tSec * 10) / 10);   // #231 (#230 F) the full time on the question; time away stays a note (left_sec) — rule 3
       var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
       if (ok) right++; if (!ans) blank++;
       resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
@@ -188,7 +188,7 @@ function hwSubmit(code, setId, payload) {
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
                   mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
                   left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
-                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 2, time_screen_sec: screen });
+                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen });
     });
     var gp = groupPrior_(resp, null, true);                                  // #192 parts 2+ of a multi-part question: the group's time so far
     resp.forEach(function (r) { if (gp[r.qid] && Number(r.try1_correct) === 1) { var qr = questionRow_(r.qid) || {}; r.pace = paceWord_(bandOfTime_(Number(r.time_screen_sec) + gp[r.qid], r.difficulty, clean_(qr.type) || r.type, r.subskill)); } });
@@ -703,7 +703,7 @@ function goOver0_(code, target, scope, fresh) {
   var asg = dataRows_(TAB.ASSIGNMENTS).filter(function (a) { return clean_(a.status) !== 'deleted' && targetMembers_(a).some(function (c) { return mem[c]; }); });
   scope = String(scope || (asg.length ? 'a:' + clean_(asg[asg.length - 1].assignment_id) : 'd7'));
   var now = Date.now(), days = scope === 'all' ? 1e6 : Number(scope.replace(/\D/g, '')) || 7, inDays = function (ms) { return now - ms <= days * 86400000; };
-  var byA = scope.indexOf('a:') === 0 ? scope.slice(2) : '';
+  var byA = scope.indexOf('a:') === 0 ? scope.slice(2) : '', byX = scope.indexOf('x:') === 0 ? scope.slice(2) : '';   // #230 E14 one set: x:hw:<set> · x:ps:<pset> · x:teacher:<session> · x:day:<yyyy-MM-dd> (own practice)
   var sets = {}; dataRows_(TAB.SETS).forEach(function (s) { if (mem[normCode_(s.student_code)] && (isSubmitted_(s) || (byA && clean_(s.kind) === 'adaptive')) && (byA ? clean_(s.assignment_id) === byA : inDays(toMs_(s.submitted_at)))) sets[clean_(s.set_id)] = s; });
   var asks = {}; dataRows_(TAB.ASKS).forEach(function (a) { if (clean_(a.status) === 'open') asks[clean_(a.set_id) ? 's|' + clean_(a.set_id) + '|' + clean_(a.qid) : 'a|' + clean_(a.attempt_id)] = a; });
   var tries = {}; dataRows_(TAB.TRIES).forEach(function (t) { var k = clean_(t.set_id) ? 's|' + clean_(t.set_id) + '|' + clean_(t.qid) : 'a|' + clean_(t.attempt_id); (tries[k] = tries[k] || []).push(t); });
@@ -726,27 +726,36 @@ function goOver0_(code, target, scope, fresh) {
                          mistake_type: clean_(r.mistake_type), mistake_note: clean_(r.mistake_note),
                          left: Number(r.left_n) ? { n: Number(r.left_n), sec: Number(r.left_sec) || 0, long: (Number(r.left_max_sec) || 0) >= leaveFlag_(), warn: Number(r.left_warn) === 1 } : null });
   };
-  dataRows_(TAB.RESPONSES).forEach(function (r) { var s = sets[clean_(r.set_id)]; if (s) addResp(r, s); });
+  if (!byX) dataRows_(TAB.RESPONSES).forEach(function (r) { var s = sets[clean_(r.set_id)]; if (s) addResp(r, s); });
   var addAtt = function (a) {
     var k = 'a|' + clean_(a.attempt_id), ask = asks[k], res = clean_(a.result), open = clean_(a.status) === 'open';
     add(clean_(a.qid), { code: normCode_(a.student_code), name: names[normCode_(a.student_code)] || clean_(a.student_code), where: (clean_(a.kind) === 'teacher' ? 'Practice with teacher' : clean_(a.kind) === 'homework' ? 'Homework' : 'Practice') + (open ? ' · still working' : ''),
                          date: dateStr_(open ? a.started_at : a.finished_at), date_ms: toMs_(open ? a.started_at : a.finished_at), day: shortDay_(open ? a.started_at : a.finished_at), ref: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid) }, tries: tl(k), right1: res === 'right_1' || res === 'right_slow', best: res !== 'wrong_2', open: open,
                          n_tries: Number(a.n_tries) || 0, locked: res === 'wrong_2', time_s: Math.round(timeOf_(a)), pace: clean_(a.pace),
                          ask: !!ask, ask_note: ask ? clean_(ask.note) : '', ask_id: ask ? clean_(ask.ask_id) : '', ask_when: ask ? askWhen_(ask.at) : '', auto: (tl(k).filter(function (t) { return !t.ok; })[0] || {}).tag || '',
-                         mistake_type: clean_(a.mistake_type_teacher), mistake_note: clean_(a.mistake_note) });
+                         mistake_type: clean_(a.mistake_type_teacher), mistake_note: clean_(a.mistake_note), away: Math.round(Number(a.away_sec) || 0) });   // #230 F away as a note
   };
   if (byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {                       // #190 an adaptive homework: its answers are Attempts
     var m = /^hw:(.+)$/.exec(clean_(a.scope));
     if (m && sets[m[1]] && clean_(a.kind) === 'homework' && clean_(a.status) === 'done') addAtt(a);
   });
-  if (!byA) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
+  var inX = function (a) {
+    if (/^day:/.test(byX)) { var k = clean_(a.kind); return (k === 'practice' || k === 'review' || k === '') && !clean_(a.session_id) && !/^ps:/.test(clean_(a.scope)) && fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd') === byX.slice(4); }
+    return clean_(a.scope) === byX;
+  };
+  if (byX) dataRows_(TAB.ATTEMPTS).forEach(function (a) {                         // #230 one set's answers (wrong / asked / slow, as below)
+    if (!mem[normCode_(a.student_code)] || clean_(a.status) !== 'done' || !inX(a)) return;
+    if (clean_(a.result) === 'right_1' && !asks['a|' + clean_(a.attempt_id)] && clean_(a.pace) !== 'slow') return;
+    addAtt(a);
+  });
+  if (!byA && !byX) dataRows_(TAB.ATTEMPTS).forEach(function (a) {
     var ask = asks['a|' + clean_(a.attempt_id)], res = clean_(a.result), open = clean_(a.status) === 'open';
     if (!mem[normCode_(a.student_code)] || clean_(a.kind) === 'assignment' || (open ? !ask : clean_(a.status) !== 'done') || !inDays(toMs_(open ? a.started_at : a.finished_at))) return;
     if (res === 'right_1' && !ask && clean_(a.pace) !== 'slow') return;                      // practice: only what needs explaining
     addAtt(a);
   });
   // #88 (SML #129) every OPEN Ask of these students, whatever the scope / a later answer: only that question, its own set for Resolve
-  Object.keys(asks).forEach(function (k) {
+  if (!byX) Object.keys(asks).forEach(function (k) {
     var x = asks[k]; if (!mem[normCode_(x.student_code)] || clean_(x.kind) === 'key_skip') return;   // a key problem is the teacher's note (Asked list), not the student's question
     if (clean_(x.set_id)) { var s = setRow_(clean_(x.set_id)); if (!s || !isSubmitted_(s)) return;
       var r = dataFind_(TAB.RESPONSES, function (y) { return clean_(y.set_id) === clean_(x.set_id) && clean_(y.qid) === clean_(x.qid); }); if (r) addResp(r, s); }

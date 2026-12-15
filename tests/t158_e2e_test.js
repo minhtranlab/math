@@ -65,7 +65,7 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
+    await tp.evaluate(() => pfOpen('path')); await tp.waitForSelector('#pa-tree');   // #230 the Path page, Customize
     await tp.evaluate(() => { const x = document.querySelector('#pa-tree input[data-pasub="PYTH.THM.SIDE"]'); x.checked = false; x.dispatchEvent(new Event('change', { bubbles: true })); });
     await tp.click('#pa-save');
     const q = (await tp.textContent('#pa-msg')).replace(/\s+/g, ' ').trim();

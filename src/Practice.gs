@@ -419,7 +419,7 @@ function slowAbove_(difficulty, type, sub) {                                 // 
  *  right on try 2 = right_try2_credit (0), wrong twice = wrong_credit (0 — never down). A hint does not change it. */
 /** #88 (SML v0.24.1 #129) the time of a question = all its time on screen minus the time away inside it (time_rule 2; older
  *  rows keep the time to the first answer). Rushed / Slow / lucky guess read this. */
-function timeOf_(r) { return Number(r.time_rule) === 2 ? Number(r.time_screen_sec) || 0 : Number(r.time_try1_sec) || Number(r.time_answer_sec) || 0; }
+function timeOf_(r) { return Number(r.time_rule) >= 2 ? Number(r.time_screen_sec) || 0 : Number(r.time_try1_sec) || Number(r.time_answer_sec) || 0; }   // #230 rule 3 = the full time (old rows keep theirs)
 /** #88 (SML v0.25.0 #130) Practice with teacher: right on the FIRST try but slower than 2 × the question's time norm (no norm →
  *  240 s) = result right_slow (#189: counts as SLOW, +1 Steady / +1.5 Stretch). */
 function slowHelpAbove_(difficulty, type, sub) {                             // #189: the norm of Progress.gs (Mixed / proof_fill rows too)
@@ -504,9 +504,9 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
     var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : dk ? 'dont_know' : 'wrong_2';
-    var screen = Math.max(0, times.reduce(function (s, x) { return s + x; }, 0) - awaySec);   // #88 time on screen − time away (rule 2)
+    var screen = times.reduce(function (s, x) { return s + x; }, 0);          // #230 F (Minh 15/12) the FULL time: shown → Check (away no longer taken off; the teacher sees it as a note)
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
-    var work = screen + (inTs ? awaySec : 0) + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
+    var work = screen + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
     if (inTs && result === 'right_1' && work > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
     if (shown) { out.shown = true; out.answer = answerText_(q); }
     var pageBand = nextOpts && typeof nextOpts === 'object' && /^[FNS]$/.test(String(nextOpts.band || '')) ? String(nextOpts.band) : '';   // #226c the page's timer decides the band (= the branch it shows)
@@ -514,7 +514,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
     dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'done', finished_at: nowIso_(), n_tries: tryNo, try1_correct: tryNo === 1 && correct ? 'Yes' : 'No',
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
-      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (result === 'right_slow' ? 'slow' : paceWord_(band)) : '', time_rule: 2, time_screen_sec: screen,
+      time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (result === 'right_slow' ? 'slow' : paceWord_(band)) : '', time_rule: 3, time_screen_sec: screen,
       step_credit: 0, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
       away_n: awayN, away_sec: awaySec, counted: '' });
     out.result = result; out.slow = slow;

@@ -27,7 +27,7 @@ check(a.result === 'right_slow' && Number(a.step_credit) === 1 && a.pace === 'sl
 const aid1 = q.attempt_id, qid1 = q.q.qid;
 q = call('nextQuestion', 'FX-T01', { teacher: sid, after: qid1, from: aid1 });
 r = call('submitTry', 'FX-T01', q.attempt_id, key(q.q.qid), { sec: lim - 20, answer_sec: 30, away_n: 1, away_sec: 30 }, true);
-check(att(q.attempt_id).result === 'right_1' && Number(att(q.attempt_id).time_screen_sec) === lim - 50, 'time on screen = ' + (lim - 20) + ' − 30 s away = ' + (lim - 50) + ' s; #192 in a session the away time still counts as working time (' + (lim - 20) + ' s ≤ 2 × norm) → right_1');
+check(att(q.attempt_id).result === 'right_1' && Number(att(q.attempt_id).time_screen_sec) === lim - 20 && Number(att(q.attempt_id).away_sec) === 30, '#230 F the full time = ' + (lim - 20) + ' s (30 s away kept as a note, no longer taken off); working time ' + (lim - 20) + ' s ≤ 2 × norm → right_1');
 const aid2 = q.attempt_id;
 const ms = call('mySkills', 'FX-T01'), lab = ms.skills.reduce((x, k) => x.concat(k.subs), []).find(u => u.id === att(aid1).subskill);
 check(lab && lab.ft_n === T('Attempts').filter(x => x.student_code === 'FX-T01' && x.subskill === att(aid1).subskill && x.status === 'done' && x.result !== 'right_slow').length, 'My skills: first tries leave the slow-right out');
@@ -53,13 +53,13 @@ check(at.ok && at.current.attempt_id === aid1 && at.current.q && at.current.trie
 check(writes(ev).length === 0 && !ev.some(e => e.t === 'lock'), 'read only');
 check(/LOGIN/.test(err('tsLiveAt', 'FX-T01', 'FX-T01', aid1)) && call('tsLiveAt', TEACHER, 'FX-T01', pr.attempt_id).ok === false, 'teacher only; a question outside the session → refused');
 
-console.log('3. assignments: time on screen − away (rule 2)');
+console.log('3. assignments: the full time on the question, away only a note (#231 rule 3)');
 const pub = call('hwPublish', TEACHER, { title: 'T88', target: 'st:FX-T01', qids: ['FX-001', 'FX-007', 'FX-005'], due: '2099-01-01' }).assignment_id;
 const set = call('hwStart', 'FX-T01', pub, 'd88');
 call('askTeacher', 'FX-T01', { set_id: set.set_id, qid: 'FX-007' }, true, 'why?');
 call('hwSubmit', 'FX-T01', set.set_id, { copy: set.copy, state: { ans: { 'FX-001': key('FX-001'), 'FX-007': wrongOf('FX-007'), 'FX-005': key('FX-005') }, t: { 'FX-001': 300, 'FX-007': 40, 'FX-005': 20 }, at: { 'FX-001': 10 }, lv: [{ q: 1, s: 250, a: '' }] } });
 const r1 = T('Responses').find(x => x.set_id === set.set_id && x.qid === 'FX-001');
-check(Number(r1.time_rule) === 2 && Number(r1.time_screen_sec) === 50 && r1.pace === 'normal' && Number(r1.time_try1_sec) === 10, 'FX-001: 300 s on screen − 250 s away = 50 s (#189 NORMAL: > 45 s norm, ≤ 67.5 s); time to the final answer kept (10 s)');
+check(Number(r1.time_rule) === 3 && Number(r1.time_screen_sec) === 300 && Number(r1.left_sec) === 250 && r1.pace === 'slow' && Number(r1.time_try1_sec) === 10, '#231 FX-001: the full 300 s (250 s away kept as a note) → ' + r1.pace + '; time to the final answer kept (10 s)');
 call('hwSubmitPost', 'FX-T01', set.set_id);
 
 console.log('4. Go over: every OPEN Ask; dates; Checked ✓');

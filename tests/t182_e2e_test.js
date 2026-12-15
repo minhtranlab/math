@@ -11,11 +11,11 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), ST); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.waitForSelector('#pa-angrow');
+    await tp.click('[data-pfpage="path"]'); await tp.click('[data-ppmode="ang"]'); await tp.waitForSelector('#pa-angrow');   // #230 Path page → Angles
     check(await tp.evaluate(() => document.querySelector('[data-paang="deg"]').classList.contains('on')), 'starts on Degrees');
     await tp.click('[data-paang="rad"]'); await tp.waitForFunction(() => /Saved/.test((document.getElementById('pa-angmsg') || {}).textContent || ''));
     check(gas().table('Students').find(s => s.student_code === ST).angles === 'radians' && await tp.evaluate(() => document.querySelector('[data-paang="rad"]').classList.contains('on')), 'Radians → saved at once (Students.angles), button on');
-    check(/radian questions, only those/.test(await tp.textContent('#pa-anghint')) && !/Not saved/.test(await tp.textContent('#pa-msg')), 'hint follows; the path itself is not "Not saved yet"');
+    check(/radian questions, only those/.test(await tp.textContent('#pa-anghint')) && !(await tp.evaluate(() => PF.pa.dirty)), 'hint follows; the path itself is not "Not saved yet"');
     await tp.evaluate(() => document.getElementById('pa-angrow').scrollIntoView({ block: 'center' })); await shot(tp, 'T182_01_profile_angles_ipad');
     console.log('2. student in radians');
     gas().fresh(); gas().call('teacherSetPath', [TEACHER, ST, ['TRIG.UC.EXACT', 'TRIG.UC.ANY'], true, '']);

@@ -12,17 +12,15 @@ const { TEACHER } = require('./server');
     const { page: tp } = await E.newPage('ipad');
     await login(tp, E.url, TEACHER); await tp.waitForSelector('#t-refresh');
     await tp.evaluate(c => openProfile(c), 'FX-T01'); await tp.waitForSelector('.pfhead');
-    await tp.click('details.pfsec[data-pf="path"] > summary'); await tp.click('#pa-cust > summary'); await tp.waitForSelector('#pa-tree');   // #215 Customize (folded)
+    await tp.evaluate(() => pfOpen('path')); await tp.waitForSelector('#pa-tree');   // #230 the Path page, Customize
     check(!(await tp.$('[data-papack]')), '#215: no pack buttons in the path panel');
     srv('teacherSetPath', TEACHER, 'FX-T01', ['STAT.CEN.GROUP', 'STAT.GRA.CUMFREQ', 'STAT.GRA.HISTFD'], true, '0580:Extended|p:46,47');   // packs 46 + 47 (the filter a path saved before #215 has)
     check(gas().table('Students').find(s => s.student_code === 'FX-T01').path_filter === '0580:Extended|p:46,47', 'path_filter "0580:Extended|p:46,47"');
     await tp.evaluate(c => openProfile(c, true), 'FX-T01'); await tp.waitForSelector('.pfhead'); await sleep(300);
-    check(/0580 · 46, 47 only/.test(await tp.textContent('#pa-sum')), 'the Path line: "' + (await tp.textContent('#pa-sum')).trim() + '"');
-    if (!(await tp.evaluate(() => document.querySelector('details.pfsec[data-pf="path"]').open))) await tp.click('details.pfsec[data-pf="path"] > summary');
-    await tp.waitForSelector('#pa-cust');
+    await tp.click('[data-pfpage="path"]'); await tp.waitForSelector('.pp-head');
+    check(/0580 · 46, 47 only/.test(await tp.textContent('.pp-head')), '#230 the Path page: "' + (await tp.textContent('.pp-head .muted')).trim() + '"');
     await shot(tp, 'T102_01_path_packs_46_47_ipad');
-    await tp.click('[data-paexam="0580:Extended"]'); await tp.waitForTimeout(100);
-    check(/GCSE 0580 · Extended past-paper items/.test(await tp.textContent('#pa-flhint')), 'GCSE 0580 · Extended button → every 0580 item (no pack limit)');
+    check(!(await tp.$('[data-paexam]')), '#230 no GCSE button on the Path page (the saved pack filter is kept)');
     srv('teacherSetPath', TEACHER, 'FX-T01', ['STAT.CEN.GROUP', 'STAT.GRA.CUMFREQ', 'STAT.GRA.HISTFD'], true, '0580:Extended|p:46,47');
     console.log('2. student (phone): Home shows only the pack items');
     const { page: sp } = await E.newPage('phone');
@@ -39,9 +37,9 @@ const { TEACHER } = require('./server');
     const open = async (qid, subs) => { begin(qid, subs); await qp.evaluate(() => goHome()); await qp.waitForSelector('[data-start="teacher"]'); await qp.click('[data-start="teacher"]');
       await qp.waitForFunction(q => S.cur && S.cur.q && S.cur.q.qid === q, qid); await sleep(400); };
     await open('FX-Q07', ['VEC.COL.WRITE']);
-    const cvs = await qp.$$eval('#q-card .cvec input.cv', xs => xs.map(x => { const r = x.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left), h: Math.round(r.height) }; }));
-    check(cvs.length === 2 && cvs[1].y > cvs[0].y + 20 && Math.abs(cvs[1].x - cvs[0].x) < 3 && cvs.every(c => c.h >= 44), 'two boxes stacked (top / bottom, ≥ 44 px tall)');
-    check(await qp.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-cv') === '0'), 'the top box has the focus');
+    const cvs = await qp.$$eval('#q-card .cvec .mqans.cvmq', xs => xs.map(x => { const r = x.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left), h: Math.round(r.height) }; }));
+    check(cvs.length === 2 && cvs[1].y > cvs[0].y + 20 && Math.abs(cvs[1].x - cvs[0].x) < 3 && cvs.every(c => c.h >= 44), 'two maths boxes stacked (top / bottom, ≥ 44 px tall)');
+    check(await qp.evaluate(() => { const a = document.activeElement, sp = a && a.closest && a.closest('.cvmq'); return !!sp && sp._inp && sp._inp.getAttribute('data-cv') === '0'; }), 'the top box has the focus');
     await qp.keyboard.type('3'); await qp.keyboard.press('Enter'); await qp.keyboard.type('-3');
     check((await qp.inputValue('#q-num')) === '(3, -3)', 'Enter moves down; the answer sent is "' + await qp.inputValue('#q-num') + '"');
     await shot(qp, 'T102_03_column_vector_phone');

@@ -64,7 +64,7 @@ check(r.q.qid === 'FX-005', 'at M → the Medium item FX-005');
 t = answerRight(r, { sec: 170, answer_sec: 140, away_n: 1, away_sec: 25 });   // #88 time on screen 170 − 25 away = 145 s
 const a5 = T('Attempts').find(x => x.attempt_id === r.attempt_id), tr5 = T('Tries').find(x => x.attempt_id === r.attempt_id);
 check(t.step_credit === 1 && a5.pace === 'slow' && a5.counted === 'Yes', 'right but SLOW (#88: 145 s on screen without the time away > 135 s MCQ Medium) → +1, counted');
-check(Number(a5.time_try1_sec) === 140 && Number(tr5.time_answer_sec) === 140 && Number(tr5.time_sec) === 170 && Number(a5.time_screen_sec) === 145 && Number(a5.time_rule) === 2, '#88 time on screen − away = 145 s (time_rule 2); time to the final answer kept (140 s), Check time 170 s');
+check(Number(a5.time_try1_sec) === 140 && Number(tr5.time_answer_sec) === 140 && Number(tr5.time_sec) === 170 && Number(a5.time_screen_sec) === 170 && Number(a5.time_rule) === 3, '#230 F the full time = 170 s (time_rule 3; away no longer taken off); time to the final answer kept (140 s), Check time 170 s');
 check(Number(a5.away_n) === 1 && Number(a5.away_sec) === 25 && !('away' in t), 'leaving the window logged silently (1 × 25 s), nothing in the student reply');
 r = call('nextQuestion', 'FX-T03', {});
 check(r.q.qid === 'FX-006', 'next: not FX-005 again → one level up (Hard FX-006)');

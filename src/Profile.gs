@@ -10,7 +10,7 @@ function profileLog_(done, tries, away, offset, n) {
     var tl = (tries[clean_(a.attempt_id)] || []).sort(function (x, y) { return Number(x.try_no) - Number(y.try_no); });
     return { at: dateStr_(a.finished_at), day: fmtDate_(new Date(toMs_(a.finished_at)), 'yyyy-MM-dd'), qid: clean_(a.qid), sub_id: clean_(a.subskill), subskill: subskillName_(clean_(a.subskill)), difficulty: clean_(a.difficulty),
              kind: clean_(a.kind), result: clean_(a.result), n_tries: Number(a.n_tries) || tl.length, time: Math.round(Number(a.time_try1_sec) || 0), hint: isYes_(a.hint_used),
-             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
+             away: Number(a.away_sec) >= away ? Math.round(Number(a.away_sec)) : 0, tag: tagName_(clean_(a.mistake_type_teacher)), mtype: clean_(a.mistake_type_teacher), mnote: clean_(a.mistake_note), aid: clean_(a.attempt_id), auto: (tl.filter(function (t) { return !isYes_(t.correct); })[0] || {}).mistake_type ? tagName_(clean_((tl.filter(function (t) { return !isYes_(t.correct); })[0] || {}).mistake_type)) : '', answers: tl.map(function (t) { return { a: ansShow_(clean_(t.qid), clean_(t.answer)), ok: isYes_(t.correct) }; }) };
   });
 }
 /** #226 Browser call: more of a student's answers log (offset = how many the page has). */
@@ -104,16 +104,23 @@ function studentProfile0_(code, student, fresh) {
   Object.keys(tries).forEach(function (k) { tries[k].forEach(function (t) { if (!isYes_(t.correct)) addM(clean_(t.mistake_type), toMs_(t.at), 'auto'); }); });
   done.forEach(function (a) { addM(clean_(a.mistake_type_teacher), toMs_(a.finished_at), 'teacher'); });
   resp.forEach(function (r) { addM(clean_(r.mistake_type), toMs_(r.tagged_at || r.submitted_at), 'teacher'); });
+  // #230 E15 SML's 7 mistake types (the teacher's pick per wrong answer) — counted per type; the auto type stays a hint
+  var T7 = String(getSettings_().mistake_types || '').split(/\s*;\s*/).filter(String), m7 = {}, untagged = 0;
+  T7.forEach(function (t) { m7[t] = { type: t, n: 0, last7: 0, prev7: 0 }; });
+  var add7 = function (t, ms) { var o = m7[t]; if (!o) return; o.n++; if (ms >= wk) o.last7++; else if (ms >= wk2) o.prev7++; };
+  done.forEach(function (a) { var t = clean_(a.mistake_type_teacher), wrong = !/^right_(1|slow)$/.test(clean_(a.result)) && clean_(a.result) !== 'key_skip'; if (m7[t]) add7(t, toMs_(a.finished_at)); else if (wrong) untagged++; });
+  resp.forEach(function (r) { var t = clean_(r.mistake_type); if (m7[t]) add7(t, toMs_(r.tagged_at || r.submitted_at)); });
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'),
            student: { code: c, name: String(st.name || c), active: isYes_(st.active), angles: /^rad/i.test(clean_(st.angles)) ? 'radians' : '', classes: classes, classes_raw: clean_(st.classes), note: clean_(st.note), last: last ? dateStr_(new Date(last)) : '',
                       path_n: path.length, session: ts ? clean_(ts.session_id) : '' },
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
-           path: { on: clean_(st.path_on) !== 'No', subs: path, tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
+           path: { on: clean_(st.path_on) !== 'No', subs: path, units: plUnitsJson_(st), name: pathName_(st, path), /* #230 B5 the current path's name + its units */ tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, asg_open: asgOpen, log: log, log_more: log_more, log_total: done.length,
            week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), prog: profileProgress_(c, done),   // #216 the two cards (This week · Focus now)
             sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
            mistakes: Object.keys(mt).map(function (k) { return mt[k]; }).sort(function (a, b) { return b.n - a.n; }),
+           mtypes: T7, mistakes7: T7.map(function (t) { return m7[t]; }), untagged: untagged,
            totals: { done: done.length, right1: done.filter(function (a) { return clean_(a.result) === 'right_1'; }).length, min: Math.round(done.reduce(function (s, a) { return s + (Number(a.time_total_sec) || 0); }, 0) / 60) } };
 }
 /** Browser call: edit name / classes (class ids) / active. */
@@ -265,4 +272,14 @@ function copyFromList_(c) {
     var st = findStudent_(s.code), u = plUnitsJson_(st);
     return { code: s.code, name: s.name, n: pathSubskills_(s.code).length, units: Object.keys(u.names).length };
   }).filter(function (x) { return x.n > 0; });
+}
+
+/** #230 B5 the name of a student's path: the course it was set from (its units are the course's, or its sub-skills are exactly
+ *  the course's) · "" = a path of its own (Custom). */
+function pathName_(st, path) {
+  var u = clean_(st && st.path_units), set = {}; (path || []).forEach(function (x) { set[x] = 1; });
+  var same = function (c) { return c.subs.length === (path || []).length && c.subs.every(function (x) { return set[x]; }); };
+  var co = (PRESETS_.courses || []).filter(same)[0]; if (co) return co.label;
+  var cu = u && (PRESETS_.courses || []).filter(function (c) { return c.units && JSON.stringify(c.units) === u; })[0];
+  return cu && (path || []).length ? cu.label + ' (customized)' : '';
 }
