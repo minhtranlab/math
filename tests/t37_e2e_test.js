@@ -69,7 +69,7 @@ const { TEACHER } = require('./server');
     const nTr = gas().table('Tries').length;
     if (await sp.$('.ch[data-l="A"]')) await sp.click('.ch[data-l="A"]'); else await sp.fill('#q-num', '1'); await sp.click('#q-check');
     await sp.waitForSelector('#msgbox:not(.hidden)');
-    check(await sp.textContent('#mb-t') === 'This question has changed' && /not saved/.test(await sp.textContent('#mb-p')), 'box: "This question has changed" — "Your answer was not saved. Here is your current question." + OK');
+    check(await sp.textContent('#mb-t') === 'Open on another device' && !/not saved/.test(await sp.textContent('#mb-p')) && /Here is your current question/.test(await sp.textContent('#mb-p')), '#229 box: "Open on another device" — "… Here is your current question." + OK (never blames the student)');
     const ok = await sp.$eval('#mb-ok', b => { const r = b.getBoundingClientRect(); return r.height >= 44 && b.textContent === 'OK'; });
     check(ok, 'OK button ≥ 44 px');
     await shot(sp, 'T37_02_question_changed_box');

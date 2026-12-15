@@ -21,7 +21,7 @@ const { setup, sleep, login, check, summary, shot } = require('./h');
     await sp.click('#scr-q [data-go="home"]').catch(async () => { await sp.evaluate(() => show('scr-home')); });
     await sp.evaluate(() => { S.scope = { subskill: 'TRIG.RT.LABEL' }; openQuestion(null); }); await sp.waitForFunction(() => S.cur && document.querySelector('#q-check'));
     const a = E.st.gas.table('Attempts').find(x => x.attempt_id === shown);
-    check(a.status === 'skipped' && await sp.evaluate(id => S.cur.attempt_id !== id, shown), 'Home → Practise again: the handed-out question that was never answered is replaced');
+    check(a.status === 'open' && await sp.evaluate(id => S.cur.attempt_id === id, shown), '#229 Home → Practise again: the handed-out question that was never answered comes back (the same; never replaced unless the path changed)');
     check(E.errors.length === 0, 'no page errors');
   } catch (e) { console.error(e); check(false, 'exception ' + e.message); }
   finally { await E.close(); }

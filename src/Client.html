@@ -28,6 +28,11 @@ function deviceId() {
   return d;
 }
 
+/** #229 one place at a time: this browser + this tab (a second tab or device is another place) */
+function placeId() {
+  var t = ''; try { t = sessionStorage.getItem('msb_tab') || ''; if (!t) { t = Math.random().toString(36).slice(2, 8); sessionStorage.setItem('msb_tab', t); } } catch (e) { t = 'x'; }
+  return deviceId() + '.' + t;
+}
 /* ---------------- sign-in ---------------- */
 $('#login-form').addEventListener('submit', function (ev) {
   ev.preventDefault();
@@ -325,6 +330,7 @@ function msgBox(title, text, onOk) {
   var b = $('#mb-ok'); b.onclick = function () { $('#msgbox').classList.add('hidden'); b.onclick = null; if (onOk) onOk(); }; b.focus();
 }
 var CHANGED_T = 'This question has changed';
+var PLACE_T = 'Open on another device';   // #229
 /** #51 speed: Start a set → the question screen at once (spinner); psStart brings the set AND its first question. */
 function startSet(ids, n, done) {
   S.scope = { pset: '' };
@@ -340,7 +346,8 @@ function openQuestion(after, from, first) {
   $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
-  if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId();
+  if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId(); opts.place = placeId();   // #229 opening (no from) = this page holds the work
+  if (first) API.placeClaim(S.code, placeId()).catch(function () {});   // (Start / a set's first question came without nextQuestion)
   var held = null;   // #226b/c a question is shown only once it is final: the server's choice, a branch the save makes the server accept, or the held teacher question
   S.pre = null;                                                      // the peek / the branches only preload content + figures
   var bn = from && S.brNext && S.brNext.from === from ? S.brNext.r : null; S.brNext = null;
@@ -358,6 +365,7 @@ function openQuestion(after, from, first) {
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
+    if (r.elsewhere) placeCover(true);                                // #229 another page holds this work now
     if (held && held === r) heldConfirm(r, opts);
     if (r.changed && !r.teacher_changed) msgBox(CHANGED_T, 'Here is your current question.');   // (#226b the teacher's change came before anything was shown: no box)
   }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
@@ -505,7 +513,50 @@ function renderQuestion(r) {
     var cb = $('#q-check'); if (cb) cb.title = 'Your answer is checked as soon as the question is ready';   // #77: Check can be pressed at once (it waits for the key)
     var hb = $('#q-hint'); if (hb && !r.hint_pre) hb.disabled = true;   // #215 a hint that came with the question works at once
   } else setTimeout(function () { if (S.cur === r) prePeek(); }, 700);
+  ansKeep(r);
 }
+/** #229 the answer typed on this page (kept over the cover / a page that moved on) */
+function ansNow() { if (!S.cur) return ''; var q = S.cur.q; if (q.type === 'mcq') return S.sel || ''; if (q.type === 'proof') { var pv = proofVal($('#q-card')); return pv ? pv.val : ''; } var i = $('#q-num'); return i ? i.value : ''; }
+function ansKeep(r) {
+  var k = S.keepAns; S.keepAns = null; if (!k || !k.v || !r || !r.q || r.q.qid !== k.qid || (r.tries && r.tries.length)) return;
+  if (r.q.type === 'mcq') { var b = $('#q-card .ch[data-l="' + k.v + '"]'); if (b) b.click(); return; }
+  if (r.q.type === 'proof') { proofSetVals($('#q-card'), String(k.v).split('|')); return; }
+  var i = $('#q-num'); if (i) { if (i._mf) numBoxSet(i, k.v); else i.value = k.v; S.typed = true; changed(); }
+}
+/* ---------------- #229 one place at a time: the cover ----------------
+ * When another page (device / browser / tab) opened the student's work, this page is dimmed: "This is open on another device." +
+ * "Use here". Nothing on the page is lost (the cover only lies over it). Checked on opening, with each Check / Next, and when
+ * the page comes back (focus / visibility) — no polling. Teacher pages: never. */
+function placeWork() { return !!S.code && !S.teacher && ($('#scr-q.on') || ($('#scr-set.on') && typeof H !== 'undefined' && H.set)); }
+function placeCover(on) {
+  var c = $('#qplace');
+  if (!on) { if (c) c.classList.add('hidden'); return; }
+  if (!placeWork()) return;
+  if (!c) { c = document.createElement('div'); c.id = 'qplace'; c.className = 'qplace'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true');
+    c.innerHTML = '<div class="qplace-box"><p class="qplace-t">This is open on another device.</p><p class="muted small">Your work here is kept.</p><button class="btn big" type="button" id="qplace-use">Use here</button></div>';
+    document.body.appendChild(c); }
+  c.classList.remove('hidden'); var b = $('#qplace-use'); if (b) { b.disabled = false; b.textContent = 'Use here'; b.focus(); }
+}
+var PLACE_AT = 0;
+function placeCheckNow() {
+  if (!placeWork() || Date.now() - PLACE_AT < 2500) return; PLACE_AT = Date.now();
+  API.placeCheck(S.code, placeId()).then(function (r) { if (r && r.ok && !r.mine) placeCover(true); }).catch(function () {});
+}
+window.addEventListener('focus', placeCheckNow);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) placeCheckNow(); });
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest || !ev.target.closest('#qplace-use')) return;
+  var b = $('#qplace-use'); b.disabled = true; b.textContent = 'Opening …';
+  if ($('#scr-set.on') && typeof H !== 'undefined' && H.set) { hwUseHere(); return; }   // a set homework: a new copy here (its answers kept)
+  if (!S.cur) { API.placeClaim(S.code, placeId()).then(function () { placeCover(false); }).catch(function () { placeCover(true); }); return; }
+  var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.device = deviceId(); opts.place = placeId();   // = opening: this page holds it
+  var cur = S.cur, keep = { qid: cur.q.qid, v: ansNow() };
+  Promise.resolve(S.saving).then(function () { return API.nextQuestion(S.code, opts); }).then(function (r) {
+    placeCover(false);
+    if (r && r.ok && r.attempt_id === cur.attempt_id && S.cur === cur) return;           // the same question: everything stays as it is
+    S.keepAns = keep; openQuestion(null, null, Promise.resolve(r));                       // moved on elsewhere: the current question (typed answer kept if it is the same)
+  }).catch(function () { placeCover(true); });
+});
 /** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
 var KHAN_ICON = { video: '▶', exercise: '✎', article: '📄' };
 function khanHtml(list, teacher) {
@@ -550,7 +601,7 @@ function dontKnow() {
   if (!S.cur || S.cur.pending || S.busy || !S.cur.placement) return;
   S.busy = true;
   var aid = S.cur.attempt_id, qid = S.cur.q.qid, sec = timing(); sec.n = tryCount() + 1;
-  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.dont_know = true; nx.have = brHave(aid);
+  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.place = placeId(); nx.dont_know = true; nx.have = brHave(aid);
   var bb = brFor(aid, 'W'); if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: aid, r: bb }; }   // #226c = wrong: its branch at once
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, "(don't know)", sec, false, nx); });
   S.saving = sp.catch(function () {});
@@ -576,7 +627,7 @@ function check() {
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
   syncText('Saving…');
   var aid = S.cur.attempt_id;
-  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); if (S.scope.hw) nx.have = brHave(S.cur.attempt_id);   // #35: the next question comes back with the save (#221: in Practice with teacher too)
+  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.place = placeId(); if (S.scope.hw) nx.have = brHave(S.cur.attempt_id);   // #35: the next question comes back with the save (#221: in Practice with teacher too)
   if (S.scope.hw && ok !== null && (ok || tryNo >= max)) {          // #226c finished here: the page's band + the branch of its own outcome (shown on Next at once; the server accepts it)
     var band = brBand(sec); if (band && ok && tryNo === 1) nx.band = band;
     var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
@@ -586,13 +637,18 @@ function check() {
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
   sp.then(function (r) {
+    if (r && r.ok && r.attempt_id && r.attempt_id !== aid) {          // #229 saved to the same question opened again (another page): follow it
+      var a2 = r.attempt_id; if (S.cur && S.cur.attempt_id === aid) S.cur.attempt_id = a2; if (S.brNext && S.brNext.from === aid) S.brNext.from = a2; aid = a2;
+    }
+    if (r && r.elsewhere) setTimeout(function () { placeCover(true); }, 600);   // #229 another page holds the work: the cover comes after the feedback
     if (r && r.next && r.next.from === aid) { S.next = r.next; if (r.next.q) (r.next.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }   // #35: Next shows it without another server call (even if Next was already pressed)
     if (nx.want) brCheckSave(aid, r, nx.want.aid);                    // #226c only THIS save carries the branch: did the server take it? (else: logged; the rare fallback)
     if (r && r.next && r.next.from === aid && S.scope.teacher && r.next.ok) heldWatch(aid);   // #226c the teacher may change Up next while the student reads the feedback
     if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher && !(r.next && r.next.from === aid)) prePeek();   // (#221 not needed when the next came with the save)   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
-      msgBox(CHANGED_T, 'Your answer was not saved. ' + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);
+      if (here) S.keepAns = { qid: S.cur.q.qid, v: ansNow() };          // #229 the same question comes back: the typed answer stays in the box
+      msgBox(PLACE_T, (r.elsewhere ? 'This is open on another device. ' : 'This moved on in another place. ') + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);   // (never blames the student)
       return;
     }
     if (!S.cur || S.cur.attempt_id !== aid) return;                  // already on the next question (saved anyway)

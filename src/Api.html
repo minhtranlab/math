@@ -106,6 +106,8 @@ var API = (function () {
     warmUp: function () { return run('warmUp', []); },                                    // #51 background cache warm-up
     reviewQuestion: function (code, ref) { return read('reviewQuestion', [code, ref]); },           // #47
     sessionBoard: function (code, opts) { return run('sessionBoard', [code, opts || {}], true); },     // #216 the in-session board
+    placeCheck: function (code, place) { return run('placeCheck', [code, place]); },                // #229 one place at a time
+    placeClaim: function (code, place) { return run('placeClaim', [code, place]); },
     markAttempt: function (code, aid, on) { return run('markAttempt', [code, aid, !!on]); },          // #216 ⚑ mark for review
     teacherReviewQuestion: function (tcode, stu, ref) { return read('teacherReviewQuestion', [tcode, stu, ref]); },   // #71 A4
     askTeacher: function (code, ref, on, note) { return run('askTeacher', [code, ref, !!on, note || '']); },

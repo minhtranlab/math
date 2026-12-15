@@ -41,7 +41,7 @@ const pre = T('Attempts').find(a => a.attempt_id === r.next.attempt_id);
 check(pre.status === 'open' && /^pre:/.test(pre.device) && pre.scope === 'sub:TRIG.RT.LABEL', 'it is an open attempt in the same scope (device "pre:…")');
 check(call('nextQuestion', 'FX-T03', { subskill: 'TRIG.RT.LABEL', from: q.attempt_id }).attempt_id === r.next.attempt_id, 'Next without the prefetch (from = the old question) → the same handed-out question');
 const back = call('nextQuestion', 'FX-T03', { subskill: 'TRIG.RT.LABEL' });
-check(back.attempt_id !== r.next.attempt_id && T('Attempts').find(a => a.attempt_id === r.next.attempt_id).status === 'skipped', 'opened again from Home, never started → replaced (status skipped), a fresh pick');
+check(back.attempt_id === r.next.attempt_id && T('Attempts').find(a => a.attempt_id === r.next.attempt_id).status === 'open' && !/^pre:/.test(T('Attempts').find(a => a.attempt_id === r.next.attempt_id).device), '#229 opened again from Home (or another page), never started → the SAME question (it may already be on a screen), "pre:" dropped');
 r = call('submitTry', 'FX-T03', back.attempt_id, 'X', fast, false, { subskill: 'TRIG.RT.LABEL', device: 'd1' });
 check(!r.next, 'not finished → no next question');
 call('submitTry', 'FX-T03', back.attempt_id, 'Y', fast, false, { subskill: 'TRIG.RT.LABEL', device: 'd1' });
