@@ -361,7 +361,7 @@ document.addEventListener('click', function (ev) {
  * reachable), and the page scrolls so the box stays above it. A key on a hardware keyboard hides it until the next tap.
  * Plain HTML/CSS, no new library. kpPress() is the one place a key acts (the tests type through it too). */
 var KP = { inp: null, hw: false, abc: false, el: null };
-function kpTouch() { try { return !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0); } catch (e) { return false; } }   // a touch screen (also an iPad with a keyboard: the keypad hides while keys are typed)
+function kpTouch() { if (KP.touch) return true; try { return (KP.touch = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0)); } catch (e) { return false; } }   // #231 once a touch screen, always (some browsers stop reporting it later)   // a touch screen (also an iPad with a keyboard: the keypad hides while keys are typed)
 function kpTextarea() { var t = document.createElement('textarea'); t.setAttribute('inputmode', 'none'); t.setAttribute('autocapitalize', 'off'); t.setAttribute('autocomplete', 'off'); t.setAttribute('autocorrect', 'off'); t.setAttribute('spellcheck', 'false'); return t; }
 var KP_MAIN = [['7'], ['8'], ['9'], ['div', '÷', 'Divide (a fraction of what is before)'], ['frac', '<span class="kfr"><i>a</i><i>b</i></span>', 'Fraction'], ['sqrt', '√', 'Square root'],
   ['4'], ['5'], ['6'], ['times', '×', 'Times'], ['pow', 'x<sup>n</sup>', 'Power'], ['pi', 'π', 'pi'],
@@ -416,6 +416,7 @@ function kpInpOf(el) { var sp = el && el.closest && el.closest('.mqans'); return
 document.addEventListener('focusin', function (ev) { var inp = kpInpOf(ev.target); if (inp) kpShow(inp); });
 document.addEventListener('focusout', function () { setTimeout(function () { if (Date.now() - (KP.tapAt || 0) > 400 && !kpInpOf(document.activeElement) && !(KP.el && KP.el.contains(document.activeElement))) kpHide(); }, 250); });   // (a tap on a box blurs it for a moment)
 document.addEventListener('pointerdown', function (ev) {
+  if (ev.pointerType === 'touch') KP.touch = true;                                      // #231 a finger on the screen = a touch device
   if (KP.el && KP.el.contains(ev.target)) { ev.preventDefault(); return; }             // the box keeps its focus
   var inp = kpInpOf(ev.target); if (inp) { KP.hw = false; KP.tapAt = Date.now(); setTimeout(function () { kpShow(inp); }, 0); }   // a tap on a box: the keypad (again)
 }, true);
