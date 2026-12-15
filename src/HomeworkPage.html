@@ -16,7 +16,7 @@ function hwCardsHtml(list) {
   }).join('');
 }
 $('#home-list').addEventListener('click', function (ev) {
-  var b = ev.target.closest('[data-hwstart]'); if (b) { b.disabled = true; hwOpen(API.hwStart(S.code, b.getAttribute('data-hwstart'), deviceId())); return; }
+  var b = ev.target.closest('[data-hwstart]'); if (b) { b.disabled = true; H.aid = b.getAttribute('data-hwstart'); API.placeClaim(S.code, placeId()).catch(function () {}); hwOpen(API.hwStart(S.code, H.aid, deviceId())); return; }   // #229 this page holds it
   b = ev.target.closest('[data-hwastart]'); if (b) { b.disabled = true; hwaOpen(b.getAttribute('data-hwastart')); return; }
 });
 document.addEventListener('click', function (ev) { var h = ev.target.closest('[data-hw]'); if (h && h.getAttribute('data-hw') === 'history') hwHistory(); });
@@ -92,10 +92,22 @@ function hwSave() {
   hwClock(); H.dirty = false; H.saving = true; $('#set-sync').textContent = 'Saving…';
   return API.hwSave(S.code, H.set.set_id, { copy: H.set.copy, state: hwState() }).then(function (r) {
     H.saving = false;
-    if (r.other_copy) { hwStop(r.msg); return; }
+    if (r.other_copy) { H.dirty = true; $('#set-sync').textContent = ''; placeCover(true); return; }   // #229 opened on another device: the cover ("Use here"), nothing lost
     if (r.submitted) { hwStop('This set is already submitted.'); return; }
     $('#set-sync').textContent = 'Saved ' + (r.saved_at || '');
   }).catch(function () { H.saving = false; H.dirty = true; $('#set-sync').textContent = 'Not saved — will retry'; });
+}
+/** #229 "Use here" on a set homework: a new copy on this page (the other page gets the cover); answers typed here that the
+ *  server does not have yet are kept and saved. */
+function hwUseHere() {
+  var mine = H.ans || {}, aid = H.aid || (H.set && H.set.assignment_id), cur = H.cur;
+  API.placeClaim(S.code, placeId()).catch(function () {});
+  API.hwStart(S.code, aid, deviceId()).then(function (r) {
+    placeCover(false);
+    if (!r.submitted && r.state) { var st = r.state; st.ans = st.ans || {}; st.cur = cur;
+      Object.keys(mine).forEach(function (k) { if (mine[k] !== '' && mine[k] !== undefined && (st.ans[k] === undefined || st.ans[k] === '')) st.ans[k] = mine[k]; }); }
+    hwOpen(Promise.resolve(r)); if (!r.submitted) setTimeout(function () { if (H.set) { H.dirty = true; hwSave(); } }, 0);
+  }).catch(function () { placeCover(true); });
 }
 function hwStop(msg) { clearInterval(H.tickT); H.set = null; $('#set-card').innerHTML = '<p class="err">' + esc(msg) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; $('#set-actions').innerHTML = ''; }
 /** Leaving the set (Home, history): save what is not saved yet. */
@@ -133,7 +145,7 @@ function hwSubmit(btn) {
   if (btn.getAttribute('data-miss') === '1') { btn.removeAttribute('data-miss'); btn.textContent = 'Submit anyway'; return; }
   btn.disabled = true; btn.textContent = 'Submitting…'; clearInterval(H.tickT); clearTimeout(H.saveT);
   API.hwSubmit(S.code, H.set.set_id, { copy: H.set.copy, state: hwState() }).then(function (r) {
-    if (r.other_copy) { hwStop(r.msg); return; }
+    if (r.other_copy) { btn.disabled = false; btn.textContent = 'Submit'; placeCover(true); return; }   // #229 the cover: "Use here", then Submit again
     var sid = H.set.set_id; H.set = null; hwShowResult(r);
     if (r.post) API.hwSubmitPost(S.code, sid).catch(function () {});     // the rest of the saving, in the background
   }).catch(function (e) { btn.disabled = false; btn.textContent = 'Submit'; $('#set-sync').textContent = API.msg(e); });

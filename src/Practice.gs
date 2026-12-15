@@ -222,7 +222,11 @@ function tsHeldCheck(code, aid, device) {
 function nextQuestion_(code, opts) {
   var ts0 = opts && opts.teacher ? tsActiveFor_(code) : null, hs0 = opts && opts.hw && !ts0 ? hwaSetOf_(code, opts.hw) : null;
   var f = ts0 ? tsFilter_(ts0) : hs0 ? hwaFilter_(hs0) : opts && opts.review ? null : studentFilter_(code);   // #190 the homework's own filter
-  return withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
+  var away = false;                                                          // #229 one place at a time: opening work → this page holds it;
+  if (opts && opts.place && !opts.dry && !opts.prefetch) { if (!opts.from && !opts.confirm) placeSet_(code, opts.place); else away = placeOther_(code, opts); }   // Next → told when another page holds it
+  var r = withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
+  if (away && r && typeof r === 'object') r.elsewhere = true;
+  return r;
 }
 function nextQuestionF_(code, opts) {
   {
@@ -240,9 +244,15 @@ function nextQuestionF_(code, opts) {
     if (opts.dry && open && clean_(open.qid) === String(opts.after || '')) {     // #71 peek: the open question counts as done (nothing is written)
       var was = open, br = PRE_BR_[opts.as] || null; mine = mine.map(function (a) { if (a !== was) return a; var c = {}; Object.keys(a).forEach(function (k) { c[k] = a[k]; }); c.status = 'done'; c.finished_at = nowIso_(); if (br) { c.result = br.result; c.pace = br.pace; c.hint_used = ''; } return c; }); open = null;   // #226b as = one possible outcome of the open question
     }
-    if (open && !opts.dry && !opts.from && !opts.prefetch && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
-      dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // #35: a question handed out with a save but not
-      mine = attemptsOf_(code); open = null;                                                 // started (Home, path changed…) → pick again now
+    if (open && !opts.dry && !opts.from && !opts.prefetch && !ts && /^pre:/.test(clean_(open.device)) && !isYes_(open.hint_used) && !triesOf_(open.attempt_id).length) {
+      var pAct = scope === 'path' ? pathActive_(code) : [];
+      if (scope === 'path' && pAct.length && pAct.indexOf(clean_(open.subskill)) < 0) {        // #35: handed out with a save, not started, and the path
+        dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', finished_at: nowIso_() });   // changed since → pick again now
+        mine = attemptsOf_(code); open = null;
+      } else {                                                                                 // #229 otherwise it may be on a screen (another page, the
+        dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')) });   // branch shown at once): handed out as it is
+        open.device = clean_(open.device).replace(/^pre:/, '');                               // (same qid, numbers, seed) — never replaced
+      }
     }
     var heldOpened = false, replaced = false, brNote = '', kept = false;
     if (opts.confirm && ts && !opts.dry) {                                       // #221 the page tells: the question that came with the save is on screen
@@ -284,7 +294,7 @@ function nextQuestionF_(code, opts) {
       if (ts && tsNMax_(ts)) tsPos_(op, ts, mine, open);   // #215 k / N
       if (kept) op.kept = true;
       if (opts.dry) return peekOut_(op);                                       // #71 peek: already handed out (with the save) → its content
-      if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device)) && !heldOpened) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
+      if (opts.from && String(opts.from) !== clean_(open.attempt_id) && !/^pre:/.test(clean_(open.device)) && !heldOpened && movedOn_(mine, scope, String(opts.from), open)) op.changed = true;   // (#35: not for the question handed out with the save)   // #37: the page was on another question → box
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null; profMark_('pool');
@@ -457,8 +467,13 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (dk && clean_(a.kind) !== 'placement') return { ok: false, msg: '"Don\'t know" is only for a placement.' };
     if (dk) answer = DONT_KNOW_;
     var dup = tryAgain_(a, tries, max, answer, timeSec); if (dup) return dup;          // #77: the page sent this try again (its answer was lost on the way) → saved once
-    if (clean_(a.status) !== 'open' || tries.length >= max)                   // #37: stale Check (the page is behind: another tab / device
-      return { ok: false, stale: true, finished: true, msg: 'This question has changed.' };   // moved on) → nothing saved; the page shows a box + the current question
+    var movedTo = '';
+    if (clean_(a.status) !== 'open' || tries.length >= max) {                // #37: stale Check (the page is behind: another tab / device moved on)
+      var alt = sameOpen_(code, a);                                          // #229 the same question (qid + numbers) is open again in this work
+      if (!alt) return { ok: false, stale: true, finished: true, elsewhere: placeOther_(code, nextOpts), msg: 'This question has changed.' };   // a real other question: nothing saved
+      a = alt; attemptId = clean_(alt.attempt_id); tries = triesOf_(attemptId); max = maxTries_(a); movedTo = attemptId;   // → the answer is saved there
+      dup = tryAgain_(a, tries, max, answer, timeSec); if (dup) { dup.attempt_id = movedTo; return dup; }
+    }
     profMark_('read'); var q = libQuestion_(clean_(a.qid)); profMark_('question');
     if (!q) throw new Error('SESSION: This question could not be loaded.');
     if (dk) answer = DONT_KNOW_;
@@ -468,7 +483,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var gx = dk ? { ok: false } : msbGradeX_(answerSpec_(q), answer);
     if (gx.form) {                                                             // #73 right value, not the asked form: the try is not used up
       dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
-      return { ok: true, form_retry: true, finished: false, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) };
+      return { ok: true, form_retry: true, finished: false, attempt_id: movedTo || undefined, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) };
     }
     var tm = timing_(timeSec), correct = gx.ok, tryNo = dk ? Math.max(max, tries.length + 1) : tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
@@ -482,6 +497,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     var closed = inTs && (!tsr || clean_(tsr.status) === 'closed');            // End now / an old close: this Check ends the question (#172: "closing" = the student finishes it)
     var finished = correct || shown || closed || tryNo >= max, out = { ok: true, correct: correct, try_no: tryNo, tries_left: Math.max(0, max - tryNo), finished: finished,
                mismatch: clientSaid !== undefined && clientSaid !== null && !!clientSaid !== correct };
+    if (movedTo) out.attempt_id = movedTo;                                    // #229 saved to the same question opened again (the page follows)
+    if (placeOther_(code, nextOpts)) out.elsewhere = true;                   // #229 another page holds this work now: the cover comes after the feedback
     if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(answer, answerSpec_(q).k[0]);   // #57 which blanks were right
     if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
@@ -585,4 +602,37 @@ function reviewList(code) {
   cachedReads_();
   requireStudent_(code);
   return openReview_(code).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
+}
+
+/* ---------------- #229 one place at a time (Minh 15/12, BRAIN §5 #209 — "like WhatsApp Web") ----------------
+ * A student's own work (placement, homework, set, practice, Practice with teacher) is used on ONE page at a time. The page that
+ * opens it last holds it ("place" = browser id + tab id, kept in the script cache for 6 h); the other page shows a cover with
+ * "Use here". Checked when work is opened (nextQuestion without from), on focus / visibility (placeCheck) and with each
+ * Check / Next (the answer still counts: a covered page's Check of the same question is saved, FIX 2). Teacher pages: not used. */
+var PLACE_TTL_ = 21600;
+function placeKey_(code) { return 'place|' + normCode_(code); }
+function placeOf_(code) { try { return CacheService.getScriptCache().get(placeKey_(code)) || ''; } catch (e) { return ''; } }
+function placeSet_(code, place) { if (!place) return; try { CacheService.getScriptCache().put(placeKey_(code), String(place).slice(0, 60), PLACE_TTL_); } catch (e) {} }
+/** true when another page holds the student's work (no place sent or nobody holds it → false) */
+function placeOther_(code, o) { var p = o && typeof o === 'object' ? String(o.place || '') : ''; if (!p) return false; var h = placeOf_(code); return !!h && h !== p; }
+/** focus / visibility: does this page still hold the work? (nobody holds it → this page takes it) */
+function placeCheck(code, place) {
+  requireStudent_(code); place = String(place || '');
+  var h = placeOf_(code); if (!h && place) placeSet_(code, place);
+  return { ok: true, mine: !place || !h || h === place };   // (a page that sends no place is never covered)
+}
+/** "Use here" (and opening work that came without a nextQuestion call, e.g. Start): this page holds it from now on */
+function placeClaim(code, place) { requireStudent_(code); placeSet_(code, String(place || '')); return { ok: true, mine: true }; }
+/** #229 FIX 2: a Check for a question that is no longer open — the same question (qid) is open again in the same work → that attempt */
+function sameOpen_(code, a) {
+  return attemptsOf_(code).filter(function (x) { return x !== a && clean_(x.attempt_id) !== clean_(a.attempt_id) && clean_(x.status) === 'open' &&
+    clean_(x.scope) === clean_(a.scope) && clean_(x.qid) === clean_(a.qid) && triesOf_(x.attempt_id).length < maxTries_(x); })[0] || null;
+}
+/** #229 the page's Next (from) gets the open question: "changed" only when the work really moved on past the page (#37: another
+ *  page answered a question in between), not when the open one simply comes after the page's question (handed out with its save,
+ *  or opened on another page in the meantime — #229 FIX 1 drops its "pre:"). */
+function movedOn_(mine, scope, from, open) {
+  var f = mine.filter(function (x) { return clean_(x.attempt_id) === from; })[0]; if (!f) return true;
+  var t0 = String(f.started_at || '');
+  return mine.some(function (x) { return x !== f && x !== open && clean_(x.scope) === scope && clean_(x.status) === 'done' && String(x.started_at || '') > t0; });
 }

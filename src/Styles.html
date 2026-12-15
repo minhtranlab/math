@@ -1160,4 +1160,10 @@ body.figz-open { overflow: hidden; }
 .tcard3{position:relative;min-height:0;padding:16px 18px}
 .tcard3 .tc-n{font-size:1.1em}
 .tc-ask{position:absolute;top:8px;right:10px;font-size:.72em;font-weight:600;line-height:1;padding:3px 7px;border-radius:999px;background:#fdebd8;color:#9a4a08}
+/* #229 one place at a time: the cover over the student's work when another page holds it */
+.qplace{position:fixed;inset:0;z-index:60;background:rgba(246,248,250,.86);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:20px}
+.qplace.hidden{display:none}
+.qplace-box{background:#fff;border:1px solid var(--line,#dfe3e8);border-radius:16px;box-shadow:0 10px 30px rgba(20,40,60,.12);padding:22px 24px;max-width:360px;width:100%;text-align:center}
+.qplace-t{font-size:1.15rem;font-weight:700;margin:0 0 6px}
+.qplace-box .btn{margin-top:14px;min-width:160px}
 </style>

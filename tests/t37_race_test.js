@@ -72,7 +72,7 @@ r = call('submitTry', 'FX-T01', tab2, 'A', fast, false);                        
 check(r.ok === false && r.stale === true && r.msg === 'This question has changed.', 'stale Check → "This question has changed." (stale: true)');
 check(T('Tries').length === nTries && T('Attempts').find(a => a.attempt_id === tab2).n_tries == 1, 'nothing saved for the old question');
 const back = call('nextQuestion', 'FX-T01', { teacher: sid, from: tab2 });
-check(back.attempt_id === q3.attempt_id && back.changed === true, 'stale Next → the CURRENT question (' + back.q.qid + ') + changed: true (box)');
+check(back.attempt_id === q3.attempt_id && !back.changed, 'stale Next → the CURRENT question (' + back.q.qid + '); #229 no second box: it is the question right after (nothing skipped; the stale Check already showed one)');
 check(call('nextQuestion', 'FX-T01', { teacher: sid }).changed === undefined, 'a reload (no from) → no box');
 
 console.log('cell-level write + cache after the lock');
