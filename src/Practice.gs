@@ -480,9 +480,18 @@ function mistakeOf_(q, answer) {
 var DONT_KNOW_ = "(don't know)";   // #226 the answer a placement "Don't know" stores
 function timing_(t) {
   var clamp = function (x) { return Math.max(0, Math.min(3600, Math.round(Number(x) || 0))); };
-  if (t && typeof t === 'object') { var sec = clamp(t.sec); return { sec: sec, answer: Math.min(sec, clamp(t.answer_sec === undefined ? t.sec : t.answer_sec)), away_n: clamp(t.away_n), away_sec: clamp(t.away_sec) }; }
-  var n = clamp(t); return { sec: n, answer: n, away_n: 0, away_sec: 0 };
+  if (t && typeof t === 'object') { var sec = clamp(t.sec); return { sec: sec, answer: Math.min(sec, clamp(t.answer_sec === undefined ? t.sec : t.answer_sec)), away_n: clamp(t.away_n), away_sec: clamp(t.away_sec),
+    helper_n: Math.min(50, clamp(t.helper_n)), helper_kinds: helperKinds_(t.helper_kinds), helper_sec: clamp(t.helper_sec) }; }
+  var n = clamp(t); return { sec: n, answer: n, away_n: 0, away_sec: 0, helper_n: 0, helper_kinds: '', helper_sec: 0 };
 }
+/** #219 the helper-tool signals the page saw on a question: shot (screenshot shortcut), drag (a screenshot-style drag across the
+ *  question), panel (a browser side panel opened), away (another tab / app). Only these words are kept. */
+var HELPER_KINDS_ = ['shot', 'drag', 'panel', 'away'];
+function helperKinds_(k) {
+  var a = (Array.isArray(k) ? k : String(k || '').split(/[,\s]+/)).map(function (x) { return String(x).trim(); });
+  return HELPER_KINDS_.filter(function (x) { return a.indexOf(x) >= 0; }).join(',');
+}
+function helperMerge_(a, b) { return helperKinds_(String(a || '') + ',' + String(b || '')); }
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
@@ -521,8 +530,9 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
                               correct: correct ? 'Yes' : 'No', mistake_type: correct || dk ? '' : mistakeOf_(q, answer), time_sec: sec,
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
-                              time_answer_sec: tm.answer }]);
+                              time_answer_sec: tm.answer, helper_n: tm.helper_n || '', helper_kinds: tm.helper_kinds, helper_sec: tm.helper_n ? tm.helper_sec : '' }]);   // #219
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
+    var hlp = tm.helper_n ? { helper_n: (Number(a.helper_n) || 0) + tm.helper_n, helper_kinds: helperMerge_(a.helper_kinds, tm.helper_kinds), helper_sec: (Number(a.helper_sec) || 0) + tm.helper_sec } : {};   // #219 the question's total
     var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)
     var tsr = inTs ? tsRow_(clean_(a.session_id)) : null;
     if (tsHeld_(a)) { dataUpdate_(TAB.ATTEMPTS, a._row, { device: txt_(clean_(a.device).replace(/^pre:/, '')) }); if (tsr) tsUsed_(tsr, clean_(a.qid)); }   // #221 answered before its "open" call came: opened now
@@ -532,7 +542,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     if (movedTo) out.attempt_id = movedTo;                                    // #229 saved to the same question opened again (the page follows)
     if (placeOther_(code, nextOpts)) out.elsewhere = true;                   // #229 another page holds this work now: the cover comes after the feedback
     if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(answer, answerSpec_(q).k[0]);   // #57 which blanks were right
-    if (!finished) { if (tm.away_n) dataUpdate_(TAB.ATTEMPTS, a._row, { away_n: awayN, away_sec: awaySec }); return out; }
+    if (!finished) { if (tm.away_n || tm.helper_n) dataUpdate_(TAB.ATTEMPTS, a._row, Object.assign({ away_n: awayN, away_sec: awaySec }, hlp)); return out; }
     var times = tries.map(function (t) { return Number(t.time_sec) || 0; }).concat([sec]);
     var ans1 = tries.length ? Number(tries[0].time_answer_sec === '' || tries[0].time_answer_sec === undefined ? tries[0].time_sec : tries[0].time_answer_sec) || 0 : tm.answer;
     var t1 = ans1, slowAt = slowAbove_(a.difficulty, q.type, clean_(a.subskill)), result = correct ? (tryNo === 1 ? 'right_1' : 'right_2') : dk ? 'dont_know' : 'wrong_2';
@@ -548,7 +558,7 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
       correct: correct ? 'Yes' : 'No', result: result, answer_shown: correct && !shown ? '' : 'Yes', time_try1_sec: t1,
       time_total_sec: times.reduce(function (s, x) { return s + x; }, 0), slow_above_sec: slowAt, pace: result === 'right_1' || result === 'right_slow' ? (result === 'right_slow' ? 'slow' : paceWord_(band)) : '', time_rule: 3, time_screen_sec: screen,
       step_credit: 0, time_answer_sec: tries.map(function (t) { return Number(t.time_answer_sec) || 0; }).concat([tm.answer]).slice(-1)[0],
-      away_n: awayN, away_sec: awaySec, counted: '' });
+      away_n: awayN, away_sec: awaySec, counted: '', helper_n: hlp.helper_n || a.helper_n || '', helper_kinds: hlp.helper_kinds || clean_(a.helper_kinds), helper_sec: hlp.helper_sec || a.helper_sec || '' });
     out.result = result; out.slow = slow;
     profMark_('save'); var pso = psAfterDone_(code, a); if (pso) out.pset = pso;                   // #46: the n-th question ends the set
     var hwo = hwKind_(a) ? hwaAfterDone_(code, a) : null; if (hwo) out.hw = hwo;   // #190 adaptive homework · #214 placement

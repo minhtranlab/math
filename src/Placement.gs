@@ -126,7 +126,7 @@ function plState_(spec, rows, avail) {
       return subs.filter(function (u) { return u !== k.rep && avail(u, PL_LV[lv]); })[0] || '';
     };
     o.qs = done.filter(function (a) { return mine[clean_(a.subskill)]; }).map(function (a) {
-      return { qid: clean_(a.qid), sub: clean_(a.subskill), lv: clean_(a.difficulty).toUpperCase(), ans: plAns_(a), result: clean_(a.result), pace: clean_(a.pace), sec: timeOf_(a), hint: isYes_(a.hint_used) };
+      return { qid: clean_(a.qid), sub: clean_(a.subskill), lv: clean_(a.difficulty).toUpperCase(), ans: plAns_(a), result: clean_(a.result), pace: clean_(a.pace), sec: timeOf_(a), hint: isYes_(a.hint_used), helper: helperOf_(a) };   // #219 ⚠ (the teacher's result)
     }).filter(function (q) { return q.ans; });
     var start = L;
     o.prereq.forEach(function (p) { if (placed[p] !== undefined) start = Math.min(start, lvI(placed[p]) + 1); });

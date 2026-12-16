@@ -204,6 +204,17 @@ function tsCard_(ts, code) {
 /* =========================== student =========================== */
 function tsTypKey_(code) { return 'msb_ts_typ_' + normCode_(code); }
 /** Browser call (student): what is typed / chosen on the open question now (sent on change, debounced). Cache only. */
+/** #219 Browser call (student): a helper-tool signal on the open question → the teacher's Control shows ⚠ at once (the try
+ *  itself carries the count when it is checked). Cache only, never the Sheet. */
+function helperPing(code, attemptId, kind) {
+  cachedReads_();
+  var st = requireStudent_(code), c = normCode_(st.student_code), k = helperKinds_(kind); if (!k) return { ok: false };
+  var v = hlpLiveGet_(c); if (v.a !== String(attemptId)) v = { a: String(attemptId), n: 0, kinds: '' };
+  v.n++; v.kinds = helperMerge_(v.kinds, k); v.at = Date.now();
+  try { CacheService.getScriptCache().put('msb_hlp_' + c, JSON.stringify(v), 21600); } catch (e) {}
+  return { ok: true };
+}
+function hlpLiveGet_(c) { try { return JSON.parse(CacheService.getScriptCache().get('msb_hlp_' + c) || 'null') || {}; } catch (e) { return {}; } }
 function liveTyping(code, attemptId, typed) {
   cachedReads_();
   var st = requireStudent_(code), a = attemptRow_(st.student_code, attemptId);
@@ -358,6 +369,9 @@ function tsLive(code, student, mode, have) {
   out.current.shown = isYes_(cur.answer_shown) && open;
   out.current.qid = clean_(cur.qid);
   out.current.kept = open && /^kept:/.test(clean_(cur.note));
+  var hl = helperOf_(cur), hv = open ? hlpLiveGet_(c) : {};                    // #219 ⚠ on this question: its tries so far + what the page saw since
+  if (hv.a === clean_(cur.attempt_id) && hv.n) hl = { n: Math.max(hv.n, hl ? hl.n : 0), kinds: helperMerge_(hl ? hl.kinds : '', hv.kinds), sec: hl ? hl.sec : 0, at: hv.at ? fmtDate_(new Date(hv.at), 'HH:mm') : '' };
+  out.current.helper = hl;
   out.current.example = open && !!sid && clean_(cur.session_id) === sid && exLooking_(c, sid);   // #217 "<name> is looking at an example"                                // #226c on screen before the teacher changed Up next
   out.current.no = out.current.in_session ? inTs.indexOf(cur) + 1 : 0;                       // #86 "Q<n>" on Present's bottom bar
   if ((have || []).map(String).indexOf(out.current.qid) >= 0) {                              // #86 (SML #126): the screen holds this question

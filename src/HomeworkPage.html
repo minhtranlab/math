@@ -37,6 +37,7 @@ function hwOpen(p) {
   p.then(function (r) {
     if (r.submitted) { hwShowResult(r.result); return; }
     H.set = r; H.ans = r.state.ans || {}; H.t = r.state.t || {}; H.at = r.state.at || {}; H.lv = r.state.lv || []; H.leftAt = 0; H.asks = r.asks || {}; H.dirty = false;
+    H.hp = r.state.hp || {}; if (typeof HLP !== 'undefined') Object.keys(H.hp).forEach(function (q) { var h = H.hp[q]; HLP.by['h:' + q] = { n: h.n, k: String(h.k || '').split(',').filter(Boolean), s: h.s || 0, tn: 0, tk: [], ts: 0, noted: true }; });   // #219
     $('#set-title').textContent = r.title;
     clearInterval(H.tickT); H.tickT = setInterval(function () { if (H.dirty) hwSave(); }, Math.max(5, r.autosave_sec || 20) * 1000);
     hwGo(Math.min(r.state.cur || 0, r.questions.length - 1));
@@ -86,7 +87,7 @@ function hwChanged(v) {
   H.dirty = true; clearTimeout(H.saveT); H.saveT = setTimeout(hwSave, 1500);
   $('#set-sync').textContent = ''; hwNav();
 }
-function hwState() { return { ans: H.ans, cur: H.cur, t: H.t, at: H.at, lv: H.lv }; }
+function hwState() { return { ans: H.ans, cur: H.cur, t: H.t, at: H.at, lv: H.lv, hp: H.hp || {} }; }   // #219 hp = helper-tool signals per question
 function hwSave() {
   if (!H.set || H.saving) return Promise.resolve();
   hwClock(); H.dirty = false; H.saving = true; $('#set-sync').textContent = 'Saving…';

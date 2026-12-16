@@ -39,7 +39,7 @@ function buildReport_(items) {
     var tt = clean_(it.teacher); if (tt && tt !== 'Not A Mistake') { var b = tnotes[tt] = tnotes[tt] || []; b.push(Q); }
     cells.push({ no: it.no, qid: it.qid, subskill: subskillName_(u), status: it.first ? 'right' : it.right ? 'later' : it.blank ? 'blank' : it.open ? 'open' : 'wrong',
                  try_n: !it.first && it.right ? Number(it.try_n) || 2 : 0, pace: pace, time: t, lucky: isLucky, tag: teacherTagText_(it.teacher), aid: it.aid || '', ask: !!it.ask, ck: !!it.ck,
-                 hint: !!it.hint, fast: !!it.fast });   // #191 View result: hint / fast marks (teacher)   // #88 "A" = an open Ask · ck = Checked ✓ (teacher)
+                 hint: !!it.hint, fast: !!it.fast, helper: it.helper || null });   // #219 ⚠ (the teacher's views only)   // #191 View result: hint / fast marks (teacher)   // #88 "A" = an open Ask · ck = Checked ✓ (teacher)
   });
   mixWrong.forEach(function (m) {                                               // #51 a wrong Mixed item counts against each component ("in a mixed problem")
     m.comps.forEach(function (u) {
@@ -77,6 +77,10 @@ function buildReport_(items) {
   };
 }
 /** #88 (SML v0.24.1 #129) open Asks by answer: 's|set|qid' (an assignment) or 'a|attempt' (practice). */
+/** #219 a question's helper-tool signals → {n, kinds: 'shot,panel', sec} or null (an Attempts or a Responses row). */
+function helperOf_(r) { var n = Number(r && r.helper_n) || 0; return n ? { n: n, kinds: helperKinds_(r.helper_kinds), sec: Number(r.helper_sec) || 0 } : null; }
+/** #219 only the teacher sees ⚠: a student's own result never carries it. */
+function helperStrip_(rep) { ((rep && rep.cells) || []).forEach(function (c) { delete c.helper; }); return rep; }
 function openAskIdx_() {
   var m = {}; dataRows_(TAB.ASKS).forEach(function (a) { if (clean_(a.status) === 'open') m[clean_(a.set_id) ? 's|' + clean_(a.set_id) + '|' + clean_(a.qid) : 'a|' + clean_(a.attempt_id)] = 1; });
   return m;
@@ -89,7 +93,7 @@ function hwReportItems_(rows) {
     return { ask: !!asks['s|' + clean_(r.set_id) + '|' + clean_(r.qid)], ck: !!clean_(r.checked_at), no: Number(r.order), qid: clean_(r.qid), subskill: clean_(r.subskill), type: clean_(r.type) === 'mcq' ? 'mcq' : 'num', difficulty: clean_(r.difficulty),
              first: first, right: right, try_n: right && !first ? Number(r.n_tries) || 2 : 0, blank: ans === '', open: !right && !isYes_(r.locked) && ans !== '',
              time: timeOf_(r) + (gp[clean_(r.qid)] || 0), qtype: clean_((questionRow_(clean_(r.qid)) || {}).type), slow_above: Number(r.slow_above_sec) || 0, auto: clean_(r.mistake_auto), teacher: clean_(r.mistake_type),   // #88 time on screen (rule 2) · #192 group time
-             comps: isMixedSub_(clean_(r.subskill)) ? mixComps_(libQuestion_(clean_(r.qid)), clean_(r.subskill)) : [] };   // #51
+             comps: isMixedSub_(clean_(r.subskill)) ? mixComps_(libQuestion_(clean_(r.qid)), clean_(r.subskill)) : [], helper: helperOf_(r) };   // #51 · #219
   });
 }
 /** Practice → report items (finished Attempts of practice / review / Practice with teacher, oldest first). */
@@ -103,7 +107,7 @@ function practiceReportItems_(attempts, plainSlow) {
              first: res === 'right_1', right: res === 'right_1' || res === 'right_2' || res === 'right_later', try_n: res === 'right_2' || res === 'right_later' ? Number(a.n_tries) || 2 : 0, blank: false, open: false,   // #42 right_later (a session: no credit) = ✓ + try badge
              time: workTime_(a, gp), qtype: clean_(qr.type), slow_above: Number(a.slow_above_sec) || 0,     // #88 time on screen − away (rule 2) · #192 working time (away in a session + group)
              auto: (function () { var t = dataFind_(TAB.TRIES, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) && !isYes_(x.correct) && clean_(x.mistake_type); }); return t ? clean_(t.mistake_type) : ''; })(),
-             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)), hint: isYes_(a.hint_used), fast: clean_(a.pace) === 'fast' };   // #47 aid: tap the cell → review · #51 comps
+             teacher: clean_(a.mistake_type_teacher), aid: clean_(a.attempt_id), comps: mixComps_(q, clean_(a.subskill)), hint: isYes_(a.hint_used), fast: clean_(a.pace) === 'fast', helper: helperOf_(a) };   // #219 ⚠   // #47 aid: tap the cell → review · #51 comps
   });
 }
 function practiceKinds_(a) { var k = clean_(a.kind); return k === 'practice' || k === 'review' || k === 'teacher' || k === ''; }
@@ -145,7 +149,7 @@ function practiceSummaryCore_(c, opts, teacher) {
            date: psr ? dateStr_(psr.created_at) : hws ? dateStr_(hws.created_at) : fmtDate_(new Date(toMs_(day + ' 12:00:00')), 'EEE dd/MM'), n: items.length, planned: psr ? Number(psr.n) || 0 : hws ? Number(hws.n) || 0 : 0,
            hw_done: hws ? isSubmitted_(hws) : undefined,
            first_try: items.filter(function (x) { return x.first; }).length, best: items.filter(function (x) { return x.right; }).length,
-           report: buildReport_(items),
+           report: teacher ? buildReport_(items) : helperStrip_(buildReport_(items)),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
                              .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [],
            slow_right: slowR.map(function (a) { return clean_(a.qid); }), mixed: mixedGains_(c, list),

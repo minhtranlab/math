@@ -166,7 +166,7 @@ function studentSummary0_(code, student, opts) {
   if (opts && opts.set) {                                                        // #191 View result of a fixed homework: its result view
     var hs = setRow_(String(opts.set)); if (!hs || normCode_(hs.student_code) !== c) throw new Error('SESSION: This set was not found.');
     if (clean_(hs.kind) === 'adaptive') return practiceSummaryCore_(c, { hw: clean_(hs.set_id) }, true);
-    var v = hwResultView_(hs); v.set_id = clean_(hs.set_id); return v;
+    var v = hwResultView_(hs, null, true); v.set_id = clean_(hs.set_id); return v;
   }
   return practiceSummaryCore_(c, opts || {}, true);
 }

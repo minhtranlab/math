@@ -15,8 +15,9 @@ var TABS_ = [
   [TAB.ATTEMPTS, ['attempt_id', 'student_code', 'kind', 'scope', 'qid', 'subskill', 'skill', 'difficulty', 'started_at', 'finished_at', 'status',
                   'n_tries', 'try1_correct', 'correct', 'result', 'answer_shown', 'hint_used', 'n_hints', 'time_try1_sec', 'time_total_sec',
                   'slow_above_sec', 'pace', 'step_credit', 'device', 'note', 'level_at_start', 'counted', 'time_answer_sec', 'away_n', 'away_sec', 'session_id', 'helped',
-                  'mistake_type_teacher', 'mistake_note', 'tagged_at', 'n_form_retry', 'last_form_answer', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by', 'marked']],   // #216 marked = the student's "mark for review" flag
-  [TAB.TRIES, ['attempt_id', 'student_code', 'qid', 'try_no', 'answer', 'correct', 'mistake_type', 'time_sec', 'client_said', 'at', 'time_answer_sec', 'set_id']],
+                  'mistake_type_teacher', 'mistake_note', 'tagged_at', 'n_form_retry', 'last_form_answer', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by', 'marked',
+                  'helper_n', 'helper_kinds', 'helper_sec']],   // #219 helper-tool signals on this question (all its tries)   // #216 marked = the student's "mark for review" flag
+  [TAB.TRIES, ['attempt_id', 'student_code', 'qid', 'try_no', 'answer', 'correct', 'mistake_type', 'time_sec', 'client_said', 'at', 'time_answer_sec', 'set_id', 'helper_n', 'helper_kinds', 'helper_sec']],   // #219 per try
   [TAB.HINTS, ['attempt_id', 'student_code', 'qid', 'subskill', 'after_tries', 'at']],
   [TAB.REVIEW, ['student_code', 'qid', 'subskill', 'attempt_id', 'reason', 'added_at', 'status', 'cleared_at', 'cleared_by', 'note']],
   [TAB.QUESTIONS, ['qid', 'batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'key', 'accepted', 'round',
@@ -32,7 +33,8 @@ var TABS_ = [
               'device', 'submitted_at', 'first_try', 'best_score', 'n_blank', 'time_used_min', 'note', 'post_done', 'leave_log']],
   [TAB.RESPONSES, ['set_id', 'student_code', 'qid', 'order', 'skill', 'subskill', 'difficulty', 'level', 'type', 'try1_answer', 'try1_correct', 'final_answer',
                    'best_correct', 'n_tries', 'locked', 'fixed_at', 'time_try1_sec', 'time_total_sec', 'slow_above_sec', 'pace', 'mistake_auto', 'attempt_id',
-                   'submitted_at', 'mistake_type', 'mistake_note', 'tagged_at', 'tagged_in', 'left_n', 'left_sec', 'left_max_sec', 'left_warn', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by']],
+                   'submitted_at', 'mistake_type', 'mistake_note', 'tagged_at', 'tagged_in', 'left_n', 'left_sec', 'left_max_sec', 'left_warn', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by',
+                   'helper_n', 'helper_kinds', 'helper_sec']],   // #219
   [TAB.ASKS, ['ask_id', 'student_code', 'kind', 'set_id', 'attempt_id', 'qid', 'note', 'at', 'status', 'resolved_at', 'resolved_by']],
   [TAB.PRACTICE_SETS, ['pset_id', 'student_code', 'subskills', 'n', 'created_at', 'status', 'finished_at', 'n_done', 'right1', 'device', 'note']],
   [TAB.EXAMPLES_LOG, ['log_id', 'student_code', 'subskill', 'ex_id', 'trigger', 'sec', 'steps_seen', 'attempt_id', 'scope', 'session_id', 'at']],   // #217 every worked example a student looked at
