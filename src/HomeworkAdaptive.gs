@@ -114,7 +114,7 @@ function hwaPos_(p, s, mine) {
  *  a = {title, target, subs: {SUB: n}, level, filter, available_from, due}. */
 function hwaPublish_(a) {
   var T = resolveTarget_(a.target), idx = skillIdx_(), m = a.subs || {}, spec = {}, lvs = {}, rows = null;
-  var live = withAng_(T.members.length ? angOfMembers_(T.members) : null, function () { return withPoolF_(poolFilter_(a.filter), liveBySub_); });
+  var live = withAng_(T.members.length ? angOfMembers_(T.members) : null, function () { return withPoolF_(poolFilter_(a.filter), function () { return withX_(excludeOfMembers_(T.members), liveBySub_); }); });
   var LV = function (x) { x = String(x || '').toUpperCase(); return /^[EMH]$/.test(x) ? x : 'E'; };
   if (a.rows && a.rows.length) {                                               // #226 rows: a skill (n spread evenly over its sub-skills) or one sub-skill, each with its level
     rows = [];

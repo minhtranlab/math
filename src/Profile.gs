@@ -277,9 +277,7 @@ function copyFromList_(c) {
 /** #230 B5 the name of a student's path: the course it was set from (its units are the course's, or its sub-skills are exactly
  *  the course's) · "" = a path of its own (Custom). */
 function pathName_(st, path) {
-  var u = clean_(st && st.path_units), set = {}; (path || []).forEach(function (x) { set[x] = 1; });
-  var same = function (c) { return c.subs.length === (path || []).length && c.subs.every(function (x) { return set[x]; }); };
-  var co = (PRESETS_.courses || []).filter(same)[0]; if (co) return co.label;
-  var cu = u && (PRESETS_.courses || []).filter(function (c) { return c.units && JSON.stringify(c.units) === u; })[0];
-  return cu && (path || []).length ? cu.label + ' (customized)' : '';
+  var co = pathCourse_(st, path || []); if (!co) return '';                      // #233 one rule with the course's left-out items
+  var set = {}; path.forEach(function (x) { set[x] = 1; });
+  return co.subs.length === path.length && co.subs.every(function (x) { return set[x]; }) ? co.label : co.label + ' (customized)';
 }

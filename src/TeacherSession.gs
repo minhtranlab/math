@@ -445,7 +445,7 @@ function tsCandidates(code, student, sub, level, word) {                       /
   cachedReads_(); requireTeacher_(code);
   var c = normCode_(student), lv = String(level || '').toUpperCase(), seen = {};
   attemptsOf_(c).forEach(function (a) { if (clean_(a.status) === 'done') seen[clean_(a.qid)] = (seen[clean_(a.qid)] || 0) + 1; });
-  var rows = withAng_(angOf_(c), livePool_).filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv) && (!word || clean_(r.word) === 'Yes') && startable_(r); })   // #164 angles · #172 word · whole problems
+  var rows = withAng_(angOf_(c), function () { return withX_(excludeOf_(c), livePool_); }).filter(function (r) { return clean_(r.subskill) === String(sub) && (!/^[EMH]$/.test(lv) || clean_(r.difficulty).toUpperCase() === lv) && (!word || clean_(r.word) === 'Yes') && startable_(r); })   // #164 angles · #172 word · whole problems
     .sort(function (a, b) { return (seen[clean_(a.qid)] || 0) - (seen[clean_(b.qid)] || 0) || (Number(a.level) || 1) - (Number(b.level) || 1) || (clean_(a.qid) < clean_(b.qid) ? -1 : 1); });
   var per = {}, out = [];                                                       // #46 C9: variety — at most 2 per pattern / template
   rows.forEach(function (r) {

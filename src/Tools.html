@@ -198,12 +198,16 @@ function loadMQ() {
   return loadOnce('mq', function () {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = MQ_URL + 'mathquill.css'; document.head.appendChild(l);
     var had$ = window.$, hadJ = window.jQuery;
-    return loadJs(JQ_URL).then(function () { return loadJs(MQ_URL + 'mathquill.min.js'); }).then(function () {
+    var back = function () {                                                    // our $ (querySelector) back; jQuery only for MathQuill
+      window.$ = had$; if (hadJ !== undefined) window.jQuery = hadJ; else { try { delete window.jQuery; } catch (e) { window.jQuery = undefined; } }
+    };
+    // #233 jQuery sets window.$ when it loads: put ours back AT ONCE (MathQuill only needs window.jQuery while it loads), and
+    // again whatever happens — before, a Sign In pressed while MathQuill was still loading hit jQuery's $ ("reading 'trim'").
+    return loadJs(JQ_URL).then(function () { window.$ = had$; return loadJs(MQ_URL + 'mathquill.min.js'); }).then(function () {
       TL.mq = window.MathQuill.getInterface(2);
       try { window.jQuery.noConflict(true); } catch (e) {}                     // MathQuill keeps its own jQuery; our $ stays ours
-      window.$ = had$; if (hadJ !== undefined) window.jQuery = hadJ; else { try { delete window.jQuery; } catch (e) { window.jQuery = undefined; } }
-      return TL.mq;
-    });
+      back(); return TL.mq;
+    }, function (e) { back(); throw e; });
   });
 }
 /* ---------- #36 answer box for the new answer types: "list" (commas) · "pi_expr" / "pi_list" (π button; MathQuill like Notes) ----------

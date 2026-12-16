@@ -458,7 +458,7 @@ function hwBuilder(code, target, fresh, exam, pack, notes) {   // #92 exam '0580
   if (fresh) freshReads_(); else cachedReads_();
   requireTeacher_(code);
   var mem = target ? resolveTarget_(target).members : [], seen = mem.length ? seenBy_(mem) : {}, cnt = {};
-  withAng_(mem.length ? angOfMembers_(mem) : null, livePool_).forEach(function (r) {   // #182 the target's angles
+  withAng_(mem.length ? angOfMembers_(mem) : null, function () { return withX_(excludeOfMembers_(mem), livePool_); }).forEach(function (r) {   // #233 left-out items   // #182 the target's angles
     if (exam && !hwExamOk_(r, exam, pack, notes)) return;
     var u = clean_(r.subskill), d = clean_(r.difficulty).toUpperCase(), o = cnt[u] = cnt[u] || { E: 0, M: 0, H: 0, fE: 0, fM: 0, fH: 0 };
     if (o[d] !== undefined) { o[d]++; if (!seen[clean_(r.qid)]) o['f' + d]++; }
@@ -498,7 +498,7 @@ function shuffle_(a, seed) { var s = seed; for (var i = a.length - 1; i > 0; i--
 function hwPick(code, spec) {
   cachedReads_(); requireTeacher_(code);
   spec = spec || {};
-  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = withAng_(angOfMembers_(T.members), livePool_), used = {}, usedFam = {},   // #182 radian items for a radians target (as Practice)
+  var T = resolveTarget_(spec.target), seen = seenBy_(T.members), names = {}, pool = withAng_(angOfMembers_(T.members), function () { return withX_(excludeOfMembers_(T.members), livePool_); }), used = {}, usedFam = {},   // #182 radian items for a radians target (as Practice)
        seed = seedOf_(JSON.stringify(spec) + Date.now());
   if (spec.exam) pool = pool.filter(function (r) { return hwExamOk_(r, spec.exam, spec.pack, spec.notes); });   // #92 "0580 only" · #98 pack + notes questions
   studentList_().forEach(function (s) { names[s.code] = String(s.name).split(/\s+/)[0]; });
