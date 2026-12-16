@@ -97,6 +97,7 @@ function maxTries_(a) {
 /** #172 (Minh 08/12) Practice with teacher: the student's question card never names the topic / skill / sub-skill (it is
  *  almost a hint) — no sub-skill line, no radian variant name, no Example / Learn on Khan (their titles name the skill). */
 function hideSkill_(p) {
+  p.ex_a = p.n_ex ? 1 : 0;                                                   // #217 C an example exists (opened by the attempt, never by name)
   p.subskill = ''; p.khan = []; p.n_ex = 0; p.sub_id = ''; p.hide_skill = true;
   if (p.q) { delete p.q.rad_name; }
   return p;
@@ -226,7 +227,26 @@ function nextQuestion_(code, opts) {
   if (opts && opts.place && !opts.dry && !opts.prefetch) { if (!opts.from && !opts.confirm) placeSet_(code, opts.place); else away = placeOther_(code, opts); }   // Next → told when another page holds it
   var r = withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
   if (away && r && typeof r === 'object') r.elsewhere = true;
+  if (!(opts && opts.dry)) try { firstMeet_(code, r); } catch (e) { console.warn('first meet: ' + e); }   // #217 A
   return r;
+}
+/** #217 B: the question the student just missed (this scope, finished, not right): the example's "a new question like it" comes from it. */
+function likeOf_(mine, scope, aid) {
+  var a = mine.filter(function (x) { return clean_(x.attempt_id) === aid && clean_(x.scope) === scope; })[0];
+  return a && clean_(a.status) === 'done' && !/^right/.test(clean_(a.result)) ? a : null;
+}
+/** #217 A: the first question of a sub-skill the student has never answered (no other attempt of it with a try or an end) →
+ *  "See an example first?" — own practice and Practice with teacher only (never homework, placement, review), and only when
+ *  the sub-skill has an example. */
+function firstMeet_(code, r) {
+  if (!r || !r.ok || !r.q || !(r.n_ex || r.ex_a) || !r.attempt_id) return;
+  if (!/^(path|sub:|ps:|teacher:)/.test(String(r.scope || ''))) return;
+  var mine = attemptsOf_(code), me = mine.filter(function (x) { return clean_(x.attempt_id) === String(r.attempt_id); })[0], sub = r.sub_id || (me ? clean_(me.subskill) : '');
+  if (!sub) return;
+  var any = mine.some(function (x) {
+    return clean_(x.subskill) === sub && clean_(x.attempt_id) !== String(r.attempt_id) && (clean_(x.status) === 'done' || Number(x.n_tries) > 0 || triesOf_(x.attempt_id).length);
+  });
+  if (!any) r.first_meet = true;
 }
 function nextQuestionF_(code, opts) {
   {
@@ -253,6 +273,11 @@ function nextQuestionF_(code, opts) {
         dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')) });   // branch shown at once): handed out as it is
         open.device = clean_(open.device).replace(/^pre:/, '');                               // (same qid, numbers, seed) — never replaced
       }
+    }
+    var likeA = !ts && !hs && !opts.review && opts.like ? likeOf_(mine, scope, String(opts.like)) : null;   // #217 B: after the example, a new question like the one missed
+    if (likeA && open && !opts.dry && /^pre:/.test(clean_(open.device)) && !triesOf_(open.attempt_id).length && !isYes_(open.hint_used) && !groupDue_(mine.filter(function (x) { return clean_(x.scope) === scope && x !== open; }))) {
+      dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No', note: txt_('replaced: a question like ' + clean_(likeA.qid) + ' after its example') });
+      mine = attemptsOf_(code); open = null;                                   // (handed out with the save, never shown: the question like it comes instead)
     }
     var heldOpened = false, replaced = false, brNote = '', kept = false;
     if (opts.confirm && ts && !opts.dry) {                                       // #221 the page tells: the question that came with the save is on screen
@@ -298,7 +323,14 @@ function nextQuestionF_(code, opts) {
       return op; } }
     // pool for this scope (path = one sub-skill at a time: the first not-solid sub-skill with questions)
     var pool = livePool_(), kind = 'practice', sub = '', level = '', forced = null; profMark_('pool');
-    if (ts) {                                                                  // Practice with teacher (#9 v2)
+    if (likeA) {                                                               // #217 B: the same sub-skill and level, a question not used in this scope
+      sub = clean_(likeA.subskill); level = clean_(likeA.difficulty).toUpperCase();
+      var usedL = {}; mine.forEach(function (x) { if (clean_(x.scope) === scope && clean_(x.result) !== 'pre_replaced') usedL[clean_(x.qid)] = 1; });   // (a question handed out but never shown is free)
+      var subP = pool.filter(function (r) { return clean_(r.subskill) === sub && !usedL[clean_(r.qid)]; }), lvP = subP.filter(function (r) { return clean_(r.difficulty).toUpperCase() === level; });
+      pool = lvP.length ? lvP : subP; if (!lvP.length) level = progressOf_(code, sub).level;   // (none left at that level: the sub-skill's own level)
+      if (ps && pool.length) var pp = { pos: psDone_(code, clean_(ps.pset_id)).length + 1 };
+    }
+    if (likeA && pool.length) {} else if (ts) {                                // Practice with teacher (#9 v2)
       var pk = tsPick_(ts, code, mine);
       if (!pk.sub) return { ok: false, empty: true, done_all: pk.done_all, msg: pk.msg };
       kind = 'teacher'; sub = pk.sub; level = pk.level; forced = pk.qid;
@@ -363,7 +395,7 @@ function nextQuestionF_(code, opts) {
       return peekOut_(pv);
     }
     var wantId = opts.want && opts.want.qid === q.qid && /^A[0-9A-Z]{6,24}$/.test(opts.want.aid || '') && !mine.some(function (x) { return clean_(x.attempt_id) === opts.want.aid; }) ? opts.want.aid : '';   // #226c the id the page already uses
-    var a = { attempt_id: wantId || newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, note: brNote ? txt_(brNote) : '', subskill: txt_(clean_(pick.subskill)),
+    var a = { attempt_id: wantId || newId_('A'), student_code: normCode_(code), kind: kind, scope: scope, qid: q.qid, note: brNote ? txt_(brNote) : likeA && sub === clean_(likeA.subskill) ? txt_('like: ' + clean_(likeA.qid) + ' (after its example)') : '', subskill: txt_(clean_(pick.subskill)),
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
  dataAppend_(TAB.ATTEMPTS, [a]); profMark_('write');

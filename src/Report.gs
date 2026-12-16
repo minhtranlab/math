@@ -148,7 +148,8 @@ function practiceSummaryCore_(c, opts, teacher) {
            report: buildReport_(items),
            skipped: sess ? dataFilter_(TAB.ATTEMPTS, function (a) { return normCode_(a.student_code) === c && clean_(a.session_id) === sess && clean_(a.result) === 'key_skip'; })
                              .map(function (a) { return teacher ? clean_(a.qid) : ''; }) : [],
-           slow_right: slowR.map(function (a) { return clean_(a.qid); }), mixed: mixedGains_(c, list) };
+           slow_right: slowR.map(function (a) { return clean_(a.qid); }), mixed: mixedGains_(c, list),
+           examples: hw ? 0 : examplesSeen_(c, { pset: pset, session: sess, day: day }) };   // #217 "looked at 2 examples"
 }
 /** #215 "+0.5 from mixed": the points a right Mixed answer of this report gave to its component sub-skills. */
 function mixedGains_(c, list) {

@@ -35,6 +35,7 @@ var TABS_ = [
                    'submitted_at', 'mistake_type', 'mistake_note', 'tagged_at', 'tagged_in', 'left_n', 'left_sec', 'left_max_sec', 'left_warn', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by']],
   [TAB.ASKS, ['ask_id', 'student_code', 'kind', 'set_id', 'attempt_id', 'qid', 'note', 'at', 'status', 'resolved_at', 'resolved_by']],
   [TAB.PRACTICE_SETS, ['pset_id', 'student_code', 'subskills', 'n', 'created_at', 'status', 'finished_at', 'n_done', 'right1', 'device', 'note']],
+  [TAB.EXAMPLES_LOG, ['log_id', 'student_code', 'subskill', 'ex_id', 'trigger', 'sec', 'steps_seen', 'attempt_id', 'scope', 'session_id', 'at']],   // #217 every worked example a student looked at
   [TAB.DICTIONARY, ['tab', 'column', 'meaning', 'example']]
 ];
 

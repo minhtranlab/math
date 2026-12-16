@@ -17,7 +17,7 @@ var TAB = {
   ATTEMPTS: 'Attempts', TRIES: 'Tries', HINTS: 'Hints', REVIEW: 'Review', SKILL_STATUS: 'Skill_Status', LEVEL_OVERRIDES: 'Level_Overrides',
   TEACHER_SESSIONS: 'Teacher_Sessions',
   ASSIGNMENTS: 'Assignments', SETS: 'Sets', RESPONSES: 'Responses', ASKS: 'Asks',
-  PRACTICE_SETS: 'Practice_Sets'
+  PRACTICE_SETS: 'Practice_Sets', EXAMPLES_LOG: 'Examples_Log'
 };
 
 /* ---------------- spreadsheet ---------------- */
