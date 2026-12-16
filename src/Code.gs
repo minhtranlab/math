@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.45.1 (2026-12-16, #233: G9 Extended course v1.8.2 (136 sub-skills, new Mixed GEO2.MIX.ALL) · a course may leave items out (exclude), never served on that course · Sign In no longer breaks while MathQuill loads)';
+var APP_VERSION = 'v0.46.0 (2026-12-16, #217: worked examples at the moment of need — See an example first? on a new sub-skill, See an example like this after the 2nd wrong try, Examples_Log)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

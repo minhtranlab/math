@@ -29,7 +29,7 @@ function exRender() {
   var e = EXV.list[EXV.i]; if (!e) return;
   var box = EXV.where === 'panel' ? $('#ex-pbody') : $('#ex-card');
   var h = exCardHtml(e, false) + '<div class="exsteps" id="ex-steps-' + EXV.where + '">' + exSteps(e, EXV.shown) + '</div>';
-  if (EXV.where === 'panel') { $('#ex-ptabs').innerHTML = exTabs(EXV.list, EXV.i, 'data-extab'); $('#ex-ptitle').textContent = 'Example · ' + EXV.name; }
+  if (EXV.where === 'panel') { $('#ex-ptabs').innerHTML = exTabs(EXV.list, EXV.i, 'data-extab'); $('#ex-ptitle').textContent = S.scope && S.scope.teacher && $('#scr-q.on') ? 'Example' : 'Example · ' + EXV.name; }   // #217 C: Practice with teacher never names the skill
   else { $('#ex-tabs').innerHTML = exTabs(EXV.list, EXV.i, 'data-extab'); $('#ex-sub').textContent = EXV.name; }
   box.innerHTML = h; typeset(box);
   if (EXV.where !== 'panel') toolsHost('ex-work', 'EX:' + e.ex_id);
@@ -68,6 +68,82 @@ function exBox(r) {                                                   // the Exa
   var el = $('#q-ex'); if (!el) return;
   el.innerHTML = r && r.n_ex ? '<button type="button" class="exlink" data-exopen="' + esc(r.sub_id) + '" data-exwhere="panel" title="See how it is done, step by step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M12 5.5V19" stroke="currentColor" stroke-width="1.6"/></svg>Example</button>' : '';   // #46: a link in the question bar (SML look)
 }
+/* ---------- #217 worked examples at the moment of need (IXL "Learn with an example") ----------
+   A. First meeting: the first question of a sub-skill the student has never answered (server: first_meet) → a card before the
+      question "See an example first?" [See example] [Skip]; See example → the BASIC example step by step → the question.
+   B. After the 2nd wrong try: "See an example like this" → the sub-skill's example at the question's level (Basic for E, Harder
+      for M/H; a different worked example, never this question's solution). Own practice: then a NEW question of the same
+      sub-skill and level (the missed one stays wrong). Practice with teacher: back to the question (the teacher decides what
+      comes next) — the teacher's Control shows "<name> is looking at an example".
+   C. Own Practice + Practice with teacher only (never homework, placement, review). No example → nothing is shown.
+   D. Every view is logged (Examples_Log): sub-skill, ex_id, trigger first | after_wrong, seconds. */
+var EXQ = null;
+function exqOk(r) { return !!(r && ((r.n_ex && r.sub_id) || r.ex_a) && !S.scope.hw && !S.scope.review && !r.placement); }
+function exqFirstCard(r) {
+  if (!exqOk(r) || !r.first_meet) return;
+  try { if (sessionStorage.getItem('msb_exfm_' + r.attempt_id)) return; sessionStorage.setItem('msb_exfm_' + r.attempt_id, '1'); } catch (e) {}
+  exqShell(r, 'first');
+  $('#qx').innerHTML = '<div class="qx-ask"><p class="qx-t">' + (S.scope.teacher ? 'New kind of question.' : 'New sub-skill: <b>' + esc(r.subskill) + '</b>') + '</p>' +
+    '<p>See an example first?</p><div class="exbtns"><button type="button" class="btn" data-qxsee>See example</button><button type="button" class="btn ghost" data-qxclose>Skip</button></div></div>';
+}
+function exqShell(r, trig) {
+  exqDrop(true);
+  EXQ = { r: r, aid: r.attempt_id, sub: r.sub_id || '', trig: trig, list: [], e: null, shown: 0, t0: 0, open: false };
+  var d = document.createElement('div'); d.id = 'qx'; d.className = 'qx'; $('#q-card').insertBefore(d, $('#q-card').firstChild);
+  $('#q-card').classList.add('qx-on'); document.body.classList.add('qx-on');
+}
+function exqSee() {
+  var r = EXQ && EXQ.r; if (!r) return;
+  $('#qx').innerHTML = '<div class="spinner"></div>';
+  API.exampleList(S.code, r.sub_id || '', r.sub_id ? '' : r.attempt_id).then(function (d) {
+    if (!EXQ || EXQ.r !== r) return;
+    var lv = String(r.lv || '').toUpperCase(), want = EXQ.trig === 'first' || lv === 'E' || !lv ? 'Basic' : 'Harder';
+    var e = d.examples.filter(function (x) { return x.level === want; })[0] || d.examples[0];
+    if (!e) { exqClose(); return; }                                        // E. no example → nothing
+    EXQ.e = e; EXQ.name = d.name; EXQ.t0 = Date.now(); EXQ.open = true; EXQ.shown = 0;
+    if (S.scope.teacher) API.exampleLog(S.code, { phase: 'open', sub: r.sub_id || '', attempt_id: r.attempt_id }).catch(function () {});
+    exqDraw();
+  }).catch(function (err) { if ($('#qx')) $('#qx').innerHTML = '<p class="err">' + esc(API.msg(err)) + '</p><div class="exbtns"><button type="button" class="btn" data-qxclose>Back</button></div>'; });
+}
+function exqDraw() {
+  var e = EXQ.e, own = !S.scope.teacher, last = EXQ.shown > e.steps.length;
+  var go = EXQ.trig === 'first' ? '<button type="button" class="btn' + (last ? '' : ' ghost') + '" data-qxclose>Go to the question</button>'
+         : own && EXQ.r === S.cur && S.busy ? '<button type="button" class="btn' + (last ? '' : ' ghost') + '" data-qxlike>Next question like this</button>'
+         : '<button type="button" class="btn' + (last ? '' : ' ghost') + '" data-qxclose>Back to the question</button>';
+  $('#qx').innerHTML = '<div class="qx-head"><span><b>' + (S.scope.teacher ? 'Example' : 'Example · ' + esc(EXQ.name || '')) + '</b>' +
+    (EXQ.trig === 'after_wrong' ? '<span class="muted"> — a different question, worked step by step</span>' : '') + '</span>' + go.replace('class="btn', 'class="mini qx-top') + '</div>' +
+    exCardHtml(e, false) + '<div class="exsteps" id="ex-steps-qx">' + exSteps(e, EXQ.shown) + '</div><div class="exbtns qx-go">' + go + '</div>';
+  typeset($('#qx'));
+}
+function exqDrop(silent) {
+  if (EXQ && EXQ.open && !silent) exqLog();
+  var x = $('#qx'); if (x) x.remove();
+  if ($('#q-card')) $('#q-card').classList.remove('qx-on'); document.body.classList.remove('qx-on');
+  if (silent) EXQ = null;
+}
+function exqLog() {
+  var q = EXQ; if (!q || !q.open || !q.e) return; q.open = false;
+  API.exampleLog(S.code, { phase: 'close', sub: q.sub, ex_id: q.e.ex_id, trigger: q.trig, sec: Math.round((Date.now() - q.t0) / 1000), steps: Math.min(q.shown, q.e.steps.length), attempt_id: q.aid }).catch(function () {});
+}
+function exqClose() {
+  var first = EXQ && EXQ.trig === 'first' && EXQ.r === S.cur;
+  exqDrop(false); EXQ = null;
+  if (first && !(S.cur.tries && S.cur.tries.length)) tryStart();             // the question's time starts now (not while reading the example)
+  var inp = $('#q-num'); if (inp && $('#scr-q.on')) try { inp.focus(); } catch (e) {}
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target; if (!t.closest) return;
+  if (t.closest('[data-exlike]')) { if (S.cur && exqOk(S.cur)) { exqShell(S.cur, 'after_wrong'); exqSee(); } return; }
+  if (!EXQ || !t.closest('#qx')) return;
+  if (t.closest('[data-qxsee]')) { exqSee(); return; }
+  if (t.closest('[data-qxclose]')) { exqClose(); return; }
+  if (t.closest('[data-qxlike]')) { var aid = EXQ.aid, qid = S.cur && S.cur.q.qid; exqDrop(false); EXQ = null; S.likeNext = aid; openQuestion(qid, aid); return; }
+  var b = t.closest('[data-exnext], [data-exall]'); if (!b || !EXQ.e) return;
+  EXQ.shown = b.hasAttribute('data-exall') ? EXQ.e.steps.length + 1 : Math.min(EXQ.e.steps.length + 1, EXQ.shown + 1);
+  exqDraw();
+});
+/** B: the button after the 2nd wrong try (own practice: the question is over; Practice with teacher: it stays open). */
+function exLikeBtn() { return S.cur && exqOk(S.cur) && tryCount() >= 2 ? ' <button type="button" class="btn ghost exlikeb" data-exlike>See an example like this</button>' : ''; }
 function seeExampleLink() { return S.cur && S.cur.n_ex ? ' <button type="button" class="link seeex" data-exopen="' + esc(S.cur.sub_id) + '" data-exwhere="panel">See example</button>' : ''; }
 
 /* ---------- teacher: the same example, NO steps, NO answer ---------- */

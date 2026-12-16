@@ -97,6 +97,8 @@ run node t228b_placement_sim_test.js # #228b placement skips only what the asked
 run node t230_server_test.js        # #230 homework rows Fixed / Adaptive ladder, Go over of one set, 7 mistake types, full time, path name
 run node t233_server_test.js        # #233 a course may leave items out (exclude): never served on it
 run node t233_e2e_test.js           # #233 Sign In while MathQuill loads / fails (our $ kept)
+run node t217_server_test.js        # #217 worked examples at the moment of need: first meeting, after the 2nd wrong try, log
+run node t217_e2e_test.js           # #217 the card before the question, the example like it, Practice with teacher
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

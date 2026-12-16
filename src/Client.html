@@ -346,7 +346,8 @@ function openQuestion(after, from, first) {
   $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
-  if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId(); opts.place = placeId();   // #229 opening (no from) = this page holds the work
+  if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId(); opts.place = placeId();
+  if (S.likeNext) { opts.like = S.likeNext; S.likeNext = null; S.next = null; }   // #217 B a new question like the one missed (not the one that came with the save)   // #229 opening (no from) = this page holds the work
   if (first) API.placeClaim(S.code, placeId()).catch(function () {});   // (Start / a set's first question came without nextQuestion)
   var held = null;   // #226b/c a question is shown only once it is final: the server's choice, a branch the save makes the server accept, or the held teacher question
   S.pre = null;                                                      // the peek / the branches only preload content + figures
@@ -473,6 +474,7 @@ function preConfirm(r) {
 }
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
+  if (typeof exqDrop === 'function') { if (typeof EXQ !== 'undefined' && EXQ) exqDrop(false); EXQ = null; }   // #217 an example card never stays over a new question
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
   $('#q-sub').textContent = r.hide_skill || S.scope.teacher ? '' : (r.q.variant === 'radian' && r.q.rad_name) || (r.subskill + (r.q.variant === 'radian' ? ' · radians' : ''));   // #182 the variant's own name · #172 never in Practice with teacher
@@ -514,6 +516,7 @@ function renderQuestion(r) {
     var hb = $('#q-hint'); if (hb && !r.hint_pre) hb.disabled = true;   // #215 a hint that came with the question works at once
   } else setTimeout(function () { if (S.cur === r) prePeek(); }, 700);
   ansKeep(r);
+  if (typeof exqFirstCard === 'function') exqFirstCard(r);   // #217 A first meeting
 }
 /** #229 the answer typed on this page (kept over the cover / a page that moved on) */
 function ansNow() { if (!S.cur) return ''; var q = S.cur.q; if (q.type === 'mcq') return S.sel || ''; if (q.type === 'proof') { var pv = proofVal($('#q-card')); return pv ? pv.val : ''; } var i = $('#q-num'); return i ? i.value : ''; }
@@ -708,14 +711,14 @@ function feedback(ok, finished, ans, r) {
   var pk = S.cur.q.type === 'proof' && S.spec ? S.spec.k[0].split('|') : null, pm = S.cur.q.type === 'proof' ? (r && r.marks) || (S.spec ? msbProofMarks_(ans, S.spec.k[0]) : null) : null;
   if (pm) proofSetMarks($('#q-card'), pm, finished);                    // #57 wrong blanks red, right ones stay (locked)
   if (!finished) {
-    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(S.cur.max_tries - tryCount())) + seeExampleLink() + '</div>';   // #42 a session: until right
+    fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not quite — ' + (S.scope.teacher ? 'try again.' : triesLeft(S.cur.max_tries - tryCount())) + (exLikeBtn() || seeExampleLink()) + '</div>';   // #217 B after the 2nd wrong try   // #42 a session: until right
     S.busy = false; $$('.ch').forEach(function (b) { b.classList.remove('sel'); }); S.sel = '';
     numBoxSet($('#q-num'), '');
     return;
   }
   $$('.ch').forEach(function (b) { b.classList.remove('sel'); });      // the last wrong choice is only crossed out, not highlighted
   if (S.scope.hw) { fb.innerHTML = '<div class="fb no"><span class="big">✗</span> Not this time.</div><div class="fb ans muted">Your teacher will go over it with you.</div>'; finish(r); return; }   // #190 a homework never shows the correct answer
-  fb.innerHTML = (r && r.shown ? '<div class="fb no">Your teacher showed the answer.</div>' : '<div class="fb no"><span class="big">✗</span> Not this time.' + seeExampleLink() + '</div>') +
+  fb.innerHTML = (r && r.shown ? '<div class="fb no">Your teacher showed the answer.</div>' : '<div class="fb no"><span class="big">✗</span> Not this time.' + (exLikeBtn() || seeExampleLink()) + '</div>') +
     '<div class="fb ans">Answer: ' + answerHtml(r) + (r && r.review_added === false ? '' : '<br><span class="muted">Added to your review list.</span>') + '</div>';
   if (S.cur.q.type === 'mcq' && S.spec) { var rb = $('.ch[data-l="' + S.spec.k[0] + '"]'); if (rb) rb.classList.add('right'); }
   if (pk) proofShowKey($('#q-card'), S.cur.q, pk);                     // #57 the right option under each wrong blank
@@ -810,7 +813,8 @@ document.addEventListener('click', function (ev) {
 });
 /** "See results": a practice set's result · #215 a practice with teacher of N questions: its summary. */
 /** #215 Mixed spillover in a report: "Mixed problems also helped: Sine rule +0.5 from mixed · …". */
-function mixedLine(r) { var m = (r && r.mixed) || []; return m.length ? '<p class="mixline">Mixed problems also helped: ' + m.map(function (x) { return esc(x.name) + ' <b>+' + half(x.pts) + ' from mixed</b>'; }).join(' · ') + '</p>' : ''; }
+function mixedLine(r) { return mixedLine0(r) + (r && r.examples ? '<p class="mixline exseen">Looked at ' + r.examples + ' worked example' + (r.examples > 1 ? 's' : '') + '.</p>' : ''); }   // #217 D
+function mixedLine0(r) { var m = (r && r.mixed) || []; return m.length ? '<p class="mixline">Mixed problems also helped: ' + m.map(function (x) { return esc(x.name) + ' <b>+' + half(x.pts) + ' from mixed</b>'; }).join(' · ') + '</p>' : ''; }
 function qPosText(r) { return r.placement ? 'Question ' + r.pos : r.ts_len && r.n ? r.pos + ' / ' + r.n : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : ''); }   // #215 practice with teacher: "k / N"
 function qRes() { var ps = S.scope.pset, ts = S.scope.teacher; S.resAuto = null; Promise.resolve(S.saving).then(function () { openPracticeSummary(ts ? { session: ts } : { pset: ps }); }); }
 /** #215 log a Hint press shown from the question's own copy, once the question has its attempt (seamless Next). */

@@ -67,9 +67,13 @@ function exTeacher_(e) {
            n_steps: (e.steps || []).length, source: s ? [s.title || s.book, s.page ? 'p.' + s.page : '', s.example ? 'Example ' + s.example : ''].filter(String).join(', ') : '' };
 }
 /** Browser call (student): the examples of one sub-skill. */
-function exampleList(code, sub) {
-  cachedReads_(); requireStudent_(code);
-  return { ok: true, subskill: String(sub), name: subskillName_(sub), examples: examplesOf_(sub).map(exStudent_) };
+function exampleList(code, sub, aid) {
+  cachedReads_(); var st = requireStudent_(code), hid = false;
+  if (!sub && aid) {                                                          // #217 C Practice with teacher: by the question, never by name
+    var a = attemptsOf_(normCode_(st.student_code)).filter(function (x) { return clean_(x.attempt_id) === String(aid); })[0];
+    sub = a ? clean_(a.subskill) : ''; hid = true;
+  }
+  return { ok: true, subskill: hid ? '' : String(sub), name: hid ? '' : subskillName_(sub), examples: sub ? examplesOf_(sub).map(exStudent_) : [] };
 }
 /** Browser call (teacher): the same examples, teacher view. */
 function teacherExamples(code, sub) {
@@ -82,4 +86,34 @@ function syncExamples_() {
   exIndex_(true);
   var by = exAll_(), subs = Object.keys(by), n = subs.reduce(function (t, u) { return t + by[u].length; }, 0);
   return 'examples: ' + n + ' in ' + subs.length + ' sub-skills';
+}
+
+/* ---------------- #217 worked examples at the moment of need: the log + "is looking at an example" ---------------- */
+/** Browser call (student): an example opened (phase 'open': Practice with teacher → the teacher's Control says so) or closed
+ *  (phase 'close': one row in Examples_Log — sub-skill, ex_id, trigger first | after_wrong | button, seconds). */
+function exampleLog(code, info) {
+  cachedReads_(); var st = requireStudent_(code), c = normCode_(st.student_code); info = info || {};
+  var sub = clean_(info.sub), aid = clean_(info.attempt_id), a = aid ? attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === aid; })[0] : null;
+  if (!sub && a) sub = clean_(a.subskill);                                     // (Practice with teacher sends the question, not the sub-skill)
+  var scope = a ? clean_(a.scope) : '', sid = a ? clean_(a.session_id) : '';
+  if (String(info.phase) === 'open') { if (sid) exLookPut_(c, { at: Date.now(), sid: sid, aid: aid }); return { ok: true }; }
+  exLookPut_(c, null);
+  var trig = /^(first|after_wrong|button)$/.test(String(info.trigger)) ? String(info.trigger) : 'button';
+  dataAppend_(TAB.EXAMPLES_LOG, [{ log_id: newId_('X'), student_code: c, subskill: txt_(sub), ex_id: txt_(clean_(info.ex_id)), trigger: trig,
+    sec: Math.max(0, Math.min(3600, Math.round(Number(info.sec) || 0))), steps_seen: Math.max(0, Math.round(Number(info.steps) || 0)),
+    attempt_id: txt_(aid), scope: txt_(scope), session_id: txt_(sid), at: nowIso_() }]);
+  return { ok: true };
+}
+function exLookKey_(c) { return 'msb_exlook_' + c; }
+function exLookPut_(c, v) { try { var k = exLookKey_(c); if (v) CacheService.getScriptCache().put(k, JSON.stringify(v), 1800); else CacheService.getScriptCache().remove(k); } catch (e) {} }
+/** The teacher's Control: the student has an example open in this practice (opened in the last 30 minutes, not closed). */
+function exLooking_(c, sid) { try { var v = JSON.parse(CacheService.getScriptCache().get(exLookKey_(c)) || 'null'); return !!(v && v.sid === sid && Date.now() - v.at < 1800e3); } catch (e) { return false; } }
+/** The report's "looked at 2 examples": the rows of one practice set / practice with teacher / own practice of a day. */
+function examplesSeen_(c, o) {
+  try { return dataFilter_(TAB.EXAMPLES_LOG, function (r) {
+    if (normCode_(r.student_code) !== c) return false;
+    if (o.pset) return clean_(r.scope) === 'ps:' + o.pset;
+    if (o.session) return clean_(r.session_id) === o.session;
+    return !clean_(r.session_id) && !/^(ps:|hw:)/.test(clean_(r.scope)) && fmtDate_(new Date(toMs_(r.at)), 'yyyy-MM-dd') === o.day;
+  }).length; } catch (e) { return 0; }   // (no Examples_Log tab yet: none)
 }

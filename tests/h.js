@@ -32,7 +32,7 @@ async function setup(opts = {}) {
   const browser = await chromium.launch();
   const url = `http://localhost:${port}/`;
   const errors = [];
-  async function newPage(device) {
+  async function newPage(device, o) {   // o.qx: keep #217's "See an example first?" card (other tests skip it at once, as a student would)
     const ctxOpts = device === 'phone' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
       : device === 'ipad' ? { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 }   // #90 iPad landscape (pen tests / bench)
       : device === 'ipadt' ? { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }   // #228 an iPad held upright, touch only (the maths keypad)
@@ -40,6 +40,10 @@ async function setup(opts = {}) {
     const ctx = await browser.newContext(ctxOpts);
     await routes(ctx);
     const page = await ctx.newPage();
+    if (!(o && o.qx)) await page.addInitScript(() => {
+      new MutationObserver(() => { const b = document.querySelector('#qx [data-qxsee]') && document.querySelector('#qx [data-qxclose]'); if (b) b.click(); })
+        .observe(document, { childList: true, subtree: true });
+    });
     page.on('pageerror', e => { errors.push(e.message); console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(0, 4).join(' / ')); });
     page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g|ERR_FAILED/.test(m.text())) { errors.push(m.text()); console.log('CONSOLE', m.text()); } });
     return { ctx, page };
