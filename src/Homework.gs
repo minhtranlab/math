@@ -137,6 +137,8 @@ function cleanState_(qs, st) {
   // #19 silent leave log: [{q: question no (0 = Check Your Work), s: seconds away (≥ 2), a: the answer when the student left}]
   out.lv = ((st && st.lv) || []).slice(-300).map(function (x) { return x && { q: Math.max(0, Math.min(qs.length, Math.round(Number(x.q) || 0))), s: Math.max(0, Math.min(86400, Math.round(Number(x.s) || 0))), a: String(x.a === undefined || x.a === null ? '' : x.a).slice(0, 40) }; })
     .filter(function (x) { return x && x.s >= (Number(getSettings_().away_min_sec) || 2); });
+  out.hp = {};                                                                   // #219 helper-tool signals per question {qid: {n, k: 'shot,panel', s}}
+  Object.keys((st && st.hp) || {}).forEach(function (k) { var h = st.hp[k]; if (by[k] && h) { var n = Math.max(0, Math.min(50, Math.round(Number(h.n) || 0))); if (n) out.hp[k] = { n: n, k: helperKinds_(h.k), s: Math.max(0, Math.min(7200, Math.round(Number(h.s) || 0))) }; } });
   return out;
 }
 function leaveFlag_() { return Math.max(1, Number(getSettings_().leave_flag_sec) || 20); }
@@ -188,7 +190,8 @@ function hwSubmit(code, setId, payload) {
                   n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
                   mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
                   left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
-                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen });
+                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen,
+                  helper_n: (st.hp[q.qid] || {}).n || '', helper_kinds: (st.hp[q.qid] || {}).k || '', helper_sec: (st.hp[q.qid] || {}).n ? st.hp[q.qid].s : '' });   // #219
     });
     var gp = groupPrior_(resp, null, true);                                  // #192 parts 2+ of a multi-part question: the group's time so far
     resp.forEach(function (r) { if (gp[r.qid] && Number(r.try1_correct) === 1) { var qr = questionRow_(r.qid) || {}; r.pace = paceWord_(bandOfTime_(Number(r.time_screen_sec) + gp[r.qid], r.difficulty, clean_(qr.type) || r.type, r.subskill)); } });
@@ -259,7 +262,7 @@ function hwSubmitPost(code, setId) {
   finally { lock.releaseLock(); }
 }
 /** The ONE result view (lesson 10): header + First Try / Best Score + by sub-skill + mistake types + the question list. */
-function hwResultView_(s, rowsIn) {
+function hwResultView_(s, rowsIn, teacher) {   // #219 teacher: the ⚠ marks stay (a student's view drops them)
   var rows = rowsIn || responsesOf_(s.set_id), by = {}, mist = {}, tmist = {}, open = 0;
   rows.forEach(function (r) {
     var u = clean_(r.subskill), o = by[u] = by[u] || { subskill: u, name: subskillName_(u), n: 0, right1: 0, best: 0 };
@@ -270,7 +273,7 @@ function hwResultView_(s, rowsIn) {
   });
   var tags = (typeof SKILLMAP_ !== 'undefined' && SKILLMAP_.mistakes) || {};
   return { ok: true, kind: 'assignment', submitted: true, set_id: clean_(s.set_id), title: hwTitle_(s), date: dateStr_(s.submitted_at), n: rows.length,
-           report: buildReport_(hwReportItems_(rows.slice().sort(function (a, b) { return Number(a.order) - Number(b.order); }))),          // #20 the result report
+           report: (function (rp) { return teacher ? rp : helperStrip_(rp); })(buildReport_(hwReportItems_(rows.slice().sort(function (a, b) { return Number(a.order) - Number(b.order); })))),          // #20 the result report
            first_try: Number(s.first_try) || 0, best: rows.filter(function (r) { return Number(r.best_correct) === 1; }).length, to_fix: open,
            subskills: Object.keys(by).map(function (k) { return by[k]; }),
            mistakes: Object.keys(mist).sort(function (a, b) { return mist[b] - mist[a]; }).map(function (m) { return { tag: m, text: tags[m] || m, n: mist[m] }; }),

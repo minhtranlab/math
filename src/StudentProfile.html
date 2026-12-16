@@ -708,7 +708,7 @@ function plDraw() {
 }
 function plQ(q) {
   var ok = q.ans === 'R' || q.ans === 'S';
-  return '<span class="plq ' + (ok ? 'ok' : 'no') + '" title="' + esc(q.qid) + '">' + esc(q.lv) + ' ' + (ok ? '✓' : '✗') + (q.ans === 'S' ? ' slow' : '') + (q.result === 'right_2' ? ' 2nd try' : '') + (q.result === 'dont_know' ? " don't know" : '') + (q.hint ? ' hint' : '') + ' <span class="muted">' + (q.sec ? Math.round(q.sec) + 's' : '') + '</span></span>';
+  return '<span class="plq ' + (ok ? 'ok' : 'no') + '" title="' + esc(q.qid) + '">' + esc(q.lv) + ' ' + (ok ? '✓' : '✗') + (q.ans === 'S' ? ' slow' : '') + (q.result === 'right_2' ? ' 2nd try' : '') + (q.result === 'dont_know' ? " don't know" : '') + (q.hint ? ' hint' : '') + ' <span class="muted">' + (q.sec ? Math.round(q.sec) + 's' : '') + '</span>' + hlpMark(q.helper) + '</span>';   // #219 ⚠
 }
 function plResDraw() {
   var r = PL.res, box = $('#pl-res'); if (!box || !r) return;

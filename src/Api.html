@@ -119,6 +119,7 @@ var API = (function () {
     practiceSummary: function (code, opts) { return read('practiceSummary', [code, opts || {}]); },
     exampleList: function (code, sub, aid) { return read('exampleList', [code, sub, aid || '']); },   // #217 aid: by the question (Practice with teacher)
     exampleLog: function (code, info) { return run('exampleLog', [code, info]); },   // #217
+    helperPing: function (code, aid, kind) { return run('helperPing', [code, aid, kind]); },   // #219 (Practice with teacher: the teacher's Control)
     teacherExamples: function (code, sub) { return read('teacherExamples', [code, sub]); },
     asksInbox: function (code, fresh, showDone) { return read('asksInbox', [code, !!fresh, !!showDone]); },
     resolveAsk: function (code, askId, reopen, showDone) { return run('resolveAsk', [code, askId, !!reopen, !!showDone]); },

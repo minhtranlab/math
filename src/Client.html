@@ -320,7 +320,8 @@ window.addEventListener('blur', awayStart); window.addEventListener('focus', awa
 function timing() {
   awayEnd();
   var now = Date.now(), sec = Math.round((now - S.shownAt) / 1000), ans = S.changedAt ? Math.round((S.changedAt - S.shownAt) / 1000) : sec;
-  return { sec: sec, answer_sec: Math.min(sec, ans), away_n: S.awayN, away_sec: S.awaySec };
+  var o = { sec: sec, answer_sec: Math.min(sec, ans), away_n: S.awayN, away_sec: S.awaySec };
+  return typeof hlpTry === 'function' && S.cur ? Object.assign(o, hlpTry(S.cur.attempt_id)) : o;   // #219 helper-tool signals of this try
 }
 
 /* ---------------- one question ---------------- */
@@ -474,6 +475,7 @@ function preConfirm(r) {
 }
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
+  var hn = $('#hlp-note'); if (hn) hn.classList.remove('on');   // #219 the note belongs to the question it was about
   if (typeof exqDrop === 'function') { if (typeof EXQ !== 'undefined' && EXQ) exqDrop(false); EXQ = null; }   // #217 an example card never stays over a new question
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
   S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid);
@@ -813,6 +815,10 @@ document.addEventListener('click', function (ev) {
 });
 /** "See results": a practice set's result · #215 a practice with teacher of N questions: its summary. */
 /** #215 Mixed spillover in a report: "Mixed problems also helped: Sine rule +0.5 from mixed · …". */
+/** #219 the teacher's ⚠ on a question: hover / tap shows what the page saw. Students never get it (the server strips it). */
+var HLP_W = { shot: 'screenshot shortcut', drag: 'screenshot-style drag', panel: 'browser side panel', away: 'left the question' };
+function hlpWords(h) { return String((h && h.kinds) || '').split(',').filter(Boolean).map(function (k) { return HLP_W[k] || k; }).join(', '); }
+function hlpMark(h) { return h && h.n ? '<span class="rhlp" title="' + esc('Helper tool? ' + hlpWords(h) + (h.n > 1 ? ' (' + h.n + '×)' : '') + (h.at ? ' · ' + h.at : '')) + '" tabindex="0">⚠</span>' : ''; }
 function mixedLine(r) { return mixedLine0(r) + (r && r.examples ? '<p class="mixline exseen">Looked at ' + r.examples + ' worked example' + (r.examples > 1 ? 's' : '') + '.</p>' : ''); }   // #217 D
 function mixedLine0(r) { var m = (r && r.mixed) || []; return m.length ? '<p class="mixline">Mixed problems also helped: ' + m.map(function (x) { return esc(x.name) + ' <b>+' + half(x.pts) + ' from mixed</b>'; }).join(' · ') + '</p>' : ''; }
 function qPosText(r) { return r.placement ? 'Question ' + r.pos : r.ts_len && r.n ? r.pos + ' / ' + r.n : r.n ? 'Question ' + r.pos + ' of ' + r.n : (r.n_done ? r.n_done + ' done' : ''); }   // #215 practice with teacher: "k / N"
@@ -893,7 +899,7 @@ function reportHtml(rep, teacher, ctx) {                            // #71 ctx {
     return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + (pace ? ' · ' + (pace === 'S' ? 'Slow' : 'Rushed') : '') + '"' + rv + ' data-pace="' + (pace || '') + '"><span class="qbadges">' + tryBadge(c.try_n) + '</span>' +
       '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') +
       (c.ask ? '<span class="ra" title="Asked">A</span>' : '') + (teacher && c.ck ? '<span class="rck" title="Checked">✓</span>' : '') +
-      (teacher && c.fast ? '<span class="rfast" title="Fast">F</span>' : '') + (teacher && c.hint ? '<span class="rhint" title="Hint used">H</span>' : '') + '</div>';   // #88 review marks · #191 fast / hint (teacher)
+      (teacher && c.fast ? '<span class="rfast" title="Fast">F</span>' : '') + (teacher && c.hint ? '<span class="rhint" title="Hint used">H</span>' : '') + (teacher ? hlpMark(c.helper) : '') + '</div>';   // #219 ⚠   // #88 review marks · #191 fast / hint (teacher)
   }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">' + (pg ? 'Tap a wrong or asked question to go over it (pen, ‹ ›, mistake type, ✓ when gone over).' : 'Tap a question to look at it again.') + '</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span>' + bdg('R') + ' rushed</span>' + (teacher ? '<span>' + bdg('S') + ' slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked (gone over)</span><span><b class="lgm lgf">F</b> fast</span><span><b class="lgm lgh">H</b> hint</span>' : '') + '</p></div>';   // #230 E16 S / R as in the grid (no grey square), no "seconds = …"
   return pg ? h + top : top + h;
 }
