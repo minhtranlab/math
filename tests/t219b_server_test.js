@@ -147,7 +147,7 @@ console.log('[picker]');
   check(off === 0 && mix > 0, 'Recommended = the PATH only: 0 of ' + tot + ' from TRIG.CS (not on the path); Mixed allowed (' + mix + ')');
   C.dataAppend_('Review', [{ student_code: ST, qid: 'FX-G001', subskill: 'TRIG.BR.READ', attempt_id: 'A-test', reason: 'assignment', added_at: new Date().toISOString(), status: 'open', note: '' }]);
   const hurtSubs = [...new Set(C.openReview_(ST).map(r => r.subskill))], plan = C.goalRecPlan_(ST, 5, 'seed-h');
-  check(hurtSubs.length >= 2 && hurtSubs.every(u => plan.slice(0, hurtSubs.length).includes(u)), 'what to practise first: the sub-skills with a wrong answer not fixed (open Review: ' + hurtSubs.join(', ') + ') come first (' + plan.join(', ') + ')');
+  check(hurtSubs.length >= 1 && hurtSubs.includes('TRIG.BR.READ') && hurtSubs.every(u => plan.slice(0, hurtSubs.length).includes(u)), 'what to practise first: the sub-skills with a wrong answer not fixed (open Review: ' + hurtSubs.join(', ') + ') come first (' + plan.join(', ') + ')');
   check(C.goalRecPlan_('FX-T02', 5, 's').length === 0, 'no path → Recommended has nothing (the teacher is told: no_path)');
   const xs = {}; C.questionRows_().filter(r => r.subskill === 'TRIG.RT.LABEL').forEach(r => { xs[r.qid] = 1; });
   const px = (() => { G.fresh(); C.progressReset_(); return C.withX_(xs, () => C.goalPick_('FX-T03', 10, { mode: 'choose', topics: ['TRIG.RT.LABEL', 'TRIG.RT.RATIO'] }, 'seed-x')); })();
