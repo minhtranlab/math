@@ -38,6 +38,8 @@ var TABS_ = [
   [TAB.ASKS, ['ask_id', 'student_code', 'kind', 'set_id', 'attempt_id', 'qid', 'note', 'at', 'status', 'resolved_at', 'resolved_by']],
   [TAB.PRACTICE_SETS, ['pset_id', 'student_code', 'subskills', 'n', 'created_at', 'status', 'finished_at', 'n_done', 'right1', 'device', 'note']],
   [TAB.EXAMPLES_LOG, ['log_id', 'student_code', 'subskill', 'ex_id', 'trigger', 'sec', 'steps_seen', 'attempt_id', 'scope', 'session_id', 'at']],   // #217 every worked example a student looked at
+  [TAB.GOALS, ['goal_id', 'title', 'target_type', 'target_id', 'goal', 'freq_days', 'topics_mode', 'topics', 'start', 'end', 'status', 'created', 'updated', 'versions', 'note']],   // #219b Daily goal (SML #136)
+  [TAB.GOAL_PERIODS, ['goal_id', 'student_code', 'period_no', 'period_start', 'period_end', 'size', 'owed_in', 'set_id', 'answered', 'owed_out', 'status', 'missed', 'updated']],
   [TAB.DICTIONARY, ['tab', 'column', 'meaning', 'example']]
 ];
 

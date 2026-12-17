@@ -65,12 +65,13 @@ function lastPracticedSub_(att) {
 /** Browser call: the home page data. #92: with the student's path filter (GCSE 0580) — the tree, Continue and the path. */
 function homeData0_(code) { cachedReads_(); return withStu_(code, studentFilter_(code), function () { return homeData_(code); }); }   // #164 angles
 function homeData_(code) {
-  var st = requireStudent_(code); hwPostIfPending_([st.student_code]);
+  var st = requireStudent_(code); goalSyncIfNeeded_(normCode_(st.student_code)); hwPostIfPending_([st.student_code]);   // #219b close past Daily goal periods first
   var pp = pathProgress_(code), att = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'done'; });
   var rv = openReview_(code).map(function (r) { return { qid: clean_(r.qid), subskill: subskillName_(clean_(r.subskill)), added: dateStr_(r.added_at) }; });
   var on = pp.path.length > 0, nx = on ? nextPathSub_(pp.path) : lastPracticedSub_(att), ts = tsOpenFor_(code);
   var po = psOpenFor_(code);
-  return { teacher_open: ts ? tsCard_(ts, code) : null, assigned: hwCards_(code), name: String(st.name || ''), path: pp.path, skills: pp.skills, next: nx, next_name: nx ? subskillName_(nx) : '',
+  return { teacher_open: ts ? tsCard_(ts, code) : null, goals: goalCardsFor_(normCode_(st.student_code)), assigned: hwCards_(code),   // #219b the Daily goal card(s)
+           name: String(st.name || ''), path: pp.path, skills: pp.skills, next: nx, next_name: nx ? subskillName_(nx) : '',
            path_on: on, cont: nx ? { id: nx, name: subskillName_(nx), why: on ? 'path' : 'last', all_solid: false } : (on ? { id: '', name: '', why: 'path', all_solid: true } : null),   // #79
            review: rv, n_done: att.length, pset_open: po ? psCard_(po, code) : null, tree: practiceTree_(code, on ? pp.path.map(function (p) { return p.id; }) : null), sizes: PS_SIZES };   // #46: no "sample questions" home
 }

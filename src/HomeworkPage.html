@@ -18,6 +18,7 @@ function hwCardsHtml(list) {
 $('#home-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-hwstart]'); if (b) { b.disabled = true; H.aid = b.getAttribute('data-hwstart'); API.placeClaim(S.code, placeId()).catch(function () {}); hwOpen(API.hwStart(S.code, H.aid, deviceId())); return; }   // #229 this page holds it
   b = ev.target.closest('[data-hwastart]'); if (b) { b.disabled = true; hwaOpen(b.getAttribute('data-hwastart')); return; }
+  b = ev.target.closest('[data-hwres]'); if (b) { b.disabled = true; API.hwResult(S.code, b.getAttribute('data-hwres')).then(hwShowResult).catch(function () { b.disabled = false; }); }   // #219b the Daily goal card: See result
 });
 document.addEventListener('click', function (ev) { var h = ev.target.closest('[data-hw]'); if (h && h.getAttribute('data-hw') === 'history') hwHistory(); });
 

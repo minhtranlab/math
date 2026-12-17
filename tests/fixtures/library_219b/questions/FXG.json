@@ -1,0 +1,7671 @@
+{
+ "batch": "FXG",
+ "title": "Made-up fixtures #219b",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-G001",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG001"
+  },
+  {
+   "qid": "FX-G002",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG002"
+  },
+  {
+   "qid": "FX-G003",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG003"
+  },
+  {
+   "qid": "FX-G004",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG004"
+  },
+  {
+   "qid": "FX-G005",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG005"
+  },
+  {
+   "qid": "FX-G006",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG006"
+  },
+  {
+   "qid": "FX-G007",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG007"
+  },
+  {
+   "qid": "FX-G008",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG008"
+  },
+  {
+   "qid": "FX-G009",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG009"
+  },
+  {
+   "qid": "FX-G010",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG010"
+  },
+  {
+   "qid": "FX-G011",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG011"
+  },
+  {
+   "qid": "FX-G012",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG012"
+  },
+  {
+   "qid": "FX-G013",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG013"
+  },
+  {
+   "qid": "FX-G014",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG014"
+  },
+  {
+   "qid": "FX-G015",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG015"
+  },
+  {
+   "qid": "FX-G016",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG016"
+  },
+  {
+   "qid": "FX-G017",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG017"
+  },
+  {
+   "qid": "FX-G018",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.LABEL H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG018"
+  },
+  {
+   "qid": "FX-G019",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG019"
+  },
+  {
+   "qid": "FX-G020",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG020"
+  },
+  {
+   "qid": "FX-G021",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG021"
+  },
+  {
+   "qid": "FX-G022",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG022"
+  },
+  {
+   "qid": "FX-G023",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG023"
+  },
+  {
+   "qid": "FX-G024",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG024"
+  },
+  {
+   "qid": "FX-G025",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG025"
+  },
+  {
+   "qid": "FX-G026",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG026"
+  },
+  {
+   "qid": "FX-G027",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG027"
+  },
+  {
+   "qid": "FX-G028",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG028"
+  },
+  {
+   "qid": "FX-G029",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG029"
+  },
+  {
+   "qid": "FX-G030",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG030"
+  },
+  {
+   "qid": "FX-G031",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG031"
+  },
+  {
+   "qid": "FX-G032",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG032"
+  },
+  {
+   "qid": "FX-G033",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG033"
+  },
+  {
+   "qid": "FX-G034",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG034"
+  },
+  {
+   "qid": "FX-G035",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG035"
+  },
+  {
+   "qid": "FX-G036",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.RATIO H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.RATIO",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG036"
+  },
+  {
+   "qid": "FX-G037",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG037"
+  },
+  {
+   "qid": "FX-G038",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG038"
+  },
+  {
+   "qid": "FX-G039",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG039"
+  },
+  {
+   "qid": "FX-G040",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG040"
+  },
+  {
+   "qid": "FX-G041",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG041"
+  },
+  {
+   "qid": "FX-G042",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG042"
+  },
+  {
+   "qid": "FX-G043",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG043"
+  },
+  {
+   "qid": "FX-G044",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG044"
+  },
+  {
+   "qid": "FX-G045",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG045"
+  },
+  {
+   "qid": "FX-G046",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG046"
+  },
+  {
+   "qid": "FX-G047",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG047"
+  },
+  {
+   "qid": "FX-G048",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG048"
+  },
+  {
+   "qid": "FX-G049",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG049"
+  },
+  {
+   "qid": "FX-G050",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG050"
+  },
+  {
+   "qid": "FX-G051",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG051"
+  },
+  {
+   "qid": "FX-G052",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG052"
+  },
+  {
+   "qid": "FX-G053",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG053"
+  },
+  {
+   "qid": "FX-G054",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_NUM H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG054"
+  },
+  {
+   "qid": "FX-G055",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG055"
+  },
+  {
+   "qid": "FX-G056",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG056"
+  },
+  {
+   "qid": "FX-G057",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG057"
+  },
+  {
+   "qid": "FX-G058",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG058"
+  },
+  {
+   "qid": "FX-G059",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG059"
+  },
+  {
+   "qid": "FX-G060",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG060"
+  },
+  {
+   "qid": "FX-G061",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG061"
+  },
+  {
+   "qid": "FX-G062",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG062"
+  },
+  {
+   "qid": "FX-G063",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG063"
+  },
+  {
+   "qid": "FX-G064",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG064"
+  },
+  {
+   "qid": "FX-G065",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG065"
+  },
+  {
+   "qid": "FX-G066",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG066"
+  },
+  {
+   "qid": "FX-G067",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG067"
+  },
+  {
+   "qid": "FX-G068",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG068"
+  },
+  {
+   "qid": "FX-G069",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG069"
+  },
+  {
+   "qid": "FX-G070",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG070"
+  },
+  {
+   "qid": "FX-G071",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG071"
+  },
+  {
+   "qid": "FX-G072",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.SIDE_DEN H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG072"
+  },
+  {
+   "qid": "FX-G073",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG073"
+  },
+  {
+   "qid": "FX-G074",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG074"
+  },
+  {
+   "qid": "FX-G075",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG075"
+  },
+  {
+   "qid": "FX-G076",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG076"
+  },
+  {
+   "qid": "FX-G077",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG077"
+  },
+  {
+   "qid": "FX-G078",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG078"
+  },
+  {
+   "qid": "FX-G079",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG079"
+  },
+  {
+   "qid": "FX-G080",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG080"
+  },
+  {
+   "qid": "FX-G081",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG081"
+  },
+  {
+   "qid": "FX-G082",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG082"
+  },
+  {
+   "qid": "FX-G083",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG083"
+  },
+  {
+   "qid": "FX-G084",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG084"
+  },
+  {
+   "qid": "FX-G085",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG085"
+  },
+  {
+   "qid": "FX-G086",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG086"
+  },
+  {
+   "qid": "FX-G087",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG087"
+  },
+  {
+   "qid": "FX-G088",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG088"
+  },
+  {
+   "qid": "FX-G089",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG089"
+  },
+  {
+   "qid": "FX-G090",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.ANGLE H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG090"
+  },
+  {
+   "qid": "FX-G091",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG091"
+  },
+  {
+   "qid": "FX-G092",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG092"
+  },
+  {
+   "qid": "FX-G093",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG093"
+  },
+  {
+   "qid": "FX-G094",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG094"
+  },
+  {
+   "qid": "FX-G095",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG095"
+  },
+  {
+   "qid": "FX-G096",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG096"
+  },
+  {
+   "qid": "FX-G097",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG097"
+  },
+  {
+   "qid": "FX-G098",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG098"
+  },
+  {
+   "qid": "FX-G099",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG099"
+  },
+  {
+   "qid": "FX-G100",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG100"
+  },
+  {
+   "qid": "FX-G101",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG101"
+  },
+  {
+   "qid": "FX-G102",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG102"
+  },
+  {
+   "qid": "FX-G103",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG103"
+  },
+  {
+   "qid": "FX-G104",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG104"
+  },
+  {
+   "qid": "FX-G105",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG105"
+  },
+  {
+   "qid": "FX-G106",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG106"
+  },
+  {
+   "qid": "FX-G107",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG107"
+  },
+  {
+   "qid": "FX-G108",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG108"
+  },
+  {
+   "qid": "FX-G109",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG109"
+  },
+  {
+   "qid": "FX-G110",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG110"
+  },
+  {
+   "qid": "FX-G111",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG111"
+  },
+  {
+   "qid": "FX-G112",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG112"
+  },
+  {
+   "qid": "FX-G113",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG113"
+  },
+  {
+   "qid": "FX-G114",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG114"
+  },
+  {
+   "qid": "FX-G115",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG115"
+  },
+  {
+   "qid": "FX-G116",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG116"
+  },
+  {
+   "qid": "FX-G117",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG117"
+  },
+  {
+   "qid": "FX-G118",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG118"
+  },
+  {
+   "qid": "FX-G119",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG119"
+  },
+  {
+   "qid": "FX-G120",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG120"
+  },
+  {
+   "qid": "FX-G121",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG121"
+  },
+  {
+   "qid": "FX-G122",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG122"
+  },
+  {
+   "qid": "FX-G123",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG123"
+  },
+  {
+   "qid": "FX-G124",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG124"
+  },
+  {
+   "qid": "FX-G125",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG125"
+  },
+  {
+   "qid": "FX-G126",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.BR.READ H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.BR",
+    "subskill": "TRIG.BR.READ",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG126"
+  },
+  {
+   "qid": "FX-G127",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG127"
+  },
+  {
+   "qid": "FX-G128",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG128"
+  },
+  {
+   "qid": "FX-G129",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG129"
+  },
+  {
+   "qid": "FX-G130",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG130"
+  },
+  {
+   "qid": "FX-G131",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG131"
+  },
+  {
+   "qid": "FX-G132",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "E",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG132"
+  },
+  {
+   "qid": "FX-G133",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG133"
+  },
+  {
+   "qid": "FX-G134",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG134"
+  },
+  {
+   "qid": "FX-G135",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG135"
+  },
+  {
+   "qid": "FX-G136",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG136"
+  },
+  {
+   "qid": "FX-G137",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG137"
+  },
+  {
+   "qid": "FX-G138",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "M",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG138"
+  },
+  {
+   "qid": "FX-G139",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG139"
+  },
+  {
+   "qid": "FX-G140",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG140"
+  },
+  {
+   "qid": "FX-G141",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG141"
+  },
+  {
+   "qid": "FX-G142",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG142"
+  },
+  {
+   "qid": "FX-G143",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG143"
+  },
+  {
+   "qid": "FX-G144",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.CS.ARC H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.CS",
+    "subskill": "TRIG.CS.ARC",
+    "difficulty": "H",
+    "level": 3
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG144"
+  },
+  {
+   "qid": "FX-G145",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG145"
+  },
+  {
+   "qid": "FX-G146",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG146"
+  },
+  {
+   "qid": "FX-G147",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG147"
+  },
+  {
+   "qid": "FX-G148",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG148"
+  },
+  {
+   "qid": "FX-G149",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG149"
+  },
+  {
+   "qid": "FX-G150",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT E3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "E",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG150"
+  },
+  {
+   "qid": "FX-G151",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG151"
+  },
+  {
+   "qid": "FX-G152",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG152"
+  },
+  {
+   "qid": "FX-G153",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG153"
+  },
+  {
+   "qid": "FX-G154",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG154"
+  },
+  {
+   "qid": "FX-G155",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG155"
+  },
+  {
+   "qid": "FX-G156",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT M3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "M",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG156"
+  },
+  {
+   "qid": "FX-G157",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG157"
+  },
+  {
+   "qid": "FX-G158",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H1: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 1,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG158"
+  },
+  {
+   "qid": "FX-G159",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG159"
+  },
+  {
+   "qid": "FX-G160",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 2,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG160"
+  },
+  {
+   "qid": "FX-G161",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG161"
+  },
+  {
+   "qid": "FX-G162",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.MIX.RT H3: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.MIX",
+    "subskill": "TRIG.MIX.RT",
+    "difficulty": "H",
+    "level": 3,
+    "components": [
+     "TRIG.RT.SIDE_NUM"
+    ]
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG162"
+  },
+  {
+   "qid": "FX-G163",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG163",
+   "group": {
+    "id": "FXGG-1",
+    "order": 1,
+    "of": 3,
+    "part": "(a)"
+   }
+  },
+  {
+   "qid": "FX-G164",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG164",
+   "group": {
+    "id": "FXGG-1",
+    "order": 2,
+    "of": 3,
+    "part": "(b)"
+   }
+  },
+  {
+   "qid": "FX-G165",
+   "batch": "FXG",
+   "source": {
+    "set": "FXG",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up TRIG.RT.CALC M2: pick A.</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "yes",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "no",
+     "mistake_type": ""
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "M",
+    "level": 2
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FXG165",
+   "group": {
+    "id": "FXGG-1",
+    "order": 3,
+    "of": 3,
+    "part": "(c)"
+   }
+  }
+ ]
+}

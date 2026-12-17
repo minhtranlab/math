@@ -1,0 +1,99 @@
+{
+ "schema": "msb.ex/0.1",
+ "batch": "FXEX",
+ "topic": "TRIG",
+ "title": "Made-up examples for tests",
+ "private": true,
+ "examples": [
+  {
+   "ex_id": "FXEX-LABEL-H",
+   "subskill": "TRIG.RT.LABEL",
+   "level": "harder",
+   "source": "MSB",
+   "stem_html": "<p>Harder made-up example: label the sides of triangle PQR.</p>",
+   "figures": [
+    "<svg viewBox=\"0 0 200 120\" width=\"200\" height=\"120\" role=\"img\" aria-label=\"made-up triangle\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 100 L20 20 L180 100 Z\" fill=\"none\" stroke=\"#191c26\"/><text x=\"100\" y=\"115\">10 cm</text></svg>"
+   ],
+   "steps": [
+    {
+     "title": "Find the right angle",
+     "html": "The right angle is at Q."
+    },
+    {
+     "title": "Hypotenuse",
+     "html": "PR is opposite the right angle."
+    }
+   ],
+   "answer_html": "HYP = PR",
+   "common_mistake_html": "Taking the longest-looking side.",
+   "status": "draft"
+  },
+  {
+   "ex_id": "FXEX-LABEL-B",
+   "subskill": "TRIG.RT.LABEL",
+   "level": "basic",
+   "source": {
+    "book": "FX-BOOK",
+    "title": "Made-up Book",
+    "page": 12,
+    "example": "3",
+    "private": true
+   },
+   "stem_html": "<p>Basic made-up example: which side is opposite \\(\\theta\\)?</p>",
+   "figures": [
+    "<svg viewBox=\"0 0 200 120\" width=\"200\" height=\"120\" role=\"img\" aria-label=\"made-up triangle\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 100 L20 20 L180 100 Z\" fill=\"none\" stroke=\"#191c26\"/><text x=\"100\" y=\"115\">10 cm</text></svg>"
+   ],
+   "steps": [
+    {
+     "title": "Look from the angle",
+     "html": "Stand at \\(\\theta\\)."
+    },
+    {
+     "title": "Across",
+     "html": "The side across is BC."
+    },
+    {
+     "title": "Check",
+     "html": "BC does not touch \\(\\theta\\)."
+    }
+   ],
+   "answer_html": "(a) OPP = BC &nbsp; (b) ADJ = AB",
+   "common_mistake_html": "Choosing the side next to the angle.",
+   "status": "draft"
+  },
+  {
+   "ex_id": "FXEX-SIDE-X",
+   "subskill": "TRIG.RT.SIDE_NUM",
+   "level": "basic",
+   "source": "MSB",
+   "stem_html": "<p>Retired example.</p>",
+   "figures": [],
+   "steps": [
+    {
+     "title": "x",
+     "html": "x"
+    }
+   ],
+   "answer_html": "x",
+   "status": "retired"
+  },
+  {
+   "ex_id": "FXEX-BAD",
+   "subskill": "TRIG.RT.ANGLE",
+   "level": "basic",
+   "source": "MSB",
+   "stem_html": "<p>Bad figure is dropped.</p>",
+   "figures": [
+    "<svg onload=\"alert(1)\"></svg>"
+   ],
+   "steps": [
+    {
+     "title": "s",
+     "html": "s"
+    }
+   ],
+   "answer_html": "a",
+   "status": "draft"
+  }
+ ]
+}

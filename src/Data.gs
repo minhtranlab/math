@@ -17,7 +17,8 @@ var TAB = {
   ATTEMPTS: 'Attempts', TRIES: 'Tries', HINTS: 'Hints', REVIEW: 'Review', SKILL_STATUS: 'Skill_Status', LEVEL_OVERRIDES: 'Level_Overrides',
   TEACHER_SESSIONS: 'Teacher_Sessions',
   ASSIGNMENTS: 'Assignments', SETS: 'Sets', RESPONSES: 'Responses', ASKS: 'Asks',
-  PRACTICE_SETS: 'Practice_Sets', EXAMPLES_LOG: 'Examples_Log'
+  PRACTICE_SETS: 'Practice_Sets', EXAMPLES_LOG: 'Examples_Log',
+  GOALS: 'Goals', GOAL_PERIODS: 'Goal_Periods'   // #219b Daily goal
 };
 
 /* ---------------- spreadsheet ---------------- */
@@ -43,14 +44,14 @@ var _tables = {}, _readMode = 'fresh', TAB_CACHE_SEC = 21600,   // #51: 6 h (was
 var _forceFresh = false;
 var PRELOAD_TABS_ = [TAB.SETTINGS, TAB.STUDENTS, TAB.CLASSES, TAB.SKILLS, TAB.PATHS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES,
                      TAB.TIME_NORMS, TAB.ATTEMPTS, TAB.TRIES, TAB.HINTS, TAB.REVIEW, TAB.SKILL_STATUS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
-                     TAB.ASSIGNMENTS, TAB.SETS, TAB.RESPONSES, TAB.ASKS, TAB.PRACTICE_SETS];
+                     TAB.ASSIGNMENTS, TAB.SETS, TAB.RESPONSES, TAB.ASKS, TAB.PRACTICE_SETS, TAB.GOALS, TAB.GOAL_PERIODS];
 /** Tabs read from the versioned snapshot even in a write call (token checked; every app write + onEdit + ?flush bumps it).
  *  #35: + Students, Paths, Level_Overrides, Teacher_Sessions (small, changed only by the teacher / the app) — the big
  *  per-answer tabs (Attempts, Tries, …) are still read from the Sheet in write calls. */
 var REF_TABS_ = [TAB.SETTINGS, TAB.SKILLS, TAB.QUESTIONS, TAB.BATCHES, TAB.ITEM_OVERRIDES, TAB.TIME_NORMS,
                  TAB.STUDENTS, TAB.PATHS, TAB.LEVEL_OVERRIDES, TAB.TEACHER_SESSIONS,
                  TAB.ATTEMPTS, TAB.TRIES, TAB.REVIEW, TAB.SKILL_STATUS,
-                 TAB.PRACTICE_SETS, TAB.HINTS, TAB.ASKS, TAB.SETS, TAB.RESPONSES, TAB.ASSIGNMENTS, TAB.CLASSES];   // #51 speed: every tab the app writes itself · #42 speed round 2: the per-answer tabs too — the writer stores
+                 TAB.PRACTICE_SETS, TAB.HINTS, TAB.ASKS, TAB.SETS, TAB.RESPONSES, TAB.ASSIGNMENTS, TAB.CLASSES, TAB.GOALS, TAB.GOAL_PERIODS];   // #51 speed: every tab the app writes itself · #42 speed round 2: the per-answer tabs too — the writer stores
                                                                             // its own (patched) copy as the new snapshot when it releases the lock
 var _preRef = null;   // #35: the REF snapshots' tokens + first chunks in ONE cache round trip per call
 var _pre = null;

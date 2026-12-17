@@ -116,6 +116,9 @@ var API = (function () {
     hwPublish: function (code, a) { return run('hwPublish', [code, a]); },
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
+    createGoal: function (code, spec) { return run('createGoal', [code, spec]); },                    // #219b Daily goal
+    editGoal: function (code, gid, f) { return run('editGoal', [code, gid, f]); },
+    goalAction: function (code, gid, action) { return run('goalAction', [code, gid, action]); },
     practiceSummary: function (code, opts) { return read('practiceSummary', [code, opts || {}]); },
     exampleList: function (code, sub, aid) { return read('exampleList', [code, sub, aid || '']); },   // #217 aid: by the question (Practice with teacher)
     exampleLog: function (code, info) { return run('exampleLog', [code, info]); },   // #217

@@ -130,18 +130,31 @@ function lvChip(p) {
   if (!p.n_done && p.status === 'not started') return '<span class="chip ns">Not started</span>';
   return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.position) + '/9</span>';                  // #189 the 0–9 score
 }
+/** #219b Daily goal (SML #136 goalCard): the ring = today's set (goal + owed); done → "Done ✓ · next set Wed 23/12" + See result. */
+function goalCardHtml(a) {
+  var pc = a.done ? 100 : a.set_id && a.n ? Math.round(100 * (a.answered || 0) / a.n) : 0;
+  var ring = a.done ? '✓<small>done</small>' : a.set_id && a.answered ? a.answered + '/' + a.n + '<small>done</small>' : a.n + '<small>questions</small>';
+  var facts = a.done ? ['<b>' + a.answered + '</b> answered'].concat(a.left_blank ? ['<b>' + a.left_blank + '</b> left blank → in the next set'] : []) : a.owed ? ['includes <b>' + a.owed + '</b> owed'] : [];
+  var of = a.done ? 'Done ✓' + (a.next ? ' · next set ' + esc(a.next) : '') : esc(a.when.charAt(0).toUpperCase() + a.when.slice(1)) + (a.due ? ' · due ' + esc(a.due) : '');
+  var btn = a.done ? (a.result_set ? '<button class="btn ghost" type="button" data-hwres="' + esc(a.result_set) + '">See result</button>' : '')
+    : '<button class="btn big" type="button" data-hwstart="' + esc(a.goal_id) + '">' + (a.set_id ? 'Continue' : 'Start') + '</button>';
+  return '<div class="hgoal' + (a.done ? ' done' : '') + '" data-goal="' + esc(a.goal_id) + '"><div class="hgoal-t"><p class="eyebrow">Assigned by your teacher · ' + esc(a.per) + '</p><h1>' + esc(a.title) + '</h1><p class="hof">' + of + '</p>' +
+    (facts.length ? '<ul class="hgoal-f">' + facts.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' : '') + '</div>' +
+    '<div class="gring" style="--p:' + pc + '" role="img" aria-label="' + esc(a.done ? 'done' : (a.answered || 0) + ' of ' + a.n + ' answered') + '"><div>' + ring + '</div></div>' + (btn ? '<div class="hgoal-b">' + btn + '</div>' : '') + '</div>';
+}
 function renderHome(h) {
   if (!h) { goHome(); return; }
   S.home = h; location.hash = 'home'; show('scr-home');
   $('#home-name').textContent = S.name;
   $('#home-hello').textContent = 'Hi ' + (S.name.split(' ')[0] || '') + '. What do you want to practice?';
-  var out = '', hiAsg = !h.teacher_open;
+  var out = '', hiAsg = !h.teacher_open && !(h.goals || []).some(function (g) { return !g.done; });
   if (h.teacher_open) {
     var t = h.teacher_open;
     out += '<div class="hfocus"><div><p class="eyebrow">Practice with teacher · now</p><h1>' + esc(t.next_name || 'All solid') + '</h1>' +
            '<p class="hof">' + t.solid + ' of ' + t.n + ' sub-skill' + (t.n === 1 ? '' : 's') + ' solid</p></div>' +
            '<button class="btn big" type="button" data-start="teacher" data-sid="' + esc(t.session_id) + '">Start</button></div>';
   }
+  out += (h.goals || []).map(goalCardHtml).join('');                           // #219b the Daily goal card on top
   out += '<div class="hbox' + (h.assigned.length ? '' : ' none') + '"><p class="hlabel">Assigned by your teacher</p>';
   if (!h.assigned.length) out += '<p class="hnone">No assignment right now.</p>';
   else out += h.assigned.map(function (a, i) {

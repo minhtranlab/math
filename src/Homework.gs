@@ -37,7 +37,7 @@ function targetMembers_(a) {
   var c = classRows_().filter(function (x) { return clean_(x.class_id) === clean_(a.target_id); })[0];
   return c ? codesOf_(c.student_codes) : [];
 }
-function hwTitle_(s) { var a = s && asgRow_(clean_(s.assignment_id)); return a ? String(a.title) : 'Assignment'; }
+function hwTitle_(s) { if (s && isGoalId_(clean_(s.assignment_id))) return GOAL_LABEL; var a = s && asgRow_(clean_(s.assignment_id)); return a ? String(a.title) : 'Assignment'; }   // #219b
 function fmtDay_(v) {
   if (!v) return '';
   if (Object.prototype.toString.call(v) === '[object Date]') return fmtDate_(v, 'yyyy-MM-dd');
@@ -94,6 +94,7 @@ function hwCards_(code) {
 
 /** Browser call: Start / Continue an assignment → the set (questions, saved state, live-copy token). */
 function hwStart(code, aid, device) {
+  if (isGoalId_(aid)) return hwGet(code, startGoalCore_(code, aid, device).set_id, device, false);   // #219b today's Daily goal set (built once, then fixed)
   var lock = scriptLock_(20000);
   var setId;
   try {
@@ -120,6 +121,7 @@ function hwGet(code, setId, device, keep) {
     if (!keep) freshReads_();
     s = requireSet_(code, setId);
     if (isSubmitted_(s)) return { ok: true, submitted: true, set_id: String(setId), result: hwResultView_(s) };
+    if (clean_(s.status) === 'expired') throw new Error('SESSION: This set closed at the end of its day. Go back to Home for today\'s set.');   // #219b
     var f = { copy_token: copy }; if (device) f.device = txt_(String(device).slice(0, 40));
     dataUpdate_(TAB.SETS, s._row, f);
   } finally { lock.releaseLock(); }
@@ -158,7 +160,7 @@ function hwSave(code, setId, payload) {
   try {
     freshReads_();
     var s = requireSet_(code, setId);
-    if (isSubmitted_(s)) return { ok: false, submitted: true };
+    if (isSubmitted_(s) || clean_(s.status) === 'expired') return { ok: false, submitted: true };   // #219b a closed Daily goal set
     if (clean_(s.copy_token) && payload.copy && clean_(s.copy_token) !== String(payload.copy)) return { ok: false, other_copy: true, msg: 'This set is open in another window. Close this one.' };
     var qs = hwQ_(s), st = cleanState_(qs, payload.state), n = Object.keys(st.ans).length;
     dataUpdate_(TAB.SETS, s._row, { state_json: txt_(JSON.stringify(st)), progress: n + '/' + qs.length + ' answered', last_saved_at: nowIso_() });
@@ -176,34 +178,42 @@ function hwSubmit(code, setId, payload) {
     cachedReads_();                                         // snapshots carry a version token bumped by every write → safe here
     var s = requireSet_(code, setId), c = normCode_(s.student_code);
     if (isSubmitted_(s)) return hwResultView_(s);
+    if (clean_(s.status) === 'expired') throw new Error('SESSION: This set closed at the end of its day. Go back to Home for today\'s set.');   // #219b
     if (clean_(s.copy_token) && payload.copy && clean_(s.copy_token) !== String(payload.copy)) return { ok: false, other_copy: true, msg: 'This set is open in another window. Close this one.' };
-    var qs = hwQ_(s), st = cleanState_(qs, payload.state || parseState_(s) || {}), now = nowIso_(), resp = [], right = 0, blank = 0, F = leaveFlag_();
-    qs.forEach(function (q, i) {
-      var lq = st.lv.filter(function (x) { return x.q === i + 1; });
-      var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
-      var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
-      var screen = Math.max(0, Math.round(tSec * 10) / 10);   // #231 (#230 F) the full time on the question; time away stays a note (left_sec) — rule 3
-      var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
-      if (ok) right++; if (!ans) blank++;
-      resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
-                  type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
-                  n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
-                  mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
-                  left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
-                  left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen,
-                  helper_n: (st.hp[q.qid] || {}).n || '', helper_kinds: (st.hp[q.qid] || {}).k || '', helper_sec: (st.hp[q.qid] || {}).n ? st.hp[q.qid].s : '' });   // #219
-    });
-    var gp = groupPrior_(resp, null, true);                                  // #192 parts 2+ of a multi-part question: the group's time so far
-    resp.forEach(function (r) { if (gp[r.qid] && Number(r.try1_correct) === 1) { var qr = questionRow_(r.qid) || {}; r.pace = paceWord_(bandOfTime_(Number(r.time_screen_sec) + gp[r.qid], r.difficulty, clean_(qr.type) || r.type, r.subskill)); } });
-    dataAppend_(TAB.RESPONSES, resp);
-    var used = resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
-    dataUpdate_(TAB.SETS, s._row, { status: 'submitted', submitted_at: now, state_json: txt_(JSON.stringify(st)), progress: 'Submitted', last_saved_at: now,
-                                    first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1), post_done: '',
-                                    leave_log: st.lv.length ? txt_(JSON.stringify(st.lv)) : '' });
-    var done = {}; Object.keys(s).forEach(function (k) { done[k] = s[k]; }); done.status = 'submitted'; done.submitted_at = now; done.first_try = right;
+    var g = hwGrade_(s, payload.state || parseState_(s) || {}, 'Submitted');
+    var done = {}; Object.keys(s).forEach(function (k) { done[k] = s[k]; }); done.status = 'submitted'; done.submitted_at = g.now; done.first_try = g.right;
+    var resp = g.resp;
     var out = hwResultView_(done, resp); out.post = true;
     return out;
   } finally { lock.releaseLock(); }
+}
+/** #219b the grading of a Submit (Responses + the Sets row), shared by hwSubmit and a Daily goal set closed at the end of its
+ *  period (goalExpireSet_). Caller holds the lock. → {resp, right, now} */
+function hwGrade_(s, state0, progress) {
+  var qs = hwQ_(s), st = cleanState_(qs, state0 || {}), now = nowIso_(), resp = [], right = 0, blank = 0, F = leaveFlag_(), setId = clean_(s.set_id), c = normCode_(s.student_code);
+  qs.forEach(function (q, i) {
+    var lq = st.lv.filter(function (x) { return x.q === i + 1; });
+    var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
+    var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
+    var screen = Math.max(0, Math.round(tSec * 10) / 10);   // #231 (#230 F) the full time on the question; time away stays a note (left_sec) — rule 3
+    var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
+    if (ok) right++; if (!ans) blank++;
+    resp.push({ set_id: txt_(setId), student_code: c, qid: q.qid, order: i + 1, skill: txt_(clean_(row.skill)), subskill: txt_(sub), difficulty: diff, level: row.level || '',
+                type: (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', try1_answer: txt_(ans), try1_correct: ans ? (ok ? 1 : 0) : '', final_answer: txt_(ans), best_correct: ok ? 1 : 0,
+                n_tries: ans ? 1 : 0, locked: '', fixed_at: '', time_try1_sec: aSec, time_total_sec: tSec, slow_above_sec: slowAt, pace: ok ? paceWord_(band) : '',
+                mistake_auto: txt_(ok || !ans ? '' : mistakeOf_(q, ans)), attempt_id: txt_(newId_('A')), submitted_at: now,
+                left_n: lq.length || '', left_sec: lq.reduce(function (t, x) { return t + x.s; }, 0) || '', left_max_sec: lq.reduce(function (m, x) { return Math.max(m, x.s); }, 0) || '',
+                left_warn: ok && lq.some(function (x) { return x.s >= F && x.a !== ans; }) ? 1 : '', time_rule: 3, time_screen_sec: screen,
+                helper_n: (st.hp[q.qid] || {}).n || '', helper_kinds: (st.hp[q.qid] || {}).k || '', helper_sec: (st.hp[q.qid] || {}).n ? st.hp[q.qid].s : '' });   // #219
+  });
+  var gp = groupPrior_(resp, null, true);                                  // #192 parts 2+ of a multi-part question: the group's time so far
+  resp.forEach(function (r) { if (gp[r.qid] && Number(r.try1_correct) === 1) { var qr = questionRow_(r.qid) || {}; r.pace = paceWord_(bandOfTime_(Number(r.time_screen_sec) + gp[r.qid], r.difficulty, clean_(qr.type) || r.type, r.subskill)); } });
+  dataAppend_(TAB.RESPONSES, resp);
+  var used = resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
+  dataUpdate_(TAB.SETS, s._row, { status: 'submitted', submitted_at: now, state_json: txt_(JSON.stringify(st)), progress: txt_(progress || 'Submitted'), last_saved_at: now,
+                                  first_try: right, best_score: right, n_blank: blank, time_used_min: round_(used / 60, 1), post_done: '',
+                                  leave_log: st.lv.length ? txt_(JSON.stringify(st.lv)) : '' });
+  return { resp: resp, right: right, now: now };
 }
 /** The post work of one submitted set (from its Responses rows): Tries (first tries), Attempts (step credit by the Practice
  *  rule), Review (wrong first tries), Skill_Status. Safe to call twice (post_done + existing rows are checked). Caller holds the lock. */
@@ -588,7 +598,9 @@ function hwListCore_() {
              from: fmtDay_(a.available_from), due: fmtDay_(a.due), status: clean_(a.status), started: mine.length, students: studs,
              done: studs.filter(function (x) { return x.state === 'done'; }).length };
   }).reverse();
-  return { current: list.filter(function (a) { return a.status === 'published'; }), past: list.filter(function (a) { return a.status === 'closed'; }) };
+  var goals = teacherGoals_().filter(function (g) { return goalMembers_(g.target).some(function (c) { return !hid[c]; }); });   // #219b Daily goals (hidden test students: not here)
+  return { current: list.filter(function (a) { return a.status === 'published'; }), past: list.filter(function (a) { return a.status === 'closed'; }),
+           goals: goals.filter(function (g) { return !g.ended; }), goals_past: goals.filter(function (g) { return g.ended; }) };
 }
 /** Browser call: the Assignments list (Current · Past). */
 function hwList0_(code, fresh) { if (fresh) freshReads_(); else cachedReads_(); requireTeacher_(code); hwPostIfPending_(null); var l = hwListCore_(); l.ok = true; l.read_at = fmtDate_(new Date(), 'HH:mm:ss'); return l; }
@@ -773,6 +785,7 @@ function goOver0_(code, target, scope, fresh) {
   });
   var scopes = [{ id: 'd7', label: 'Last 7 days' }, { id: 'd30', label: 'Last 30 days' }, { id: 'all', label: 'All time' }];
   asg.slice().reverse().forEach(function (a) { scopes.push({ id: 'a:' + clean_(a.assignment_id), label: 'Assignment · ' + String(a.title) }); });
+  teacherGoals_().forEach(function (g) { if (goalMembers_(g.target).some(function (c) { return mem[c]; })) scopes.push({ id: 'a:' + g.goal_id, label: GOAL_LABEL + ' · ' + g.per + ' · ' + g.who }); });   // #219b every set of the goal
   var targets = targetsList_(); targets.students = targets.students.filter(function (s) { return !s.test; });   // Go over: as before #220 (test students only through their own target)
   return { ok: true, read_at: fmtDate_(new Date(), 'HH:mm:ss'), target: { id: T.id === 'all' ? 'all' : (T.kind === 'student' ? 'st:' + T.id : T.id), title: T.title },
            targets: targets, scope: scope, scopes: scopes, rows: rows };

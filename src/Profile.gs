@@ -116,6 +116,7 @@ function studentProfile0_(code, student, fresh) {
            all_classes: classRows_().map(function (k) { return { id: clean_(k.class_id), name: String(k.name || k.class_id) }; }),
            path: { on: clean_(st.path_on) !== 'No', subs: path, units: plUnitsJson_(st), name: pathName_(st, path), /* #230 B5 the current path's name + its units */ tree: (tick('mistakes'), skillTree_(true)), presets: PRESETS_.grades, courses: PRESETS_.courses || [], copy: copyFromList_(c), exam: examPresets_(), packs: packPresets_(),                       // #92 GCSE 0580 presets · #98 notes packs
            filter: poolFilter_(st.path_filter) ? poolFilter_(st.path_filter).base : '', notes: !!(poolFilter_(st.path_filter) || {}).notes, packs_on: (poolFilter_(st.path_filter) || {}).packs || [] }, _t: (tick('tree'), TT),   // #79 Path editor (grades, tree, On / Off)
+           goals: goalLines_([c]),   // #219b Daily goal line(s) + strip
            skills: skills, tips: rep ? rep.tips : [], review: review, asks: asks, days: days, sessions: sessions, assignments: asg, asg_open: asgOpen, log: log, log_more: log_more, log_total: done.length,
            week: periodStats_(c, 7, done), month: periodStats_(c, 30, done), prog: profileProgress_(c, done),   // #216 the two cards (This week · Focus now)
             sets: recentSets_(c, done, dataFilter_(TAB.SETS, function (s) { return normCode_(s.student_code) === c; })), now_ms: Date.now(),   // #191
@@ -238,7 +239,7 @@ function recentSets_(c, done, sets) {
     var resp = ad ? [] : responsesOf_(clean_(s.set_id)), sub = isSubmitted_(s);
     var n = ad ? rows.length : resp.length || 0, r1 = ad ? rows.filter(function (a) { return clean_(a.result) === 'right_1'; }).length : Number(s.first_try) || resp.filter(function (r) { return Number(r.try1_correct) === 1; }).length;
     var sec = ad ? rows.reduce(function (t, a) { return t + timeOf_(a); }, 0) : resp.reduce(function (t, r) { return t + (Number(r.time_total_sec) || 0); }, 0);
-    if (!n && !sub && !clean_(s.progress)) return;
+    if ((!n && !sub && !clean_(s.progress)) || clean_(s.status) === 'expired') return;   // #219b a Daily goal set closed with nothing answered
     out.push({ kind: clean_(s.kind) === 'placement' ? 'placement' : 'homework', id: clean_(s.set_id), ms: toMs_(s.submitted_at) || toMs_(s.last_saved_at) || toMs_(s.created_at), title: hwTitle_(s), n: n || Number(s.n) || 0, right1: r1, min: Math.round(sec / 60),
                status: sub ? 'done' : 'in progress', view: ad ? { hw: clean_(s.set_id) } : sub ? { set: clean_(s.set_id) } : null, adaptive: ad });   // #214 kind "placement" = "Placement" in Recent sets
   });

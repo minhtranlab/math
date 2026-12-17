@@ -31,7 +31,9 @@ function renderHw(l) {
         }).join('') + '</div></div>';
     }).join('');
   };
+  if ((l.goals || []).length) h += '<h2 class="h2">Daily goals</h2><div class="hwgrows">' + l.goals.map(function (g) { return hwgRowHtml(g, false); }).join('') + '</div>';   // #219b
   h += '<h2 class="h2">Current</h2>' + rowsOf(l.current, false) + '<h2 class="h2">Past</h2>' + rowsOf(l.past, true);
+  if ((l.goals_past || []).length) h += '<h2 class="h2">Daily goals · ended</h2><div class="hwgrows">' + l.goals_past.map(function (g) { return hwgRowHtml(g, true); }).join('') + '</div>';
   $('#t-main').innerHTML = h;
 }
 function secStr(n) { n = Math.round(n || 0); return n >= 60 ? Math.floor(n / 60) + 'm ' + ('0' + n % 60).slice(-2) + 's' : n + ' s'; }
@@ -187,6 +189,7 @@ function hwaBuilderOpen(target, rows) {
     TB.hb = b; if (!TB.ha) TB.ha = { target: target || '', filter: '', word: false, rows: {}, order: [] };
     TB.ha.target = target || '';
     (rows || []).forEach(function (r) { hwaAddRow(r.type, r.id); });            // #226 from the student page's Skills box
+    if (TB.ha.gtopics) { TB.ha.gtopics.forEach(function (id) { hwaAddRow(hwaSkillOf(id) && hwaSkillOf(id).id === id ? 'skill' : 'sub', id); }); TB.ha.gtopics = null; }   // #219b Edit: the goal's ticked skills
     hwaRender();
   }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
 }
@@ -210,7 +213,7 @@ function hwaOnSet() { var F = TB.ha, o = {}; F.order.forEach(function (key) { va
 function hwaName(r) { if (r.type === 'skill') { var k = hwaSkillOf(r.id); return k ? k.name : r.id; } var n = r.id; (TB.hb.tree2 || []).forEach(function (t) { t.skills.forEach(function (k) { k.subs.forEach(function (u) { if (u.id === r.id) n = u.name; }); }); }); return n; }
 /** #230 D9–D10 the settings of a ticked skill / sub-skill, right under it: number of questions + level chips (multi-select) */
 function hwaSetHtml(key) {
-  var r = TB.ha.rows[key]; if (!r) return '';
+  var r = TB.ha.rows[key]; if (!r || TB.ha.how === 'goal') return '';   // #219b Daily goal: the app picks the number and the level
   var lv = r.levels || [r.level];
   return '<div class="haset" data-haset="' + esc(key) + '"><label class="han"><input type="number" min="1" max="30" class="nin" data-harn="' + esc(key) + '" value="' + r.n + '" aria-label="Questions"> questions</label>' +
     '<span class="hachips" role="group" aria-label="Levels">' + ['E', 'M', 'H'].map(function (L) { var on = lv.indexOf(L) >= 0; return '<button type="button" class="chipb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-harl="' + esc(key) + '|' + L + '">' + LVL[L] + '</button>'; }).join('') + '</span>' +
@@ -234,18 +237,19 @@ function hwaRowsHtml() {
   }).join('') + '</div>';
 }
 function hwaRender(keep) {
-  var b = TB.hb, F = TB.ha, path = b.path || [], on = hwaOnSet();
-  var show0580 = /^0580/.test(b.path_filter || '') && b.filters.length;            // #226 the 0580 choice only for a student whose path filter is 0580
-  if (!show0580) F.filter = '';
-  var h = '<div class="panel" id="hwa"><h3>New homework</h3><div class="hwform">' +
-    '<label>Title <input class="field sel" id="ha-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(F.title || '') + '"></label>' +
+  var b = TB.hb, F = TB.ha, path = b.path || [], on = hwaOnSet(), goal = F.how === 'goal';   // #219b
+  var show0580 = /^0580/.test(b.path_filter || '') && b.filters.length && !goal;            // #226 the 0580 choice only for a student whose path filter is 0580
+  if (!show0580 || goal) F.filter = '';
+  var h = '<div class="panel" id="hwa"><h3>' + (F.edit ? 'Edit the daily goal' : 'New homework') + '</h3><div class="hwform">' +
+    (goal ? '' : '<label>Title <input class="field sel" id="ha-title" maxlength="80" placeholder="Homework – ' + esc(b.today) + '" value="' + esc(F.title || '') + '"></label>') +
     '<label>To <select class="field sel" id="ha-to">' + toOptions(b.targets, F.target) + '</select></label>' + toTestBox(b.targets, 'ha-to', F.target) +
-    '<label>Available from <input class="field sel" type="date" id="ha-from" value="' + esc(F.from || b.today) + '"></label>' +
-    '<label>Due <input class="field sel" type="date" id="ha-due" value="' + esc(F.due || '') + '"></label></div>' +
-    '<div class="hamode"><span class="palab">How</span><div class="seg" role="group" aria-label="Fixed or Adaptive">' + [['fixed', 'Fixed'], ['adaptive', 'Adaptive']].map(function (o) { return '<button type="button" class="mini' + ((F.how || 'fixed') === o[0] ? ' on' : '') + '" data-hahow="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-    '<span class="muted small">' + ((F.how || 'fixed') === 'adaptive' ? 'Adaptive: starts at the student\'s level; Easy → 1 right → Medium; Medium → 2 right in a row → Hard; a wrong answer steps back (inside the levels you chose).' : 'Fixed: the levels you chose, split evenly, easiest first.') + '</span></div>' +
-    '<p class="eyebrow">1 · Tick skills or sub-skills — the number of questions and the levels sit right under each <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
-    '<p class="muted small wnote">A ticked skill = one row: its questions are spread over its sub-skills. A ticked sub-skill = its own row.</p>' +
+    '<label>' + (goal ? 'Starts' : 'Available from') + ' <input class="field sel" type="date" id="ha-from" value="' + esc(F.from || b.today) + '"' + (F.edit ? ' disabled' : '') + '></label>' +
+    '<label>' + (goal ? 'Ends <span class="muted">(optional)</span>' : 'Due') + ' <input class="field sel" type="date" id="ha-due" value="' + esc(F.due || '') + '"></label></div>' +
+    '<div class="hamode"><span class="palab">How</span><div class="seg" role="group" aria-label="Fixed or Adaptive">' + (F.edit ? [['goal', 'Daily goal']] : [['fixed', 'Fixed'], ['adaptive', 'Adaptive'], ['goal', 'Daily goal']]).map(function (o) { return '<button type="button" class="mini' + ((F.how || 'fixed') === o[0] ? ' on' : '') + '" data-hahow="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    '<span class="muted small">' + (goal ? 'Daily goal: you set how many questions and how often; the app picks them for each student — a little easier than their level first, then up to it. Questions not done are added to the next set (at most 3 × the goal).' : (F.how || 'fixed') === 'adaptive' ? 'Adaptive: starts at the student\'s level; Easy → 1 right → Medium; Medium → 2 right in a row → Hard; a wrong answer steps back (inside the levels you chose).' : 'Fixed: the levels you chose, split evenly, easiest first.') + '</span></div>' +
+    (goal ? hwgFormHtml(F) : '') + (goal && F.gmode !== 'choose' ? '' :                                  // #219b Daily goal: the tree only for "Choose skills"
+    '<p class="eyebrow">' + (goal ? 'Tick skills or sub-skills — the questions are spread evenly over them' : '1 · Tick skills or sub-skills — the number of questions and the levels sit right under each') + ' <span class="wlinks">' + (path.length ? '<button type="button" class="link" data-hapath>Tick the path (' + path.length + ')</button>' : '') + '<button type="button" class="link" data-hanone>Clear</button></span></p>' +
+    (goal ? '' : '<p class="muted small wnote">A ticked skill = one row: its questions are spread over its sub-skills. A ticked sub-skill = its own row.</p>') +
     '<input type="search" class="field wfind" id="ha-find" placeholder="Find a skill…" aria-label="Find a skill" autocomplete="off">' +
     '<p class="alltopln">' + allTopicsHtml('ha', F.all, hwOnly(b, on)) + '</p>' +
     '<div class="tree patree wtree hatree' + (F.word ? ' wordon' : '') + '" id="ha-tree">' + treeOnly(b.tree2, hwOnly(b, on), F.all).map(function (t) {
@@ -259,12 +263,12 @@ function hwaRender(keep) {
             '<span class="sr-c muted">' + (kOn ? 'in the skill row' : u.n_live ? u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span>' : 'no questions') + '</span></div>' + (sOn && !kOn ? hwaSetHtml('s:' + u.id) : '');
         }).join('') + '</details>';
       }).join('') + '</details>';
-    }).join('') + '<p class="empty hidden" id="ha-none">No skill matches.</p></div>' +
+    }).join('') + '<p class="empty hidden" id="ha-none">No skill matches.</p></div>') +
     '<div id="ha-rows" class="hidden"></div>' +
     (show0580 ? '<p class="eyebrow">3 · Questions</p><div class="seg" id="ha-fl">' + [['', 'Every question']].concat(b.filters.map(function (x) { return [x.id, x.label + ' only']; })).map(function (o) {
       return '<button type="button" class="mini' + (F.filter === o[0] ? ' on' : '') + '" data-hafl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' : '') +
-    '<label class="nxword"><input type="checkbox" id="ha-word"' + (F.word ? ' checked' : '') + '> Word problems only</label>' +
-    '<div class="wbar" id="ha-bar"><span class="wsum" id="ha-sum"></span><span class="stamp" id="ha-msg"></span><button class="btn big" type="button" id="ha-go">Assign</button></div></div>';
+    (goal ? '' : '<label class="nxword"><input type="checkbox" id="ha-word"' + (F.word ? ' checked' : '') + '> Word problems only</label>') +
+    '<div class="wbar" id="ha-bar"><span class="wsum" id="ha-sum"></span><span class="stamp" id="ha-msg"></span><button class="btn big" type="button" id="ha-go">' + (goal ? (F.edit ? 'Save changes' : 'Start the daily goal') : 'Assign') + '</button></div></div>';
   $('#hw-builder').innerHTML = h; hwaSum();
   if (!keep) $('#hwa').scrollIntoView({ block: 'start' });
 }
@@ -275,6 +279,12 @@ function hwaRead() {
 }
 function hwaSum() {
   var F = hwaRead(), tot = F.order.reduce(function (t, k) { return t + F.rows[k].n; }, 0);
+  if (F.how === 'goal') {                                                       // #219b
+    var gn = F.gn || 5, gf = F.gf || 1;
+    $('#ha-sum').innerHTML = '<b>' + gn + ' question' + (gn === 1 ? '' : 's') + ' ' + esc(GOAL_FREQ[gf]) + '</b> · ' + (F.gmode === 'choose' ? F.order.length + ' ticked' : 'Recommended');
+    var bg = $('#ha-go'); if (bg && !bg.getAttribute('data-busy')) bg.disabled = F.gmode === 'choose' && !F.order.length;
+    return;
+  }
   var fl = F.filter ? (TB.hb.filters.filter(function (x) { return x.id === F.filter; })[0] || {}).label : '';
   $('#ha-sum').innerHTML = '<b>' + tot + ' question' + (tot === 1 ? '' : 's') + '</b> · ' + F.order.length + ' row' + (F.order.length === 1 ? '' : 's') + (fl ? ' · ' + esc(fl) + ' only' : '') + (F.word ? ' · word problems' : '');
   var b = $('#ha-go'); if (b && !b.getAttribute('data-busy')) b.disabled = !F.order.length;
@@ -305,6 +315,9 @@ function hwaClick(ev) {
     rr.levels = ['E', 'M', 'H'].filter(function (x) { return lv.indexOf(x) >= 0; }); rr.level = rr.levels[0];
     var box = t.closest('[data-haset]'); if (box) box.outerHTML = hwaSetHtml(p[0]); hwaSum(); return true;
   }
+  if ((t = ev.target.closest('[data-hagn]'))) { TB.ha.gn = Number(t.getAttribute('data-hagn')); $$('[data-hagn]').forEach(function (x) { x.classList.toggle('on', x === t); }); var ox = $('#ha-gnx'); if (ox) ox.value = ''; hwaSum(); return true; }   // #219b
+  if ((t = ev.target.closest('[data-hagm]'))) { hwaRead(); TB.ha.gmode = t.getAttribute('data-hagm'); var y4 = window.scrollY; hwaRender(true); window.scrollTo(0, y4); return true; }
+  if (TB.ha.how === 'goal' && (t = ev.target.closest('#ha-go'))) { hwgSubmit(t); return true; }
   if ((t = ev.target.closest('[data-hahow]'))) { hwaRead(); TB.ha.how = t.getAttribute('data-hahow'); var y2 = window.scrollY; hwaRender(true); window.scrollTo(0, y2); return true; }   // #230 D11 Fixed / Adaptive
   if ((t = ev.target.closest('[data-harx]'))) { hwaDelRow(t.getAttribute('data-harx')); hwaRead(); hwaRender(); return true; }
   if ((t = ev.target.closest('[data-hafl]'))) { TB.ha.filter = t.getAttribute('data-hafl'); $$('[data-hafl]').forEach(function (x) { x.classList.toggle('on', x === t); }); hwaSum(); return true; }
@@ -325,6 +338,7 @@ function hwaClick(ev) {
 function hwaChange(ev) {
   var t = ev.target; if (!$('#hwa') || !t.closest('#hwa')) return false;
   if (t.matches('#ha-to')) { hwaRead(); TB.ha.target = t.value; hwaBuilderOpen(t.value); return true; }
+  if (t.matches('#ha-gf')) { TB.ha.gf = Number(t.value) || 1; hwaSum(); return true; }   // #219b how often
   if (t.matches('#ha-word')) { TB.ha.word = t.checked; $('#ha-tree').classList.toggle('wordon', t.checked); hwaSum(); return true; }
   if (t.matches('[data-hask]')) { var k = t.getAttribute('data-hask'); if (t.checked) hwaAddRow('skill', k); else hwaDelRow('k:' + k); hwaRead(); var op = $$('#ha-tree details[open]').map(function (d) { return d.querySelector('summary').textContent; }); var y3 = window.scrollY; hwaRender(true); window.scrollTo(0, y3);
     $$('#ha-tree details').forEach(function (d) { if (op.indexOf(d.querySelector('summary').textContent) >= 0) d.open = true; }); return true; }
@@ -332,7 +346,92 @@ function hwaChange(ev) {
   if (t.matches('[data-harn]')) { var key = t.getAttribute('data-harn'), w = Math.max(1, Math.min(30, Math.round(Number(t.value) || HA_N))); t.value = w; TB.ha.rows[key].n = w; var hl = t.closest('[data-haset]'); if (hl) hl.querySelector('.hahow').textContent = hwaHowLine(TB.ha.rows[key]); hwaSum(); return true; }
   return false;
 }
-$('#t-main').addEventListener('input', function (ev) { if (ev.target.id === 'ha-find') hwaFind(ev.target.value); });
+$('#t-main').addEventListener('input', function (ev) {
+  if (ev.target.id === 'ha-find') hwaFind(ev.target.value);
+  if (ev.target.id === 'ha-gnx') { var v = Math.round(Number(ev.target.value)); if (v >= 1 && v <= 40) { TB.ha.gn = v; $$('[data-hagn]').forEach(function (x) { x.classList.toggle('on', Number(x.getAttribute('data-hagn')) === v); }); hwaSum(); } }   // #219b any number
+});
+
+/* ---------------- #219b Daily goal (copied from SML v0.26.0 #136): the builder's third choice, the goal rows, the student line ---------------- */
+var GOAL_FREQ = { 1: 'every day', 2: 'every 2 days', 3: 'every 3 days', 7: 'every week' };
+var GOAL_SYM = { done: '✓', partial: '<i></i>', missed: '<i></i>', open: '<i></i>', due: '<i></i>', paused: '–' };
+function hwgFormHtml(F) {
+  var gn = F.gn || 5, gf = F.gf || 1, gm = F.gmode || 'recommended', other = [5, 10, 15].indexOf(gn) < 0;
+  return '<div class="hwg" id="ha-goal"><div class="hwg-row"><span class="palab">Questions each time</span><div class="seg" role="group" aria-label="Questions each time">' +
+    [5, 10, 15].map(function (n) { return '<button type="button" class="mini' + (gn === n ? ' on' : '') + '" data-hagn="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
+    '<input type="number" class="field nin hwg-other" id="ha-gnx" min="1" max="40" inputmode="numeric" placeholder="Other" aria-label="Other number of questions" value="' + (other ? gn : '') + '"></div>' +
+    '<label class="hwg-row"><span class="palab">How often</span><select class="field sel" id="ha-gf">' + [1, 2, 3, 7].map(function (f) { return '<option value="' + f + '"' + (gf === f ? ' selected' : '') + '>' + GOAL_FREQ[f].replace(/^e/, 'E') + '</option>'; }).join('') + '</select></label>' +
+    '<div class="hwg-row"><span class="palab">Topics</span><div class="seg" role="group" aria-label="Topics">' + [['recommended', 'Recommended'], ['choose', 'Choose skills']].map(function (o) {
+      return '<button type="button" class="mini' + (gm === o[0] ? ' on' : '') + '" data-hagm="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>' +
+    (gm === 'recommended' ? '<p class="muted small hwg-note">Each student gets their own, from their path: what to practise first (wrong and not fixed, mistakes, weak sub-skills), then the next sub-skills on the path. At most 2 per skill in 5.</p>' : '');
+}
+function hwgSubmit(t) {
+  var F = hwaRead(), target = $('#ha-to').value;
+  if (!target) { $('#ha-msg').textContent = 'Choose a student or a class.'; return; }
+  var topics = F.gmode === 'choose' ? F.order.map(function (k) { return F.rows[k].id; }) : [];
+  if (F.gmode === 'choose' && !topics.length) { $('#ha-msg').textContent = 'Tick at least one skill, or choose Recommended.'; return; }
+  var spec = { target: target, goal: F.gn || 5, freq: F.gf || 1, mode: F.gmode || 'recommended', topics: topics, start: F.from, end: F.due };
+  t.disabled = true; t.setAttribute('data-busy', '1'); $('#ha-msg').textContent = F.edit ? 'Saving…' : 'Starting…';
+  (F.edit ? API.editGoal(S.teacher, F.edit, spec) : API.createGoal(S.teacher, spec)).then(function (r) {
+    SWR.drop(/^t\|(studentProfile|overview|hwList|goOver)/);
+    var edit = F.edit; TB.ha = null;
+    var np = r.no_path && r.no_path.length ? ' <b class="late">No path yet: ' + esc(r.no_path.join(', ')) + ' — Recommended picks from the path, so give them one (or choose skills).</b>' : '';
+    $('#hw-builder').innerHTML = '<p class="okline">' + (edit ? 'Saved: from ' + esc(r.from) + ' on, ' + esc(r.per) + '.' : 'Daily goal started: ' + esc(r.who) + ' · ' + esc(r.per) + ' from ' + esc(r.starts) + '. It is on the student\'s home page.') + np + '</p>';
+    API.hwList(S.teacher, true).then(function (l) { var keep = $('#hw-builder').innerHTML; l.read_at = l.read_at || 'now'; renderHw(l); $('#hw-builder').innerHTML = keep; }).catch(function () {});
+  }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#ha-msg').textContent = API.msg(e); });
+}
+/** Edit (from a goal row or the student page): the builder in goal mode, filled in; changes start with the next period. */
+function hwgEdit(g) {
+  if (T.tab === 'profile' && typeof PF !== 'undefined' && PF.d) { T.retProf = PF.d.student.code; T.retName = PF.d.student.name; }   // back to the student page
+  T.tab = 'hw';
+  T.then = function () {
+    TB.ha = { target: g.target, filter: '', word: false, rows: {}, order: [], how: 'goal', edit: g.goal_id, gn: g.goal, gf: g.freq, gmode: g.mode, from: g.start, due: g.end, gtopics: g.topics };
+    hwaBuilderOpen(g.target);
+  };
+  openTeacher(true);
+}
+/** One goal row (Homework list and student page): who · count · how often · topics · from / to, the change waiting, Pause / Resume · Edit · Stop. */
+function hwgRowHtml(g, past) {
+  var what = g.mode === 'choose' ? (g.topic_names.slice(0, 3).join(', ') + (g.topic_names.length > 3 ? ' + ' + (g.topic_names.length - 3) + ' more' : '')) : 'Recommended (from the path)';
+  var st = past ? 'ended' : g.paused ? 'paused' : /^starts/.test(g.state) ? g.state : 'active';
+  var pst = g.pending ? g.pending.state : g.paused ? 'paused' : 'active';
+  return '<div class="hwgrow' + (past ? ' past' : '') + '" data-gid="' + esc(g.goal_id) + '"><div class="hwg-main"><b>Daily goal · ' + esc(g.per) + '</b><span class="muted">' + esc(g.who) + ' · ' + esc(what) + ' · from ' + esc(g.start_label) + (g.end ? ' to ' + esc(g.end_label) : '') + '</span>' +
+    (g.pending ? '<span class="hwg-pend">' + (g.pending.state === 'stopped' ? 'Stops' : g.pending.state === 'paused' ? 'Pauses' : g.pending.state === 'active' && g.paused ? 'Resumes' : 'Changes to ' + esc(g.pending.per)) + ' from ' + esc(g.pending.from) + '</span>' : '') + '</div>' +
+    '<span class="hwg-chip ' + esc(st.split(' ')[0]) + '">' + esc(st) + '</span>' +
+    (past ? '' : '<span class="wbtns"><button type="button" class="btn ghost small" data-gact="' + (pst === 'paused' ? 'resume' : 'pause') + '" data-gid="' + esc(g.goal_id) + '">' + (pst === 'paused' ? 'Resume' : 'Pause') + '</button>' +
+      '<button type="button" class="btn ghost small" data-gedit="' + esc(g.goal_id) + '">Edit</button>' + (pst === 'stopped' ? '' : '<button type="button" class="link" data-gact="stop" data-gid="' + esc(g.goal_id) + '">Stop</button>') + '</span>') + '</div>';
+}
+/** "Daily goal 5/day · last 7 days 5/7 done · owed 2 · missed 0" + the last periods (✓ done · ◐ partly · · missed); a done / partly day opens its Result. */
+function hwgLinesHtml(gl) {
+  if (!gl || !gl.length) return '';
+  return '<div class="hwglines" id="pf-goals">' + gl.map(function (g) {
+    return '<div class="hwgline"><span class="hwg-txt"><b>Daily goal ' + esc(g.per) + '</b>' + (g.state !== 'active' ? ' <span class="hwg-state">' + esc(g.state) + '</span>' : '') +
+      ' · last 7 days ' + g.week.done + '/' + g.week.total + ' done · owed ' + g.owed + ' · missed ' + g.missed + '</span><span class="hwgstrip" aria-label="Last periods: ✓ done, ◐ partly, · missed">' + g.strip.map(function (p) {
+        var t = p.day + ' · ' + (p.st === 'done' ? 'done ' + p.answered + '/' + p.size : p.st === 'partial' ? 'partly ' + p.answered + '/' + p.size : p.st === 'missed' ? 'missed (' + p.size + ')' : p.st === 'paused' ? 'paused' : 'now ' + p.answered + '/' + p.size);
+        return p.set_id ? '<button type="button" class="hwgp ' + p.st + '" data-gres="' + esc(p.set_id) + '" data-gday="' + esc(p.day) + '" title="' + esc(t) + ' — open the result" aria-label="' + esc(t) + '">' + GOAL_SYM[p.st] + '</button>'
+          : '<span class="hwgp ' + p.st + (p.current ? ' now' : '') + '" title="' + esc(t) + '">' + GOAL_SYM[p.st] + '</span>';
+      }).join('') + '</span>' + (g.info.ended ? '' : '<span class="wbtns">' + (function (pst) { return '<button type="button" class="btn ghost small" data-gact="' + (pst === 'paused' ? 'resume' : 'pause') + '" data-gid="' + esc(g.goal_id) + '">' + (pst === 'paused' ? 'Resume' : 'Pause') + '</button>'; })(g.info.pending ? g.info.pending.state : g.info.paused ? 'paused' : 'active') +
+      '<button type="button" class="btn ghost small" data-gedit="' + esc(g.goal_id) + '">Edit</button>' + ((g.info.pending || {}).state === 'stopped' ? '' : '<button type="button" class="link" data-gact="stop" data-gid="' + esc(g.goal_id) + '">Stop</button>') + '</span>') +
+      (g.info.pending ? '<span class="hwg-pend">' + (g.info.pending.state === 'stopped' ? 'Stops' : g.info.pending.state === 'paused' ? 'Pauses' : g.info.pending.state === 'active' && g.info.paused ? 'Resumes' : 'Changes to ' + esc(g.info.pending.per)) + ' from ' + esc(g.info.pending.from) + '</span>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+/** Pause / Resume / Stop / Edit — the same buttons on the Homework list and the student page. */
+function hwgFind(id) {
+  var all = [].concat((TB.list && TB.list.goals) || [], (TB.list && TB.list.goals_past) || [], ((typeof PF !== 'undefined' && PF.d && PF.d.goals) || []).map(function (x) { return x.info; }));
+  return all.filter(function (g) { return g && g.goal_id === id; })[0] || null;
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-gact]'), e = ev.target.closest('[data-gedit]');
+  if (e) { var g0 = hwgFind(e.getAttribute('data-gedit')); if (g0) hwgEdit(g0); return; }
+  if (!t) return;
+  var act = t.getAttribute('data-gact'), gid = t.getAttribute('data-gid');
+  if (act === 'stop' && !t.getAttribute('data-sure')) { t.setAttribute('data-sure', '1'); t.textContent = 'Stop? Tap again (today\'s set stays)'; return; }
+  t.disabled = true;
+  API.goalAction(S.teacher, gid, act).then(function (r) {
+    SWR.drop(/^t\|(studentProfile|overview|hwList|goOver)/);
+    if (T.tab === 'profile' && typeof openProfile === 'function' && PF.d) openProfile(PF.d.student.code, true);
+    else API.hwList(S.teacher, true).then(function (l) { renderHw(l); }).catch(function () {});
+  }).catch(function (x) { t.disabled = false; if (typeof alertLine === 'function') alertLine(API.msg(x)); });
+});
 
 /* #220 B7 the "To" list: hidden (test) students only with "Show test students" (for live checks) */
 function toOptions(tg, cur) {

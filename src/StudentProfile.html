@@ -151,7 +151,7 @@ function pfAsgOpenHtml(d) {
 }
 function pfRecentHtml(d) {
   var list = (d.sets || []).slice(0, PF.nsets);
-  var h = '<section class="pfrecent" id="pf-recent"><h2 class="h2">Recent sets <span class="muted">' + (d.sets || []).length + '</span></h2>';
+  var h = '<section class="pfrecent" id="pf-recent"><h2 class="h2">Recent sets <span class="muted">' + (d.sets || []).length + '</span></h2>' + hwgLinesHtml(d.goals);   // #219b the Daily goal line + strip on top
   if (!list.length) return h + '<p class="empty">Nothing yet.</p><div id="pf-sum"></div></section>';
   h += '<div class="pfsets">' + list.map(function (x, i) {
     return '<div class="pfset"><div class="pfset-a"><b>' + esc(PF_KIND[x.kind] || x.kind) + '</b>' + (x.status !== 'done' ? ' <span class="chip pr">' + esc(x.status) + '</span>' : '') + '<span class="muted pfset-d">' + esc(x.date) + '</span></div>' +
@@ -481,6 +481,7 @@ $('#t-main').addEventListener('click', function (ev) {
     API.hwSetStatus(S.teacher, aid, 'close').then(function () { SWR.drop(/^t\|(studentProfile|overview|hwList)/); openProfile(c, true); }).catch(function (e) { t.disabled = false; t.textContent = 'Close'; alertLine(API.msg(e)); });
     return;
   }
+  if ((t = ev.target.closest('[data-gres]'))) { var gs = t.getAttribute('data-gres'); PF.resGo = null; pfPage('result', { view: { set: gs }, kind: 'homework', id: gs, title: 'Homework · Daily goal · ' + t.getAttribute('data-gday') }); return; }   // #219b that day's Result
   if ((t = ev.target.closest('[data-pfopen]'))) { pfOpen(t.getAttribute('data-pfopen')); return; }                                   // #191
   if ((t = ev.target.closest('[data-pfview]'))) { var xs = PF.d.sets[Number(t.getAttribute('data-pfview'))]; if (xs) { PF.resGo = null; pfPage('result', { view: xs.view, kind: xs.kind, id: xs.id, title: (PF_KIND[xs.kind] || 'Result') + (xs.title ? ' · ' + xs.title : '') + ' · ' + xs.date }); } return; }   // #230 E13 a page
   if (ev.target.closest('#pf-setmore')) { PF.nsets += 10; var rs = $('#pf-recent'); if (rs) rs.outerHTML = pfRecentHtml(PF.d); return; }

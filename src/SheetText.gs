@@ -47,6 +47,8 @@ var SETTING_MEANINGS_ = {
   accuracy_min_steady: '#189 fewest answers at a level before crossing (Steady).',
   accuracy_min_stretch: '#189 fewest answers at a level before crossing (Stretch).',
   help_wrongs_per_day: '#189 this many wrongs on one sub-skill in one day → "needs help" on Control and the student profile (cleared by the next right first try).',
+  goal_cap_mult: '#219b Daily goal: a set is at most this many × the goal (questions owed above it are counted as missed for the teacher).',
+  goal_start_hour: '#219b Daily goal: the hour (Asia/Saigon) a new period starts — 0 = midnight.',
   code_version: 'Code version the Sheet was last updated for.'
 };
 
@@ -73,6 +75,8 @@ var TAB_TEXT_ = [
   ['Responses', 'One row per question of a submitted set: first try (graded on Submit), fixes (best_correct, n_tries, locked), mistake type (auto from the wrong choice; teacher tag).'],
   ['Asks', 'One row per "Ask teacher" (assignment or practice question): note, open / resolved.'],
   ['Practice_Sets', 'One row per practice set a student started from Home (#46): the ticked sub-skills, 5 / 10 / 20 questions, open / done, right on the 1st try.'],
+  ['Goals', 'One row per Daily goal (#219b): how many questions, how often (days), topics (Recommended / ticked skills), to a student or a class, from / to, status; versions = every change (each from the next period).'],
+  ['Goal_Periods', 'One row per Daily goal × student × period (#219b): size (goal + owed, at most 3 × goal), owed in / out, answered, the set, done / partial / missed / paused / open.'],
   ['Dictionary', 'Every column of every tab and what it means.']
 ];
 
