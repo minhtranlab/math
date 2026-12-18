@@ -28,8 +28,13 @@ async function token() {
   return (access = j.access_token);
 }
 async function api(url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + await token(), ...(opts.headers || {}) } });
-  const t = await r.text();
+  let r, t;
+  for (let i = 0; ; i++) {                                         // #236 Drive's per-minute query quota: wait and try again (≤ 6 times)
+    r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + await token(), ...(opts.headers || {}) } });
+    t = await r.text();
+    if (!((r.status === 403 || r.status === 429) && /quota|rate/i.test(t)) || i >= 6) break;
+    console.log('  Drive quota: waiting ' + (20 * (i + 1)) + ' s'); await new Promise(z => setTimeout(z, 20000 * (i + 1)));
+  }
   if (!r.ok) throw new Error(r.status + ' ' + url.split('?')[0] + ': ' + t.slice(0, 300));
   return t ? JSON.parse(t) : {};
 }
