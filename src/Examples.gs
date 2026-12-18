@@ -50,7 +50,9 @@ function examplesOf_(sub) { try { return exAll_()[String(sub)] || []; } catch (e
 function nExamples_(sub) { return examplesOf_(sub).length; }
 function exFigure_(svg) {
   var s = String(svg || '');
-  if (!/^\s*<svg[\s>]/i.test(s) || /<script|on\w+\s*=|javascript:/i.test(s)) return null;      // our own drawings only, never script
+  if (/<script|on\w+\s*=|javascript:|<iframe|<object|<embed/i.test(s)) return null;               // our own drawings only, never script
+  if (/^\s*<table[\s>]/i.test(s) && /<\/table>/i.test(s)) return { html: s };                 // #236 a data table (msb-table, like a question stem's) was dropped before
+  if (!/^\s*<svg[\s>]/i.test(s)) return null;
   return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: (/aria-label="([^"]*)"/.exec(s) || [])[1] || 'figure' };
 }
 function exLevel_(e) { return e.level === 'harder' ? 'Harder' : e.level === 'basic' ? 'Basic' : String(e.level || 'Example'); }

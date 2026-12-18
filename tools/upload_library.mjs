@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Upload (or replace) library batches in the private Drive folder "MSB - Library".
-//   node tools/upload_library.mjs "<project folder>/data/library" HM1 [HM2 …]   [--dry]
+//   node tools/upload_library.mjs "<project folder>/data/library" HM1 [HM2 …]   [--dry]   [--examples EX1 EX2 …]
 // Layout on Drive (spec v1.1 §6.1):  questions/<BATCH>.json  ·  figures/<BATCH>/<qid>_f<n>.png  ·  #92 images/<sub>/<name>.png (crops)
 // Each figure in the uploaded JSON gets its Drive file id (drive_id); a file this tool uploaded before is replaced in place
 // (same id). The local files are never changed. Uses the clasp login in ~/.clasprc.json (scope drive.file: it only sees
@@ -11,8 +11,9 @@ import fs from 'fs'; import os from 'os'; import path from 'path';
 const LIBRARY_FOLDER = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3'; // My Drive › 📚 Academics › Math Skill Bank › MSB - Library
 const args = process.argv.slice(2), dry = args.includes('--dry'), jsonOnly = args.includes('--json-only');   // #215 --json-only: the batch file only (its images are already on Drive)
 const zipAt = args.indexOf('--zip'), zips = zipAt >= 0 ? args.slice(zipAt + 1).filter(a => !a.startsWith('--')) : [];   // #215 --zip a.zip …: into images/ (the update unpacks it)
-const [lib, ...batches] = (zipAt >= 0 ? args.slice(0, zipAt) : args).filter(a => !a.startsWith('--'));
-if (!lib || (!batches.length && !zips.length)) { console.error('usage: node tools/upload_library.mjs <data/library> BATCH [BATCH …] [--dry]'); process.exit(2); }
+const cut = Math.min(...[zipAt, args.indexOf('--examples')].filter(i => i >= 0), args.length);
+const [lib, ...batches] = args.slice(0, cut).filter(a => !a.startsWith('--'));
+if (!lib || (!batches.length && !zips.length && !args.includes('--examples'))) { console.error('usage: node tools/upload_library.mjs <data/library> BATCH [BATCH …] [--dry]'); process.exit(2); }
 
 const rcFile = process.env.CLASPRC || path.join(os.homedir(), '.clasprc.json');
 const rc = JSON.parse(fs.readFileSync(rcFile, 'utf8'));
@@ -86,6 +87,13 @@ for (const batch of batches) {
   data.uploaded_at = new Date().toISOString();
   const id = await put(batch + '.json', qFolder, 'application/json', JSON.stringify(data));
   console.log(`${dry ? '[dry] ' : ''}${batch}: ${data.questions.length} questions, ${nFig} figures, ${nImg} images → questions/${batch}.json (id ${id})`);
+}
+const exAt = args.indexOf('--examples'), exNames = exAt >= 0 ? args.slice(exAt + 1).filter(a => !a.startsWith('--')) : [];   // #236 worked examples → Drive examples/ (Examples.gs reads every folder named "examples")
+for (const name of exNames) {
+  const file = path.join(lib, 'examples', name + '.json'), d = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!/^msb\.ex\//.test(String(d.schema || ''))) throw new Error(file + ': schema is not msb.ex');
+  const id = await put(name + '.json', await folder('examples', LIBRARY_FOLDER), 'application/json', JSON.stringify(d));
+  console.log(`${dry ? '[dry] ' : ''}example file ${name}: ${(d.examples || []).length} examples → examples/${name}.json (id ${id})`);
 }
 for (const z of zips) {                                           // #215 an images zip → <library>/images/ (Library.gs libUnpackImages_ unpacks it at the update)
   const id = await put(path.basename(z), await folder('images', LIBRARY_FOLDER), 'application/zip', fs.readFileSync(z));

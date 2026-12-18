@@ -48,6 +48,7 @@ window.addEventListener('keydown', function (e) {
   if (e.metaKey && e.shiftKey && (e.key === 'Meta' || e.key === 'Shift')) { HLP.ms = Date.now(); HLP.msKey = hlpKey(); }   // Cmd+Shift held: the digit may never come (macOS takes it)
 }, true);
 window.addEventListener('keyup', function (e) { if (e.key === 'PrintScreen' && !(HLP.ps && Date.now() - HLP.ps < 1500)) hlpSignal('shot'); }, true);   // Windows sends PrintScreen on keyup only (once, not twice)
+var HLP_AWAY_MIN = 30000;   // #236 Minh 17/12: "30 giây mới xem được nhiều thứ" — the note + ⚠ for leaving the question
 /* away + the Mac screenshot (Cmd+Shift then the window loses focus) */
 function hlpLeft() {
   if (HLP.leftAt) return;
@@ -58,7 +59,7 @@ function hlpLeft() {
 function hlpBack() {
   if (!HLP.leftAt) return; var d = Date.now() - HLP.leftAt, k = HLP.leftKey; HLP.leftAt = 0;
   if (HLP.leftShot) { HLP.leftShot = false; hlpNote(k); return; }             // the screenshot: one note, no "away" on top
-  if (d < AWAY_MIN) return;
+  if (d < HLP_AWAY_MIN) return;                                               // #236 (§5 #232) only ≥ 30 s away counts here; the away log (AWAY_MIN) keeps its own 2 s
   if (k === hlpKey()) hlpSignal('away', Math.round(d / 1000), k); else hlpSignal('away', Math.round(d / 1000), k, true);   // the note only if that question is still on screen
 }
 document.addEventListener('visibilitychange', function () { if (document.hidden) hlpLeft(); else hlpBack(); });
@@ -76,7 +77,7 @@ function hlpCard() { return $('#scr-q.on') ? $('#q-card') : $('#scr-set.on') ? $
 document.addEventListener('pointerdown', function (e) {
   HLP.dn = null; var k = hlpKey(), c = k && hlpCard(); if (!c || e.pointerType === 'touch') return;
   if (typeof PEN !== 'undefined' && PEN.on) return;
-  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"], .ch, .mq-editable-field, .mkpad, [data-l], .hl-on')) return;   // answering, typing, the keypad (a drag from the question bar still counts)
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"], .ch, .mq-editable-field, .mkpad, [data-l], .hl-on, .qbar')) return;   // answering, typing, the keypad; #236 (§5 #233) a drag from the question toolbar (Example / Mark) is not a capture drag
   var r = c.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / Math.max(1, Math.min(r.height, window.innerHeight - r.top));
   if (fx < -0.08 || fx > 1.08 || fy < -0.15 || fy > 1.1) return;
   if (!((fx < 0.25 || fx > 0.75) && fy < 0.3)) return;                           // starts near a TOP corner (top-left or top-right)

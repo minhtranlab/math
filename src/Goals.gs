@@ -179,8 +179,7 @@ function goalLevelOf_(codeN, u) { var p = progressOf_(codeN, u); return p.solid 
  * Solid; (5) Solid ones (a little review). Returns the n slots (sub-skill ids), ≤ 2 per skill per 5.
  */
 function goalRecPlan_(codeN, n, seed) {
-  var path = pathActive_(codeN), live = liveBySub_(), idx = skillIdx_();
-  path = path.filter(function (u) { return live[u]; });
+  var path = goalRecSubs_(codeN), live = liveBySub_(), idx = skillIdx_();
   if (!path.length) return [];
   var onP = {}; path.forEach(function (u) { onP[u] = 1; });
   var hurt = {}, since = goalNowMs_() - 30 * 864e5;
@@ -231,6 +230,17 @@ function goalChosenPlan_(topics, n, seed) {
   var plan = [], turn = {};
   for (var i = 0; i < n; i++) { var t = tps[i % tps.length], j = turn[t.code] || 0; plan.push(t.subs[j % t.subs.length]); turn[t.code] = j + 1; }
   return plan;
+}
+/** #236 (§5 #233) Recommended's sub-skills: the path (live ones); no path → the sub-skills practised in the last 30 days; none → [] (no card). */
+function goalRecSubs_(codeN) {
+  var live = liveBySub_(), path = pathActive_(codeN).filter(function (u) { return live[u]; });
+  if (path.length || pathActive_(codeN).length) return path;
+  var since = goalNowMs_() - 30 * 864e5, seen = {}, out = [];
+  attemptsOf_(codeN).forEach(function (a) {
+    var u = clean_(a.subskill);
+    if (u && live[u] && !seen[u] && clean_(a.status) === 'done' && toMs_(a.finished_at) >= since) { seen[u] = 1; out.push(u); }
+  });
+  return out;
 }
 /**
  * n questions for one student (call inside withStu_: the student's filter, angles and left-out items). v.mode 'choose' → the
@@ -348,7 +358,8 @@ function goalCardsFor_(codeN) {
   goalsOf_(codeN).forEach(function (G) {
     var tl = goalTimeline_(G, codeN), p = tl.current;
     if (!p || p.paused) return;
-    var s = p.set_id ? goalCtx_().set(p.set_id) : null;
+    var s = p.set_id ? goalCtx_().set(p.set_id) : null, v = goalVersionAt_(G, p.start);
+    if (!s && String(v.mode) !== 'choose' && !withStu_(codeN, studentFilter_(codeN), function () { return goalRecSubs_(codeN).length; })) return;   // #236 Recommended with nothing to pick from: no card
     out.push({ goal: true, goal_id: G.id, title: GOAL_LABEL, n: s ? Number(s.n) || p.size : p.size, owed: Math.min(p.owed_in, s ? Number(s.n) || p.size : p.size),
                set_id: s && !p.set_done ? clean_(s.set_id) : '', result_set: s && p.set_done && isSubmitted_(s) ? clean_(s.set_id) : '', answered: p.answered,
                done: p.set_done, left_blank: p.set_done ? Math.max(0, p.size - p.answered) : 0,
@@ -407,7 +418,7 @@ function goalRowFields_(vs) {
 /** Students of the target with no path (Recommended picks from the path only). */
 function goalNoPath_(T, mode) {
   if (mode !== 'recommended') return [];
-  return T.members.filter(function (c) { return !pathActive_(c).length; }).map(function (c) { var s = findStudent_(c); return s ? String(s.name || c) : c; });
+  return T.members.filter(function (c) { return !pathActive_(c).length; })   // Recommended then uses what they practised (30 days), else no card.map(function (c) { var s = findStudent_(c); return s ? String(s.name || c) : c; });
 }
 /** Browser call (teacher): a new daily goal {target, goal, freq, mode, topics, start (yyyy-mm-dd), end}. */
 function createGoal(code, spec) {

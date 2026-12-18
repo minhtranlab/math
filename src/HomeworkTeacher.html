@@ -374,7 +374,7 @@ function hwgSubmit(t) {
   (F.edit ? API.editGoal(S.teacher, F.edit, spec) : API.createGoal(S.teacher, spec)).then(function (r) {
     SWR.drop(/^t\|(studentProfile|overview|hwList|goOver)/);
     var edit = F.edit; TB.ha = null;
-    var np = r.no_path && r.no_path.length ? ' <b class="late">No path yet: ' + esc(r.no_path.join(', ')) + ' — Recommended picks from the path, so give them one (or choose skills).</b>' : '';
+    var np = r.no_path && r.no_path.length ? ' <b class="late">No path yet: ' + esc(r.no_path.join(', ')) + ' — Recommended then uses the sub-skills they practised in the last 30 days; nothing practised → no card. Give them a path, or choose skills.</b>' : '';
     $('#hw-builder').innerHTML = '<p class="okline">' + (edit ? 'Saved: from ' + esc(r.from) + ' on, ' + esc(r.per) + '.' : 'Daily goal started: ' + esc(r.who) + ' · ' + esc(r.per) + ' from ' + esc(r.starts) + '. It is on the student\'s home page.') + np + '</p>';
     API.hwList(S.teacher, true).then(function (l) { var keep = $('#hw-builder').innerHTML; l.read_at = l.read_at || 'now'; renderHw(l); $('#hw-builder').innerHTML = keep; }).catch(function () {});
   }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#ha-msg').textContent = API.msg(e); });
