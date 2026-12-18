@@ -56,6 +56,7 @@ var API = (function () {
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
+    tsPlanV: function (code) { return run('tsPlanV', [code]); },   // #239 the teacher's last Up next change (cache)
     tsHeldCheck: function (code, aid, device) { return run('tsHeldCheck', [code, aid, device || '']); },   // #226c is the held question still the teacher's Up next 1?
     nextBranches: function (code, opts) { return run('nextBranches', [code, opts || {}], true); },          // #226b read-only: the next question for each outcome (no key)
   studentLogMore: function (code, student, offset) { return run('studentLogMore', [code, student, offset], true); },   // #226 answers log: Load more
@@ -116,6 +117,8 @@ var API = (function () {
     hwPublish: function (code, a) { return run('hwPublish', [code, a]); },
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
+    perfNote: function (code, d) { return run('perfNote', [code, d]); },
+    tsState: function (code, student) { return run('tsState', [code, student], true); },                   // #239 Control ↔ Present: closing / closed
     createGoal: function (code, spec) { return run('createGoal', [code, spec]); },                    // #219b Daily goal
     editGoal: function (code, gid, f) { return run('editGoal', [code, gid, f]); },
     goalAction: function (code, gid, action) { return run('goalAction', [code, gid, action]); },

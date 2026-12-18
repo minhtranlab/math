@@ -141,7 +141,16 @@ function msbRangeMatch_(answer, g) {
   var lo = Math.min(Number(g[0]), Number(g[1])), hi = Math.max(Number(g[0]), Number(g[1])), e = 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi));
   return a.v >= lo - e && a.v <= hi + e;
 }
+/** #239 add-on: an item that declares its unit (params.unit → spec.pu, e.g. "dB") accepts the answer with that unit after it —
+ *  any case, with or without a space (also MathQuill's "\\ " / "\\text{dB}"). Only that unit; nothing else is stripped. */
+function msbUnitStrip_(spec, answer) {
+  var u = spec && spec.pu ? String(spec.pu).trim() : '';
+  if (!u || answer === undefined || answer === null) return answer;
+  var e = u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return String(answer).replace(new RegExp('(?:\\s|\\\\ |\\\\,|~)*(?:\\\\(?:text|mathrm)\\{\\s*)?' + e + '(?:\\s*\\})?\\s*$', 'i'), '');
+}
 function msbGrade_(spec, answer) {
+  answer = msbUnitStrip_(spec, answer);
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
   if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval' || spec.y === 'equation' || spec.y === 'eqlist' || spec.y === 'coord') return msbGradeX_(spec, answer).ok;   // #111 eqlist · #73 ("simplest form" = not right yet) · #98
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
@@ -866,6 +875,7 @@ function msbAccEq_(answer, acc) {
   return y === null && msbValEq_(answer, acc);                                  // an accepted expression (\\sqrt{41}) by value
 }
 function msbGradeX_(spec, answer) {
+  answer = msbUnitStrip_(spec, answer);                                       // #239 add-on
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
   var r;
   if ((spec.y === 'pi_expr' || spec.y === 'exact') && spec.pt) r = msbPiForm_(answer, spec);   // #111 "in terms of π"
@@ -881,7 +891,7 @@ function msbGradeX_(spec, answer) {
   return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
@@ -895,6 +905,7 @@ function answerSpec_(q) {
   (q.accepted || []).forEach(function (a) { if (k.indexOf(a) < 0) k.push(a); });
   var a = q.answer || {};
   var o = { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
+  if (t === 'num' && q.params && typeof q.params === 'object' && q.params.unit) o.pu = String(q.params.unit).slice(0, 20);   // #239 add-on: the item's own unit is accepted after the answer
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '') && a.item_type !== 'exact') o.y = a.type;   // #36 answer types
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73

@@ -364,6 +364,9 @@ function openQuestion(after, from, first) {
   if (S.likeNext) { opts.like = S.likeNext; S.likeNext = null; S.next = null; }   // #217 B a new question like the one missed (not the one that came with the save)   // #229 opening (no from) = this page holds the work
   if (first) API.placeClaim(S.code, placeId()).catch(function () {});   // (Start / a set's first question came without nextQuestion)
   var held = null;   // #226b/c a question is shown only once it is final: the server's choice, a branch the save makes the server accept, or the held teacher question
+  S.nx = from ? { from: from, t0: Date.now(), path: S.next && S.next.from === from ? 'held' : S.pendSave === from ? 'save' : 'server' } : null;   // #239 Next → shown (ms, which way)
+  var pkv = from && S.scope.teacher && S.pendSave === from && !(S.next && S.next.from === from) && S.pre && S.pre.from === from && S.pre.r && S.pre.r.q && S.pre.r.ok && !S.pre.stale && !S.likeNext ? S.pre.r : null;
+  if (pkv) { nxPeek(pkv, from, opts); return; }                      // #239 Practice with teacher, the save still on its way: the peeked question at once (its save makes the server keep it)
   S.pre = null;                                                      // the peek / the branches only preload content + figures
   var bn = from && S.brNext && S.brNext.from === from ? S.brNext.r : null; S.brNext = null;
   if (bn) { S.br = null; S.next = null; renderQuestion(bn); return; }   // #226c the branch of the page's own outcome: at once (the save makes the server accept it)
@@ -396,6 +399,36 @@ function heldConfirm(r, opts) {
     if (c && !c.ok) $('#q-card').innerHTML = '<p class="empty">' + esc(c.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (/closed/.test(c.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + '</div>';
   }).catch(function () {});
 }
+/** #239 Practice with teacher: Next pressed while the last save is still on its way. The question the peek got (the teacher's
+ *  Up next 1, fixed when this question was served) shows at once — Check waits for its key. The save carried its qid, so the
+ *  server holds THIS question (if the teacher changed Up next meanwhile, the teacher's pick comes after it — #226c, a shown
+ *  question never changes). Rare fallback: the save brought another one → the server is asked to open the one on screen. */
+function nxPeek(pk, from, opts) {
+  S.pre = null; S.br = null; S.nx.path = 'peek';
+  var pv = {}; Object.keys(pk).forEach(function (k) { pv[k] = pk[k]; }); pv.pending = true; pv.attempt_id = ''; pv.k = ''; pv.tries = [];
+  renderQuestion(pv); nxDone(pv);
+  Promise.resolve(S.saving).then(function () {
+    var nx = S.next && S.next.from === from ? S.next : null; S.next = null;
+    if (S.cur !== pv) return;
+    if (nx && nx.ok && nx.q && nx.q.qid === pv.q.qid) { preConfirm(nx); heldConfirm(nx, opts); return; }
+    var o3 = {}; Object.keys(opts).forEach(function (k) { o3[k] = opts[k]; }); o3.show = pv.q.qid;
+    return API.nextQuestion(S.code, o3).then(function (r) {
+      if (S.cur !== pv) return;
+      if (r && r.ok && r.q && r.q.qid === pv.q.qid) { preConfirm(r); return; }
+      S.peekSwaps = (S.peekSwaps || 0) + 1;                            // should be 0 (the practice was closed / ended meanwhile)
+      if (r && !r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }
+      if (r && r.ok) { renderQuestion(r); return; }
+      $('#q-card').innerHTML = '<p class="empty">' + esc((r && r.msg) || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>';
+    });
+  }).catch(function (e) { if (S.cur === pv) $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
+}
+/** #239 Next → on screen: the time + the way it came go to Perf_Log (Practice with teacher always; elsewhere only when slow) and
+ *  to the teacher's Control ("Next took 7.8 s (waited for the save)"). Fire and forget. */
+function nxDone(r) {
+  var n = S.nx; if (!n || n.ms) return; n.ms = Date.now() - n.t0;
+  if (!S.scope.teacher && n.ms < 1500) return;
+  API.perfNote(S.code, { fn: 'next', ms: n.ms, path: n.path, scope: S.scope.teacher ? 'teacher' : S.scope.hw ? 'hw' : S.scope.pset ? 'practice set' : 'practice', session: S.scope.teacher || '' }).catch(function () {});
+}
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
  *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
 function prePeek(after) {
@@ -407,7 +440,24 @@ function prePeek(after) {
     if (!S.cur || S.cur.attempt_id !== aid || JSON.stringify(S.scope) !== sc) return;
     S.pre = p && p.ok && p.q && !p.k ? { from: aid, scope: sc, r: p } : null;
     if (S.pre) (p.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; });
+    if (S.pre && S.scope.teacher) planWatch(aid);
   }).catch(function () {});
+}
+/** #239 Practice with teacher: while this question is on screen (and its feedback), every 3 s the page asks for the stamp of the
+ *  teacher's last Up next change; newer than the peek → the peek is set aside (Next waits for the save, which brings the teacher's
+ *  pick) and the page peeks again. */
+function planWatch(aid) {
+  clearInterval(S.pvT);
+  S.pvT = setInterval(function () {
+    if (!S.cur || S.cur.attempt_id !== aid || !S.scope.teacher || !S.pre || S.pre.from !== aid || !$('#scr-q.on')) { clearInterval(S.pvT); return; }
+    if (S.pvBusy || document.hidden) return; S.pvBusy = true;
+    API.tsPlanV(S.code).then(function (c) {
+      S.pvBusy = false;
+      if (!c || !c.ok || !S.pre || S.pre.from !== aid || S.pre.stale || !(Number(c.v) > (Number(S.pre.r.pv) || 0))) return;
+      S.pre.stale = true; clearInterval(S.pvT);
+      if (S.cur && S.cur.attempt_id === aid && !S.pendSave && !(S.next && S.next.from === aid)) prePeek();
+    }).catch(function () { S.pvBusy = false; });
+  }, HELD_EVERY);
 }
 /** #226b placement + adaptive homework: while the student works on this question, the next one for EACH outcome (right fast /
  *  right / right slow / wrong or don't know) is fetched and kept (content; figures preloaded). The save brings the server's
@@ -477,6 +527,7 @@ function brQ(qid) { var hit = S.br && S.br.list.filter(function (x) { return x.q
 /** #71 the server opened the question that is already on screen: take its attempt + key, keep what the student did. */
 function preConfirm(r) {
   var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
+  if (cur && cur.wantCheck) r.wantCheck = true;
   if (r.pos) $('#q-no').textContent = r.pos;
   $('#q-pos').textContent = qPosText(r); bdSync();   // #214 · #215 · #216 board
   if (typeof notesSave === 'function') { notesSave(); if (TL.notes['S:']) { TL.notes['S:' + r.attempt_id] = TL.notes['S:']; delete TL.notes['S:']; } TL.notesKey = 'S:' + r.attempt_id; }
@@ -488,6 +539,7 @@ function preConfirm(r) {
 }
 function renderQuestion(r) {
   S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
+  if (S.nx && !S.nx.ms && !r.pending) nxDone(r);                     // #239
   var hn = $('#hlp-note'); if (hn) hn.classList.remove('on');   // #219 the note belongs to the question it was about
   if (typeof exqDrop === 'function') { if (typeof EXQ !== 'undefined' && EXQ) exqDrop(false); EXQ = null; }   // #217 an example card never stays over a new question
   if ($('#ex-panel') && !$('#ex-panel').classList.contains('hidden')) floatClose('ex-panel');   // #36 (Minh, from #40): See example closes on the next question
@@ -651,9 +703,11 @@ function check() {
     var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
     if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; }
   }
+  if (S.scope.teacher && S.pre && S.pre.from === aid && S.pre.r && S.pre.r.q && !S.pre.stale) nx.peek = S.pre.r.q.qid;   // #239 the question Next may show at once (the server keeps it)
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
+  S.pendSave = aid; sp.then(function () { if (S.pendSave === aid) S.pendSave = null; }, function () { if (S.pendSave === aid) S.pendSave = null; });   // #239
   sp.then(function (r) {
     if (r && r.ok && r.attempt_id && r.attempt_id !== aid) {          // #229 saved to the same question opened again (another page): follow it
       var a2 = r.attempt_id; if (S.cur && S.cur.attempt_id === aid) S.cur.attempt_id = a2; if (S.brNext && S.brNext.from === aid) S.brNext.from = a2; aid = a2;

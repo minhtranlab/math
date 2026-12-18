@@ -116,6 +116,7 @@ const ST = 'FX-T03';
     const lv = call('tsLive', TEACHER, 'FX-T01');
     check(lv.current && lv.current.attempt_id === shownT.aid && lv.upnext[0].qid === pick[1], 'Control: Now = the shown question' + (lv.current.kept ? ' (with the "comes after it" line)' : '') + ', Up next 1 = the pick ' + pick[1]);
     await tp.evaluate(c => { T.tab = 'with'; openTeacher(true); setTimeout(() => openControl && openControl(c), 300); }, 'FX-T01').catch(() => {});
+    await tp.waitForSelector('#scr-tc.on', { timeout: 15000 }).catch(() => {});   // #239 Next is faster now: Control is open before the steps below
     await ans2(); await s2.click('#q-check'); await s2.waitForSelector('#q-next');
     aT = await s2.evaluate(() => S.cur.attempt_id); await s2.waitForFunction(a => S.next && S.next.from === a, aT, { timeout: 15000 });
     await s2.click('#q-next'); await s2.waitForFunction(a => S.cur && S.cur.attempt_id !== a, aT, { timeout: 15000 });

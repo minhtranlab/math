@@ -37,9 +37,26 @@ function tsLen_(ts, mine, curQid) {
   });
   return { n: tsNMax_(ts), done: done, pos: done + 1 };
 }
+/** #239 Control and Present stay in sync (End / Close on one → the other shows Closing): the state of a student's practice in
+ *  the script cache, read by tsState every few seconds (no Sheet read). */
+/** #239 the teacher's last change to Up next (Assign next, Change / Swap / unlock, sub-skills): a time stamp in the cache. The
+ *  student page compares it with the stamp of its peek (every 3 s while a question is on screen) and peeks again when it is newer,
+ *  so the question that Next shows at once is still the teacher's Up next 1. */
+function tsPlanBump_(ts) { try { CacheService.getScriptCache().put('msb_tspv_' + normCode_(ts.student_code), String(Date.now()), 21600); } catch (e) {} }
+function tsPlanV_(code) { try { return Number(CacheService.getScriptCache().get('msb_tspv_' + normCode_(code)) || 0) || 0; } catch (e) { return 0; } }
+/** Browser call (student page, Practice with teacher, every 3 s while a question is on screen): {v}. Cache only. */
+function tsPlanV(code) { cachedReads_(); var st = requireStudent_(code); return { ok: true, v: tsPlanV_(st.student_code) }; }
+function tsStatePut_(ts, st) { try { CacheService.getScriptCache().put('msb_tsst_' + normCode_(ts.student_code), JSON.stringify({ sid: clean_(ts.session_id), st: st }), 21600); } catch (e) {} }
+/** Browser call (Control / Present, every 5 s while a practice is on screen): {sid, st: open | closing | closed}. Cache only. */
+function tsState(code, student) {
+  cachedReads_(); requireTeacher_(code);
+  var v = null; try { v = JSON.parse(CacheService.getScriptCache().get('msb_tsst_' + normCode_(student)) || 'null'); } catch (e) { v = null; }
+  return v || { sid: '', st: 'open' };
+}
 /** #172 a closing practice ends now (after its last question, or at once with End now). */
 function tsEnd_(ts, note) {
   if (!ts || clean_(ts.status) === 'closed') return;
+  tsStatePut_(ts, 'closed');                                                   // #239 Control + Present follow
   tsDropHeld_(ts);
   dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { status: 'closed', closed_at: nowIso_(), note: txt_(note || '') });
 }
@@ -167,7 +184,7 @@ function tsPlanEdit(code, student, i, spec) {
     var c = normCode_(student), ts = tsOpenFor_(c); if (!ts) throw new Error('SESSION: This practice is closed.');
     var mine = attemptsOf_(c), plan = tsPlan_(ts, c, mine); i = Math.max(0, Math.min(TS_PLAN_N - 1, Number(i) || 0)); spec = spec || {};
     var pl = tsPlanOf_(ts), x = plan[i];
-    if (spec.unlock) { if (i === 0) throw new Error('FORM: Question 1 is fixed — change it instead.'); pl[i] = null; dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { plan: txt_(JSON.stringify(pl)) }); return tsLive(code, c); }
+    if (spec.unlock) { if (i === 0) throw new Error('FORM: Question 1 is fixed — change it instead.'); pl[i] = null; dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { plan: txt_(JSON.stringify(pl)) }); tsPlanBump_(ts); return tsLive(code, c); }
     var p;
     if (spec.qid) {
       p = questionRow_(String(spec.qid));
@@ -188,7 +205,7 @@ function tsPlanEdit(code, student, i, spec) {
     plan.forEach(function (y, j) { pl[j] = j === 0 && y.fixed ? { qid: y.qid, by: y.by === 'app' ? 'app' : 'teacher' } : (y.by === 'teacher' ? { qid: y.qid, by: 'teacher' } : null); });
     pl[i] = { qid: clean_(p.qid), by: 'teacher' };
     var f = { plan: txt_(JSON.stringify(pl)) }; if (i === 0) { f.next_qid = txt_(clean_(p.qid)); f.next_set_at = nowIso_(); }
-    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f); tsPlanBump_(ts);   // #239
     var out = tsLive(code, c);
     if (!spec.qid && clean_(p.difficulty).toUpperCase() !== String(spec.level || x.level).toUpperCase()) out.note = 'No ' + String(spec.level || x.level).toUpperCase() + ' question left in ' + subskillName_(clean_(p.subskill)) + ' · nearest: ' + clean_(p.difficulty).toUpperCase();
     return out;
@@ -297,7 +314,7 @@ function tsSetSubs(code, student, subIds) {
     var f = { subskills: txt_(subs.join(',')), plan: txt_(JSON.stringify(pl)), begin_sub: subs.indexOf(clean_(ts.begin_sub)) >= 0 ? clean_(ts.begin_sub) : '',
             };
     if (clean_(ts.next_qid)) { var nr = questionRow_(clean_(ts.next_qid)); if (!nr || subs.indexOf(clean_(nr.subskill)) < 0) f.next_qid = ''; }
-    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f);
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, f); tsPlanBump_(ts);   // #239
     return tsLive(code, c);
   } finally { lock.releaseLock(); }
 }
@@ -314,7 +331,7 @@ function tsClose(code, sid, now) {
         open.forEach(function (a) { dataUpdate_(TAB.ATTEMPTS, a._row, { status: 'skipped', result: 'ended', finished_at: nowIso_(), step_credit: 0, counted: 'No' }); });
         tsEnd_(r, 'ended now');
       } else if (open.length) {                                                // #172 Close = finish this question: the rest of Up next is dropped
-        dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closing', plan: '', next_qid: '' }); closing = true;
+        dataUpdate_(TAB.TEACHER_SESSIONS, r._row, { status: 'closing', plan: '', next_qid: '' }); closing = true; tsStatePut_(r, 'closing');   // #239
       } else tsEnd_(r, '');
     }
     var h = tsHome0_(code, true); h.closing = closing; h.closing_sid = closing ? clean_(r.session_id) : '';
@@ -328,6 +345,11 @@ function tsClose(code, sid, now) {
  *  key and the hint. mode 'present' (the screen the teacher shares): the question, the tries and the current choice ONLY —
  *  no key, no hint, no status (Show answer asks tsAnswer). Both are read only when that screen opens or presses Refresh. */
 function tsLive(code, student, mode, have) {
+  var t0 = Date.now(), r = tsLive0_(code, student, mode, have);
+  perfLog_({ role: 'teacher', fn: 'tsLive', ms: Date.now() - t0, lock_ms: 0, path: String(mode || 'control'), session: r && r.session && r.session.session_id || '' });   // #239
+  return r;
+}
+function tsLive0_(code, student, mode, have) {
   freshReads_(); requireTeacher_(code);
   var c = normCode_(student), st = findStudent_(c);
   if (!st) throw new Error('SESSION: Student not found.');
@@ -372,6 +394,7 @@ function tsLive(code, student, mode, have) {
   var hl = helperOf_(cur), hv = open ? hlpLiveGet_(c) : {};                    // #219 ⚠ on this question: its tries so far + what the page saw since
   if (hv.a === clean_(cur.attempt_id) && hv.n) hl = { n: Math.max(hv.n, hl ? hl.n : 0), kinds: helperMerge_(hl ? hl.kinds : '', hv.kinds), sec: hl ? hl.sec : 0, at: hv.at ? fmtDate_(new Date(hv.at), 'HH:mm') : '' };
   out.current.helper = hl;
+  out.current.next_perf = sid && mode !== 'present' ? perfNextOf_(c) : null;   // #239 Control only: "Next took 7.8 s (…)"
   out.current.example = open && !!sid && clean_(cur.session_id) === sid && exLooking_(c, sid);   // #217 "<name> is looking at an example"                                // #226c on screen before the teacher changed Up next
   out.current.no = out.current.in_session ? inTs.indexOf(cur) + 1 : 0;                       // #86 "Q<n>" on Present's bottom bar
   if ((have || []).map(String).indexOf(out.current.qid) >= 0) {                              // #86 (SML #126): the screen holds this question
@@ -383,7 +406,7 @@ function tsLive(code, student, mode, have) {
                     tries: k.tries, typed: k.typed, hide_skill: true };                     // #86 (SML #118): no key, no level, no code
     if (out.current.q) delete out.current.q.rad_name;
     out.student = { name: out.student.name };
-    out.mode = 'present'; if (out.session) out.session = { session_id: out.session.session_id, items: inTs.map(function (a) { return clean_(a.attempt_id); }) };   // #88 Back / Forward
+    out.mode = 'present'; if (out.session) out.session = { session_id: out.session.session_id, items: inTs.map(function (a) { return clean_(a.attempt_id); }), closing: !!out.session.closing };   // #239 End on Present   // #88 Back / Forward
   } else out.mode = 'control';
   out.done = sid ? inTs.filter(function (a) { return clean_(a.status) === 'done'; }).length : 0;
   return out;
@@ -482,7 +505,7 @@ function tsAssignNext(code, student, qid) {
     if (!ts) throw new Error('SESSION: Assign "Practice with teacher" to this student first.');
     var r = questionRow_(qid); if (!r || clean_(r.status) !== 'live') throw new Error('SESSION: This question is not live.');
     var pl = tsPlanOf_(ts); pl[0] = { qid: String(qid), by: 'teacher' };   // #42/#47: = Up next slot 1
-    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { next_qid: txt_(qid), next_set_at: nowIso_(), plan: txt_(JSON.stringify(pl)) });
+    dataUpdate_(TAB.TEACHER_SESSIONS, ts._row, { next_qid: txt_(qid), next_set_at: nowIso_(), plan: txt_(JSON.stringify(pl)) }); tsPlanBump_(ts);   // #239
     return tsLive(code, c);
   } finally { lock.releaseLock(); }
 }

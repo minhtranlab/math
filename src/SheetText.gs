@@ -76,6 +76,7 @@ var TAB_TEXT_ = [
   ['Asks', 'One row per "Ask teacher" (assignment or practice question): note, open / resolved.'],
   ['Practice_Sets', 'One row per practice set a student started from Home (#46): the ticked sub-skills, 5 / 10 / 20 questions, open / done, right on the 1st try.'],
   ['Goals', 'One row per Daily goal (#219b): how many questions, how often (days), topics (Recommended / ticked skills), to a student or a class, from / to, status; versions = every change (each from the next period).'],
+  ['Perf_Log', 'Timing only (#239), the last 5 000 rows: date, page or server (role), call (fn), ms, ms waited for the lock, which way the next question came (path), session. No answers, no names.'],
   ['Goal_Periods', 'One row per Daily goal × student × period (#219b): size (goal + owed, at most 3 × goal), owed in / out, answered, the set, done / partial / missed / paused / open.'],
   ['Dictionary', 'Every column of every tab and what it means.']
 ];

@@ -103,6 +103,9 @@ run node t219_server_test.js        # #219 helper-tool signals: per try / questi
 run node t219_e2e_test.js           # #219 the note "Try it yourself first" (simulated signals), the teacher's ⚠
 run node t219b_server_test.js       # #219b Daily goal: periods, owed + cap, period end closes a half-done set, versions, pause / stop, picker (path only, ramp, spread)
 run node t219b_e2e_test.js          # #219b Daily goal: teacher form (third choice), Home card + ring, owed next day, student page line + strip, Edit / Pause
+run node t239_unit_test.js          # #239 add-on: an item's own unit (params.unit, e.g. dB) accepted after the answer
+run node t239_server_test.js        # #239 Next during the save shows the peek (same question held), Perf_Log, tsState
+run node t239_e2e_test.js           # #239 slow save: Next at once, teacher change after the peek, Control "Next took", Present End
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

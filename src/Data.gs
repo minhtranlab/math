@@ -18,7 +18,8 @@ var TAB = {
   TEACHER_SESSIONS: 'Teacher_Sessions',
   ASSIGNMENTS: 'Assignments', SETS: 'Sets', RESPONSES: 'Responses', ASKS: 'Asks',
   PRACTICE_SETS: 'Practice_Sets', EXAMPLES_LOG: 'Examples_Log',
-  GOALS: 'Goals', GOAL_PERIODS: 'Goal_Periods'   // #219b Daily goal
+  GOALS: 'Goals', GOAL_PERIODS: 'Goal_Periods',   // #219b Daily goal
+  PERF_LOG: 'Perf_Log'   // #239 timing (no student data)
 };
 
 /* ---------------- spreadsheet ---------------- */
@@ -117,9 +118,11 @@ function tabChanged_(name) {
  *  SpreadsheetApp.flush() (the writes are in the Sheet) → new cache tokens for the tabs this call wrote (a reader that
  *  read the Sheet before the flush cannot keep a stale copy under the new token) → releaseLock. tryOnly: null if busy. */
 var _dirtyTabs = {}, _inLock = false;
+var _lockWait = 0;   // #239 ms this call waited for the script lock (Perf_Log)
 function scriptLock_(ms, tryOnly) {
-  var l = LockService.getScriptLock();
+  var l = LockService.getScriptLock(), lw0 = Date.now();
   if (tryOnly) { if (!l.tryLock(ms)) return null; } else l.waitLock(ms);
+  _lockWait += Date.now() - lw0;
   _inLock = true;
   // #221 what this call read BEFORE the lock may be older than a write that finished while it waited (the page's "open" call
   // waiting behind the save of the same student): the version tokens are fetched again and the per-answer tabs re-read.
@@ -452,3 +455,24 @@ function dataRenameStudentCode_(oldC, newC) {
   return out;
 }
 
+
+/* ---------------- #239 Perf_Log: light timing, no student data (date, role, fn, ms, lock_ms, path, session) ---------------- */
+var PERF_BUF_KEY_ = 'msb_perf_buf', PERF_FLUSH_N_ = 25, PERF_KEEP_ = 5000;
+/** One timing row → a small buffer in the script cache; written to Perf_Log (25 rows at a time) by a call that already holds
+ *  the lock. Best effort: a row may be lost when two calls write the buffer at once (it is only timing). */
+function perfLog_(row) {
+  try {
+    var c = CacheService.getScriptCache(), b = []; try { b = JSON.parse(c.get(PERF_BUF_KEY_) || '[]'); } catch (e) { b = []; }
+    b.push({ date: nowIso_(), role: String(row.role || ''), fn: String(row.fn || '').slice(0, 30), ms: Math.round(Number(row.ms) || 0),
+             lock_ms: Math.round(Number(row.lock_ms) || 0), path: String(row.path || '').slice(0, 30), session: String(row.session || '').slice(0, 40) });
+    if (b.length > 200) b = b.slice(-200);
+    if (b.length >= PERF_FLUSH_N_ && _inLock) { c.remove(PERF_BUF_KEY_); perfWrite_(b); } else c.put(PERF_BUF_KEY_, JSON.stringify(b), 21600);
+  } catch (e) { console.warn('perf log: ' + e); }
+}
+function perfWrite_(rows) {
+  try {
+    dataAppend_(TAB.PERF_LOG, rows);
+    var sh = sheet_(TAB.PERF_LOG), n = sh.getLastRow() - 1;
+    if (n > PERF_KEEP_ + 500) { sh.deleteRows(2, n - PERF_KEEP_); delete _tables[TAB.PERF_LOG]; tabChanged_(TAB.PERF_LOG); }   // keep the last 5 000 rows
+  } catch (e) { console.warn('perf write: ' + e); }
+}

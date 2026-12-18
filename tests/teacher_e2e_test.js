@@ -118,6 +118,8 @@ async function draw(pg, sel, x0, y0, x1, y1) {
     check(E.st.gas.table('Teacher_Sessions')[0].next_qid === 'FX-006', 'Assign next → stored (FX-006), shown "Next: FX-006" on Control');
 
     console.log('student: the assigned next question, then the app picks');
+    await sp.waitForFunction(() => S.pre && S.pre.r && S.pre.r.q && S.pre.r.q.qid === 'FX-006', null, { timeout: 15000 });   // #239 within 3 s the page sees the teacher's change and peeks again
+    check(true, 'student page: the teacher\'s change seen within 3 s → peeked again (FX-006)');
     await sp.click('.ch[data-l="B"]'); await sp.click('#q-check'); await sp.waitForSelector('.fb.ok');
     await sp.waitForSelector('#q-next'); await sp.click('#q-next');
     await sp.waitForFunction(() => S.cur && S.cur.q.qid === 'FX-006');

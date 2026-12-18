@@ -131,17 +131,22 @@ function preLock_() {
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
-  profStart_(); var t0 = Date.now();
+  profStart_(); var t0 = Date.now(); _lockWait = 0;
   preLock_(); profMark_('prelock');
   var lock = scriptLock_(20000); profMark_('lock');
-  try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; out._t = profOut_(); return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
+  try { var out = nextQuestion_(code, opts || {}); out._ms = Date.now() - t0; out._t = profOut_();
+        perfLog_({ role: 'server', fn: 'nextQuestion', ms: out._ms, lock_ms: _lockWait, path: perfScope_(opts) + (opts && opts.confirm ? ' confirm' : opts && opts.show ? ' show' : out.ok ? '' : ' none'), session: opts && opts.teacher || '' });   // #239
+        return out; } finally { lock.releaseLock(); }   // _ms: server time (speed checks)
 }
+/** #239 the scope of a call for Perf_Log */
+function perfScope_(o) { o = o || {}; return o.teacher ? 'teacher' : o.hw ? 'hw' : o.pset ? 'practice set' : o.review ? 'review' : 'practice'; }
 /** Browser call (#71, the SML #123 pattern): the CONTENT of the question Next would open — no key, no attempt, nothing
  *  written, no lock — so the page can show it at once on Next. The real Next (nextQuestion) still decides under the lock;
  *  the page swaps if it picks something else. opts = the scope + after (the open question's qid). */
 function peekNext(code, opts) {
-  var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from;
-  try { return nextQuestion_(code, o); } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
+  var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from; var t0 = Date.now();
+  try { var pv = o.teacher ? tsPlanV_(code) : 0, r = nextQuestion_(code, o); if (o.teacher && r && r.ok) r.pv = pv; if (o.teacher) perfLog_({ role: 'server', fn: 'peekNext', ms: Date.now() - t0, path: 'teacher', session: o.teacher }); return r; }   // #239
+  catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
 }
 /** #226b / #226c (Minh 12/12 22:40 — FAST AND CORRECT, NEVER SWAP) placement + adaptive homework: the SERVER prepares the
  *  next question with the real algorithm for EACH outcome of the open one — right 1st try fast / normal / slow, right on a later
@@ -200,6 +205,12 @@ function nextBranches(code, opts) {
  *  the held one is dropped (never seen) and the teacher's pick comes back as the new held question — so the teacher's pick is
  *  shown when it arrives before Next. Read-only unless it changed. */
 function tsHeldCheck(code, aid, device) {
+  var t0 = Date.now(); _lockWait = 0;
+  var r = tsHeldCheck0_(code, aid, device);
+  perfLog_({ role: 'server', fn: 'tsHeldCheck', ms: Date.now() - t0, lock_ms: _lockWait, path: r && r.same ? 'same' : 'changed', session: '' });   // #239
+  return r;
+}
+function tsHeldCheck0_(code, aid, device) {
   requireStudent_(code);
   var chk = function () {
     var ts = tsActiveFor_(code); if (!ts) return { ok: true, same: true };
@@ -293,6 +304,13 @@ function nextQuestionF_(code, opts) {
       if (!ca || !tsHeld_(ca)) return { ok: true, attempt_id: String(opts.confirm), confirmed: true };   // already opened by its save (or gone): nothing to do, nothing new
       open = ca;
     }
+    if (ts && opts.show && !opts.dry && !opts.prefetch) {                       // #239 the page already shows this question (from the peek): it is opened, never replaced
+      opts.shown = true;
+      if (open && tsHeld_(open) && clean_(open.qid) !== String(opts.show) && !triesOf_(open.attempt_id).length) {   // the held one was never shown: it goes (the teacher's pick stays Up next 1)
+        dataUpdate_(TAB.ATTEMPTS, open._row, { status: 'skipped', result: 'pre_replaced', finished_at: nowIso_(), step_credit: 0, counted: 'No' });
+        mine = attemptsOf_(code); open = null;
+      }
+    }
     if (ts && open && !opts.dry && !opts.prefetch && tsHeld_(open)) {            // #221 the question handed out with the save: the student opens it now
       var hk = tsPick_(ts, code, mine);                                         // what the practice would give now (the teacher may have changed it meanwhile)
       if (hk.qid && hk.qid === clean_(open.qid)) {
@@ -332,7 +350,14 @@ function nextQuestionF_(code, opts) {
       if (ps && pool.length) var pp = { pos: psDone_(code, clean_(ps.pset_id)).length + 1 };
     }
     if (likeA && pool.length) {} else if (ts) {                                // Practice with teacher (#9 v2)
-      var pk = tsPick_(ts, code, mine);
+      var pk = tsPick_(ts, code, mine), slot1 = pk.qid || '';
+      var wantQ = !opts.dry ? String(opts.prefetch ? opts.peek || '' : opts.show || '') : '';   // #239 the page may already show it (from the peek)
+      if (wantQ && wantQ !== slot1) {
+        var wr2 = pool.filter(function (r) { return clean_(r.qid) === wantQ; })[0], subsT = String(ts.subskills || '').split(',').map(function (x) { return x.trim(); });
+        var usedT = mine.some(function (x) { return clean_(x.session_id) === clean_(ts.session_id) && clean_(x.qid) === wantQ && clean_(x.status) === 'open'; });   // (like the picker: a question done before may come again; never one that is open)
+        if (wr2 && subsT.indexOf(clean_(wr2.subskill)) >= 0 && !usedT && libQuestion_(wantQ)) { pk = { sub: clean_(wr2.subskill), level: clean_(wr2.difficulty).toUpperCase(), qid: wantQ }; brNote = 'peek kept: Up next 1 was ' + (slot1 || 'none'); }
+      }
+      var notSlot1 = !!(pk.qid && pk.qid !== slot1);
       if (!pk.sub) return { ok: false, empty: true, done_all: pk.done_all, msg: pk.msg };
       kind = 'teacher'; sub = pk.sub; level = pk.level; forced = pk.qid;
       pool = pool.filter(function (r) { return clean_(r.subskill) === sub; });
@@ -400,7 +425,7 @@ function nextQuestionF_(code, opts) {
               skill: txt_(clean_(pick.skill)), difficulty: clean_(pick.difficulty), started_at: nowIso_(), status: 'open', n_tries: 0, n_hints: 0,
               device: txt_(String(opts.device || '').slice(0, 40)), level_at_start: level, session_id: ts ? clean_(ts.session_id) : '' };
  dataAppend_(TAB.ATTEMPTS, [a]); profMark_('write');
-    if (ts && !opts.prefetch) tsUsed_(ts, q.qid);                               // #42: Assign next used up + Up next moves up (#221 a question handed out with the save: when it is opened)
+    if (ts && !opts.prefetch && !(typeof notSlot1 !== 'undefined' && notSlot1)) tsUsed_(ts, q.qid);   // #42: Assign next used up + Up next moves up (#221 a question handed out with the save: when it is opened) · #239 a shown peek that is not Up next 1: the teacher's pick stays Up next 1
     a.attempt_id = String(a.attempt_id); a.subskill = clean_(pick.subskill);
     var done = mine.filter(function (x) { return clean_(x.status) === 'done'; }).length;
     var out = questionPayload_(a, q, scope); out.n_done = done; out.pool_n = pool.length;
@@ -496,7 +521,7 @@ function helperMerge_(a, b) { return helperKinds_(String(a || '') + ',' + String
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
-  profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now();
+  profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now(); _lockWait = 0;
   preLock_(); profMark_('prelock');
   var lock = scriptLock_(20000); profMark_('lock');
   try {
@@ -602,10 +627,11 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     }
     if (nextOpts && typeof nextOpts === 'object' && nextOpts.teacher && clean_(a.kind) === 'teacher' && out.finished && !out.ts_ended && tsr && clean_(tsr.status) === 'open' &&
         String(nextOpts.teacher) === clean_(tsr.session_id)) {                    // #221 Practice with teacher: the next question with the save too (held until opened)
-      try { var nt = nextQuestion_(code, { teacher: String(nextOpts.teacher), after: q.qid, prefetch: true, device: 'pre:' + String(nextOpts.device || '').slice(0, 30) });
+      try { var nt = nextQuestion_(code, { teacher: String(nextOpts.teacher), after: q.qid, prefetch: true, device: 'pre:' + String(nextOpts.device || '').slice(0, 30), peek: nextOpts.peek ? String(nextOpts.peek) : '' });   // #239 peek: the page may already show it
             if (nt && nt.ok) { out.next = nt; out.next.from = clean_(a.attempt_id); } } catch (e) { out.next = null; }
     }
     profMark_('next'); out._ms = Date.now() - t0; out._t = profOut_();
+    perfLog_({ role: 'server', fn: 'submitTry', ms: out._ms, lock_ms: _lockWait, path: perfScope_(nextOpts) + (out.next && out.next.ok ? ' +next' + (out.next.peek_kept ? ' (peek)' : '') : ''), session: nextOpts && nextOpts.teacher || '' });   // #239
     return out;
   } finally { lock.releaseLock(); }
 }

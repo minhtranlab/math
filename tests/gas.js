@@ -129,6 +129,7 @@ class Sheet {
   isSheetHidden() { return !!this.hidden; }
   getMaxRows() { return this.maxRows; }
   insertRowsAfter(a, n) { this.maxRows += n; this.grows++; }
+  deleteRows(start, n) { this.rows.splice(start - 1, n); }   // #239 Perf_Log keeps its last 5 000 rows
   getLastRow() { let n = 0; this.rows.forEach((r, i) => { if (r.some(v => v !== '' && v !== null && v !== undefined)) n = i + 1; }); return n; }
   getLastColumn() { let c = 0; this.rows.forEach(r => r.forEach((v, j) => { if (v !== '' && v !== null && v !== undefined) c = Math.max(c, j + 1); })); return c; }
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }

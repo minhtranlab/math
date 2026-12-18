@@ -115,6 +115,46 @@ function candHtml(items, act) {
 }
 
 
+var NX_WORDS = { held: 'came with the save', peek: 'shown at once', save: 'waited for the save', server: 'cold pick' };   // #239
+/* ---------------- #239 End on Present (= Control's Close practice, #172) + Control ↔ Present in sync ---------------- */
+/** Present's End and its line: open → End · closing → "Ending — student is finishing the last question" (Present refreshes
+ *  itself every 5 s until the report) · ended / no practice → no End. */
+function tpEnding(st) {
+  var P = W.pres; if (!P) return; P.st = st;
+  var b = $('#tp-end'), line = $('#tp-ending');
+  b.classList.toggle('hidden', st === 'ended' || st === 'none'); b.disabled = st !== 'open'; b.classList.remove('arm');
+  b.textContent = st === 'closing' ? 'Ending…' : 'End';
+  line.classList.toggle('hidden', st !== 'closing');
+  clearInterval(P.endT); P.endT = 0;
+  if (st === 'closing') P.endT = setInterval(function () { if (W.pres !== P || !$('#scr-tp').classList.contains('on')) { clearInterval(P.endT); return; } P.view = ''; presentLoad(); }, 5000);
+}
+$('#tp-end').addEventListener('click', function () {        // tap twice, like Control's Close practice
+  var b = this, P = W.pres, d = P && P.d; if (!d || !d.session || !d.session.session_id || P.st !== 'open') return;
+  if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Tap again to end'; setTimeout(function () { if (b.classList.contains('arm')) { b.classList.remove('arm'); b.textContent = 'End'; } }, 4000); return; }
+  b.disabled = true; b.classList.remove('arm'); b.textContent = 'Ending…';
+  API.tsClose(S.teacher, d.session.session_id).then(function (r) {        // #172 the student finishes ONLY the question on screen; Up next is dropped
+    tsBus({ code: P.code, st: r.closing ? 'closing' : 'closed' });
+    if (r.closing) tpEnding('closing'); P.view = ''; presentLoad();
+  }).catch(function (e) { b.disabled = false; b.textContent = 'End'; $('#tp-stamp').textContent = API.msg(e); });
+});
+/** The other screen (this browser: at once; another device: within 5 s) — a practice that started closing / closed is shown so. */
+var TS_BUS = null; try { TS_BUS = new BroadcastChannel('msb_ts'); TS_BUS.onmessage = function (e) { tsHeard(e.data || {}); }; } catch (e) {}
+function tsBus(m) { try { if (TS_BUS) TS_BUS.postMessage(m); } catch (e) {} }
+function tsHeard(m) {
+  if (!m || !m.code) return;
+  if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on')) { var se = W.ctl.d && W.ctl.d.session; if (se && !se.closing && (m.st === 'closing' || m.st === 'closed')) controlLoad(); }
+  if (W.pres && W.pres.code === m.code && $('#scr-tp').classList.contains('on') && W.pres.st === 'open' && (m.st === 'closing' || m.st === 'closed')) { W.pres.view = ''; presentLoad(); }
+}
+setInterval(function () {
+  if (document.hidden) return;
+  var ctl = W.ctl && $('#scr-tc').classList.contains('on') && W.ctl.d && W.ctl.d.session && !W.ctl.d.session.closing,
+      pre = !ctl && W.pres && $('#scr-tp').classList.contains('on') && W.pres.st === 'open' && W.pres.d && W.pres.d.session;
+  var code = ctl ? W.ctl.code : pre ? W.pres.code : '', sid = ctl ? W.ctl.d.session.session_id : pre ? W.pres.d.session.session_id : '';
+  if (!code || !sid || TS_ST_BUSY) return; TS_ST_BUSY = true;
+  API.tsState(S.teacher, code).then(function (s) { TS_ST_BUSY = false; if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
+}, 5000);
+var TS_ST_BUSY = false;
+
 /* ---------------- Present: the clean screen to share ---------------- */
 function openPresent(code) {
   W.pres = { code: code, aid: '', key: null, keyP: null, revealed: '', view: '', items: [], at: {}, ink: {}, busy: false, lastAt: 0 };
@@ -254,6 +294,7 @@ function tsSumHtml(sm, code) {
 function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
   var c = d.current, tx = $('#tp-ex');
+  tpEnding(d.ended ? 'ended' : d.session && d.session.closing ? 'closing' : d.session ? 'open' : 'none');   // #239
   if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
     W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = 'Practice with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
     $('#tp-card').innerHTML = tsSumHtml(d.summary, W.pres.code);
@@ -350,6 +391,7 @@ function renderControl(d) {
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.example) lines.unshift('<span class="exlook">' + esc((d.student && d.student.name) || 'The student') + ' is looking at an example</span>');   // #217 C
   if (c.helper && c.helper.n) lines.unshift('<span class="hlpline">⚠ Helper tool? ' + esc(hlpWords(c.helper)) + (c.helper.n > 1 ? ' (' + c.helper.n + '×)' : '') + (c.helper.at ? ' · ' + esc(c.helper.at) : '') + '</span>');   // #219
+  if (c.next_perf && c.next_perf.ms >= 1000) lines.push('<span class="muted nxperf">Next took ' + (c.next_perf.ms / 1000).toFixed(1) + ' s (' + esc(NX_WORDS[c.next_perf.path] || c.next_perf.path) + ') · ' + esc(c.next_perf.at || '') + '</span>');   // #239
   if (c.kept) lines.push('<span class="keptl">This question was already on the student\'s screen when you changed Up next — your pick (Up next 1) comes after it.</span>');   // #226c
   if (c.hint) lines.push('Hint used by the student');
   if (!c.in_session) lines.push('<span class="muted">(not from Practice with teacher)</span>');
@@ -608,7 +650,7 @@ $('#tc-close').addEventListener('click', function () {      // tap twice: closin
   b.disabled = true; b.classList.remove('arm');
   var sid = d.session.session_id;
   API.tsClose(S.teacher, sid).then(function (r) {                                   // #172 Close = the student finishes the question on screen
-    W.d = r; W.ctl.closing = sid;
+    W.d = r; W.ctl.closing = sid; tsBus({ code: W.ctl.code, st: r.closing ? 'closing' : 'closed' });   // #239 Present follows
     if (r.closing) controlLoad(); else ctlReport();
   }).catch(function (e) { b.disabled = false; b.textContent = 'Close practice'; $('#tc-state').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(API.msg(e)) + '</p>'); });
 });

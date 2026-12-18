@@ -28,7 +28,7 @@ const { TEACHER } = require('./server');
     console.log('1. one bar less: no "Q" bar on top; A− / A+ · Refresh · "Q<n> · updated" in the bottom bar');
     await tp.click('#tp-refresh'); await tp.waitForFunction(() => /updated/.test(document.querySelector('#tp-stamp').textContent));
     const bar = await tp.evaluate(() => ({ qbar: !!document.querySelector('#scr-tp .qbar'), foot: [...document.querySelectorAll('#scr-tp .qfoot .qf-r button')].map(b => b.textContent.trim()).join(' '), stamp: document.querySelector('#tp-stamp').textContent, top: !!document.querySelector('#scr-tp .qtop #tp-refresh') }));
-    check(!bar.qbar && !bar.top && bar.foot === 'A− A+ Refresh' && /^Q1 · updated \d\d:\d\d:\d\d$/.test(bar.stamp), 'no Q bar, no Refresh on top; bottom bar "' + bar.foot + '" + "' + bar.stamp + '"');
+    check(!bar.qbar && !bar.top && bar.foot === 'A− A+ Refresh End' && /^Q1 · updated \d\d:\d\d:\d\d$/.test(bar.stamp), 'no Q bar, no Refresh on top; bottom bar "' + bar.foot + '" + "' + bar.stamp + '"');
 
     console.log('2. Show answer at once (key loaded in the background); the student still gets "answer shown"');
     await tp.waitForTimeout(2200);                                    // the teacher looks at the question (the key arrives meanwhile)
