@@ -43,8 +43,10 @@ function mySkillsOf_(c) {
   var pathSkills = act.length ? skills.map(function (k) { var x = Object.assign({}, k); x.subs = k.subs.filter(function (u) { return actSet[u.id]; }); x.n = x.subs.length; x.solid = x.subs.filter(function (u) { return u.solid; }).length; return x; })
     .filter(function (k) { return k.n; }) : skills;
   var pAll = []; pathSkills.forEach(function (k) { pAll = pAll.concat(k.subs); });
+  var units = act.length ? msUnits_(c, skills, actSet) : null;   // #250 a path with units: My path goes by its units
+  if (units) { pAll = []; units.units.concat(units.loose ? [units.loose] : []).forEach(function (U) { U.skills.forEach(function (k) { pAll = pAll.concat(k.subs); }); }); }
   return { ok: true, skills: skills, week_gain: gains, n_solid: all.filter(function (p) { return p.solid; }).length, n: all.length,
-           path_on: act.length > 0, path: { skills: pathSkills, n: pAll.length, n_solid: pAll.filter(function (p) { return p.solid; }).length }, all: act.length ? null : allMaths_(c, byId, idx, live) };   // #215 a path: no "All maths" (only the path)
+           path_on: act.length > 0, path: { skills: pathSkills, units: units, n: pAll.length, n_solid: pAll.filter(function (p) { return p.solid; }).length }, all: act.length ? null : allMaths_(c, byId, idx, live) };   // #215 a path: no "All maths" (only the path)
 }
 /** #79 "All maths": every topic → skill → sub-skill that has live questions (or was practised), each with its level (not
  *  started = grey) + a short summary: strongest / weakest skills (of the started ones) and what is not started yet. */
@@ -67,4 +69,27 @@ function allMaths_(c, practised, idx, live) {
   return { topics: topics, summary: { strong: strong.map(function (k) { return k.name; }), weak: weak.map(function (k) { return k.name; }),
            not_started: topics.filter(function (T) { return !T.started; }).map(function (T) { return T.name; }),
            n_skills: sk.length, n_started: st.length } };
+}
+
+/** #250 (Minh 18/12) a student whose path has units: My skills goes by those units, in path order — "Unit 1 · name", "Unit 2 …"
+ *  (the units and names the teacher's Path page shows), each sub-skill once, its skill rows inside the unit (a skill split over
+ *  two units shows in each with its own sub-skills); path sub-skills with no unit → "Not in a unit"; sub-skills practised that are
+ *  not on the path → one last group "Other skills" (shown closed). A path with no units (or no path): null → as before. */
+function msUnits_(c, skills, actSet) {
+  var U = plUnits_(c); if (!U.length || U[0].by === 'topic') return null;
+  var sub = {}, skOf = {}; skills.forEach(function (k) { k.subs.forEach(function (x) { sub[x.id] = x; skOf[x.id] = k; }); });
+  var inPath = {}; pathSubskills_(c).forEach(function (u) { inPath[u] = 1; });
+  var placed = {};
+  var group = function (ids) {
+    var out = [], by = {};
+    ids.forEach(function (u) { var x = sub[u]; if (!x || placed[u]) return; placed[u] = 1; var k = skOf[u], K = by[k.id];
+      if (!K) { K = by[k.id] = { id: k.id, name: k.name, topic: k.topic, n: 0, solid: 0, subs: [] }; out.push(K); }
+      K.subs.push(x); K.n++; if (x.solid) K.solid++; });
+    return out;
+  };
+  var units = U.map(function (u) { return { unit: u.unit, name: u.name, skills: group(u.subs.filter(function (id) { return actSet[id]; })) }; }).filter(function (u) { return u.skills.length; });
+  var rest = Object.keys(sub).filter(function (u) { return !placed[u]; }).sort(function (a, b) { return (skillIdx_().order[a] || 999) - (skillIdx_().order[b] || 999); });
+  var loose = group(rest.filter(function (u) { return inPath[u] && actSet[u]; }));
+  var other = group(rest.filter(function (u) { return !inPath[u] && (sub[u].started || actSet[u]); }));
+  return { units: units, loose: loose.length ? { unit: '', name: 'Not in a unit', skills: loose } : null, other: other.length ? { unit: '', name: 'Other skills', skills: other } : null };
 }

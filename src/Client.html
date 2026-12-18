@@ -257,18 +257,35 @@ function msPathHtml(d) {
   if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practiced.</p>';
   if (!p.n) return h + '<p class="empty">Nothing practiced yet — tick sub-skills on Home and press Start.</p>';
   h += '<div class="rcard ms9">';
+  var started = function (ks) { return ks.filter(function (x) { return x.subs.some(function (u) { return u.started; }); }).length + ' of ' + ks.length + ' started'; };
+  if (p.units) {   // #250 a path with units: Unit 1 · name, Unit 2 … (path order) → skill rows; "Other skills" last, closed
+    p.units.units.concat(p.units.loose ? [p.units.loose] : []).forEach(function (U) {
+      h += '<p class="ms9-t ms9-u"><span>' + (U.unit ? 'Unit ' + esc(U.unit) + (U.name ? ' · ' + esc(U.name) : '') : esc(U.name)) + '</span><span>' + started(U.skills) + '</span></p>';
+      U.skills.forEach(function (k) { h += msSkillRow(k, g, 'u' + U.unit + '|'); });
+    });
+    var O = p.units.other;
+    if (O) { var oo = !!MS.open['other|']; h += '<button type="button" class="ms9-t ms9-o' + (oo ? ' on' : '') + '" data-ms9="other|" aria-expanded="' + oo + '"><span><span class="car">' + (oo ? '▾' : '▸') + '</span> Other skills</span><span>' + started(O.skills) + '</span></button>';
+      if (oo) O.skills.forEach(function (k) { h += msSkillRow(k, g, 'o|'); }); }
+    return h + '</div>';
+  }
   var lastT = null;
   p.skills.forEach(function (k) {
     if (k.topic !== lastT) { lastT = k.topic; var ks = p.skills.filter(function (x) { return x.topic === k.topic; });
-      h += '<p class="ms9-t"><span>' + esc(k.topic || 'Skills') + '</span><span>' + ks.filter(function (x) { return x.subs.some(function (u) { return u.started; }); }).length + ' of ' + ks.length + ' started</span></p>'; }
-    var open = !!MS.open[k.id], pos = msAvg(k.subs, function (x) { return x.position; }), gn = msAvg(k.subs, g), live = k.subs.filter(function (u) { return u.n_live; });
-    h += '<button type="button" class="ms9-r' + (open ? ' on' : '') + '" data-ms9="' + esc(k.id) + '" aria-expanded="' + open + '"><span class="car">' + (open ? '▾' : '▸') + '</span><span class="nm">' + esc(k.name) + '</span>' + blocks9(pos, gn) + b9plus(gn) + '</button>';
+      h += '<p class="ms9-t"><span>' + esc(k.topic || 'Skills') + '</span><span>' + started(ks) + '</span></p>'; }
+    h += msSkillRow(k, g, '');
+  });
+  return h + '</div>';
+}
+/** One skill row (9 blocks = the mean of its sub-skills here) → ▸ opens its sub-skills. pre keeps a skill shown in two units apart. */
+function msSkillRow(k, g, pre) {
+  var h = '', key = pre + k.id;
+  var open = !!MS.open[key], pos = msAvg(k.subs, function (x) { return x.position; }), gn = msAvg(k.subs, g), live = k.subs.filter(function (u) { return u.n_live; });
+    h += '<button type="button" class="ms9-r' + (open ? ' on' : '') + '" data-ms9="' + esc(key) + '" aria-expanded="' + open + '"><span class="car">' + (open ? '▾' : '▸') + '</span><span class="nm">' + esc(k.name) + '</span>' + blocks9(pos, gn) + b9plus(gn) + '</button>';
     if (open) h += '<div class="ms9-subs">' + k.subs.map(function (x) {
       return '<div class="ms9-s' + (x.started ? '' : ' ns') + '"><span class="nm">' + esc(x.name) + '<span class="msx">' + (x.n_ex ? '<button class="link" type="button" data-exopen="' + esc(x.id) + '">Example</button>' : '') + khanHtml(x.khan) + '</span></span>' +
         blocks9(x.position, g(x), true) + b9plus(g(x)) + (x.n_live ? '<button class="btn ghost small" type="button" data-start="sub" data-id="' + esc(x.id) + '">Practice</button>' : '<span></span>') + '</div>'; }).join('') +
       (live.length ? '<div class="ms9-go"><button class="btn small" type="button" data-start="skill" data-ids="' + esc(live.map(function (u) { return u.id; }).join(',')) + '">Practise 5 · this skill</button></div>' : '') + '</div>';
-  });
-  return h + '</div>';
+  return h;
 }
 function msPathHtmlOld(d) {
   var p = d.path, h = '<p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
