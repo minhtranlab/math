@@ -40,6 +40,9 @@ const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
     await sp.mouse.move(box.x + 6, box.y + 6); await sp.mouse.down(); await sp.mouse.move(box.x + box.w * 0.6, box.y + 60, { steps: 4 }); await sp.mouse.up(); await sleep(250);
     check(!(await note()), 'a short drag (not across, not down) → nothing');
     if (await sp.$('#q-card .ch')) { await sp.click('#q-card .ch >> nth=0'); await sleep(200); check(!(await note()), 'picking an answer → nothing'); }
+    const bar = await sp.$eval('.qbar', e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, h: r.height }; });
+    await sp.mouse.move(bar.x + 30, bar.y + bar.h / 2); await sp.mouse.down(); await sp.mouse.move(box.x + box.w - 8, box.y + box.h - 8, { steps: 8 }); await sp.mouse.up(); await sleep(250);
+    check(!(await note()), '#236 a drag started on the question toolbar (Example / Mark) → nothing');
     await sp.mouse.move(box.x + 6, box.y + 6); await sp.mouse.down(); await sp.mouse.move(box.x + box.w - 8, box.y + box.h - 8, { steps: 8 }); await sp.mouse.up(); await sleep(250);
     check(await note() === 'Try it yourself first', 'top-left → bottom-right across the question → the note');
     const a2 = await right(); await sleep(400);
@@ -69,10 +72,13 @@ const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
     await sp.evaluate(() => window.dispatchEvent(new Event('blur'))); await sleep(2300);
     check(!(await note()), 'while away: no note yet');
     await sp.evaluate(() => window.dispatchEvent(new Event('focus'))); await sleep(200);
-    check(await note() === 'Try it yourself first', 'back after 2 s+ → the note');
+    check(!(await note()), '#236 back after 2.3 s → nothing (the rule is ≥ 30 s now)');
+    await sp.evaluate(() => { window.dispatchEvent(new Event('blur')); }); await sleep(100);
+    await sp.evaluate(() => { HLP.leftAt -= 31000; window.dispatchEvent(new Event('focus')); }); await sleep(200);   // 31 s away (clock moved back, no real wait)
+    check(await note() === 'Try it yourself first', 'back after 31 s → the note');
     const a4 = await right(); await sleep(400);
     const t4 = T('Tries').find(t => t.attempt_id === a4);
-    check(t4.helper_kinds === 'away' && Number(t4.helper_sec) >= 2, 'the try: away ' + t4.helper_sec + ' s');
+    check(t4.helper_kinds === 'away' && Number(t4.helper_sec) >= 30, 'the try: away ' + t4.helper_sec + ' s');
     if (await sp.$('#q-next')) {
       await next(a4);
       await sp.evaluate(() => { window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('focus')); }); await sleep(200);

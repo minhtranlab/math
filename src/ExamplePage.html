@@ -19,7 +19,7 @@ function exCardHtml(e, teacher) {
   // #28 (BRAIN §5 #44, #50): the book source sits behind a small ⓘ on the teacher screen (tap = show, tap again = hide), so a
   // projected screen does not show it; students never get it at all.
   return '<p class="exlvl">' + esc(e.level) + (teacher && e.source ? ' <button type="button" class="exinfo" data-exinfo aria-expanded="false" title="Book source" aria-label="Book source">ⓘ</button><span class="exsrc" hidden>' + esc(e.source) + '</span>' : '') + '</p><div class="stem">' + e.stem_html + '</div>' +
-    e.figures.map(function (f) { return '<div class="fig"><img src="' + f.src + '" alt="' + esc(f.alt) + '"></div>'; }).join('');
+    e.figures.map(function (f) { return f.html ? '<div class="fig figtab">' + f.html + '</div>' : '<div class="fig"><img src="' + f.src + '" alt="' + esc(f.alt) + '"></div>'; }).join('');   // #236 a table figure
 }
 function exTabs(list, i, attr) {
   return list.length > 1 ? '<div class="extabs" role="tablist">' + list.map(function (e, k) { return '<button type="button" class="mini' + (k === i ? ' on' : '') + '" ' + attr + '="' + k + '">' + esc(e.level) + '</button>'; }).join('') + '</div>' : '';

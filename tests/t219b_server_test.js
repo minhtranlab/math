@@ -148,7 +148,18 @@ console.log('[picker]');
   C.dataAppend_('Review', [{ student_code: ST, qid: 'FX-G001', subskill: 'TRIG.BR.READ', attempt_id: 'A-test', reason: 'assignment', added_at: new Date().toISOString(), status: 'open', note: '' }]);
   const hurtSubs = [...new Set(C.openReview_(ST).map(r => r.subskill))], plan = C.goalRecPlan_(ST, 5, 'seed-h');
   check(hurtSubs.length >= 1 && hurtSubs.includes('TRIG.BR.READ') && hurtSubs.every(u => plan.slice(0, hurtSubs.length).includes(u)), 'what to practise first: the sub-skills with a wrong answer not fixed (open Review: ' + hurtSubs.join(', ') + ') come first (' + plan.join(', ') + ')');
-  check(C.goalRecPlan_('FX-T02', 5, 's').length === 0, 'no path → Recommended has nothing (the teacher is told: no_path)');
+  check(C.goalRecPlan_('FX-T02', 5, 's').length === 0, 'no path, nothing practised → Recommended has nothing (the teacher is told: no_path)');
+  {                                                                                     // #236 (§5 #233) no path: the sub-skills practised in the last 30 days
+    const st1 = C.dataRows_('Students').find(r => r.student_code === 'FX-T01'), np = {};
+    Object.keys(st1).filter(k => k[0] !== '_').forEach(k => { np[k] = st1[k]; }); np.student_code = 'FX-NP1'; np.name = 'No Path'; C.dataAppend_('Students', [np]);
+    const np2 = Object.assign({}, np, { student_code: 'FX-NP2', name: 'No Path 2' }); C.dataAppend_('Students', [np2]); G.fresh();
+    const now = new Date(C.goalNowMs_()).toISOString();
+    C.dataAppend_('Attempts', [{ attempt_id: 'A-NP1', student_code: 'FX-NP1', qid: 'FX-G010', subskill: 'TRIG.RT.RATIO', status: 'done', started_at: now, finished_at: now, scope: 'path', result: 'right_1' }]); G.fresh(); C.progressReset_();
+    const plan = C.goalRecPlan_('FX-NP1', 5, 'np');
+    check(plan.length === 5 && plan.every(u => u === 'TRIG.RT.RATIO'), 'no path → Recommended uses the sub-skills practised in the last 30 days (' + [...new Set(plan)].join(', ') + ')');
+    const gN = call('createGoal', T, { target: 'st:FX-NP1', goal: 5, freq: 1, mode: 'recommended' }), gN2 = call('createGoal', T, { target: 'st:FX-NP2', goal: 5, freq: 1, mode: 'recommended' });
+    check((home('FX-NP1').goals || []).some(a => a.goal_id === gN.goal_id) && !(home('FX-NP2').goals || []).some(a => a.goal_id === gN2.goal_id), 'card: shown when there is something to pick; no path and nothing practised → no card');
+  }
   const xs = {}; C.questionRows_().filter(r => r.subskill === 'TRIG.RT.LABEL').forEach(r => { xs[r.qid] = 1; });
   const px = (() => { G.fresh(); C.progressReset_(); return C.withX_(xs, () => C.goalPick_('FX-T03', 10, { mode: 'choose', topics: ['TRIG.RT.LABEL', 'TRIG.RT.RATIO'] }, 'seed-x')); })();
   check(px.qids.length === 10 && px.qids.every(q => !xs[q]), 'the course\'s left-out items (#233) are never picked (10 from the rest)');
