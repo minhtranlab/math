@@ -415,6 +415,9 @@ function nextQuestionF_(code, opts) {
       var pv = { ok: true, scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(pick.subskill)), max_tries: maxTries_({ kind: kind }), tries: [],
                  hint_used: false, hint_html: '', hint_pre: q.hint_html || '', khan: khanStudent_(clean_(pick.subskill)), sub_id: clean_(pick.subskill), n_ex: nExamples_(clean_(pick.subskill)), lv: clean_(pick.difficulty).toUpperCase() };   // #215
       if (ps) { pv.n = Number(ps.n) || 5; pv.pos = pp.pos; pv.pset_id = clean_(ps.pset_id); }
+      if (pv.n_ex && /^(path|sub:|ps:|teacher:)/.test(scope) && !mine.some(function (x) {   // #247 (#239 + #217): the question Next shows at once
+        return clean_(x.subskill) === pv.sub_id && (clean_(x.status) === 'done' || Number(x.n_tries) > 0 || (clean_(x.status) === 'open' && !/^pre:/.test(clean_(x.device))) || triesOf_(x.attempt_id).length);
+      })) pv.first_meet = true;                                                // still gets "See an example first?" (the open question counts as met)
       if (kind === 'teacher') hideSkill_(pv);                                  // #172
       if (kind === 'homework' || kind === 'placement') { hwaPayload_(pv); hwaPos_(pv, hs, mine); }     // #190 · #214
       if (kind === 'teacher' && tsNMax_(ts)) tsPos_(pv, ts, mine, null);   // #215

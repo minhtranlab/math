@@ -108,6 +108,8 @@ run node t239_server_test.js        # #239 Next during the save shows the peek (
 run node t239_e2e_test.js           # #239 slow save: Next at once, teacher change after the peek, Control "Next took", Present End
 run node t250_server_test.js        # #250 My skills by the path's units (+ Other skills)
 run node t250_e2e_test.js           # #250 My skills units on a 360 px phone
+run node t247_server_test.js        # #247 fraction rule (6/10 → right + simplify), calculator graphing, first meeting on the peek
+run node t247_e2e_test.js           # #247 first-meeting card on the instant question; "Correct — simplify to 3/5"
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

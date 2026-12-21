@@ -576,6 +576,29 @@ function msbFracOk_(t) {
   if (m[3] || m[5]) { var p = Number(m[3] || m[5]), q = Number(m[4] || m[6]); return q >= 2 && p < q && p > 0 && msbGcd_(p, q) === 1; }   // mixed: 3 1/12
   return true;                                                                  // a whole number
 }
+/** #247 (Minh 18/12) a plain fraction p/q (normalised text, ⦃p⦄/⦃q⦄ too) NOT in lowest terms → its lowest terms "3/5" (or "2" for 4/2);
+ *  '' otherwise (already lowest, not a plain fraction). The answer is right by value; the page adds "Correct — simplify to 3/5". */
+function msbSimp_(t) {
+  var m = /^\(?\s*(-?)\s*(?:⦃\s*(-?\d+)\s*⦄\s*\/\s*⦃\s*(\d+)\s*⦄|\(?\s*(-?\d+)\s*\)?\s*\/\s*\(?\s*(\d+)\s*\)?)\s*\)?$/.exec(String(t || '').trim());
+  if (!m) return '';
+  var p = Number(m[2] || m[4]), q = Number(m[3] || m[5]); if (!q || !isFinite(p)) return '';
+  var g = msbGcd_(p, q); if (g <= 1) return '';
+  var sg = (m[1] === '-') !== (p < 0) ? '-' : '', a = Math.abs(p) / g, b = q / g;
+  return sg + (b === 1 ? String(a) : a + '/' + b);
+}
+/** #247 x is a fraction whose lowest-terms denominator has only the factors 2 and 5 (3/5, 7/8, −11/20): its decimal is exact. */
+function msbTermDec_(x) {
+  if (!isFinite(x)) return false;
+  for (var q = 1; q <= 100000; q++) { var p = x * q; if (Math.abs(p - Math.round(p)) < 1e-9 * Math.max(1, Math.abs(p))) { while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5; return q === 1; } }
+  return false;
+}
+/** #247 a right answer typed as a plain fraction not in lowest terms, on an item whose key is a fraction → "3/5" ('' otherwise). */
+function msbSimpNote_(spec, answer) {
+  var ks = [].concat(spec && spec.k || []).concat(spec && spec.x ? [spec.x.latex || spec.x.key || ''] : []).map(String);
+  if (spec && spec.x && spec.x.ls) return '';                                   // the item asks for lowest terms: graded as before
+  if (!ks.some(function (k) { return /\/|\\frac/.test(k); })) return '';
+  return msbSimp_(msbMathNorm_(String(answer), true));
+}
 /** Standard form a × 10ⁿ, 1 ≤ a < 10 (or 10ⁿ), n a whole number. */
 function msbSfOk_(n) {
   n = msbUngrp_(n); if (n.k === 'neg') n = msbUngrp_(n.a);
@@ -600,15 +623,19 @@ function msbExactMatch_(ans, it) {
   var a = msbParse_(msbMixed_(t), nox), k = msbParse_(msbMixed_(msbMathNorm_(it.latex || it.key || '', nox)), nox);
   if (!a) return false;
   var form = it.form || 'expression', shape = it.shape || (form === 'expression' ? '' : '');
-  var same;
+  var same, kv = NaN;
   if (form === 'expression' && (vars.length || Object.keys(msbVars_(k || {})).length)) same = !!k && msbEquiv_(a, k, vars, it.at);
   else {
     if (Object.keys(msbVars_(a)).length) return false;
-    var kv = k ? msbEv_(k) : NaN; if (!isFinite(kv)) kv = Number(it.value);
+    kv = k ? msbEv_(k) : NaN; if (!isFinite(kv)) kv = Number(it.value);
     same = msbSame_(msbEv_(a), kv);
   }
   if (!same) return false;
   if (form === 'surd') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, !!it.ra) ? true : 'form'; }   // 6.9282… is not the surd
+  if (form === 'fraction' && !it.ls && !/π|√/.test(msbMathNorm_(it.latex || '', nox)) && !msbFracOk_(t)) {   // #247 (Minh 18/12) 6/10 for 3/5 → right + "simplify to 3/5"; 0.6 (exact) → right
+    var sf = msbSimp_(t); if (sf) return 'simp:' + sf;
+    if (/^\s*-?\s*\d*\.\d+\s*$/.test(t) && msbTermDec_(kv)) return true;
+  }
   if (form === 'fraction') return /π|√/.test(msbMathNorm_(it.latex || '', nox)) ? (shape && shape !== 'expression' ? (msbShape_(a, shape) ? true : 'form') : true) : (msbFracOk_(t) ? true : 'form');   // #111 a π / surd key (a√b/3 π): no plain-fraction test
   if (form === 'standard_form') return msbSfOk_(a) ? true : 'form';
   if (shape === 'prime_factors' && msbUngrp_(a).k === 'n') return false;      // 360 for 2³×3²×5: no
@@ -885,14 +912,15 @@ function msbGradeX_(spec, answer) {
   else if (spec.y === 'equation') r = msbEqMatch_(answer, spec.eq);                       // #98
   else if (spec.y === 'eqlist') r = msbEqListMatch_(answer, spec.eqs, !!spec.o);           // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
-  else return { ok: msbGrade_(spec, answer), form: false };
+  else { var okn = msbGrade_(spec, answer), sn = okn && spec.t === 'num' ? msbSimpNote_(spec, answer) : ''; return sn ? { ok: true, form: false, simp: sn } : { ok: okn, form: false }; }   // #247 6/10 for a fraction key: right + "simplify to 3/5"
   if (r !== true && spec.y === 'coord' && spec.acc && spec.acc.some(function (x) { var p = msbPts_(x); return !!p && msbCoordMatch_(answer, p, 'exact', !!spec.o) === true; })) r = true;   // #130 accepted point sets (any order unless ordered)
   if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
+  if (typeof r === 'string' && r.indexOf('simp:') === 0) return { ok: true, form: false, simp: r.slice(5) };   // #247 right, not in lowest terms
   return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
 var GRADE_SHARED_ = [msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
-  msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
+  msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
@@ -911,7 +939,7 @@ function answerSpec_(q) {
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73
     var ra = /rationali[sz]e/i.test(String(q.stem_html || '')) ? 1 : 0;
     var item = function (x) { var o2 = { form: x.form || 'expression', shape: x.shape || '', latex: String(x.latex || ''), value: x.value, vars: x.vars || a.vars || [], ra: ra }; if (x.value_at || a.value_at) o2.at = x.value_at || a.value_at; return o2; };   // #130 at
-    if (a.type === 'exact') { o.y = 'exact'; o.x = item(a); if (!o.x.latex) o.x.latex = o.k[0] || ''; o.k = [o.x.latex]; }
+    if (a.type === 'exact') { o.y = 'exact'; o.x = item(a); if (!o.x.latex) o.x.latex = o.k[0] || ''; o.k = [o.x.latex]; if (o.x.form === 'fraction' && /simplest|lowest terms|simplif|reduced? form/i.test(String(q.stem_html || ''))) o.x.ls = 1; }   // #247 the stem asks for lowest terms: 6/10 stays "now write it in simplest form"
     else if (a.type === 'interval') { o.y = 'interval'; o.iv = a.set || []; o.vars = a.vars || []; o.k = [String(a.latex || o.k[0] || '')]; }
     else { o.y = 'xlist'; o.xi = (a.items || []).map(item); o.k = [o.xi.map(function (x) { return x.latex; }).join(', ')]; }
     o.r = '';

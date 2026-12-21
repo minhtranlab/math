@@ -81,7 +81,7 @@ var EXQ = null;
 function exqOk(r) { return !!(r && ((r.n_ex && r.sub_id) || r.ex_a) && !S.scope.hw && !S.scope.review && !r.placement); }
 function exqFirstCard(r) {
   if (!exqOk(r) || !r.first_meet) return;
-  try { if (sessionStorage.getItem('msb_exfm_' + r.attempt_id)) return; sessionStorage.setItem('msb_exfm_' + r.attempt_id, '1'); } catch (e) {}
+  if (r.attempt_id) try { if (sessionStorage.getItem('msb_exfm_' + r.attempt_id)) return; sessionStorage.setItem('msb_exfm_' + r.attempt_id, '1'); } catch (e) {}   // #247 a pending peek: marked when its attempt comes (preConfirm)
   exqShell(r, 'first');
   $('#qx').innerHTML = '<div class="qx-ask"><p class="qx-t">' + (S.scope.teacher ? 'New kind of question.' : 'New sub-skill: <b>' + esc(r.subskill) + '</b>') + '</p>' +
     '<p>See an example first?</p><div class="exbtns"><button type="button" class="btn" data-qxsee>See example</button><button type="button" class="btn ghost" data-qxclose>Skip</button></div></div>';

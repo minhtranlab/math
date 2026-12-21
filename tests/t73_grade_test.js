@@ -25,10 +25,11 @@ run(q({ type: 'exact', form: 'surd', latex: '\\frac{\\sqrt{2}}{2}' }), [['√2/2
 run(q({ type: 'exact', form: 'surd', latex: '\\frac{3+\\sqrt{5}}{4}' }, { stem_html: '<p>Rationalise …</p>' }), [['(3+√5)/4', R], ['\\frac{3+\\sqrt{5}}{4}', R], ['(6+2√5)/8', FM], ['(3+√5)/4.0', FM], ['3/4+√5/4', R]]);
 run(q({ type: 'exact', form: 'surd', latex: '5' }), [['5', R], ['√25', FM], ['5.0', W], ['4', W]]);
 // ---- fractions
-run(q({ type: 'exact', form: 'fraction', latex: '\\frac{5}{7}' }), [['\\frac{5}{7}', R], ['5/7', R], ['5 / 7', R], ['(5)/(7)', R], ['10/14', FM], ['\\frac{10}{14}', FM], ['0.7142857142857143', FM], ['0.714', W], ['5/8', W], ['-5/7', W], ['5:7', W], ['7/5', W]]);
-run(q({ type: 'exact', form: 'fraction', latex: '-\\frac{3}{4}' }), [['-3/4', R], ['−3/4', R], ['-\\frac{3}{4}', R], ['\\frac{-3}{4}', R], ['-6/8', FM], ['-0.75', FM], ['3/4', W]]);
-run(q({ type: 'exact', form: 'fraction', latex: '3\\frac{1}{12}' }), [['3\\frac{1}{12}', R], ['3 1/12', R], ['37/12', R], ['\\frac{37}{12}', R], ['3 2/24', FM], ['74/24', FM], ['3.0833333333333335', FM], ['3 1/13', W], ['31/12', W], ['3\\frac{12}{1}', W]]);
-run(q({ type: 'exact', form: 'fraction', latex: '4' }), [['4', R], ['8/2', FM], ['4.0', FM], ['\\frac{4}{1}', FM], ['5', W]]);
+// #247 (Minh 18/12): an unreduced equivalent fraction or an exact decimal is RIGHT (+ "simplify to …"); a stem asking for simplest form keeps FM (t247)
+run(q({ type: 'exact', form: 'fraction', latex: '\\frac{5}{7}' }), [['\\frac{5}{7}', R], ['5/7', R], ['5 / 7', R], ['(5)/(7)', R], ['10/14', R], ['\\frac{10}{14}', R], ['0.7142857142857143', FM], ['0.714', W], ['5/8', W], ['-5/7', W], ['5:7', W], ['7/5', W]]);
+run(q({ type: 'exact', form: 'fraction', latex: '-\\frac{3}{4}' }), [['-3/4', R], ['−3/4', R], ['-\\frac{3}{4}', R], ['\\frac{-3}{4}', R], ['-6/8', R], ['-0.75', R], ['3/4', W]]);
+run(q({ type: 'exact', form: 'fraction', latex: '3\\frac{1}{12}' }), [['3\\frac{1}{12}', R], ['3 1/12', R], ['37/12', R], ['\\frac{37}{12}', R], ['3 2/24', FM], ['74/24', R], ['3.0833333333333335', FM], ['3 1/13', W], ['31/12', W], ['3\\frac{12}{1}', W]]);
+run(q({ type: 'exact', form: 'fraction', latex: '4' }), [['4', R], ['8/2', R], ['4.0', R], ['\\frac{4}{1}', FM], ['5', W]]);
 // ---- standard form
 run(q({ type: 'exact', form: 'standard_form', latex: '3\\times10^{5}' }), [['3\\times10^{5}', R], ['3×10^5', R], ['3x10^5', R], ['3 x 10^5', R], ['3*10^5', R], ['3·10⁵', R], ['3\\cdot10^{5}', R], ['300000', FM], ['300 000', FM], ['30\\times10^{4}', FM], ['0.3×10^6', FM], ['3×10^6', W], ['3e5', W]]);
 run(q({ type: 'exact', form: 'standard_form', latex: '2.5\\times10^{-4}' }), [['2.5\\times10^{-4}', R], ['2.5×10^-4', R], ['2.5×10⁻⁴', R], ['2.5*10^(-4)', R], ['0.00025', FM], ['25×10^-5', FM], ['2.5×10^4', W]]);

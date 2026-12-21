@@ -544,6 +544,10 @@ function brQ(qid) { var hit = S.br && S.br.list.filter(function (x) { return x.q
 /** #71 the server opened the question that is already on screen: take its attempt + key, keep what the student did. */
 function preConfirm(r) {
   var cur = S.cur; S.cur = r; S.spec = API.decodeKey(r.k, r.attempt_id + '|' + r.q.qid); S.qkAid = r.attempt_id;
+  if (cur && cur.pending && cur.first_meet) {                                  // #247 the first-meeting card was offered on the pending peek: its attempt now
+    try { sessionStorage.setItem('msb_exfm_' + r.attempt_id, '1'); } catch (e) {}   // (never offered twice, also after a reload)
+    if (typeof EXQ !== 'undefined' && EXQ && EXQ.r === cur) { cur.attempt_id = r.attempt_id; EXQ.aid = r.attempt_id; }
+  }
   if (cur && cur.wantCheck) r.wantCheck = true;
   if (r.pos) $('#q-no').textContent = r.pos;
   $('#q-pos').textContent = qPosText(r); bdSync();   // #214 · #215 · #216 board
@@ -792,7 +796,7 @@ function answerHtml(r) {
 }
 function feedback(ok, finished, ans, r) {
   var fb = $('#q-fb');
-  if (ok) { fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span></div>'; markRight(); finish(r); return; }
+  if (ok) { var sm = S.spec && ans ? msbGradeX_(S.spec, ans) : null; fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span>' + (sm && sm.simp ? ' <span class="fbsimp">— simplify to ' + esc(sm.simp) + '</span>' : '') + '</div>'; markRight(); finish(r); return; }   // #247 6/10 for 3/5
   markTried(ans);
   var pk = S.cur.q.type === 'proof' && S.spec ? S.spec.k[0].split('|') : null, pm = S.cur.q.type === 'proof' ? (r && r.marks) || (S.spec ? msbProofMarks_(ans, S.spec.k[0]) : null) : null;
   if (pm) proofSetMarks($('#q-card'), pm, finished);                    // #57 wrong blanks red, right ones stay (locked)

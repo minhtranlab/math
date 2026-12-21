@@ -11,7 +11,7 @@ const C = g.ctx, DEG = 'FX-T01', RAD = 'FX-T03';
 g.fresh(); const st = C.findStudent_(RAD); C.dataUpdate_(C.TAB.STUDENTS, st._row, { angles: 'radians' });
 
 console.log('1. maps + presets');
-check(C.SKILLMAP_.rows.length === 388 && /TRIG v1\.7/.test(C.SKILLMAP_.version) && /^1\.[78]/.test(C.PRESETS_.version), '388 sub-skills, TRIG v1.7, presets v1.8 (' + C.PRESETS_.version + ')');
+check(C.SKILLMAP_.rows.length === 389 && /TRIG v1\.7/.test(C.SKILLMAP_.version) && /^1\.[78]/.test(C.PRESETS_.version), '389 sub-skills, TRIG v1.7, presets v1.8 (' + C.PRESETS_.version + ')');
 check(C.dataRows_(C.TAB.QUESTIONS).filter(r => r.variant === 'radian').length === 2, 'Questions.variant from the file (2 radian items)');
 
 console.log('2. who gets what');

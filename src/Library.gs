@@ -235,7 +235,7 @@ function atypeOf_(q) {
 }
 /** #61 The skill map's `calculator` for a sub-skill ('' when the map has none). "stats" → the Calculator button stands out. */
 /** #164 the bigger of an item's own calculator (basic / stats: a graphing one for AP Part B) and its sub-skill's. */
-function calcMax_(item, sub) { var o = { '': 0, none: 0, basic: 1, stats: 2 }, a = String(item || '').toLowerCase(); return (o[a] || 0) > (o[sub] || 0) ? a : sub; }
+function calcMax_(item, sub) { var o = { '': 0, none: 0, basic: 1, stats: 2, graphing: 2 }, a = String(item || '').toLowerCase(); if (a === 'graphing') a = 'stats'; return (o[a] || 0) > (o[sub] || 0) ? a : sub; }   // #247 "graphing" (AP: a graphing calculator) = stats: the Calculator button stands out
 function calcOf_(sub) {
   var m = typeof SKILLMAP_ !== 'undefined' ? SKILLMAP_ : { rows: [] };
   for (var i = 0; i < m.rows.length; i++) if (m.rows[i].subskill === String(sub)) return m.rows[i].calc || '';
