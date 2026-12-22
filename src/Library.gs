@@ -132,13 +132,19 @@ function clientQuestion_(q) {
     figures: figuresOf_(q).map(function (f) { var o = figOut_(f), fw = typeof f.width === 'string' && /[a-z%]\s*$/i.test(f.width) ? f.width : '';   // #102 a bare number = the crop's pixel size, not a CSS width
       return { src: o.src, alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
-    unit: (q.answer && q.answer.unit) || '', has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73
+    unit: (q.answer && q.answer.unit) || boxLabel_(q, 'unit'), prefix: boxLabel_(q, 'prefix'), has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73 · #257 (§5 #259) labels before / after the box
     kp: kpOf_(q),                                                                                  // #228 the maths keypad's extra keys: the item's letters + standard form
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 120) : '',  // "Source: Corbettmaths" (#16); #92 0580 items: never a source · #164 "Source: Flipped Math — AP Precalculus 3.12A …" (no link)
     calc: noCalc_(q) ? 'off' : calcMax_(q.calculator, calcOf_((q.tags && q.tags.subskill) || q.subskill)),   // #61 skill map `calculator`: none / basic / stats · #73 item "calculator": "none" → 'off' (button hidden) · #164 an item's own basic / stats counts when it is more
     variant: varOf_(q),                                                                            // #164
     rad_name: varOf_(q) ? radName_((q.tags && q.tags.subskill) || q.subskill) : ''                   // #182 a radian item shows its variant's own name ("… in radians")
   };
+}
+/** #257 (§5 #259, Minh 22/12) params.prefix ("f(x) =", "uₙ =", "y =", "€") shown BEFORE the answer box, params.unit (euros, million,
+ *  ha, mg …) AFTER it: the student types only what goes in the box (the grader drops a label typed again). Typed answers only. */
+function boxLabel_(q, k) {
+  if (!q || (q.type || 'mcq') === 'mcq' || q.type === 'proof_fill' || !q.params || typeof q.params !== 'object') return '';
+  return String(q.params[k] || '').trim().slice(0, 20);
 }
 /** #92 the item's figures: `figures` [...] and / or one `figure` {type: "image", file: "x0580/…png", alt} (a crop of the paper). */
 function figuresOf_(q) {

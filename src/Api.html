@@ -51,7 +51,8 @@ var API = (function () {
     homeData: function (code) { return read('homeData', [code]); },
     mySkills: function (code) { return read('mySkills', [code]); },
     reviewList: function (code) { return read('reviewList', [code]); },
-    nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]); },
+    nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]).catch(function (e) {   // #257 (#253 review 11) safe to repeat (an open question is returned again): once more after a lock / connection hiccup
+      if (!isNet(e) || !isPassing(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return run('nextQuestion', [code, opts || {}]); }); }); },
     peekNext: function (code, opts) { return run('peekNext', [code, opts || {}]); },              // #71 read-only: the next question's content (no key)
     submitTry: function (code, attemptId, answer, sec, clientSaid, nextOpts) { return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]); },
     saveTry: saveTry,                                                                                  // #77 the page's Check uses this one

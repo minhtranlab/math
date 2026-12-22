@@ -73,13 +73,13 @@ const { setup, login, check, summary, shot } = require('./h');
 
     console.log('3. standard form with the ×10ⁿ key');
     await open('NUM.IND.STD'); await mq(); aid = await p.evaluate(() => S.cur.attempt_id);
-    await clear(); await type('300000'); await checkNow(); check(/simplest form/.test(await fbText()), '300000 → simplest form');
+    await clear(); await type('300000'); await checkNow(); check(/standard form/.test(await fbText()), '300000 → "now write it in standard form" (#257 words)');
     await clear(); await type('3'); await key('sf'); await type('5'); const sfx = await latex();
     await checkNow(); await saved(); check(/Correct/.test(await fbText()) && att(aid).result === 'right_1', '3 ×10ⁿ 5 → ' + sfx + ' ✓ right_1');
 
     console.log('4. factorise completely: x(8x−2) → simplest form; 2x(4x−1) → right');
     await open('QUAD.EXPR.FACTA'); await mq(); aid = await p.evaluate(() => S.cur.attempt_id);
-    await clear(); await type('x(8x-2)'); await checkNow(); check(/simplest form/.test(await fbText()), 'x(8x−2) → simplest form');
+    await clear(); await type('x(8x-2)'); await checkNow(); check(/factorise it fully/.test(await fbText()), 'x(8x−2) → "now factorise it fully" (#257 words)');
     await clear(); await type('2x(4x-1)'); await checkNow(); await saved(); check(/Correct/.test(await fbText()) && att(aid).result === 'right_1', '2x(4x−1) → ✓ right_1');
 
     console.log('5. interval: the ∞ ∪ ( [ keys; a wrong answer twice → the key in maths');

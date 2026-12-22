@@ -265,7 +265,7 @@ function qBody(q, idp) {                       // stem + figures + choices / typ
   var sl = idp === 'tp' ? srcLine(q, false, 'tp-src', true) : srcLine(q, true);   // #208b Present: the source name once answered · Control: the whole line
   if (q.type === 'proof') return h + proofHtml(q, { ro: true }) + sl;                  // #57 the student's choices fill in (markChoices)
   if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (x) { return '<div class="ch" data-tl="' + esc(x.label) + '"><span class="lt">' + esc(x.label) + '</span><span>' + x.html + '</span>' + chZoom(x) + '</div>'; }).join('') + '</div>';
-  else h += '<div class="numrow"><span class="num tnum" id="' + idp + '-typed"></span>' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
+  else h += '<div class="numrow">' + (q.prefix ? '<span class="aprefix">' + mjLabel(q.prefix) + '</span>' : '') + '<span class="num tnum" id="' + idp + '-typed"></span>' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
   return h + sl;
 }
 function markChoices(box, c, idp) {            // tried = crossed out, right = green, the current choice = marked

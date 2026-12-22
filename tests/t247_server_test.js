@@ -17,7 +17,7 @@ check(ex('-\\frac{7}{8}', '-0.875').ok && ex('\\frac{11}{20}', '0.55').ok, '−7
 check(!ex('\\frac{1}{3}', '0.333').ok && !ex('\\frac{1}{3}', '0.333').form && !ex('\\frac{3}{5}', '0.61').ok, '1/3 ≠ 0.333 (not exact), 0.61 wrong');
 check(ex('\\frac{3}{5}', '3/5').ok && !ex('\\frac{3}{5}', '3/5').simp && !ex('\\frac{3}{5}', '7/10').ok, '3/5 right (no note), 7/10 wrong');
 check(ex('\\frac{1}{3}', '2/6').simp === '1/3' && ex('\\frac{3}{2}', '1 1/2').ok && !ex('\\frac{3}{2}', '1 1/2').simp, '2/6 → 1/3 note; mixed 1 1/2 right as before');
-check(J(ex('\\frac{5}{7}', '10/14', true)) === J({ ok: false, form: true, pi: false }), 'the stem asks for simplest form: 10/14 → "now write it in simplest form" as before');
+check(J(ex('\\frac{5}{7}', '10/14', true)) === J({ ok: false, form: true, pi: false, fm: 'simplest_fraction' }), 'the stem asks for simplest form: 10/14 → "now write it as a fraction in simplest form" (#257 words), no try');
 check(J(nu('3/5', '6/10')) === J({ ok: true, form: false, simp: '3/5' }) && nu('3/5', '0.6').ok && !nu('3/5', '0.6').simp, 'numeric key 3/5: 6/10 right + note; 0.6 right');
 check(nu('0.6', '6/10').ok && !nu('0.6', '6/10').simp && !nu('3/5', '7/10').ok, 'decimal key 0.6: 6/10 right, no note (the key is not a fraction)');
 const it = { qid: 'X', type: 'num', key: '\\frac{5}{7}', stem_html: '<p>Write \\(\\frac{10}{14}\\) in its simplest form.</p>', answer: { type: 'exact', form: 'fraction', latex: '\\frac{5}{7}', value: 5 / 7 } };

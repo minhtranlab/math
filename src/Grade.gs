@@ -11,12 +11,29 @@
  * key 7.88 ✓; 7.9 ✗). A unit or "x =" typed around the number is ignored ("7.88 cm", "35°", "x = 4").
  */
 
+/** #257 ¼ ½ ¾ ⅓ … → " 1/4" (a list "¼, ½" and a mixed number "3¼" = "3 1/4"). */
+function msbVulgar_(t) {
+  var V = { '¼': '1/4', '½': '1/2', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8', '⅐': '1/7', '⅑': '1/9', '⅒': '1/10' };
+  return String(t).replace(/[¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞⅐⅑⅒]/g, function (c) { return ' ' + V[c]; }).replace(/^\s+/, '').replace(/([-−+(,])\s+(?=\d+\/)/g, '$1');
+}
+/** #257 (§5 #257, Minh 22/12) a decimal COMMA in a single number ("1,5", "7,88", "12,5000"): not read — the page says "Use a point
+ *  for decimals" and the try is not used. A thousands comma (every comma followed by exactly 3 digits: "1,500", "12,500,000") is fine. */
+function msbDecComma_(s) {
+  var t = String(s === undefined || s === null ? '' : s).trim().toLowerCase().replace(/−/g, '-').replace(/^[a-zθ]{1,6}\s*=\s*/, '').replace(/^([+-]?)\s*[£$€]\s*/, '$1');
+  var m = /^[+-]?\s*(\d+(?:,\d+)+)(?:\.\d+)?(?![\d,])/.exec(t); if (!m) return false;
+  return !/^\d{1,3}(,\d{3})+$/.test(m[1]);
+}
 function msbParseNum_(s) {
-  var t = String(s === undefined || s === null ? '' : s).trim().toLowerCase().replace(/−/g, '-').replace(/\s+/g, ' ');
+  var t = msbVulgar_(String(s === undefined || s === null ? '' : s).trim()).toLowerCase().replace(/−/g, '-').replace(/\s+/g, ' ');
   t = t.replace(/^[a-zθ]{1,6}\s*=\s*/, '');                                   // "x = 4", "angle = 35"
   t = t.replace(/^([+-]?)\s*[£$€]\s*/, '$1');                                     // #68 (STAT1 money): "£12.50" = 12.50
-  if (/^-?\d+,\d+$/.test(t.split(' ')[0])) t = t.replace(',', '.');          // 7,88 → 7.88 (one comma, no dot)
+  t = t.replace(/^([+-])\s+(?=[\d.])/, '$1');                                  // #257 (#253-14) "- 3" = -3
+  var th = /^([+-]?\d{1,3})((?:,\d{3})+|(?: \d{3})+)(?![\d\/,])/.exec(t);     // #257 (§5 #257) "1,500" / "1 500" = 1500 (exactly 3 digits after each comma / space)
+  if (th) t = th[1] + th[2].replace(/[, ]/g, '') + t.slice(th[0].length);
+  else if (/^-?\d+,\d+/.test(t)) return null;                                  // #257 a decimal comma ("1,5") is not read (msbDecComma_: "Use a point for decimals")
   t = t.replace(/^([+-]?\d+)\s*\/\s*(\d+)/, '$1/$2');                          // "3 / 4" = "3/4" (a fraction is graded by VALUE: 0.75 ✓)
+  var mx = /^([+-]?)(\d+) (\d+)\/(\d+)(.*)$/.exec(t);                           // #257 a mixed number "3 1/4" = 3.25
+  if (mx) { if (Number(mx[4]) === 0) return null; t = mx[1] + String(Number(mx[2]) * Number(mx[4]) + Number(mx[3])) + '/' + mx[4] + mx[5]; }
   var m = /^([+-]?)(\d+)\/(\d+)(.*)$/.exec(t);
   var rest, v, dec, sf;
   if (m) {
@@ -68,6 +85,31 @@ function msbNumMatch_(answer, key, rule) {
   return a.dec >= n && msbRoundDp_(a.v, n) === msbRoundDp_(k.v, n);
 }
 
+/** #257 (§5 #258, Minh 22/12) the key 8.00 (3 s.f.) and the student typed "8": right, with the note "3 s.f. = 8.00" ('' = no note). */
+function msbSfNote_(spec, answer) {
+  if (!spec || spec.t !== 'num' || spec.y) return '';
+  var r = String(spec.r || '').toLowerCase(), m = /^(\d)(sf|dp)$/.exec(r); if (!m) return '';
+  var a = msbParseNum_(answer), ks = Array.isArray(spec.k) ? spec.k : [spec.k], n = Number(m[1]);
+  if (!a) return '';
+  for (var i = 0; i < ks.length; i++) {
+    var k = msbParseNum_(ks[i]); if (!k || Math.abs(a.v - k.v) > 1e-9 * Math.max(1, Math.abs(k.v))) continue;
+    if (m[2] === 'sf' ? a.sf >= n : a.dec >= n) return '';
+    var w = m[2] === 'sf' ? Number(k.v).toPrecision(n) : Number(k.v).toFixed(n);
+    if (/e/.test(w)) return '';
+    return n + (m[2] === 'sf' ? ' s.f.' : ' d.p.') + ' = ' + w;
+  }
+  return '';
+}
+/** #257 a plain number: digits, one point, a sign, thousands commas / spaces, a unit or "x =" around — no ×10ⁿ, power, fraction,
+ *  root or brackets left ("Write as an ordinary number", "Evaluate"). integer: no decimal point either. */
+function msbPlainOk_(answer, integer) {
+  var t = msbVulgar_(String(answer === undefined || answer === null ? '' : answer)).trim().toLowerCase().replace(/−/g, '-').replace(/\\[,; !]|\\ /g, ' ').replace(/\s+/g, ' ');
+  t = t.replace(/^[a-zθ]{1,6}\s*=\s*/, '').replace(/^([+-]?)\s*[£$€]\s*/, '$1').replace(/^([+-])\s+/, '$1');
+  var m = /^[+-]?(\d{1,3}(?:[, ]\d{3})+|\d+)(\.\d+)?(.*)$/.exec(t) || /^[+-]?()(\.\d+)(.*)$/.exec(t);
+  if (!m || (integer && m[2])) return false;
+  var rest = m[3].trim();
+  return !rest || (!/^[×x*·^\/√(e⁰¹²³⁴⁵⁶⁷⁸⁹⁻\\]/.test(rest) && msbParseNum_('1 ' + rest) !== null);   // only a unit may follow
+}
 /** #36 (BRAIN §5 #62, #67) "pi_expr": the value of an expression with π as a SYMBOL → a polynomial in π {power: coef},
  *  or null. Accepts 4π/3, (4/3)π, 4/3π (= (4/3)π, left to right), 4pi/3, 2 π, 2*π, 2·π, -π/2, π, 10π + 24, 24 + 10π, and the
  *  text the π answer box sends from MathQuill ((4)/(3)π). One trailing unit word is ignored (cm, cm², …). No π → {0: c}. */
@@ -144,6 +186,13 @@ function msbRangeMatch_(answer, g) {
 /** #239 add-on: an item that declares its unit (params.unit → spec.pu, e.g. "dB") accepts the answer with that unit after it —
  *  any case, with or without a space (also MathQuill's "\\ " / "\\text{dB}"). Only that unit; nothing else is stripped. */
 function msbUnitStrip_(spec, answer) {
+  var pp = spec && spec.pp ? String(spec.pp).trim() : '';
+  if (pp && answer !== undefined && answer !== null) {                         // #257 (§5 #259) the label before the box typed again ("f(x) = 2x+1", "u_{n}=3n", "€ 26 000") → dropped
+    var SB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ₖ': 'k', 'ᵢ': 'i' };
+    var cn = function (x) { return String(x).replace(/\\left|\\right|\\[,;!: ]|\\(text|mathrm|operatorname)/g, '').replace(/[ₙₖᵢ₀-₉]/g, function (c) { return SB[c]; }).replace(/[\s{}_]/g, '').replace(/−/g, '-').toLowerCase(); };
+    var pc = cn(pp), sa = String(answer);
+    if (pc) for (var i = 1; i <= Math.min(sa.length, 80); i++) { var c = cn(sa.slice(0, i)); if (c === pc) { answer = sa.slice(i).replace(/^(\s|\\[,;!: ])+/, ''); break; } if (c.length > pc.length + 12) break; }
+  }
   var u = spec && spec.pu ? String(spec.pu).trim() : '';
   if (!u || answer === undefined || answer === null) return answer;
   var e = u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -323,6 +372,16 @@ function msbEquiv_(a, b, vars, at) {
     if (!isFinite(y) || !isFinite(x)) continue;                               // #136 a point outside either domain proves nothing (2 ln x vs ln x², log a + log b vs log ab)
     if (!msbSame_(x, y)) return false;
     good++;
+  }
+  if (good < (vs.length ? 2 : 1) && vs.length) {                             // #257 (−2)^(n−1), (−1)ⁿ: real only at whole numbers → whole-number points (a sequence's n)
+    var INT = [[2, 3, 4], [3, 5, 2], [4, 2, 5], [5, 4, 3], [7, 6, 2], [6, 7, 3]];
+    for (var q = 0; q < INT.length; q++) {
+      var en = {}; vs.forEach(function (v, j) { en[v] = INT[q][j % 3] + Math.floor(j / 3); });
+      var xi = msbEv_(a, en), yi = msbEv_(b, en);
+      if (!isFinite(xi) || !isFinite(yi)) continue;
+      if (!msbSame_(xi, yi)) return false;
+      good++;
+    }
   }
   return good >= (vs.length ? 2 : 1);
 }
@@ -607,6 +666,69 @@ function msbSfOk_(n) {
   if (n.k !== '*' || n.imp) return false;
   var a = msbUngrp_(n.a); if (a.k === 'neg') a = msbUngrp_(a.a); return a.k === 'n' && a.v >= 1 && a.v < 10 && tenPow(n.b);
 }
+/** #257 one term of a tidy surd answer: [whole number or a/b] × [one √n], or that over [a whole number or one √m] → its radicand
+ *  ('1' = no root) · null when the term still has work left (2×3√2, √2×√5, (3√2)³, brackets, √3/√30, decimals, letters). */
+function msbSurdTerm_(x) {
+  var fs = msbFactors_(x), nums = 0, rad = '', ok = true;
+  var root = function (f) { var a = msbUnwrap_(f.a); if (!a || a.k !== 'n' || !/^\d+$/.test(a.s)) return null; return (f.k === 'root' ? f.n + 'r' : '') + a.s; };
+  fs.f.forEach(function (f) {
+    if (!ok) return; f = msbUngrp_(f);
+    if (f.k === 'n') { if (!/^\d+$/.test(f.s) || ++nums > 1) ok = false; return; }
+    if (f.k === 'sqrt' || f.k === 'root') { var r = root(f); if (!r || rad) ok = false; else rad = r; return; }
+    if (f.k === '/') {
+      var top = msbUnwrap_(f.a), bot = msbUngrp_(msbUnwrap_(f.b)), tr = msbSurdTerm_(top);
+      if (tr === null || !bot) { ok = false; return; }
+      var tf = msbFactors_(top).f.filter(function (g) { return msbUngrp_(g).k === 'n'; }).length;
+      if ((nums += tf) > 1) { ok = false; return; }
+      if (tr !== '1') { if (rad) { ok = false; return; } rad = tr; }
+      if (bot.k === 'n') { if (!/^\d+$/.test(bot.s) || bot.v < 2) ok = false; return; }
+      if (bot.k === 'sqrt' || bot.k === 'root') { var br = root(bot); if (!br || rad) ok = false; else rad = '/' + br; return; }
+      ok = false; return;
+    }
+    ok = false;
+  });
+  return ok ? rad || '1' : null;
+}
+/** #257 (§5 Questions: format & grading) form "surd_simplified": the simplified-surd rules (msbSurdOk_) AND the work done — every
+ *  term k√n (or k√n / d), like surds collected (each √n once, one number term), no brackets or powers left ((3√2)³, √2(3−√2),
+ *  3√3 + 4√3 and √2 × √5 are the question typed back: right value, not the form). A whole fraction (a + b√c)/d is fine. */
+function msbSurdTidy_(n) {
+  n = msbUngrp_(n); if (n && n.k === 'neg') n = msbUngrp_(n.a);
+  var body = n;
+  if (n && n.k === '/' && msbTerms_(msbUnwrap_(n.a)).length > 1) {
+    var bot = msbUngrp_(msbUnwrap_(n.b)); if (!bot || bot.k !== 'n' || !/^\d+$/.test(bot.s)) return false;
+    body = msbUnwrap_(n.a);
+  }
+  var seen = {}, ok = true;
+  msbTerms_(body).forEach(function (t) { var k = ok ? msbSurdTerm_(t.n) : null; if (k === null || seen[k]) ok = false; else seen[k] = 1; });
+  return ok;
+}
+/** #257 form "single_power": ONE base and ONE index (2⁻⁴, 3^(a+2), 2^(4/3), a^(n+5), (−2)⁵) with the key's own base ("Write as a power
+ *  of 2": 16^(1/3) is not it); a numeric index is one number (−3, 4/3 in lowest terms), a letter index is expanded. The key's
+ *  base alone counts for an index of 1 (2 for 2¹). 2³×2¹, (2²)³, 1/16, ∛16 → right value, not the form. */
+function msbPowOk_(a, k) {
+  var parts = function (x) { x = msbUngrp_(x); var sg = 1; if (x && x.k === 'neg') { sg = -1; x = msbUngrp_(x.a); } return x && x.k === '^' ? { sg: sg, b: msbUngrp_(x.a), e: x.b } : x ? { sg: sg, b: x, e: null } : null; };
+  var baseKey = function (b) { b = msbUngrp_(b); if (!b) return null; if (b.k === 'n' && /^\d+$/.test(b.s)) return 'n' + Number(b.s); if (b.k === 'x') return 'x' + b.n;
+    if (b.k === 'par') { var i = msbUngrp_(b.a); if (i && i.k === 'neg' && msbUngrp_(i.a).k === 'n' && /^\d+$/.test(msbUngrp_(i.a).s)) return 'n-' + Number(msbUngrp_(i.a).s); if (i && (i.k === 'n' || i.k === 'x')) return baseKey(i); } return null; };
+  var A = parts(a), K = parts(k); if (!A || !K) return false;
+  var ab = baseKey(A.b), kb = baseKey(K.b); if (!ab || !kb) return false;
+  if (K.e && ab !== kb) return false;
+  if (!A.e) return !!K.e && ab === kb && A.sg === K.sg && msbSame_(msbEv_(K.e), 1);   // 2 for 2¹
+  var e = msbUnwrap_(A.e), neg = false; if (e && e.k === 'neg') { neg = true; e = msbUnwrap_(e.a); }
+  if (!e) return false;
+  if (Object.keys(msbVars_(e)).length) return !neg && msbShape_(e, 'expanded') || neg && !!msbMono_(e);
+  if (e.k === 'n') return /^\d+(\.\d+)?$/.test(e.s);
+  if (e.k === '/') { var p = msbUngrp_(msbUnwrap_(e.a)), q = msbUngrp_(msbUnwrap_(e.b)); if (p && p.k === 'neg' && !neg) p = msbUngrp_(msbUnwrap_(p.a));   /* -⦃3⦄/⦃4⦄ reads as (−3)/4 */ return !!p && !!q && p.k === 'n' && q.k === 'n' && /^\d+$/.test(p.s) && /^\d+$/.test(q.s) && q.v >= 2 && msbGcd_(p.v, q.v) === 1; }
+  return false;
+}
+/** #257 the "right value, not the asked form" words for each form (page and server: the same text). */
+function msbFormText_(fm) {
+  var W = { single_power: 'now write it as a single power.', surd_simplified: 'now simplify it fully: collect like surds, no brackets or powers left.',
+    plain_number: 'now write it as an ordinary number.', integer: 'now write it as a whole number.', simplest_fraction: 'now write it as a fraction in simplest form.',
+    standard_form: 'now write it in standard form (a × 10ⁿ, 1 ≤ a < 10).', expanded: 'now expand it: no brackets, like terms collected.', factorised: 'now factorise it fully.' };
+  if (fm === 'decimal_comma') return 'Use a point for decimals (e.g. 1.5).';
+  return W[fm] ? 'Right value — ' + W[fm] : 'Right value — now write it in simplest form.';
+}
 /** A mixed number "3 1/12" / 3\frac{1}{12} (normalised text) → (3+1/12) so it is read as a value, not 3 × 1/12. */
 function msbMixed_(t) {
   t = t.replace(/^(-?)\s*(\d+)\s*\(\s*(\d+)\s*\)\s*\/\s*\(\s*(\d+)\s*\)$/, '$1$2 $3/$4');
@@ -623,8 +745,10 @@ function msbExactMatch_(ans, it) {
   var a = msbParse_(msbMixed_(t), nox), k = msbParse_(msbMixed_(msbMathNorm_(it.latex || it.key || '', nox)), nox);
   if (!a) return false;
   var form = it.form || 'expression', shape = it.shape || (form === 'expression' ? '' : '');
+  if (form === 'expanded' || form === 'factorised') { shape = shape || form; form = 'expression'; }   // #257 the shape named as the form
+  if (form === 'simplest_fraction') { form = 'fraction'; it = Object.assign({}, it, { ls: 1 }); }   // #257 = fraction + "simplest form" in the stem
   var same, kv = NaN;
-  if (form === 'expression' && (vars.length || Object.keys(msbVars_(k || {})).length)) same = !!k && msbEquiv_(a, k, vars, it.at);
+  if ((form === 'expression' || form === 'single_power') && (vars.length || Object.keys(msbVars_(k || {})).length)) same = !!k && msbEquiv_(a, k, vars, it.at);   // #257 a^(n+5)
   else {
     if (Object.keys(msbVars_(a)).length) return false;
     kv = k ? msbEv_(k) : NaN; if (!isFinite(kv)) kv = Number(it.value);
@@ -632,6 +756,9 @@ function msbExactMatch_(ans, it) {
   }
   if (!same) return false;
   if (form === 'surd') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, !!it.ra) ? true : 'form'; }   // 6.9282… is not the surd
+  if (form === 'surd_simplified') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, !!it.ra) && msbSurdTidy_(a) ? true : 'form'; }   // #257
+  if (form === 'single_power') return msbPowOk_(a, k) ? true : 'form';                                                           // #257
+  if (form === 'plain_number' || form === 'integer') return msbPlainOk_(ans, form === 'integer') ? true : 'form';                 // #257
   if (form === 'fraction' && !it.ls && !/π|√/.test(msbMathNorm_(it.latex || '', nox)) && !msbFracOk_(t)) {   // #247 (Minh 18/12) 6/10 for 3/5 → right + "simplify to 3/5"; 0.6 (exact) → right
     var sf = msbSimp_(t); if (sf) return 'simp:' + sf;
     if (/^\s*-?\s*\d*\.\d+\s*$/.test(t) && msbTermDec_(kv)) return true;
@@ -871,6 +998,7 @@ function piAsked_(q) {
  *  #111 a list of lines in y = mx + c, and "in terms of π" items, too. */
 function formMsg_(q, gx) {
   if (gx && gx.pi) return FORM_MSG_PI_;
+  if (gx && gx.fm) return msbFormText_(gx.fm);                                // #257 the item's own form (single power, surd, ordinary number, "1,5" …)
   var a = (q && q.answer) || {}, line = function (f) { return /^[a-zA-Z]=mx\+c$/.test(String(f || '').replace(/\s+/g, '')); };
   if (a.type === 'equation' && line(a.form)) return FORM_MSG_LINE_;
   if (a.type === 'list' && (a.items || []).some(function (x) { return x && x.type === 'equation' && line(x.form); })) return FORM_MSG_LINE_;
@@ -913,14 +1041,30 @@ function msbGradeX_(spec, answer) {
   else if (spec.y === 'equation') r = msbEqMatch_(answer, spec.eq);                       // #98
   else if (spec.y === 'eqlist') r = msbEqListMatch_(answer, spec.eqs, !!spec.o);           // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o);   // #98
-  else { var okn = msbGrade_(spec, answer), sn = okn && spec.t === 'num' ? msbSimpNote_(spec, answer) : ''; return sn ? { ok: true, form: false, simp: sn } : { ok: okn, form: false }; }   // #247 6/10 for a fraction key: right + "simplify to 3/5"
+  else {
+    if (spec.t === 'num' && (!spec.y || spec.y === 'range') && msbDecComma_(answer)) return { ok: false, form: true, fm: 'decimal_comma' };   // #257 "1,5": not read, the try is not used
+    var okn = msbGrade_(spec, answer);
+    if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
+      if (okn && !msbPlainOk_(answer, spec.pf === 'integer')) return { ok: false, form: true, fm: spec.pf };
+      if (!okn && (Array.isArray(spec.k) ? spec.k : [spec.k]).some(function (k) { return msbValEq_(answer, k); })) return { ok: false, form: true, fm: spec.pf };
+    }
+    var sn = okn && spec.t === 'num' ? msbSimpNote_(spec, answer) : '';
+    if (sn) return { ok: true, form: false, simp: sn };                        // #247 6/10 for a fraction key: right + "simplify to 3/5"
+    var sfn = okn ? msbSfNote_(spec, answer) : '';                             // #257 "8" for 8.00 (3 s.f.): right + "3 s.f. = 8.00"
+    return sfn ? { ok: true, form: false, sfn: sfn } : { ok: okn, form: false };
+  }
   if (r !== true && spec.y === 'coord' && spec.acc && spec.acc.some(function (x) { var p = msbPts_(x); return !!p && msbCoordMatch_(answer, p, 'exact', !!spec.o) === true; })) r = true;   // #130 accepted point sets (any order unless ordered)
   if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
   if (typeof r === 'string' && r.indexOf('simp:') === 0) return { ok: true, form: false, simp: r.slice(5) };   // #247 right, not in lowest terms
-  return { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
+  var fm = '';
+  if (r === 'form' && spec.y === 'exact' && spec.x) {                         // #257 which form the item asks for: the page and the server say the same words
+    var xf = spec.x.form || '', xs = spec.x.shape || '';
+    fm = /^(single_power|surd_simplified|plain_number|integer|simplest_fraction|standard_form|expanded|factorised)$/.test(xf) ? xf : xf === 'fraction' && spec.x.ls ? 'simplest_fraction' : /^(expanded|factorised)$/.test(xs) ? xs : '';
+  }
+  return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
@@ -934,7 +1078,11 @@ function answerSpec_(q) {
   (q.accepted || []).forEach(function (a) { if (k.indexOf(a) < 0) k.push(a); });
   var a = q.answer || {};
   var o = { t: t, k: k.map(String), r: a.round || (t === 'num' ? 'exact' : ''), u: a.unit || '' };
-  if (t === 'num' && q.params && typeof q.params === 'object' && q.params.unit) o.pu = String(q.params.unit).slice(0, 20);   // #239 add-on: the item's own unit is accepted after the answer
+  var pr = q.params && typeof q.params === 'object' ? q.params : {};
+  if (t === 'num' && (pr.unit || a.unit)) o.pu = String(pr.unit || a.unit).slice(0, 20);   // #239 add-on: the item's own unit is accepted after the answer · #257 the label after the box
+  if (t === 'num' && pr.prefix) o.pp = String(pr.prefix).slice(0, 20);      // #257 (§5 #259) the label before the box ("f(x) =", "uₙ =", "€"): typed again by the student → dropped
+  if (t === 'num' && !o.u && pr.unit) o.u = String(pr.unit).slice(0, 20);
+  if (t === 'num' && /^(plain_number|integer)$/.test(a.form || '') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '')) o.pf = a.form;   // #257
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '') && a.item_type !== 'exact') o.y = a.type;   // #36 answer types
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73
@@ -995,8 +1143,9 @@ function answerText_(q) {
     return { label: '', html: s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : s.k[0] + unit + ' (any answer from ' + span + ')' };
   }
   if (s.y === 'coord' && s.d === 'column' && s.pts.length === 1) { var cv = '\\begin{pmatrix}' + s.pts[0].join('\\\\') + '\\end{pmatrix}'; return { label: '', html: '\\(' + escTex_(cv) + '\\)' + unit, tex: cv }; }   // #102
-  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return { label: '', html: '\\(' + escTex_(s.k[0]) + '\\)' + unit, tex: s.k[0] };   // #73 in maths · #98
-  return { label: '', html: s.k[0] + unit };
+  var pre = s.pp ? escTex_(s.pp) + ' ' : '';                                   // #257 "f(x) = …", "€ 26 000"
+  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return { label: '', html: pre + '\\(' + escTex_(s.k[0]) + '\\)' + unit, tex: s.k[0] };   // #73 in maths · #98
+  return { label: '', html: pre + s.k[0] + unit };
 }
 /** LaTeX inside \( … \) on a page: only < > & need escaping (MathJax reads the text). */
 function escTex_(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }

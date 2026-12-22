@@ -113,6 +113,9 @@ run node t247_e2e_test.js           # #247 first-meeting card on the instant que
 run node t254_repeat_test.js         # #254-1 Practice with teacher never serves the question just answered again
 run node t254_tex_test.js            # #254-2 the box text follows the picture (16/(3π)); page = server
 run node t254_review_e2e_test.js     # #254-3 the teacher review of a set: answers, correct answer, time, ‹ ›
+run node t257_grade_test.js       # #257 answer forms (single power, simplified surd, ordinary number / integer, simplest fraction, standard form, expanded / factorised), box labels, 1,500 + decimal comma, s.f. note, (−2)^(n−1), 3 1/4, ¼ — server = page copy
+run node t257_server_test.js      # #257 one student's replay = the whole class's (save speed), a hand-deleted row with a cached snapshot (row guard), box labels on the page, never the key
+run node t257_e2e_test.js         # #257 browser (phone): single power + surd form words (no try), f(x) = [box] euros, "1,5" → use a point, 8 → "3 s.f. = 8.00", page = server
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

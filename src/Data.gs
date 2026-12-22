@@ -6,7 +6,7 @@
  * before writing it; one row = one record, no formulas / merged cells in data tabs.
  * Speed (copied from SAT Math Lib #42): a tab is read at most once per call (memo) and read-only calls take a snapshot
  * from CacheService (version token per tab; any write through this file or a hand edit (onEdit) makes a new token;
- * ?flush=1 drops all). Calls that write always read the Sheet itself (row numbers must be exact).
+ * ?flush=1 drops all). #42: write calls read the snapshots too; #257 snapGuard_ checks their row numbers against the Sheet once per tab.
  */
 
 var TAB = {
@@ -127,7 +127,7 @@ function scriptLock_(ms, tryOnly) {
   // #221 what this call read BEFORE the lock may be older than a write that finished while it waited (the page's "open" call
   // waiting behind the save of the same student): the version tokens are fetched again and the per-answer tabs re-read.
   _pre = null; _preRef = null;
-  Object.keys(_tables).forEach(function (n) { if (LOCK_KEEP_.indexOf(n) < 0) delete _tables[n]; });
+  Object.keys(_tables).forEach(function (n) { if (LOCK_KEEP_.indexOf(n) < 0) delete _tables[n]; }); _snapChecked = {};
   return { releaseLock: function () {
     var r0 = Date.now();
     withRetry_('flush', function () { SpreadsheetApp.flush(); }, true);
@@ -227,7 +227,7 @@ function readTable_(name) {
   var q0 = Date.now();
   if (!_dirtyTabs[name] && (_readMode === 'cached' || (!_forceFresh && REF_TABS_.indexOf(name) >= 0))) {   // #77: a tab this call wrote → the Sheet
     t = tabFromCache_(name);
-    if (t) { profAdd_('rd_cache ' + name, Date.now() - q0); return (_tables[name] = t); }
+    if (t) { t._snap = true; profAdd_('rd_cache ' + name, Date.now() - q0); return (_tables[name] = t); }
   }
   try { var c = CacheService.getScriptCache(); ver = tabToken_(name, c.getAll([tabVerKey_(name), EPOCH_KEY_]) || {}, c, true); } catch (e) {}
   var q1 = Date.now(); t = readTableSheet_(name); var q2 = Date.now(); profAdd_('rd_sheet ' + name, q2 - q1);
@@ -312,7 +312,9 @@ function dataAppend_(tab, objs) {
   var w0 = Date.now(); try { return dataAppendW_(tab, objs); } finally { profAdd_('w_append ' + tab, Date.now() - w0); }
 }
 function dataAppendW_(tab, objs) {
-  var sh = sheet_(tab), headers = headers_(tab), data = rowsFor_(headers, objs), mt = _tables[tab];
+  var sh = sheet_(tab), headers = headers_(tab), data = rowsFor_(headers, objs);
+  snapGuard_(tab, sh, 0);                                                       // #257 a hand-deleted row: the next free row is read again
+  var mt = _tables[tab];
   var start = (mt && mt.headers.length ? mt.rows.reduce(function (m, r) { return Math.max(m, r._row || 0); }, 1) : sh.getLastRow()) + 1;   // #51 speed: the call's own copy knows the last row
   try {
     withRetry_('append ' + tab, function () {                                  // #77: a Google storage hiccup → the same rows again (same place)
@@ -324,6 +326,26 @@ function dataAppendW_(tab, objs) {
     if (memo) { data.forEach(function (row, i) { var o = { _row: start + i }; headers.forEach(function (h, j) { if (h && !(h in o)) o[h] = memoCell_(row[j]); }); memo.rows.push(o); }); _tables[tab] = memo; }   // #35: no re-read in this call
   } catch (e) { console.error('WRITE FAILED dataAppend_(' + tab + ', ' + data.length + ' rows at row ' + start + '): ' + e); throw e; }
 }
+/** #257 (#253 review 4) a write under the lock uses row numbers from a cached snapshot: if rows were deleted / inserted by hand
+ *  (no onEdit for that), the numbers are off and the write would land in another student's row. Once per tab per call, the
+ *  Sheet's last row is compared with the snapshot's; on a mismatch the tab is read again from the Sheet and the row to update
+ *  is found again by its content. Returns the row number to use (rowNum unchanged when all is well). */
+var _snapChecked = {};
+function snapGuard_(tab, sh, rowNum) {
+  var t = _tables[tab]; if (!t || !t._snap || _snapChecked[tab]) return rowNum;
+  _snapChecked[tab] = 1;
+  var max = t.rows.reduce(function (m, r) { return Math.max(m, r._row || 0); }, 1), last = withRetry_('lastRow ' + tab, function () { return sh.getLastRow(); });
+  if (last === max) return rowNum;
+  console.warn('snapshot rows of ' + tab + ' are off (snapshot ' + max + ', Sheet ' + last + '): read again');
+  var old = rowNum ? t.rows.filter(function (r) { return r._row === rowNum; })[0] : null, fresh = readTableSheet_(tab);
+  _tables[tab] = fresh; _dirtyTabs[tab] = 1;
+  if (!rowNum) return rowNum;
+  var val = function (v) { return Object.prototype.toString.call(v) === '[object Date]' ? v.getTime() : String(v === undefined || v === null ? '' : v); };
+  var same = function (r) { return !!old && t.headers.every(function (h) { return !h || val(r[h]) === val(old[h]); }); };
+  var hit = fresh.rows.filter(same);
+  if (hit.length !== 1) throw new Error('SESSION: The data sheet changed while saving. Press the button again.');
+  return hit[0]._row;
+}
 /** Update named fields of one row (1-based Sheet row). #37 (lessons #18): writes ONLY the named cells (contiguous runs),
  *  never the whole row — a stale copy of the other cells can never be written back. Call it under scriptLock_. */
 function dataUpdate_(tab, rowNum, fields) {
@@ -334,6 +356,7 @@ function dataUpdateW_(tab, rowNum, fields) {
   var sh = sheet_(tab), headers = headers_(tab), cols = [];
   headers.forEach(function (h, i) { if (h && headers.indexOf(h) === i && h in fields && fields[h] !== undefined) cols.push(i); });
   if (!cols.length) return;
+  rowNum = snapGuard_(tab, sh, rowNum);                                         // #257
   var runs = [], cur = null;
   cols.forEach(function (i) { var v = fields[headers[i]] === null ? '' : fields[headers[i]];
     if (cur && i === cur.at + cur.vals.length) cur.vals.push(v); else runs.push(cur = { at: i, vals: [v] }); });

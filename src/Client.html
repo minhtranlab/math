@@ -729,7 +729,7 @@ function check() {
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
-  S.pendSave = aid; sp.then(function () { if (S.pendSave === aid) S.pendSave = null; }, function () { if (S.pendSave === aid) S.pendSave = null; });   // #239
+  S.pendSave = aid; pendGuard(); sp.then(function () { if (S.pendSave === aid) S.pendSave = null; }, function () { if (S.pendSave === aid) S.pendSave = null; });   // #239
   sp.then(function (r) {
     if (r && r.ok && r.attempt_id && r.attempt_id !== aid) {          // #229 saved to the same question opened again (another page): follow it
       var a2 = r.attempt_id; if (S.cur && S.cur.attempt_id === aid) S.cur.attempt_id = a2; if (S.brNext && S.brNext.from === aid) S.brNext.from = a2; aid = a2;
@@ -762,11 +762,15 @@ function check() {
     $('#q-fb').innerHTML = '<div class="fb no">Not saved — ' + esc(API.msg(e)) + ' Press Check again.</div>';
   });
 }
+/** #257 (#253 review 12) closing the tab while a save is still on its way: the browser asks first (SML has the same guard). */
+function pendGuard() { if (window._pendG) return; window._pendG = 1; window.addEventListener('beforeunload', function (e) { if (S && S.pendSave) { e.preventDefault(); e.returnValue = ''; return ''; } }); }
+window.addEventListener('unhandledrejection', function (e) { try { var m = String((e && e.reason && (e.reason.message || e.reason)) || ''); if (m && S && S.code && !window._unhN) { window._unhN = 1; API.perfNote(S.code, { fn: 'unhandled', note: m.slice(0, 200) }).catch(function () {}); } } catch (x) {} });   // #257 (#253 review 20) silent failures show in Perf_Log
 /** #73 "Right value — now write it in simplest form.": the try is not used up; the server only logs it (Attempts n_form_retry). */
 var FORM_MSG = 'Right value — now write it in simplest form.';
 /** #102 equation items with "form": "y=mx+c": "Right line — now write it as y = mx + c." (the same text as the server's formMsg_). */
 function formMsgOf(spec, gx) {   // #111 lists of lines · a decimal for an "in terms of π" question
   if (gx && gx.pi) return 'Give your answer in terms of π.';
+  if (gx && gx.fm) return msbFormText_(gx.fm);                                // #257 the same words as the server (shared grader)
   var line = function (e) { return e && /^[a-zA-Z]=mx\+c$/.test(String(e.form || '').replace(/\s+/g, '')); };
   return spec && ((spec.y === 'equation' && line(spec.eq)) || (spec.y === 'eqlist' && (spec.eqs || []).some(line))) ? 'Right line — now write it as y = mx + c.' : FORM_MSG;
 }
@@ -788,16 +792,17 @@ function answerHtml(r) {
   if (r && r.answer) return (r.answer.label ? '<b>' + esc(r.answer.label) + '</b> ' : '') + r.answer.html;
   var s = S.spec; if (!s) return '';
   if (s.y === 'coord' && s.d === 'column' && s.pts && s.pts.length === 1) return '\\(\\begin{pmatrix}' + esc(s.pts[0].join('\\\\')) + '\\end{pmatrix}\\)' + (s.u ? ' ' + esc(s.u) : '');   // #102 column vector
-  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths · #98
+  var pre = s.pp ? esc(s.pp) + ' ' : '';                                         // #257 the label before the box
+  if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return pre + '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths · #98
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
   if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
   var u = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + esc(s.u)) : '';
   if (s.y === 'range' && s.g) { var span = esc(s.g[0]) + u + ' to ' + esc(s.g[1]) + u; return s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : esc(s.k[0]) + u + ' (any answer from ' + span + ')'; }   // #61
-  return esc(s.k[0]) + u;
+  return pre + esc(s.k[0]) + u;
 }
 function feedback(ok, finished, ans, r) {
   var fb = $('#q-fb');
-  if (ok) { var sm = S.spec && ans ? msbGradeX_(S.spec, ans) : null; fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span>' + (sm && sm.simp ? ' <span class="fbsimp">— simplify to ' + esc(sm.simp) + '</span>' : '') + '</div>'; markRight(); finish(r); return; }   // #247 6/10 for 3/5
+  if (ok) { var sm = S.spec && ans ? msbGradeX_(S.spec, ans) : null; fb.innerHTML = '<div class="fb ok"><span class="big">✓ Correct</span>' + (sm && sm.simp ? ' <span class="fbsimp">— simplify to ' + esc(sm.simp) + '</span>' : '') + (sm && sm.sfn ? ' <span class="fbsimp">— ' + esc(sm.sfn) + '</span>' : '') + '</div>'; markRight(); finish(r); return; }   // #247 6/10 for 3/5
   markTried(ans);
   var pk = S.cur.q.type === 'proof' && S.spec ? S.spec.k[0].split('|') : null, pm = S.cur.q.type === 'proof' ? (r && r.marks) || (S.spec ? msbProofMarks_(ans, S.spec.k[0]) : null) : null;
   if (pm) proofSetMarks($('#q-card'), pm, finished);                    // #57 wrong blanks red, right ones stay (locked)

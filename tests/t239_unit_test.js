@@ -13,7 +13,7 @@ check(C.msbGradeX_(s, '20 dB').ok === true, 'msbGradeX_ (the server\'s path) too
 const ex = C.answerSpec_({ type: 'num', key: '3/5', answer: { type: 'exact', form: 'fraction', latex: '\\frac{3}{5}' }, params: { unit: 'kg' } });
 check(C.msbGradeX_(ex, '\\frac{3}{5}\\ kg').ok === true && C.msbGradeX_(ex, '\\frac{3}{5}').ok === true, 'an "exact" item with params.unit: "3/5 kg" right');
 const plain = C.answerSpec_({ type: 'num', key: '20', answer: { type: 'num', round: 'exact', unit: 'dB' } });
-check(!plain.pu && C.msbGrade_(plain, '20 dB') === false && C.msbGrade_(plain, '20') === true, 'no params.unit: unchanged ("20 dB" still wrong, "20" right)');
+check(plain.pu === 'dB' && C.msbGrade_(plain, '20 dB') === true && C.msbGrade_(plain, '20') === true && C.msbGrade_(plain, '20 dBm') === false, '#257 (§5 #259) answer.unit is shown after the box too: "20 dB" right, "20" right, "20 dBm" wrong');
 check(C.gradeClientJs_().indexOf('function msbUnitStrip_') >= 0, 'the page gets msbUnitStrip_ (page grade = server grade)');
 const mcq = C.answerSpec_({ type: 'mcq', key: 'B', params: { unit: 'dB' } });
 check(!mcq.pu && C.msbGrade_(mcq, 'B'), 'an MCQ never gets a unit');

@@ -11,6 +11,7 @@ var PERF_PATHS_ = { held: 1, peek: 1, save: 1, server: 1 };
 function perfNote(code, d) {
   d = d || {};
   var st = requireStudent_(code), c = normCode_(st.student_code), ms = Math.max(0, Math.min(600000, Math.round(Number(d.ms) || 0)));
+  if (d.fn === 'unhandled') { perfLog_({ role: 'page', fn: 'unhandled', ms: 0, lock_ms: 0, path: String(d.note || '').replace(/[^\w .:,'()\/-]/g, ' ').slice(0, 80), session: '' }); return { ok: true }; }   // #257 (#253 review 20) a silent page error
   var path = PERF_PATHS_[String(d.path)] ? String(d.path) : 'other', scope = /^(teacher|hw|practice set|practice|review)$/.test(String(d.scope)) ? String(d.scope) : 'practice';
   perfLog_({ role: 'page', fn: 'next', ms: ms, lock_ms: 0, path: scope + ' · ' + path, session: String(d.session || '').slice(0, 40) });
   if (scope === 'teacher') try { CacheService.getScriptCache().put('msb_nx_' + c, JSON.stringify({ ms: ms, path: path, at: nowIso_().slice(11, 16) }), 3600); } catch (e) {}

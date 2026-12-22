@@ -259,10 +259,12 @@ document.addEventListener('keydown', function (ev) {
   if (t.getAttribute('data-cv') === '0' && !b[1].value.trim()) { if (b[1]._mf) b[1]._mf.focus(); else b[1].focus(); return; }
   cvSync(row); if (inp) inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 });
+/** #257 a box label ("f(x) =", "uₙ =", "€", "euros") as plain text, letters in italics (no MathJax needed: it stays put while typing). */
+function mjLabel(t) { return esc(t).replace(/(^|[^a-zA-Z])([a-zA-Z])(?![a-zA-Z])/g, '$1<i>$2</i>'); }
 function numBoxHtml(q, cls, idAttr, val, ro) {
   var at = q.atype || '', pi = /^pi/.test(at);
   if (at === 'colvec') return cvBoxHtml(q, cls, idAttr, val, ro);
-  return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '"><input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
+  return '<div class="numrow' + (at ? ' at-' + at : '') + '" data-atype="' + esc(at) + '">' + (q.prefix ? '<span class="aprefix">' + mjLabel(q.prefix) + '</span>' : '') + '<input ' + idAttr + ' class="num ' + (cls || '') + '" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="' + (at === 'list' ? 'e.g. 30, 150' : 'Answer') + '" value="' + esc(val || '') + '"' + (ro ? ' disabled' : '') + '>' +
     (pi ? '<button type="button" class="btn ghost small pibtn" title="π"' + (ro ? ' disabled' : '') + '>π</button><button type="button" class="btn ghost small pibtn" data-rt title="Move out of a fraction or power" aria-label="Move out of a fraction or power"' + (ro ? ' disabled' : '') + '>→</button>' : '') +   // #44
     (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' + mqKeysHtml(at, ro) + (at && !ro ? '<p class="ahelp muted small">' + esc(ANS_HELP[at] || '') + '</p>' : '');
 }

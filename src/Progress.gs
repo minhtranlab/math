@@ -110,21 +110,26 @@ function ansKind_(a, cfg, look, wt) {
   return { k: 'right', band: bandOfTime_(wt === undefined ? ownWork_(a) : wt, a.difficulty, q ? clean_(q.type) : '', clean_(a.subskill), cfg) };   // #192 working time
 }
 
-/** Events of every student × sub-skill, grouped once per call: {"CODE|SUB": [ev…]} (session starts, then attempts, on equal times). */
-var _progEv = null;
-function progressEvents_() {
+/** Events of every student × sub-skill, grouped once per call: {"CODE|SUB": [ev…]} (session starts, then attempts, on equal times).
+ *  #257 (#253 review 3) only: ONE student's events (progressOf_, the save under the lock): the same events for that student
+ *  (every source is per student: group times are chained per student) without replaying the whole class. */
+var _progEv = null, _progEvOne = {};
+function progressEvents_(only) {
   if (_progEv) return _progEv;
+  var oc = only ? normCode_(only) : '';
+  if (oc && _progEvOne[oc]) return _progEvOne[oc];
   var by = {}, modeOf = {};
-  function add(k, e) { (by[k] = by[k] || []).push(e); }
+  function add(k, e) { if (oc && k.slice(0, k.indexOf('|')) !== oc) return; (by[k] = by[k] || []).push(e); }
   dataRows_(TAB.TEACHER_SESSIONS).forEach(function (s) {
     var sid = clean_(s.session_id); modeOf[sid] = tsModeOf_(s);
+    if (oc && normCode_(s.student_code) !== oc) return;
     var lv = clean_(s.level).toUpperCase(); if (lv !== 'M' && lv !== 'H') return;
     clean_(s.subskills).split(',').map(function (x) { return x.trim(); }).filter(String).forEach(function (u) {
       add(normCode_(s.student_code) + '|' + u, { t: toMs_(s.created_at), k: 0, row: s._row, floor: lv, sid: sid });
     });
   });
   hwaFloors_().forEach(function (f) { add(f.code + '|' + f.sub, { t: f.t, k: 0, row: f.row, floor: f.floor, sid: f.set_id }); });   // #190 an adaptive homework's start level = a floor too
-  var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done' && !/dup_kept_254/.test(clean_(a.note)); }), prior = groupPrior_(done);   // #192 group time · #254 a question served twice by the "kept" bug: kept in the Sheet, not scored
+  var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done' && (!oc || normCode_(a.student_code) === oc) && !/dup_kept_254/.test(clean_(a.note)); }), prior = groupPrior_(done);   // #192 group time · #254 a question served twice by the "kept" bug: kept in the Sheet, not scored
   done.forEach(function (a) {
     add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', wt: workTime_(a, prior) });
     spillComps_(a).forEach(function (u) { add(normCode_(a.student_code) + '|' + u, { t: toMs_(a.finished_at), k: 3, row: a._row, spill: 0.5, qid: clean_(a.qid), aid: clean_(a.attempt_id) }); });   // #215 Mixed spillover
@@ -137,9 +142,10 @@ function progressEvents_() {
   });
   var ord = { 0: 0, 1: 1, 3: 1.5, 2: 2 };                                  // same second: session start, answers (+ their Mixed spillover), then a teacher override
   Object.keys(by).forEach(function (k) { by[k].sort(function (x, y) { return x.t - y.t || ord[x.k] - ord[y.k] || x.row - y.row; }); });
+  if (oc) return (_progEvOne[oc] = by);
   return (_progEv = by);
 }
-function progressReset_() { _progEv = null; }
+function progressReset_() { _progEv = null; _progEvOne = {}; }
 /** #215 (Minh 10/12) MIXED SPILLOVER: a RIGHT first try (no hint; Fast / Normal / Slow all count) on an item whose
  *  tags.components lists sub-skills (Questions.components) → +0.5 on each component the student has already started, capped
  *  inside the level served now (spillover never changes a level by itself). A wrong Mixed answer changes nothing for them. */
@@ -177,7 +183,7 @@ var P189_MON_ = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 function p189Lbl_(ms) { var d = new Date(ms + 7 * 3600e3); return ('0' + d.getUTCDate()).slice(-2) + ' ' + P189_MON_[d.getUTCMonth()]; }   // "05 Dec" (history)
 /** Replay one student × sub-skill up to untilMs (default now). */
 function progressOf_(code, sub, untilMs) {
-  return p189Run_(progressEvents_()[normCode_(code) + '|' + String(sub)] || [], untilMs, p189Cfg_(), function (qid) { return questionRow_(qid); }, lowLevels_()[String(sub)]);
+  return p189Run_(progressEvents_(code)[normCode_(code) + '|' + String(sub)] || [], untilMs, p189Cfg_(), function (qid) { return questionRow_(qid); }, lowLevels_()[String(sub)]);
 }
 /** The replay itself (pure: events in, state out — the #189 tests and the simulation port call it directly).
  *  evs = [{t, k: 0 floor | 1 attempt | 2 override, …}] oldest first · look(qid) → the Questions row (type, group_id) or null. */

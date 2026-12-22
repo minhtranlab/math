@@ -16,7 +16,7 @@ const sp = { t: 'num', k: ['24'], r: 'exact', u: 'min', y: 'range', g: [23, 25] 
 const G = a => C().msbGrade_(sp, a);
 check(G('23') && G('25') && G('24') && G('23.4') && G('24.75'), 'inside, both ends included: 23, 25, 24, 23.4, 24.75');
 check(!G('22.9') && !G('25.1') && !G('') && !G('abc') && !G('26'), 'outside or not a number: 22.9, 25.1, empty, "abc", 26');
-check(G('24 min') && G('24min') && G('x = 24') && G('24,5') && G('49/2'), 'the usual forgiving input: unit word, "x =", 24,5, 49/2');
+check(G('24 min') && G('24min') && G('x = 24') && !G('24,5') && G('49/2'), 'the usual forgiving input: unit word, "x =", 49/2 (#257: "24,5" is not read — use a point for decimals)');
 check(C().msbRangeMatch_('5', [6, 4]) && !C().msbRangeMatch_('5', [4]) && !C().msbRangeMatch_('5', null), 'low/high in either order; a broken range = never right');
 check(C().gradeClientJs_().includes('function msbRangeMatch_'), 'the page gets the same range function');
 
