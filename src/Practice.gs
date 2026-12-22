@@ -316,7 +316,7 @@ function nextQuestionF_(code, opts) {
       if (hk.qid && hk.qid === clean_(open.qid)) {
         dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')), started_at: nowIso_() });
         tsUsed_(ts, clean_(open.qid)); heldOpened = true;                        // the plan moves up only now (Control saw it as Up next 1 until here)
-      } else if (opts.shown) {                                                   // #226c it is already on the student's screen: it stays; the teacher's pick (Up next 1) comes after it
+      } else if (opts.shown && clean_(open.qid) !== tsLastDone_(ts, mine)) {   // #226c it is already on the student's screen: it stays; the teacher's pick (Up next 1) comes after it   (#254 never a repeat of one done in this session)
         dataUpdate_(TAB.ATTEMPTS, open._row, { device: txt_(clean_(open.device).replace(/^pre:/, '')), started_at: nowIso_(), note: txt_('kept: on screen before the teacher changed Up next') });
         heldOpened = true; kept = true;                                          // (the plan is not moved: the teacher's pick stays Up next 1)
       } else {
@@ -351,10 +351,15 @@ function nextQuestionF_(code, opts) {
     }
     if (likeA && pool.length) {} else if (ts) {                                // Practice with teacher (#9 v2)
       var pk = tsPick_(ts, code, mine), slot1 = pk.qid || '';
+      if (opts.dry && slot1 && slot1 === String(opts.after || '')) {            // #254 the peek while the question on screen is still Up next 1 (its open call not
+        var pl2 = tsPlan_(ts, code, mine)[1];                                   // in yet): the question AFTER it is slot 2 — never the one on screen (Khang 21/12)
+        pk = pl2 && pl2.qid ? { sub: pl2.sub || clean_((questionRow_(pl2.qid) || {}).subskill), level: pl2.level || clean_((questionRow_(pl2.qid) || {}).difficulty).toUpperCase(), qid: pl2.qid } : { msg: 'No questions here yet.' };
+        slot1 = pk.qid || '';
+      }
       var wantQ = !opts.dry ? String(opts.prefetch ? opts.peek || '' : opts.show || '') : '';   // #239 the page may already show it (from the peek)
       if (wantQ && wantQ !== slot1) {
         var wr2 = pool.filter(function (r) { return clean_(r.qid) === wantQ; })[0], subsT = String(ts.subskills || '').split(',').map(function (x) { return x.trim(); });
-        var usedT = mine.some(function (x) { return clean_(x.session_id) === clean_(ts.session_id) && clean_(x.qid) === wantQ && clean_(x.status) === 'open'; });   // (like the picker: a question done before may come again; never one that is open)
+        var usedT = mine.some(function (x) { return clean_(x.session_id) === clean_(ts.session_id) && clean_(x.qid) === wantQ && clean_(x.status) === 'open'; }) || wantQ === String(opts.after || '') || wantQ === tsLastDone_(ts, mine);   // never one open · #254 never the question just finished (only the teacher's own pick = slot 1 may repeat it)
         if (wr2 && subsT.indexOf(clean_(wr2.subskill)) >= 0 && !usedT && libQuestion_(wantQ)) { pk = { sub: clean_(wr2.subskill), level: clean_(wr2.difficulty).toUpperCase(), qid: wantQ }; brNote = 'peek kept: Up next 1 was ' + (slot1 || 'none'); }
       }
       var notSlot1 = !!(pk.qid && pk.qid !== slot1);
@@ -407,7 +412,7 @@ function nextQuestionF_(code, opts) {
     var lastDone = mine.filter(function (x) { return clean_(x.status) === 'done'; }).sort(function (x, y) { return toMs_(x.finished_at) - toMs_(y.finished_at) || x._row - y._row; }).slice(-1)[0];
     pool = orderPool_(pool, mine, level, opts.after || (lastDone ? clean_(lastDone.qid) : ''));
     var pick = pool[0];
-    if (forced) { var fr = questionRow_(forced); if (fr) { pick = fr; sub = clean_(fr.subskill); level = progressOf_(code, sub).level; } }
+    if (forced) { var fr = pool.filter(function (r) { return clean_(r.qid) === forced; })[0] || questionRow_(forced); if (fr) { pick = fr; sub = clean_(fr.subskill); level = progressOf_(code, sub).level; } }   // #254 (#253 review 2) the pool's row: an item picked by its SECOND tag is saved under that sub-skill
     if (!pick) return { ok: false, empty: true, msg: 'No questions here yet.' };
     profMark_('pick'); var q = libQuestion_(clean_(pick.qid)); profMark_('question');
     if (!q) return { ok: false, empty: true, msg: 'This question could not be loaded. Tell your teacher.' };
@@ -480,6 +485,11 @@ function slowAbove_(difficulty, type, sub) {                                 // 
  *  right on try 2 = right_try2_credit (0), wrong twice = wrong_credit (0 — never down). A hint does not change it. */
 /** #88 (SML v0.24.1 #129) the time of a question = all its time on screen minus the time away inside it (time_rule 2; older
  *  rows keep the time to the first answer). Rushed / Slow / lucky guess read this. */
+/** #254 the qid of the last question finished in this teacher session ('' if none) — never served again right after it. */
+function tsLastDone_(ts, mine) {
+  var d = mine.filter(function (x) { return clean_(x.session_id) === clean_(ts.session_id) && clean_(x.status) === 'done'; }).sort(function (a, b) { return toMs_(a.finished_at) - toMs_(b.finished_at) || a._row - b._row; });
+  return d.length ? clean_(d[d.length - 1].qid) : '';
+}
 function timeOf_(r) { return Number(r.time_rule) >= 2 ? Number(r.time_screen_sec) || 0 : Number(r.time_try1_sec) || Number(r.time_answer_sec) || 0; }   // #230 rule 3 = the full time (old rows keep theirs)
 /** #88 (SML v0.25.0 #130) Practice with teacher: right on the FIRST try but slower than 2 × the question's time norm (no norm →
  *  240 s) = result right_slow (#189: counts as SLOW, +1 Steady / +1.5 Stretch). */
@@ -559,7 +569,8 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
                               correct: correct ? 'Yes' : 'No', mistake_type: correct || dk ? '' : mistakeOf_(q, answer), time_sec: sec,
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
-                              time_answer_sec: tm.answer, helper_n: tm.helper_n || '', helper_kinds: tm.helper_kinds, helper_sec: tm.helper_n ? tm.helper_sec : '' }]);   // #219
+                              time_answer_sec: tm.answer, helper_n: tm.helper_n || '', helper_kinds: tm.helper_kinds, helper_sec: tm.helper_n ? tm.helper_sec : '',
+                              answer_tex: nextOpts && nextOpts.tex ? txt_(String(nextOpts.tex).slice(0, 500)) : '' }]);   // #219 · #254 the LaTeX the student saw
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
     var hlp = tm.helper_n ? { helper_n: (Number(a.helper_n) || 0) + tm.helper_n, helper_kinds: helperMerge_(a.helper_kinds, tm.helper_kinds), helper_sec: (Number(a.helper_sec) || 0) + tm.helper_sec } : {};   // #219 the question's total
     var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)

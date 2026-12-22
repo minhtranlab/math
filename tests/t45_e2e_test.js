@@ -82,7 +82,7 @@ const { TEACHER } = require('./server');
     await backTo('with'); await opens('Practise with teacher');
     await backTo('hw'); await opens('Assignments');
     await viewOf('homework');
-    await tp.click('#pf-res .rgrid .rvable:not(.right)'); await tp.waitForSelector('#scr-go.on, #go-info');
+    await tp.click('#pf-res .rgrid .rvable:not(.right)'); await tp.waitForSelector('#trv [data-trvgo]', { timeout: 15000 }); await tp.click('#trv [data-trvgo]'); await tp.waitForSelector('#scr-go.on, #go-info');   // #254 review → Go over
     check((await tp.evaluate(() => (TB.gopen || []).length)) >= 1, '#230 E14 the homework result page: a wrong question → Go over (Su · its wrong + asked)');
     await backTo('asked'); await opens('Asked');
     await tp.click('#pf-back'); await tp.waitForSelector('.tcard3');   // #226 Back = the Students home

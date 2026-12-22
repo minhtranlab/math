@@ -17,7 +17,7 @@ var TABS_ = [
                   'slow_above_sec', 'pace', 'step_credit', 'device', 'note', 'level_at_start', 'counted', 'time_answer_sec', 'away_n', 'away_sec', 'session_id', 'helped',
                   'mistake_type_teacher', 'mistake_note', 'tagged_at', 'n_form_retry', 'last_form_answer', 'time_rule', 'time_screen_sec', 'checked_at', 'checked_by', 'marked',
                   'helper_n', 'helper_kinds', 'helper_sec']],   // #219 helper-tool signals on this question (all its tries)   // #216 marked = the student's "mark for review" flag
-  [TAB.TRIES, ['attempt_id', 'student_code', 'qid', 'try_no', 'answer', 'correct', 'mistake_type', 'time_sec', 'client_said', 'at', 'time_answer_sec', 'set_id', 'helper_n', 'helper_kinds', 'helper_sec']],   // #219 per try
+  [TAB.TRIES, ['attempt_id', 'student_code', 'qid', 'try_no', 'answer', 'correct', 'mistake_type', 'time_sec', 'client_said', 'at', 'time_answer_sec', 'set_id', 'helper_n', 'helper_kinds', 'helper_sec', 'answer_tex']],   // #219 per try · #254 answer_tex = the MathQuill LaTeX the student saw
   [TAB.HINTS, ['attempt_id', 'student_code', 'qid', 'subskill', 'after_tries', 'at']],
   [TAB.REVIEW, ['student_code', 'qid', 'subskill', 'attempt_id', 'reason', 'added_at', 'status', 'cleared_at', 'cleared_by', 'note']],
   [TAB.QUESTIONS, ['qid', 'batch', 'version', 'version_of', 'type', 'topic', 'skill', 'subskill', 'difficulty', 'level', 'key', 'accepted', 'round',

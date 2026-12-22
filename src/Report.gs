@@ -213,6 +213,8 @@ function teacherReviewQuestion(tcode, studentCode, ref) {
   var st = findStudent_(studentCode); if (!st) throw new Error('FORM: Student not found.');
   var out = reviewQuestion_(clean_(st.student_code), ref, true); out.name = String(clean_(st.name)).split(' ')[0]; return out;
 }
+/** #254 one try for a review: the answer as typed (+ the LaTeX the student saw, the teacher's time per try). */
+function tryOut_(t, teacher) { var o = { a: clean_(t.answer), ok: isYes_(t.correct) }; if (teacher) { o.sec = Math.round(Number(t.time_answer_sec) || Number(t.time_sec) || 0); o.tex = clean_(t.answer_tex); } return o; }
 function reviewQuestion_(code, ref, teacher) {
   ref = ref || {};
   var c = normCode_(teacher ? code : requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '';
@@ -224,17 +226,21 @@ function reviewQuestion_(code, ref, teacher) {
     q = r && setQids_(s).indexOf(qid) >= 0 ? libQuestion_(qid) : null;
     if (!q) throw new Error('SESSION: Question not found.');
     tries = dataFilter_(TAB.TRIES, function (t) { return clean_(t.set_id) === String(ref.set_id) && clean_(t.qid) === qid && normCode_(t.student_code) === c; })
-      .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
+      .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return tryOut_(t, teacher); });
     if (!tries.length && clean_(r.try1_answer)) tries = [{ a: clean_(r.try1_answer), ok: Number(r.try1_correct) === 1 }];
     status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'later' : clean_(r.try1_answer) === '' ? 'blank' : 'wrong';
     if (teacher) key = answerText_(q);                                            // #71 the teacher always sees the key
     tag = teacherTagText_(r.mistake_type); kind = 'assignment'; sub = clean_(r.subskill); level = clean_(r.difficulty); o = setQuestion_(q, Number(r.order) - 1);
+    if (teacher) var ex254 = { time_s: Math.round(timeOf_(r)), away_s: Number(r.away_sec) || 0, helper: helperOf_(r), pace: clean_(r.pace) };   // #254 the teacher's review: time and notes
   } else {
     var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
     if (clean_(a.status) !== 'done') throw new Error('SESSION: This question is not finished yet.');
     q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
     kind = clean_(a.kind) === 'assignment' || hwKind_(a) ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';   // #190 a homework never shows the key to the student
-    tries = triesOf_(a.attempt_id).map(function (t) { return { a: clean_(t.answer), ok: isYes_(t.correct) }; });
+    tries = triesOf_(a.attempt_id).map(function (t) { return tryOut_(t, teacher); });
+    if (teacher) var ex254 = { time_s: Math.round(timeOf_(a)), away_s: Number(a.away_sec) || 0, helper: helperOf_(a), pace: clean_(a.pace), hint: isYes_(a.hint_used), n_hints: Number(a.n_hints) || 0,   // #254 the teacher's review
+      example_s: dataFilter_(TAB.EXAMPLES_LOG, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id); }).reduce(function (m, x) { return m + (Number(x.sec) || 0); }, 0),
+      shown: isYes_(a.answer_shown), result: res };
     status = res === 'right_1' ? 'right' : res === 'right_slow' ? (teacher ? 'slow' : 'right') : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)" — #90 the teacher only; the student: "Right on the first try"
     tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);
     if (kind !== 'assignment' || teacher) key = answerText_(q);
@@ -244,5 +250,6 @@ function reviewQuestion_(code, ref, teacher) {
   if (key && q.type === 'proof_fill') o.key_ids = answerSpec_(q).k[0].split('|');  // practice / sessions only (never an assignment)
   o.kind = kind; o.tries = tries; o.status = status; o.tag = tag || ''; o.key = key; o.level = level; o.subskill = subskillName_(sub || clean_(q.subskill));
   o.has_hint = false;
+  if (teacher && ex254) { o.rv = ex254; o.hint_html = q.hint_html && ex254.hint ? String(q.hint_html) : ''; }   // #254 time, example, away, hint, ⚠
   return { ok: true, q: o };
 }

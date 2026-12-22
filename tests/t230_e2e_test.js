@@ -92,7 +92,7 @@ const ST = 'FX-T03';
     check(!/seconds = time/.test(await tp.textContent('#pf-res')) && !(await tp.$('#pf-res .res-legend .pbadge')), 'legend: no "seconds = …", no grey square');
     check((await tp.$$('#pf-res [data-pfassign]')).length >= 1, 'What to practice first → an Assign button (' + (await tp.$$('#pf-res [data-pfassign]')).length + ')');
     await shot(tp, 'T230_05_result_page_ipad');
-    await tp.click('#pf-res .rcell.wrong'); await tp.waitForSelector('#scr-go.on .gostud', { timeout: 15000 });
+    await tp.click('#pf-res .rcell.wrong'); await tp.waitForSelector('#trv [data-trvgo]', { timeout: 15000 }); await tp.click('#trv [data-trvgo]'); await tp.waitForSelector('#scr-go.on .gostud', { timeout: 15000 });   // #254 the review first, Go over is its button
     const opts = await tp.$$eval('.gostud .msel option', o => o.map(x => x.textContent));
     check(['Concept Gap', "Didn't Understand The Question", 'Misread A Detail', 'Careless Calculation', 'Wrong Input/Format', 'Others', 'Not A Mistake'].every(t => opts.includes(t)), 'Go over: the 7 types of mistake');
     check(/ \/ 2$/.test((await tp.textContent('#go-pos')).trim()), '‹ › through the set\'s wrong + asked only: ' + (await tp.textContent('#go-pos')).trim());

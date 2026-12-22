@@ -20,11 +20,15 @@ var API = (function () {
   var SAVE_WAIT = [1500, 4000, 8000, 15000, 30000];
   /** #77: submitTry that keeps trying (a quiet "Saving…" on the page, never an error box): network / Google errors → wait
    *  1.5 s, 4 s, 8 s, 15 s, then every 30 s while the page is open. An app answer (LOGIN / SESSION / FORM) ends it at once. */
+  /** #254 (#253 review 1) a passing problem (connection, Google busy, the lock) — worth waiting for. Anything else (a code or data
+   *  error) is tried twice more, then "Not saved — … Press Check again." instead of "Saving…" for ever (Next never waits on it). */
+  function isPassing(e) { return /lock timeout|network|failed to fetch|timed out|timeout|deadline|service|internal error|rate|exceeded|unavailable|try again|connection|offline|503|502|500/i.test(String((e && e.message) || e || '')); }
   function saveTry(code, attemptId, answer, sec, clientSaid, nextOpts, onWait) {
-    var k = 0;
+    var k = 0, hard = 0;
     var go = function () {
       return run('submitTry', [code, attemptId, answer, sec, clientSaid, nextOpts || null]).catch(function (e) {
         if (!isNet(e) || !(sec && sec.n)) throw e;
+        if (!isPassing(e) && ++hard > 2) throw e;                          // #254 not a passing problem: give up after 3 tries
         var w = SAVE_WAIT[Math.min(k, SAVE_WAIT.length - 1)]; k++;
         if (onWait) try { onWait(k, e); } catch (x) {}
         return new Promise(function (ok) { setTimeout(ok, w); }).then(go);

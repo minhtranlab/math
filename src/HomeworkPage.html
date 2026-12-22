@@ -194,19 +194,31 @@ function rvHtml(q, no, back, who) {
     '<div class="rcard rvq">' + qHtml(q, q.type === 'mcq' ? '' : '', q.type === 'mcq' ? '' : last, true, q.type === 'proof' && q.key_ids ? msbProofMarks_(last, q.key_ids.join('|')) : null) + '</div>' +
     '<div class="rcard rvinfo"><div class="rvres ' + st[0] + '">' + esc(st[1]) + '</div>' +
     '<div class="rvtries"><b>' + (who || 'Your') + ' answer' + (q.tries.length > 1 ? 's' : '') + ':</b> ' + (q.tries.length ? q.tries.map(function (t, i) {
-      return '<span class="rvtry ' + (t.ok ? 'ok' : 'no') + '"><small>Try ' + (i + 1) + '</small> ' + ansM(t.txt || t.a) + (t.form ? ' <span class="mtag ftag">right value — not simplest form</span>' : '') + (q.unit && q.type !== 'mcq' ? ' ' + esc(q.unit) : '') + ' <i>' + (t.ok ? '✓' : '✗') + '</i></span>'; }).join('') : '<span class="muted">no answer</span>') + '</div>' +
+      return '<span class="rvtry ' + (t.ok ? 'ok' : 'no') + '"><small>Try ' + (i + 1) + (q.rv && t.sec ? ' · ' + secTxt(t.sec) : '') + '</small> ' + (t.tex && q.type !== 'mcq' ? '\\(' + esc(t.tex) + '\\)' : ansM(t.txt || t.a)) + (t.form ? ' <span class="mtag ftag">right value — not simplest form</span>' : '') + (q.unit && q.type !== 'mcq' ? ' ' + esc(q.unit) : '') + ' <i>' + (t.ok ? '✓' : '✗') + '</i></span>'; }).join('') : '<span class="muted">no answer</span>') + '</div>' +   // #254 the LaTeX the student saw · time per try (teacher)
+    (q.rv ? rvNotes(q.rv) : '') + (q.hint_html ? '<div class="rvhint2"><b>Hint used:</b> ' + q.hint_html + '</div>' : '') +
     (q.tag ? '<div class="rvtag"><span class="mtag">Teacher\'s note: ' + esc(q.tag) + '</span></div>' : '') +
     (q.key ? '<div class="rvkey"><b>Correct answer:</b> ' + (q.key.label ? '<span class="lt">' + esc(q.key.label) + '</span> ' : '') + '<span>' + q.key.html + '</span></div>'
            : q.kind === 'assignment' && q.status !== 'right' && q.status !== 'later' ? '<p class="rvnokey muted">Correct answers are not shown for assignments — use Fix wrong answers to try again.</p>' : '') +
     '</div></div>';
   return h;
 }
+/** #254 (Minh 22/12) the teacher's review: time on the question and what happened on it (example, time away, hint, helper ⚠, slow). */
+function rvNotes(v) {
+  var n = [];
+  if (v.example_s) n.push('example ' + secTxt(v.example_s));
+  if (v.away_s) n.push('away ' + secTxt(v.away_s));
+  if (v.hint) n.push('hint used' + (v.n_hints > 1 ? ' (' + v.n_hints + ')' : ''));
+  if (v.shown) n.push('the teacher showed the answer');
+  if (v.pace === 'slow' || v.result === 'right_slow') n.push('slow');
+  return '<div class="rvtime"><b>Time on question:</b> ' + secTxt(v.time_s) + (n.length ? ' <span class="rvnotes">' + n.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ') + '</span>' : '') + (v.helper ? ' ' + hlpMark(v.helper) : '') + '</div>';
+}
 function rvDecorate(root, q) {
     if (q.type === 'proof' && q.key_ids) proofShowKey(root.querySelector('.rvq'), q, q.key_ids);   // #57 the right option under each wrong blank
   if (q.type === 'mcq') Array.prototype.slice.call(root.querySelectorAll('.rvq .ch')).forEach(function (b) {
     var L = b.getAttribute('data-l'), t = q.tries.filter(function (x) { return String(x.a).toUpperCase() === L; })[0];
     if (t) b.classList.add(t.ok ? 'right' : 'rvno');
-    if (t) b.insertAdjacentHTML('beforeend', '<span class="rvmark">' + (t.ok ? '✓ your answer' : '✗ your answer') + '</span>');
+    if (t) b.insertAdjacentHTML('beforeend', '<span class="rvmark">' + (t.ok ? '✓ ' : '✗ ') + (q.rv ? 'picked' + (q.tries.length > 1 ? ' (try ' + (q.tries.indexOf(t) + 1) + ')' : '') : 'your answer') + '</span>');   // #254 the teacher: "picked (try 1)"
+    if (q.rv && q.key && q.key.label === L) b.insertAdjacentHTML('beforeend', '<span class="rvmark rvk">correct</span>');
     if (q.key && q.key.label === L && !(t && t.ok)) b.classList.add('key');
   });
   typeset(root);
@@ -222,19 +234,38 @@ function rvOpen(ref, no) {
 function rvBack() { if (!H.res) return; var y = H.rvY || 0; hwShowResult(H.res); window.scrollTo(0, y); }
 /** #71 A4: the TEACHER's review — tap a question cell on a summary / result (student profile, Present after Close) → the question
  *  + figure, the student's answers and tries, right / wrong, the key — in a sheet over the page (Close = back where it was). */
-function tRvOpen(stu, ref, no) {
+var TRV = null;   // #254 {stu, list: [{ref, no, wrong}], i}: ‹ › through the set
+function tRvOpen(stu, ref, no, list, i) {
   var box = $('#trv'); if (!box) { box = document.createElement('div'); box.id = 'trv'; box.className = 'trv'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); document.body.appendChild(box); }
-  var close = '<button class="btn ghost" type="button" id="trv-x">Close</button>';
+  if (list) TRV = { stu: stu, list: list, i: i || 0 }; else if (!TRV || TRV.stu !== stu) TRV = { stu: stu, list: [{ ref: ref, no: no }], i: 0 };
+  var L = TRV.list, k = TRV.i, my = (TRV.tok = (TRV.tok || 0) + 1);
+  var nav = L.length > 1 ? '<span class="trvnav"><button class="btn ghost small" type="button" id="trv-prev"' + (k ? '' : ' disabled') + ' aria-label="Previous question">‹</button><span class="trvpos">' + (k + 1) + ' / ' + L.length + '</span><button class="btn ghost small" type="button" id="trv-next"' + (k < L.length - 1 ? '' : ' disabled') + ' aria-label="Next question">›</button></span>' : '';
+  var goBtn = typeof PF !== 'undefined' && PF && PF.page === 'result' && L[k] && L[k].wrong && L[k].qid ? '<button class="btn ghost small" type="button" data-trvgo="' + esc(L[k].qid) + '">Go over (pen, mistake type)</button>' : '';
+  var close = '<button class="btn ghost" type="button" id="trv-x">Close</button>' + nav + goBtn;
   box.innerHTML = '<div class="trvbox"><div class="rpage rvpage"><div class="rvtop">' + close + '</div><div class="spinner"></div></div></div>'; box.classList.remove('hidden');
   API.teacherReviewQuestion(S.teacher, stu, ref).then(function (d) {
+    if (!TRV || TRV.tok !== my) return;                                        // a newer ‹ › already asked
     box.innerHTML = '<div class="trvbox">' + rvHtml(d.q, no, close, esc(d.name || 'The student') + '\'s') + '</div>'; rvDecorate(box, d.q);
-  }).catch(function (e) { box.innerHTML = '<div class="trvbox"><div class="rpage rvpage"><div class="rvtop">' + close + '</div><p class="err">' + esc(API.msg(e)) + '</p></div></div>'; });
+  }).catch(function (e) { if (TRV && TRV.tok === my) box.innerHTML = '<div class="trvbox"><div class="rpage rvpage"><div class="rvtop">' + close + '</div><p class="err">' + esc(API.msg(e)) + '</p></div></div>'; });
+}
+function tRvGo(d) { if (!TRV) return; var j = TRV.i + d; if (j < 0 || j >= TRV.list.length) return; TRV.i = j; var x = TRV.list[j]; tRvOpen(TRV.stu, x.ref, x.no); }
+/** #254 the cells of one result grid → the review's list (every question, in order) */
+function tRvList(g) {
+  return Array.prototype.slice.call(g.querySelectorAll('[data-rva],[data-rvq]')).map(function (c) {
+    return { ref: c.hasAttribute('data-rva') ? { attempt_id: c.getAttribute('data-rva') } : { set_id: g.getAttribute('data-rvset'), qid: c.getAttribute('data-rvq') },
+             no: (c.querySelector('.rn') || {}).textContent || '', qid: c.getAttribute('data-rvqid') || c.getAttribute('data-rvq') || '', wrong: !c.classList.contains('right') || c.classList.contains('later') || !!c.querySelector('.ra'), el: c };
+  });
 }
 document.addEventListener('click', function (ev) {
-  if (ev.target.closest && (ev.target.closest('#trv-x') || ev.target.id === 'trv')) { $('#trv').classList.add('hidden'); $('#trv').innerHTML = ''; return; }
+  if (ev.target.closest && (ev.target.closest('#trv-x') || ev.target.id === 'trv')) { $('#trv').classList.add('hidden'); $('#trv').innerHTML = ''; TRV = null; return; }
+  if (ev.target.closest && ev.target.closest('#trv-prev')) { tRvGo(-1); return; }
+  if (ev.target.closest && ev.target.closest('#trv-next')) { tRvGo(1); return; }
+  var tg = ev.target.closest && ev.target.closest('[data-trvgo]');
+  if (tg) { var gq = tg.getAttribute('data-trvgo'); $('#trv').classList.add('hidden'); $('#trv').innerHTML = ''; TRV = null; if (typeof pfResGo === 'function') pfResGo(gq); return; }   // #254 → the Go over of that question
   var b = ev.target.closest && ev.target.closest('[data-rva],[data-rvq]'), g = b && b.closest('[data-rvstu]');
   if (g && S.teacher) {
-    tRvOpen(g.getAttribute('data-rvstu'), b.hasAttribute('data-rva') ? { attempt_id: b.getAttribute('data-rva') } : { set_id: g.getAttribute('data-rvset'), qid: b.getAttribute('data-rvq') }, (b.querySelector('.rn') || {}).textContent || ''); return;
+    var lst = tRvList(g), at = lst.map(function (x) { return x.el; }).indexOf(b);   // #254 ‹ › through every question of the set
+    tRvOpen(g.getAttribute('data-rvstu'), lst[at].ref, lst[at].no, lst, at); return;
   }
   if (b && $('#scr-hw').classList.contains('on') && H.res) {
     var no = (b.querySelector('.rn') || {}).textContent || '';
@@ -243,6 +274,7 @@ document.addEventListener('click', function (ev) {
   if (ev.target.closest && ev.target.closest('#rv-back')) rvBack();
 });
 document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('[data-rva],[data-rvq]')) { ev.preventDefault(); ev.target.click(); } });
+document.addEventListener('keydown', function (ev) { var bx = $('#trv'); if (!bx || bx.classList.contains('hidden') || !TRV) return; if (ev.key === 'ArrowLeft') tRvGo(-1); else if (ev.key === 'ArrowRight') tRvGo(1); else if (ev.key === 'Escape') { bx.classList.add('hidden'); bx.innerHTML = ''; TRV = null; } });   // #254
 function hwHistory() {                                                 // #46 SML history tables: practice sets · Practice with teacher · assignments
   hwLeave(); location.hash = 'history'; show('scr-hw'); $('#hw-main').innerHTML = '<div class="spinner"></div>';
   API.hwHistory(S.code).then(function (d) {

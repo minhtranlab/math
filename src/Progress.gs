@@ -124,7 +124,7 @@ function progressEvents_() {
     });
   });
   hwaFloors_().forEach(function (f) { add(f.code + '|' + f.sub, { t: f.t, k: 0, row: f.row, floor: f.floor, sid: f.set_id }); });   // #190 an adaptive homework's start level = a floor too
-  var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done'; }), prior = groupPrior_(done);   // #192 group time
+  var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done' && !/dup_kept_254/.test(clean_(a.note)); }), prior = groupPrior_(done);   // #192 group time · #254 a question served twice by the "kept" bug: kept in the Sheet, not scored
   done.forEach(function (a) {
     add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', wt: workTime_(a, prior) });
     spillComps_(a).forEach(function (u) { add(normCode_(a.student_code) + '|' + u, { t: toMs_(a.finished_at), k: 3, row: a._row, spill: 0.5, qid: clean_(a.qid), aid: clean_(a.attempt_id) }); });   // #215 Mixed spillover

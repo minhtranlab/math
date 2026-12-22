@@ -455,7 +455,7 @@ function prePeek(after) {
   Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
   API.peekNext(S.code, opts).then(function (p) {
     if (!S.cur || S.cur.attempt_id !== aid || JSON.stringify(S.scope) !== sc) return;
-    S.pre = p && p.ok && p.q && !p.k ? { from: aid, scope: sc, r: p } : null;
+    S.pre = p && p.ok && p.q && !p.k && p.q.qid !== S.cur.q.qid ? { from: aid, scope: sc, r: p } : null;   // #254 never the question on screen
     if (S.pre) (p.q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; });
     if (S.pre && S.scope.teacher) planWatch(aid);
   }).catch(function () {});
@@ -724,6 +724,7 @@ function check() {
     var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
     if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; }
   }
+  var mfi = $('#q-num'); if (mfi && mfi._mf && q.type !== 'mcq') try { nx.tex = String(mfi._mf.latex() || '').slice(0, 500); } catch (e) {}   // #254 the LaTeX of what the student SAW (Tries.answer_tex)
   if (S.scope.teacher && S.pre && S.pre.from === aid && S.pre.r && S.pre.r.q && !S.pre.stale) nx.peek = S.pre.r.q.qid;   // #239 the question Next may show at once (the server keeps it)
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
@@ -983,12 +984,12 @@ function reportHtml(rep, teacher, ctx) {                            // #71 ctx {
   var right = rep.cells.filter(function (c) { return c.status === 'right'; }).length, top = h; h = '';
   h += '<h2 class="res-h">Questions</h2><div class="rcard res-part"><h3><span>Right on the first try</span><span>' + right + ' / ' + rep.cells.length + '</span></h3><div class="rgrid"' + (ctx && ctx.stu ? ' data-rvstu="' + esc(ctx.stu) + '" data-rvset="' + esc(ctx.set_id || '') + '"' : '') + '>' + rep.cells.map(function (c) {
     var st = c.status === 'right' || c.status === 'later' ? 'right' : c.status === 'blank' ? 'blank' : 'wrong', pace = c.pace === 'S' && !teacher ? '' : c.pace;
-    var rv = teacher && !(ctx && ctx.stu) ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review
+    var rv = teacher && !(ctx && ctx.stu) ? '' : ' role="button" tabindex="0"' + (c.aid ? ' data-rva="' + esc(c.aid) + '" data-rvqid="' + esc(c.qid) + '"' : ' data-rvq="' + esc(c.qid) + '"');   // #47 tap → review (#254 the teacher: ‹ › through all)
     return '<div class="rcell ' + st + (c.status === 'later' ? ' later' : '') + (rv ? ' rvable' : '') + '" title="' + esc(c.subskill) + (pace ? ' · ' + (pace === 'S' ? 'Slow' : 'Rushed') : '') + '"' + rv + ' data-pace="' + (pace || '') + '"><span class="qbadges">' + tryBadge(c.try_n) + '</span>' +
       '<span class="rn">' + c.no + '</span><i class="rs">' + (pace ? bdg(pace) : CELL[c.status]) + '</i><span class="rtm">' + (c.status === 'blank' ? '—' : secTxt(c.time)) + '</span>' + (c.tag ? '<span class="mtag">' + esc(c.tag) + '</span>' : '') +
       (c.ask ? '<span class="ra" title="Asked">A</span>' : '') + (teacher && c.ck ? '<span class="rck" title="Checked">✓</span>' : '') +
       (teacher && c.fast ? '<span class="rfast" title="Fast">F</span>' : '') + (teacher && c.hint ? '<span class="rhint" title="Hint used">H</span>' : '') + (teacher ? hlpMark(c.helper) : '') + '</div>';   // #219 ⚠   // #88 review marks · #191 fast / hint (teacher)
-  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">' + (pg ? 'Tap a wrong or asked question to go over it (pen, ‹ ›, mistake type, ✓ when gone over).' : 'Tap a question to look at it again.') + '</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span>' + bdg('R') + ' rushed</span>' + (teacher ? '<span>' + bdg('S') + ' slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked (gone over)</span><span><b class="lgm lgf">F</b> fast</span><span><b class="lgm lgh">H</b> hint</span>' : '') + '</p></div>';   // #230 E16 S / R as in the grid (no grey square), no "seconds = …"
+  }).join('') + '</div>' + (teacher && !(ctx && ctx.stu) ? '' : '<p class="rvhint">' + (pg ? 'Tap a question: the student\'s answers, the correct answer and the time (‹ › through the set; Go over for the pen and the mistake type).' : 'Tap a question to look at it again.') + '</p>') + '<p class="res-legend"><span>✓ right on the 1st try</span><span><span class="trybadge">2</span> right on the 2nd try</span><span>✗ not right</span><span>' + bdg('R') + ' rushed</span>' + (teacher ? '<span>' + bdg('S') + ' slow</span>' : '') + '<span><b class="lgm lga">A</b> asked</span>' + (teacher ? '<span><b class="lgm lgc">✓</b> checked (gone over)</span><span><b class="lgm lgf">F</b> fast</span><span><b class="lgm lgh">H</b> hint</span>' : '') + '</p></div>';   // #230 E16 S / R as in the grid (no grey square), no "seconds = …"
   return pg ? h + top : top + h;
 }
 document.addEventListener('click', function (ev) {

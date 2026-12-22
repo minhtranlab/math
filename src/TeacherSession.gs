@@ -122,7 +122,9 @@ function tsSlot1_(ts, used) {
 function tsPick_(ts, code, mine) { var A = arguments; return withStu_(ts ? clean_(ts.student_code) : '', tsFilter_(ts), function () { return tsPickF_.apply(null, A); }); }   // #92 the session's filter
 function tsPickF_(ts, code, mine) {
   var used = tsSessionRows_(ts, mine), forced = tsSlot1_(ts, used);
-  if (forced) { var fr = questionRow_(forced); return { sub: clean_(fr.subskill), level: clean_(fr.difficulty).toUpperCase(), qid: forced }; }
+  if (forced) { var fr = questionRow_(forced), su = String(ts.subskills || '').split(',').map(function (x) { return x.trim(); }), u2 = clean_(fr.subskill2);   // #254 (#253 review 2): the item came
+    if (su.indexOf(clean_(fr.subskill)) < 0 && u2 && su.indexOf(u2) >= 0) return { sub: u2, level: (/^[EMH]$/i.test(clean_(fr.difficulty2)) ? clean_(fr.difficulty2) : clean_(fr.difficulty)).toUpperCase(), qid: forced };   // by its second tag
+    return { sub: clean_(fr.subskill), level: clean_(fr.difficulty).toUpperCase(), qid: forced }; }
   var o = tsSmartOpts_(ts); if (!o.order.length) return { msg: 'No questions here yet.' };
   var soft = {}, hard = {}; used.forEach(function (a) { (clean_(a.status) === 'open' ? hard : soft)[clean_(a.qid)] = 1; });
   var q = tsNext_(ts, code, mine, smEvents_(used), soft, hard, o);

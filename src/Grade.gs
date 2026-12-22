@@ -666,7 +666,8 @@ function msbXListMatch_(ans, items, ordered) {
     var hit = -1;
     for (var j = 0; j < a.length; j++) {
       if (used[j] || (ordered && j !== i)) continue;
-      var r = msbExactMatch_(a[j], items[i]); if (r === true) { hit = j; break; } if (r === 'form' && hit < 0) hit = j + 1000;
+      var r = msbExactMatch_(a[j], items[i]); if (r === true || (typeof r === 'string' && r.indexOf('simp:') === 0)) { hit = j; break; }   // #254 (#253 review 13) 6/10 in a list: right like on its own
+      if (r === 'form' && hit < 0) hit = j + 1000;
     }
     if (hit < 0) return false;
     if (hit >= 1000) { form = true; hit -= 1000; }

@@ -460,8 +460,7 @@ $('#t-main').addEventListener('click', function (ev) {
   if (ev.target.closest('#pf-pback')) { pfPageBack(); return; }                                                     // #230 a page → the student
   if ((t = ev.target.closest('[data-pfpage]'))) { PF.ppMode = ''; pfPage(t.getAttribute('data-pfpage')); return; }
   if ((t = ev.target.closest('[data-pfgoq]'))) { pfGoOpen(PF.go, PF.goList, Number(t.getAttribute('data-pfgoq'))); return; }
-  if (PF.page === 'result' && (t = ev.target.closest('.rgrid .rvable'))) { var cq = t.getAttribute('data-rvq'), ca = t.getAttribute('data-rva'), cell = (PF.res && PF.res.report.cells || []).filter(function (c) { return (ca && c.aid === ca) || (cq && c.qid === cq); })[0];
-    if (cell && cell.status !== 'right') { ev.stopPropagation(); pfResGo(cell.qid); return; } }                    // #230 E14 a wrong / asked one → Go over
+  // #254 (Minh 22/12) every cell of a Result opens the teacher's review (answers + correct answer + time, ‹ ›); Go over is a button there (#230 E14)
   if ((t = ev.target.closest('[data-pfassign]'))) { pfGo('hw', [{ type: 'sub', id: t.getAttribute('data-pfassign') }]); return; }   // #230 E13 What to practice first → the picker
   if ((t = ev.target.closest('[data-pfgo]'))) { pfGo(t.getAttribute('data-pfgo')); return; }
   if ((t = ev.target.closest('[data-pftip]'))) { pfToRow(t.getAttribute('data-pftip')); return; }
