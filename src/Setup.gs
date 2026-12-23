@@ -40,7 +40,7 @@ var TABS_ = [
   [TAB.EXAMPLES_LOG, ['log_id', 'student_code', 'subskill', 'ex_id', 'trigger', 'sec', 'steps_seen', 'attempt_id', 'scope', 'session_id', 'at']],   // #217 every worked example a student looked at
   [TAB.GOALS, ['goal_id', 'title', 'target_type', 'target_id', 'goal', 'freq_days', 'topics_mode', 'topics', 'start', 'end', 'status', 'created', 'updated', 'versions', 'note']],   // #219b Daily goal (SML #136)
   [TAB.GOAL_PERIODS, ['goal_id', 'student_code', 'period_no', 'period_start', 'period_end', 'size', 'owed_in', 'set_id', 'answered', 'owed_out', 'status', 'missed', 'updated']],
-  [TAB.PERF_LOG, ['date', 'role', 'fn', 'ms', 'lock_ms', 'path', 'session']],   // #239 timing only, last 5 000 rows
+  [TAB.PERF_LOG, ['date', 'role', 'fn', 'ms', 'lock_ms', 'path', 'session', 'held_ms']],   // #239 timing only, last 5 000 rows
   [TAB.DICTIONARY, ['tab', 'column', 'meaning', 'example']]
 ];
 

@@ -8,13 +8,6 @@
 var H = { set: null, cur: 0, ans: {}, t: {}, at: {}, lv: [], leftAt: 0, leftAns: '', leftQ: 0, shownAt: 0, dirty: false, saveT: 0, tickT: 0, asks: {}, fix: null, fcur: 0, res: null, review: false };
 
 /* ---------------- home ---------------- */
-function hwCardsHtml(list) {
-  return (list || []).map(function (a) {
-    return '<div class="card hwcard"><div><p class="eyebrow">Assigned by your teacher</p><h3>' + esc(a.title) + '</h3>' +
-           '<p class="sub">' + (a.adaptive ? 'About ' : '') + a.n + ' questions' + (a.started ? ' · ' + a.answered + ' answered' : '') + (a.due ? ' · due ' + esc(a.due) : '') + (a.late ? ' · <b class="late">late</b>' : '') + '</p></div>' +
-           '<button class="btn big" type="button" ' + (a.adaptive ? 'data-hwastart' : 'data-hwstart') + '="' + esc(a.assignment_id) + '">' + (a.started ? 'Continue' : 'Start') + '</button></div><div style="height:14px"></div>';   // #190 adaptive: one question at a time
-  }).join('');
-}
 $('#home-list').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-hwstart]'); if (b) { b.disabled = true; H.aid = b.getAttribute('data-hwstart'); API.placeClaim(S.code, placeId()).catch(function () {}); hwOpen(API.hwStart(S.code, H.aid, deviceId())); return; }   // #229 this page holds it
   b = ev.target.closest('[data-hwastart]'); if (b) { b.disabled = true; hwaOpen(b.getAttribute('data-hwastart')); return; }

@@ -191,26 +191,6 @@ function pfSkillsHtml(d) {
   if (list !== d.skills && off.length) h += '<p class="pf9-off muted small">+ ' + off.length + ' sub-skill' + (off.length === 1 ? '' : 's') + ' practised outside the path: ' + off.map(function (u) { return '<button type="button" class="link pfsub" data-pfcell="' + esc(u.id) + '">' + esc(u.name) + '</button>'; }).join(', ') + '</p>';
   return h + '</div>';
 }
-function pfBar(u) {
-  var now = Math.max(0, Math.min(9, u.position || 0)), then = PF.vs === 'm' ? u.pos_m : u.pos_w, span = (PF.vs === 'm' ? 30 : 7) * 864e5;
-  var isNew = (then === null || then === undefined) && u.first_ms && PF.d && PF.d.now_ms - u.first_ms <= span;
-  var base = isNew ? 0 : Math.min(now, then === null || then === undefined ? now : then), gain = isNew ? 0 : Math.max(0, now - base), pc = function (x) { return (100 * x / 9).toFixed(1) + '%'; };
-  return '<span class="pfbar" title="' + half(now) + ' of 9' + (gain ? ' · +' + half(gain) : '') + (isNew ? ' · new' : '') + '">' +
-    (isNew ? '<i class="new" style="width:' + pc(now) + '"></i>' : '<i class="base" style="width:' + pc(base) + '"></i><i class="gain" style="left:' + pc(base) + ';width:' + pc(gain) + '"></i>') + '<s style="left:33.3%"></s><s style="left:66.6%"></s></span>';
-}
-function pfView(i) {
-  var x = PF.d.sets[i]; if (!x || !x.view) return;
-  var box = $('#pf-sum'); box.innerHTML = '<div class="panel"><div class="spinner"></div></div>';
-  API.studentSummary(S.teacher, PF.d.student.code, x.view).then(function (r) {
-    box.innerHTML = '<div class="panel pfsum"><div class="tbar"><h3 style="margin:0">' + esc(PF_KIND[x.kind] || 'Result') + ' · ' + esc(r.title && x.kind === 'homework' ? r.title : x.title || '') + ' · ' + esc(r.date || x.date) + '</h3><button type="button" class="link" id="pf-sumx" style="margin-left:auto">Close</button></div>' +
-      '<div class="sm-scores"><div class="sm-score"><div class="k">Right 1st try</div><div class="v">' + r.first_try + '<small>/' + r.n + '</small></div></div></div>' +
-      (r.skipped && r.skipped.length ? '<p class="skipline">Skipped (key problem): ' + esc(r.skipped.join(', ')) + '</p>' : '') +
-      mixedLine(r) + (r.slow_right && r.slow_right.length ? '<p class="skipline">Right but very slow (over 2 × the time norm, +1 point): ' + esc(r.slow_right.join(', ')) + '</p>' : '') +
-      (r.n ? reportHtml(r.report, true, { stu: PF.d.student.code, set_id: r.kind === 'assignment' ? r.set_id : '' }) : '<p class="empty">No questions finished here.</p>') +
-      (x.kind === 'homework' ? '<div class="actions"><button type="button" class="btn ghost small" data-pfgoover="' + esc((PF.d.assignments.filter(function (a) { return a.set_id === x.id; })[0] || {}).assignment_id || '') + '">Go over this homework</button></div>' : '') + '</div>';
-    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }).catch(function (e) { box.innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
-}
 function pfOpen(id) {
   if ({ path: 1, go: 1, asks: 1, edit: 1, pl: 1 }[id]) { PF.ppMode = id === 'path' ? 'cust' : ''; pfPage(id === 'asks' ? 'go' : id); return; }   // #230 these are pages now (Path opens on Customize)
   var sec = id === 'asks' ? 'go' : id, det = document.querySelector('details[data-pf="' + sec + '"]'); if (!det) return;
@@ -255,29 +235,6 @@ function paCopyRow() {
   return '<div class="parow" id="pa-copyrow"><span class="palab">Copy</span><select class="field sel" id="pa-copyfrom"><option value="">Copy from another student…</option>' +
     l.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.name) + ' · ' + x.n + ' sub-skills' + (x.units ? ' · ' + x.units + ' units' : '') + '</option>'; }).join('') +
     '</select><button type="button" class="btn ghost small" id="pa-copy">Copy path</button><span class="stamp" id="pa-copymsg"></span></div>';
-}
-/** #215 (Minh 10/12) the path panel = three parts only: Course · Suggestions · Customize (the tree, folded). The 47 "0580 pack"
- *  buttons are gone from here (packs stay in the fixed-list homework builder; a path saved with packs keeps them). */
-function paBody() {
-  var d = PF.d.path, P = PF.pa;
-  var h = '<div class="pathed"><div class="parow"><span class="palab">Path</span><div class="seg paseg" role="group" aria-label="Path on or off">' +
-    '<button type="button" data-paon="1"' + (P.on ? ' class="on"' : '') + '>On</button><button type="button" data-paon="0"' + (P.on ? '' : ' class="on"') + '>Off</button></div>' +
-    '<span class="muted pahint">' + (P.on ? 'The student\'s Home shows only the path.' : 'Off: the student\'s Home shows every topic.') + '</span></div>' +
-    paAngRow() +   // #164 / #182 Angles: degrees / radians
-    '<h3 class="h3 papart">1 · Course</h3>' +
-    ((d.courses || []).length ? '<div class="parow" id="pa-corow"><div class="pagrades">' + d.courses.map(function (c) {   // #136 course presets (same as the Grade buttons: tap = tick, merges)
-      return '<button type="button" class="btn ghost small pagr pacr" data-pacourse="' + esc(c.id) + '" title="Tick the ' + esc(c.label) + ' sub-skills (' + c.subs.length + (c.units ? ', ' + Object.keys(c.units.names).length + ' units' : '') + ')">' + esc(c.label) + '</button>'; }).join('') + '</div></div>' : '') +
-    paCopyRow() +                                                                  // #214.1
-    '<h3 class="h3 papart">2 · Suggestions</h3>' +
-    '<div class="parow"><div class="pagrades">' + d.presets.map(function (g) {
-      return '<button type="button" class="btn ghost small pagr" data-pagrade="' + g.grade + '" title="Tick the ' + esc(g.label) + ' sub-skills (' + g.subs.length + ')">' + esc(g.label) + '</button>'; }).join('') +
-    paExams().map(function (x) { return '<button type="button" class="btn ghost small pagr pagx" data-paexam="' + esc(x.id) + '" title="Tick the sub-skills with ' + esc(x.label) + ' items (' + x.subs.length + ') and use only those items">' + esc(x.label) + '</button>'; }).join('') +   // #92
-    '</div></div>' + paFilterRow() +
-    '<details class="pacust" id="pa-cust"' + (PF.custOpen ? ' open' : '') + '><summary><h3 class="h3 papart">3 · Customize <span class="muted small">tick or untick sub-skills</span></h3></summary>' +
-    '<div class="parow"><button type="button" class="link" data-paclear>Clear every tick</button></div>' +
-    '<div class="tree patree" id="pa-tree">' + paTreeHtml() + '</div></details>' +
-    '<div class="actions pasave"><button class="btn" type="button" id="pa-save">Save path</button><span class="stamp" id="pa-msg">' + (P.dirty ? 'Not saved yet' : '') + '</span></div></div>';
-  return h;
 }
 function paTreeHtml() {
   var d = PF.d.path, P = PF.pa, main = P.main, fl = paFilter(), fs = null;
@@ -675,7 +632,6 @@ document.addEventListener('change', function (ev) {
    Units = the path's units · one representative sub-skill per skill · result table → Apply (Level_Overrides). */
 var PL = { d: null, unit: '', res: null };
 var PL_LVN = { E: 'Easy', M: 'Medium', H: 'Hard', N: 'Not learned yet' };
-function plBody() { setTimeout(plLoad, 0); return '<div id="pl-box"><div class="spinner"></div></div>'; }
 function plLoad() {
   var box = $('#pl-box'); if (!box) return;
   API.plSetup(S.teacher, PF.d.student.code).then(function (r) { PL.d = r; if (!PL.unit || !r.units.some(function (u) { return u.unit === PL.unit; })) PL.unit = r.units.length ? r.units[0].unit : ''; plDraw(); })

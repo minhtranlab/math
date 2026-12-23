@@ -15,7 +15,6 @@
  */
 var SM_LV = ['E', 'M', 'H'];
 function smUp_(l) { return SM_LV[Math.min(2, Math.max(0, SM_LV.indexOf(l)) + 1)]; }
-function smDown_(l) { return SM_LV[Math.max(0, Math.max(0, SM_LV.indexOf(l)) - 1)]; }
 function smHash_(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; } return h; }
 /** a. the sub-skills easy → hard (rank, else skill-map order); ties in a fixed random order (seed). */
 function smOrder_(subs, seed) {

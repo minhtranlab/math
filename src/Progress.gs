@@ -268,8 +268,6 @@ function p189Run_(evs, untilMs, cfg, look, start) {
   st.recent = st.recent.slice(-3);
   return st;
 }
-/** Would a right first try at this difficulty earn points at the served level? (an easier item gives 0) */
-function creditCounts_(difficulty, level) { return lvIdx_(difficulty) >= lvIdx_(level); }
 
 function statusFields_(c, sub, p) {
   return { student_code: c, subskill: txt_(sub), level: p.solid ? 'H' : p.level, steps: p.steps, status: p.status, n_attempts: p.n, n_right1: p.right1,
@@ -313,5 +311,3 @@ function progressLabel_(p) {
   var names = { E: '★', M: '★★', H: '★★★' }, s = p.position, w = Math.floor(s), h = s - w >= 0.5;
   return names[p.level] + ' · ' + ((w || !h ? w : '') + (h ? '½' : '')) + ' / 9';
 }
-/** #189 the score of a sub-skill for screens: {score, reach, level, solid, help, dip}. */
-function scoreView_(p) { return { score: p.position, reach: p.reach, served: p.level, solid: p.solid, help: p.help || '', dip: !!p.dip }; }

@@ -603,7 +603,7 @@ function syncLibrary_() {
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
   if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
-  var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0, gRows = [];
+  var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0, gRows = [], dupQ = [];
   qt.rows.forEach(function (r) { have[clean_(r.qid)] = r; });
   batches.forEach(function (b) {
     var data;
@@ -615,6 +615,7 @@ function syncLibrary_() {
       if (!q || !q.qid) return;
       counts[b].n++;
       var row = questionRowFromFile_(b, q);
+      if (fileRow[q.qid]) dupQ.push(q.qid + ' (' + fileRow[q.qid].batch + ' + ' + b + ')');   // #263 (#253 review 18) the same qid in two files: the later file wins — now said in the update line
       fileRow[q.qid] = row; gRows.push(row);
       if (!have[q.qid]) { row.key_file = row.key; row.accepted_file = row.accepted; add.push(row); have[q.qid] = row; }
     });
@@ -659,7 +660,7 @@ function syncLibrary_() {
   dataAppend_(TAB.BATCHES, newB);
   _batchLive = null;
   return 'library: ' + batches.length + ' batch file(s), questions added: ' + add.length + ', rows refreshed: ' + changed +
-         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') +
+         (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') + (dupQ.length ? ', SAME QID IN TWO FILES: ' + dupQ.length + ' (' + dupQ.slice(0, 5).join(', ') + (dupQ.length > 5 ? ' …' : '') + ')' : '') +
          (rt ? ', retagged: ' + rt.items + ' item(s), past answers moved: ' + rt.attempts + ' attempt(s) · ' + rt.hints + ' hint(s) · ' + rt.review + ' review · ' + rt.responses + ' set answer(s) (' + rt.students + ' student(s))' : '') + imMsg;
 }
 /** #130 (Brain answer to #123): when an item's sub-skill tag changes in its file, its past answers follow the item — the rows of

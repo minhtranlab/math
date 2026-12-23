@@ -289,7 +289,6 @@ function hwaSum() {
   $('#ha-sum').innerHTML = '<b>' + tot + ' question' + (tot === 1 ? '' : 's') + '</b> · ' + F.order.length + ' row' + (F.order.length === 1 ? '' : 's') + (fl ? ' · ' + esc(fl) + ' only' : '') + (F.word ? ' · word problems' : '');
   var b = $('#ha-go'); if (b && !b.getAttribute('data-busy')) b.disabled = !F.order.length;
 }
-function hwaRowsRedraw() { $('#ha-rows').innerHTML = hwaRowsHtml(); hwaSum(); }
 function hwaFind(q) {
   q = String(q || '').trim().toLowerCase(); var hit = 0;
   $$('#ha-tree .pasub').forEach(function (r) { var ok = !q || r.getAttribute('data-wn').indexOf(q) >= 0; r.classList.toggle('hidden', !ok); if (q && ok) hit++; });

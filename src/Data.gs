@@ -119,15 +119,20 @@ function tabChanged_(name) {
  *  read the Sheet before the flush cannot keep a stale copy under the new token) → releaseLock. tryOnly: null if busy. */
 var _dirtyTabs = {}, _inLock = false;
 var _lockWait = 0;   // #239 ms this call waited for the script lock (Perf_Log)
-function scriptLock_(ms, tryOnly) {
+var _relTok = {}, _heldMs = 0;   // #263 the tokens this call wrote at its last release · the ms this call held the lock (Perf_Log held_ms)
+function scriptLock_(ms, tryOnly, keepSame) {
   var l = LockService.getScriptLock(), lw0 = Date.now();
   if (tryOnly) { if (!l.tryLock(ms)) return null; } else l.waitLock(ms);
   _lockWait += Date.now() - lw0;
-  _inLock = true;
+  _inLock = true; var h0 = Date.now();
   // #221 what this call read BEFORE the lock may be older than a write that finished while it waited (the page's "open" call
   // waiting behind the save of the same student): the version tokens are fetched again and the per-answer tabs re-read.
+  // #263 keepSame (the 2nd, short lock of a save): a tab this call itself wrote at its last release and nobody wrote since
+  // (same version token) is still the Sheet → kept (no re-read). Any doubt → re-read as before.
+  var keep = {};
+  if (keepSame) try { var ks = Object.keys(_relTok); if (ks.length) { var got = CacheService.getScriptCache().getAll(ks.map(tabVerKey_)); ks.forEach(function (n) { if (got[tabVerKey_(n)] === _relTok[n] && _tables[n]) keep[n] = 1; }); } } catch (e) { keep = {}; }
   _pre = null; _preRef = null;
-  Object.keys(_tables).forEach(function (n) { if (LOCK_KEEP_.indexOf(n) < 0) delete _tables[n]; }); _snapChecked = {};
+  Object.keys(_tables).forEach(function (n) { if (LOCK_KEEP_.indexOf(n) < 0 && !keep[n]) delete _tables[n]; }); _snapChecked = {};
   return { releaseLock: function () {
     var r0 = Date.now();
     withRetry_('flush', function () { SpreadsheetApp.flush(); }, true);
@@ -135,13 +140,14 @@ function scriptLock_(ms, tryOnly) {
     if (d.length) try {
       var c = CacheService.getScriptCache(), put = {}, big = {}, ep = _epoch || c.get(EPOCH_KEY_);
       d.forEach(function (n) {
-        var v = newToken_(); put[tabVerKey_(n)] = v;
+        var v = newToken_(); put[tabVerKey_(n)] = v; _relTok[n] = v;
         if (ep && _tables[n] && REF_TABS_.indexOf(n) >= 0) tabSnapPut_(n, _tables[n], v + '@' + ep, big);   // #42: after the flush, this call's copy IS the Sheet
       });
       if (_prof && _prof.rel) big.msb_prof_rel = JSON.stringify({ flush: r1 - r0, tabs: d.join(',') });   // #51 / #77 speed probe
       Object.keys(big).forEach(function (k) { put[k] = big[k]; });
       c.putAll(put, 21600);                    // #77: tokens + snapshots in ONE cache call (was one per tab + one per write)
-    } catch (e) { try { var cc = CacheService.getScriptCache(), pt = {}; d.forEach(function (n) { pt[tabVerKey_(n)] = newToken_(); }); cc.putAll(pt, 21600); } catch (e2) {} }   // never keep an old token
+    } catch (e) { _relTok = {}; try { var cc = CacheService.getScriptCache(), pt = {}; d.forEach(function (n) { pt[tabVerKey_(n)] = newToken_(); }); cc.putAll(pt, 21600); } catch (e2) {} }   // never keep an old token
+    _heldMs += Date.now() - h0;
     l.releaseLock();
   } };
 }
@@ -306,7 +312,9 @@ function dataFind_(tab, pred) { var r = dataRows_(tab); for (var i = 0; i < r.le
 function dataFilter_(tab, pred) { return dataRows_(tab).filter(pred); }
 
 /** Append objects as rows (keys mapped to headers by name; unknown keys ignored). */
+var _noWrite = false;   // #263 a pick prepared OUTSIDE the lock must never write: a write there throws and the locked path runs instead
 function dataAppend_(tab, objs) {
+  if (_noWrite) throw new Error('NOWRITE ' + tab);
   checkTab_(tab);
   if (!objs || !objs.length) return;
   var w0 = Date.now(); try { return dataAppendW_(tab, objs); } finally { profAdd_('w_append ' + tab, Date.now() - w0); }
@@ -337,18 +345,21 @@ function snapGuard_(tab, sh, rowNum) {
   var max = t.rows.reduce(function (m, r) { return Math.max(m, r._row || 0); }, 1), last = withRetry_('lastRow ' + tab, function () { return sh.getLastRow(); });
   if (last === max) return rowNum;
   console.warn('snapshot rows of ' + tab + ' are off (snapshot ' + max + ', Sheet ' + last + '): read again');
-  var old = rowNum ? t.rows.filter(function (r) { return r._row === rowNum; })[0] : null, fresh = readTableSheet_(tab);
+  var fresh = readTableSheet_(tab);
+  var val = function (v) { return Object.prototype.toString.call(v) === '[object Date]' ? v.getTime() : String(v === undefined || v === null ? '' : v); };
+  var keyOf = function (r) { return t.headers.map(function (h) { return h ? val(r[h]) : ''; }).join('\u0001'); };
+  var byKey = {}; fresh.rows.forEach(function (r) { var k = keyOf(r); byKey[k] = byKey.hasOwnProperty(k) ? 0 : r._row; });   // 0 = two rows alike: never guessed
+  var mp = {}; t.rows.forEach(function (r) { var n = byKey[keyOf(r)]; if (n) mp[r._row] = n; });
+  t.rows.forEach(function (r) { r._row = mp[r._row] || -1; });                // #263 the rows this call already holds follow the Sheet too (a later write of the same call lands right; -1 = not found → refused)
   _tables[tab] = fresh; _dirtyTabs[tab] = 1;
   if (!rowNum) return rowNum;
-  var val = function (v) { return Object.prototype.toString.call(v) === '[object Date]' ? v.getTime() : String(v === undefined || v === null ? '' : v); };
-  var same = function (r) { return !!old && t.headers.every(function (h) { return !h || val(r[h]) === val(old[h]); }); };
-  var hit = fresh.rows.filter(same);
-  if (hit.length !== 1) throw new Error('SESSION: The data sheet changed while saving. Press the button again.');
-  return hit[0]._row;
+  if (!mp[rowNum]) throw new Error('SESSION: The data sheet changed while saving. Press the button again.');
+  return mp[rowNum];
 }
 /** Update named fields of one row (1-based Sheet row). #37 (lessons #18): writes ONLY the named cells (contiguous runs),
  *  never the whole row — a stale copy of the other cells can never be written back. Call it under scriptLock_. */
 function dataUpdate_(tab, rowNum, fields) {
+  if (_noWrite) throw new Error('NOWRITE ' + tab);
   var w0 = Date.now(); try { return dataUpdateW_(tab, rowNum, fields); } finally { profAdd_('w_update ' + tab, Date.now() - w0); }
 }
 function dataUpdateW_(tab, rowNum, fields) {
@@ -357,6 +368,7 @@ function dataUpdateW_(tab, rowNum, fields) {
   headers.forEach(function (h, i) { if (h && headers.indexOf(h) === i && h in fields && fields[h] !== undefined) cols.push(i); });
   if (!cols.length) return;
   rowNum = snapGuard_(tab, sh, rowNum);                                         // #257
+  if (!(rowNum >= 2)) throw new Error('SESSION: The data sheet changed while saving. Press the button again.');   // #263 a row the hand edit took away
   var runs = [], cur = null;
   cols.forEach(function (i) { var v = fields[headers[i]] === null ? '' : fields[headers[i]];
     if (cur && i === cur.at + cur.vals.length) cur.vals.push(v); else runs.push(cur = { at: i, vals: [v] }); });
@@ -487,7 +499,7 @@ function perfLog_(row) {
   try {
     var c = CacheService.getScriptCache(), b = []; try { b = JSON.parse(c.get(PERF_BUF_KEY_) || '[]'); } catch (e) { b = []; }
     b.push({ date: nowIso_(), role: String(row.role || ''), fn: String(row.fn || '').slice(0, 30), ms: Math.round(Number(row.ms) || 0),
-             lock_ms: Math.round(Number(row.lock_ms) || 0), path: String(row.path || '').slice(0, 30), session: String(row.session || '').slice(0, 40) });
+             lock_ms: Math.round(Number(row.lock_ms) || 0), path: String(row.path || '').slice(0, 30), session: String(row.session || '').slice(0, 40), held_ms: row.held_ms === undefined ? '' : Math.round(Number(row.held_ms) || 0) });   // #263 held_ms: how long the call held the lock
     if (b.length > 200) b = b.slice(-200);
     if (b.length >= PERF_FLUSH_N_ && _inLock) { c.remove(PERF_BUF_KEY_); perfWrite_(b); } else c.put(PERF_BUF_KEY_, JSON.stringify(b), 21600);
   } catch (e) { console.warn('perf log: ' + e); }

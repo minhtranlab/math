@@ -83,11 +83,6 @@ $('#home-list').addEventListener('pointerdown', function () { S.homeTouch = Date
 var LVN = { E: '★', M: '★★', H: '★★★' };
 function partHtml(q) { return q && q.part ? '<p class="partline">Part ' + q.part.k + ' of ' + q.part.n + '</p>' : ''; }   // #51 multi-part (from the group)            // #46 (BRAIN §5 #74): students never read Easy / Medium / Hard
 function half(n) { var w = Math.floor(n), h = n - w >= 0.5; return (w || !h ? w : '') + (h ? '½' : ''); }
-function chipOf(p) {
-  if (p.solid) return '<span class="chip so">Solid ✓</span>';
-  if (p.status === 'not started') return '<span class="chip ns">Not started</span>';
-  return '<span class="chip pr">' + LVN[p.level] + ' · ' + half(p.position) + '/9</span>';                  // #189 the 0–9 score
-}
 /** #68 "tick the whole topic": a topic (.tt-grp) or skill (.ts-grp) line has a tick (.tt-all / .ts-all) that ticks every
  *  sub-skill tick (.tt-sub, not disabled) inside it, and shows "x of y ticked" (.tt-cnt). Each changed sub-skill tick fires its
  *  own 'change', so the page's own handlers run as if the teacher / student had ticked it. */
@@ -287,14 +282,6 @@ function msSkillRow(k, g, pre) {
       (live.length ? '<div class="ms9-go"><button class="btn small" type="button" data-start="skill" data-ids="' + esc(live.map(function (u) { return u.id; }).join(',')) + '">Practise 5 · this skill</button></div>' : '') + '</div>';
   return h;
 }
-function msPathHtmlOld(d) {
-  var p = d.path, h = '<p class="rmeta left">' + p.n_solid + ' of ' + p.n + ' solid' + (d.week_gain ? ' · <span class="gain">+' + half(d.week_gain) + ' this week</span>' : '') + '</p>';
-  if (!d.path_on) h += '<p class="muted left msnote">Your teacher has not set a path. These are the sub-skills you have practiced.</p>';
-  if (!p.n) return h + '<p class="empty">Nothing practiced yet — tick sub-skills on Home and press Start.</p>';
-  h += '<div class="rcard smap"><h3><span>' + (d.path_on ? 'My path' : 'Skill map') + '</span><span class="muted">' + LVN.E + ' · ' + LVN.M + ' · ' + LVN.H + ' · Solid</span></h3>';
-  p.skills.forEach(function (k) { h += '<p class="smap-h">' + esc(k.name) + ' <span>' + k.solid + ' of ' + k.n + ' solid</span></p>' + k.subs.map(msRow).join(''); });
-  return h + '</div>';
-}
 function msAllHtml(d) {
   var a = d.all, s = a.summary, h = '<div class="rcard mssum"><h3><span>Where you are</span><span class="muted">' + s.n_started + ' of ' + s.n_skills + ' skills started</span></h3>' +
     '<p><b>Strongest</b> ' + (s.strong.length ? esc(s.strong.join(' · ')) : '<span class="muted">—</span>') + '</p>' +
@@ -372,6 +359,7 @@ function startSet(ids, n, done) {
 }
 function openQuestion(after, from, first) {
   location.hash = 'q'; show('scr-q'); S.cur = null;                 // a late reply for the last question is ignored from here on
+  var my = S.openSeq = (S.openSeq || 0) + 1;                        // #263 (#253 review 6) a late reply of an EARLIER open (Home pressed, another start) never paints over the newer screen
   bdClose();   // #216 a board / look-back sheet never stays over a new question
   $('#q-card').innerHTML = '<div class="spinner"></div>'; $('#q-sub').textContent = ''; $('#q-cnt').textContent = ''; $('#q-fr').innerHTML = '';
   $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
@@ -395,6 +383,7 @@ function openQuestion(after, from, first) {
     if (pre && S.scope.teacher) held = pre;                                                   // #226c Practice with teacher: at once (#221); the server keeps it even if the teacher changes Up next now
     return pre || API.nextQuestion(S.code, opts);
   }).then(function (r) {
+    if (my !== S.openSeq || !$('#scr-q.on')) return;                                          // #263 not the latest open any more
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
     if (!r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }     // #215 all N questions of a practice with teacher done → its summary
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
@@ -403,7 +392,7 @@ function openQuestion(after, from, first) {
     if (r.elsewhere) placeCover(true);                                // #229 another page holds this work now
     if (held && held === r) heldConfirm(r, opts);
     if (r.changed && !r.teacher_changed) msgBox(CHANGED_T, 'Here is your current question.');   // (#226b the teacher's change came before anything was shown: no box)
-  }).catch(function (e) { $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
+  }).catch(function (e) { if (my !== S.openSeq || !$('#scr-q.on')) return; $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
 }
 /** #221 / #226c Practice with teacher: the question that came with the save is on screen (Check works at once). The server is told
  *  it is opened; if the teacher chose another question meanwhile (or closed the practice), the screen switches to that. */
@@ -1016,19 +1005,6 @@ $('#q-summary').addEventListener('click', function () {
 });
 $('#q-card').addEventListener('click', function (ev) { if (ev.target.closest('#q-ts-sum')) openPracticeSummary({ session: S.scope.teacher }); });
 
-/** The session result (lesson 10: ONE result view; Class session = this header + the same table; #8 reuses it). */
-function resultTable(sm, teacher) {
-  var h = '<div class="tscroll"><table class="tbl"><thead><tr>' + (teacher ? '<th>Student</th>' : '') + '<th class="r">Questions</th><th class="r">Right 1st try</th><th class="r">Tries</th><th class="r">Hints</th><th class="r">Messages</th><th class="r">Answer shown</th><th class="r">Steps</th></tr></thead><tbody>' +
-    sm.students.map(function (s) { return '<tr>' + (teacher ? '<td>' + esc(s.name) + '</td>' : '') + '<td class="r">' + s.n + '</td><td class="r">' + s.right1 + '</td><td class="r">' + s.tries + '</td><td class="r">' + s.hints + '</td><td class="r">' + s.messages + '</td><td class="r">' + s.reveals + '</td><td class="r">' + half(s.steps) + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  if (sm.questions && sm.questions.length) {
-    var RT = { right_1: 'Right 1st try', right_2: 'Right later', right_later: 'Right later (no credit)', wrong_2: 'Wrong', revealed: 'Answer shown', open: 'Not answered' };
-    h += '<h2 class="h2">Questions</h2><div class="tscroll"><table class="tbl"><thead><tr>' + (teacher ? '<th>Student</th>' : '') + '<th>Question</th><th>Sub-skill</th><th>Result</th><th class="r">Tries</th><th>Hint</th><th class="r">Step</th></tr></thead><tbody>' +
-      sm.questions.filter(function (q) { return teacher || true; }).map(function (q) {
-        return '<tr>' + (teacher ? '<td>' + esc(q.student) + '</td>' : '') + '<td>' + esc(q.qid) + ' <span class="muted">' + esc(q.difficulty) + '</span></td><td>' + esc(q.subskill) + '</td><td><span class="res-' + esc(q.result) + '">' + esc(RT[q.result] || q.result) + '</span>' + (q.helped ? ' <span class="muted">helped</span>' : '') + '</td><td class="r">' + q.tries + '</td><td>' + (q.hint ? 'Yes' : '') + '</td><td class="r">' + half(q.step) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
-  }
-  return h;
-}
 
 /* ---------------- back button + reload ---------------- */
 window.addEventListener('hashchange', function () {
