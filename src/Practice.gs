@@ -170,23 +170,34 @@ var PRE_BR_ = { F: { result: 'right_1', pace: 'fast' }, N: { result: 'right_1', 
  *  (path, angles, filter), the set + its assignment (teacher edits / Close), the student's level overrides + skill status
  *  (teacher level changes / Apply), and the live item list (an item retired / added). */
 function brStamp_(code, scope) {
-  var c = normCode_(code), sid = scope.replace(/^hw:/, ''), set = setRow_(sid), asg = set ? asgRow_(clean_(set.assignment_id)) : null, st = findStudent_(c);
+  var c = normCode_(code), hw = /^hw:/.test(scope), sid = scope.replace(/^hw:/, ''), set = hw ? setRow_(sid) : null, asg = set ? asgRow_(clean_(set.assignment_id)) : null, st = findStudent_(c);
   var rowTxt = function (r) { if (!r) return ''; var o = {}; Object.keys(r).filter(function (k) { return k !== '_row'; }).sort().forEach(function (k) { o[k] = clean_(r[k]); }); return JSON.stringify(o); };
   var mineOf = function (tab) { return dataRows_(tab).filter(function (r) { return normCode_(r.student_code) === c; }).map(rowTxt).join(''); };
-  var t = attemptsOf_(c).filter(function (a) { return clean_(a.scope) === scope; }).map(function (a) { return clean_(a.attempt_id) + ':' + clean_(a.status) + ':' + clean_(a.result); }).join(',') +
+  var t = attemptsOf_(c).filter(function (a) { return clean_(a.scope) === scope; }).map(function (a) { return clean_(a.attempt_id) + ':' + clean_(a.status) + ':' + clean_(a.result) + (hw ? '' : ':' + clean_(a.hint_used)); }).join(',') +   // #265 solo practice: a hint used changes the score → asked again
           '#' + rowTxt(st) + '#' + rowTxt(set && { status: set.status, n: set.n }) + '#' + rowTxt(asg && { status: asg.status, spec: asg.spec, filter: asg.filter, level: asg.level }) +
-          '#' + mineOf(TAB.LEVEL_OVERRIDES) + '#' + mineOf(TAB.SKILL_STATUS) + '#' + livePool_().length;
+          '#' + mineOf(TAB.LEVEL_OVERRIDES) + '#' + mineOf(TAB.SKILL_STATUS) + '#' + livePool_().length +
+          (/^ps:/.test(scope) ? '#' + rowTxt(psRow_(c, scope.slice(3))) : '') + (scope === 'review' ? '#' + openReview_(c).map(function (r) { return clean_(r.qid); }).join(',') : '');
   var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(36) + '.' + t.length.toString(36);
 }
+/** #265 (§5 #264, Minh 24/12) solo practice (a sub-skill, the path, the review list, a practice set) gets the same branches: the
+ *  pick there also reads the student's SCORE (progress replay over the Attempts rows, not the copy above), so for each outcome the
+ *  open attempt is marked done with that outcome IN THIS CALL'S COPY ONLY while the branch is picked, then put back (nothing is
+ *  written). The hint the student really used stays. The save keeps scoring from its own clock (no page band). */
+function soloScope_(opts) { return !opts.hw && !opts.teacher && !opts.like; }
+function scopeOf_(opts) { return opts.hw ? 'hw:' + String(opts.hw) : opts.pset ? 'ps:' + String(opts.pset) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path'; }
 function nextBranches(code, opts) {
-  opts = opts || {}; if (!opts.hw || !opts.after) return { ok: false, msg: 'Only for a homework.' };
+  opts = opts || {}; if (!opts.after || opts.teacher) return { ok: false, msg: 'Only for a homework or your own practice.' };
   requireStudent_(code);
-  var scope = 'hw:' + String(opts.hw), stamp = brStamp_(code, scope);
+  var scope = scopeOf_(opts), stamp = brStamp_(code, scope), solo = !opts.hw;
   if (opts.stamp && String(opts.stamp) === stamp) return { ok: true, same: true, stamp: stamp, after: String(opts.after) };
   var out = { ok: true, after: String(opts.after), stamp: stamp, b: {}, list: [] }, seen = {};
+  var openRow = solo ? attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope && clean_(a.qid) === String(opts.after); })[0] : null;
   Object.keys(PRE_BR_).forEach(function (c) {
     var o = {}; Object.keys(opts).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; o.as = c; ['from', 'have', 'stamp', 'want', 'band'].forEach(function (k) { delete o[k]; });
+    var undo = null;
+    if (openRow) { var br = PRE_BR_[c], set = { status: 'done', finished_at: nowIso_(), result: br.result, pace: br.pace, n_tries: br.result === 'right_1' ? 1 : 2, try1_correct: br.result === 'right_1' ? 'Yes' : 'No', correct: br.result === 'wrong_2' ? 'No' : 'Yes' };
+                   undo = {}; Object.keys(set).forEach(function (k) { undo[k] = openRow[k]; openRow[k] = set[k]; }); progressReset_(); }   // #265 this outcome, in this call's copy only
     try {
       var p = nextQuestion_(code, o);
       if (p && p.ok && p.q) {
@@ -199,6 +210,7 @@ function nextBranches(code, opts) {
         }
       } else out.b[c] = '';
     } catch (e) { out.b[c] = ''; }
+    finally { if (undo) { Object.keys(undo).forEach(function (k) { openRow[k] = undo[k]; }); progressReset_(); } }
   });
   var open = attemptsOf_(code).filter(function (a) { return clean_(a.status) === 'open' && clean_(a.scope) === scope && clean_(a.qid) === String(opts.after); })[0];
   if (open) {
@@ -420,6 +432,20 @@ function nextQuestionF_(code, opts) {
     pool = orderPool_(pool, mine, level, opts.after || (lastDone ? clean_(lastDone.qid) : ''));
     var pick = pool[0];
     if (forced) { var fr = pool.filter(function (r) { return clean_(r.qid) === forced; })[0] || questionRow_(forced); if (fr) { pick = fr; sub = clean_(fr.subskill); level = progressOf_(code, sub).level; } }   // #254 (#253 review 2) the pool's row: an item picked by its SECOND tag is saved under that sub-skill
+    if (opts.want && opts.want.qid && !opts.dry && !ts && !hs && !likeA && String(opts.want.qid) !== clean_(pick ? pick.qid : '')) {   // #265 solo practice: the page already shows its branch → ACCEPTED (a shown question never changes)
+      var wq = String(opts.want.qid), okSub = function (r) {
+        if (opts.subskill) return clean_(r.subskill) === String(opts.subskill);
+        if (ps) return String(ps.subskills || '').split(',').map(function (x) { return x.trim(); }).indexOf(clean_(r.subskill)) >= 0;
+        if (opts.review) return openReview_(code).some(function (v) { return clean_(v.qid) === wq; });
+        return pathActive_(code).indexOf(clean_(r.subskill)) >= 0 || !pathActive_(code).length;
+      };
+      var wr4 = livePool_().filter(function (r) { return clean_(r.qid) === wq && okSub(r); })[0];
+      var openW = mine.some(function (x) { return clean_(x.status) === 'open' && clean_(x.qid) === wq; });
+      if (wr4 && wq !== String(opts.after || '') && !openW && libQuestion_(wq)) {
+        brNote = 'br≠server: the server would give ' + (pick ? clean_(pick.qid) : 'nothing'); console.warn('branch disagreement (solo): ' + code + ' ' + wq + ' vs ' + (pick ? clean_(pick.qid) : '-'));
+        pick = wr4; sub = clean_(wr4.subskill); level = progressOf_(code, sub).level;
+      }
+    }
     if (!pick) return { ok: false, empty: true, msg: 'No questions here yet.' };
     profMark_('pick'); var q = libQuestion_(clean_(pick.qid)); profMark_('question');
     if (!q) return { ok: false, empty: true, msg: 'This question could not be loaded. Tell your teacher.' };

@@ -62,7 +62,7 @@ const br2 = call('nextBranches', ST, { hw: stt.set_id, after: q.q.qid });
 r = call('submitTry', ST, q.attempt_id, key(q.q.qid), { n: 1, sec: 8 }, true, { hw: stt.set_id, device: 't', have: [] });
 if (r.hw && r.hw.set_done) check(br2.b.F === '' && br2.b.N === '', 'right → the placement ends: the right branches said so (no question)');
 else check(r.next && r.next.q && !r.next.slim && [br2.b.F, br2.b.N].indexOf(r.next.q.qid) >= 0, 'right fast, no branch held → the full question (one of the right branches: ' + (r.next && r.next.q && r.next.q.qid) + ' · ' + JSON.stringify(br2.b) + ')');
-check(!call('nextBranches', ST, { pset: 'x', after: 'y' }).ok, 'only for homework / placement');
+check(!call('nextBranches', ST, { teacher: 'x', after: 'y' }).ok && !call('nextBranches', ST, { pset: 'x' }).ok, 'never for Practice with teacher, never without the open question (#265: own practice has branches too)');
 
 console.log('4. D9: homework rows — a skill = n spread over its sub-skills; a sub-skill = its own row; each its own level');
 const tree = call('hwBuilder', TEACHER, 'st:' + ST, true, '', '', false);

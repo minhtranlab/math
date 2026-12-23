@@ -11,6 +11,7 @@ var PERF_PATHS_ = { held: 1, peek: 1, save: 1, server: 1 };
 function perfNote(code, d) {
   d = d || {};
   var st = requireStudent_(code), c = normCode_(st.student_code), ms = Math.max(0, Math.min(600000, Math.round(Number(d.ms) || 0)));
+  if (d.fn === 'swap') { perfLog_({ role: 'page', fn: 'swap', ms: 0, lock_ms: 0, path: String(d.path || '').replace(/[^\w .:-]/g, ' ').slice(0, 30), session: String(d.session || '').slice(0, 40) }); return { ok: true }; }   // #265 (#253 review 17) a question replaced on screen (should never happen): counted in Perf_Log
   if (d.fn === 'unhandled') { perfLog_({ role: 'page', fn: 'unhandled', ms: 0, lock_ms: 0, path: String(d.note || '').replace(/[^\w .:,'()\/-]/g, ' ').slice(0, 80), session: '' }); return { ok: true }; }   // #257 (#253 review 20) a silent page error
   var path = PERF_PATHS_[String(d.path)] ? String(d.path) : 'other', scope = /^(teacher|hw|practice set|practice|review)$/.test(String(d.scope)) ? String(d.scope) : 'practice';
   perfLog_({ role: 'page', fn: 'next', ms: ms, lock_ms: 0, path: scope + ' · ' + path, session: String(d.session || '').slice(0, 40) });

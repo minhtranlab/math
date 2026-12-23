@@ -118,6 +118,8 @@ run node t257_server_test.js      # #257 one student's replay = the whole class'
 run node t257_e2e_test.js         # #257 browser (phone): single power + surd form words (no try), f(x) = [box] euros, "1,5" → use a point, 8 → "3 s.f. = 8.00", page = server
 run node t263_server_test.js      # #263 the save: writes only under the lock, the next pick with no lock / no write + a short lock for its row; another tab meanwhile → one open question; a pick that writes → the locked path; ONE attempt write; tries index; teacher session no repeat; Perf_Log held_ms
 run node t263_e2e_test.js         # #263 browser: a late reply of an earlier open never paints over Home / a newer open (#253 review 6); Next at once after saves, page = server
+run node t265_server_test.js      # #265 own practice branches: two copies side by side (with / without the branch) → the same next question, attempt rows and scores; nothing written by nextBranches; a stale branch kept, an unknown one refused; swap → Perf_Log
+run node t265_e2e_test.js         # #265 browser, slow server: own practice (sub-skill, path) Next at once after Check, kept by the save, right / wrong / try 2 / hint, page = server, 2 tabs
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

@@ -60,13 +60,14 @@ const { setup, login, check, summary, shot } = require('./h');
     console.log('4. Next during a slow save → the question the server chose (#226b: never a guess that may be swapped)');
     E.st.fnLatency.submitTry = 3000;
     await sp.click('#q-next'); await sp.waitForFunction(a => S.cur && S.cur.attempt_id && S.cur.attempt_id !== a && !S.cur.pending, aid, { timeout: 15000 });
-    await sp.waitForFunction(() => S.pre && S.pre.r && S.pre.from === S.cur.attempt_id, null, { timeout: 8000 });
+    await sp.waitForFunction(() => S.br && S.br.list && S.br.from === S.cur.attempt_id, null, { timeout: 8000 });   // #265 a set: the prepared branches (not a peek)
     const a4 = await sp.evaluate(() => S.cur.attempt_id);
     await answer(sp, true); await sp.waitForSelector('#q-next');
     const q4 = await sp.evaluate(() => S.cur.q.qid), t0 = Date.now(); await sp.click('#q-next');
     await sp.waitForFunction(q => S.cur && S.cur.q.qid !== q, q4);
     const pend = await sp.evaluate(() => ({ p: !!S.cur.pending, dis: document.getElementById('q-check').disabled, q: S.cur.q.qid }));
-    check(!pend.p && !pend.dis, '#226b Next → the question once the save (3 s) chose it (' + (Date.now() - t0) + ' ms): key here, Check on');
+    const dt4 = Date.now() - t0;
+    check(!pend.p && !pend.dis && dt4 < 1500, '#265 Next during a slow save (3 s) → the prepared question at once (' + dt4 + ' ms): key here, Check on');
     const k = pend.q;
     gas().fresh(); const kk = String(gas().ctx.answerSpec_(gas().ctx.libQuestion_(k)).k[0]);
     if (await sp.$('#q-card .ch')) await sp.click('#q-card .ch[data-l="' + kk + '"]'); else await sp.fill('#q-num', kk);

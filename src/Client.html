@@ -373,7 +373,7 @@ function openQuestion(after, from, first) {
   var pkv = from && S.scope.teacher && S.pendSave === from && !(S.next && S.next.from === from) && S.pre && S.pre.from === from && S.pre.r && S.pre.r.q && S.pre.r.ok && !S.pre.stale && !S.likeNext ? S.pre.r : null;
   if (pkv) { nxPeek(pkv, from, opts); return; }                      // #239 Practice with teacher, the save still on its way: the peeked question at once (its save makes the server keep it)
   S.pre = null;                                                      // the peek / the branches only preload content + figures
-  var bn = from && S.brNext && S.brNext.from === from ? S.brNext.r : null; S.brNext = null;
+  var bn = from && !opts.like && S.brNext && S.brNext.from === from ? S.brNext.r : null; S.brNext = null;   // (#217 "one like this": asked from the server)
   if (bn) { S.br = null; S.next = null; renderQuestion(bn); return; }   // #226c the branch of the page's own outcome: at once (the save makes the server accept it)
   Promise.resolve(S.saving).then(function () {                       // #37: Next never overtakes the last Check
     if (first) { S.next = null; return first; }                                               // #51: Start brought its first question
@@ -421,7 +421,7 @@ function nxPeek(pk, from, opts) {
     return API.nextQuestion(S.code, o3).then(function (r) {
       if (S.cur !== pv) return;
       if (r && r.ok && r.q && r.q.qid === pv.q.qid) { preConfirm(r); return; }
-      S.peekSwaps = (S.peekSwaps || 0) + 1;                            // should be 0 (the practice was closed / ended meanwhile)
+      S.peekSwaps = (S.peekSwaps || 0) + 1; swapNote('peek');                            // should be 0 (the practice was closed / ended meanwhile)
       if (r && !r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }
       if (r && r.ok) { renderQuestion(r); return; }
       $('#q-card').innerHTML = '<p class="empty">' + esc((r && r.msg) || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>';
@@ -437,8 +437,10 @@ function nxDone(r) {
 }
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
  *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
+/** #265 (§5 #264) own practice — a sub-skill, the path, the review list, a practice set: Next shows the prepared question at once. */
+function soloScope() { return !!S.scope && !S.scope.teacher && !S.scope.hw; }
 function prePeek(after) {
-  if (S.cur && !S.cur.pending && S.scope.hw) { preBranch(); return; }        // #226b homework / placement: every branch
+  if (S.cur && !S.cur.pending && (S.scope.hw || soloScope())) { preBranch(); return; }   // #226b homework / placement · #265 own practice: every branch
   if (!S.cur || S.cur.pending || !(S.scope.pset || S.scope.teacher)) return;   // #226b sets / Practice with teacher: figures preloaded only (never shown before the server chose)
   var aid = S.cur.attempt_id, sc = JSON.stringify(S.scope), opts = {};
   Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
@@ -469,7 +471,7 @@ function planWatch(aid) {
  *  right / right slow / wrong or don't know) is fetched and kept (content; figures preloaded). The save brings the server's
  *  choice (only its qid when we hold that branch); Next shows it. A branch the server did not choose is never shown. */
 function preBranch(again) {
-  if (!S.cur || !S.scope.hw || S.cur.pending) return;
+  if (!S.cur || !(S.scope.hw || soloScope()) || S.cur.pending) return;
   var aid = S.cur.attempt_id, opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; }); opts.after = S.cur.q.qid; opts.device = deviceId();
   if (again && S.br && S.br.from === aid) opts.stamp = S.br.stamp;
   Promise.resolve(S.saving).then(function () {                       // the save that creates this question's attempt goes first (a branch shown at once)
@@ -491,13 +493,15 @@ function brCheckSave(aid, r, bid) {
   if (!r || !r.next || r.next.from !== aid) {
     if (r && r.ok && r.finished && !(r.hw && r.hw.set_done)) return;
     if (S.brNext && S.brNext.from === aid) S.brNext = null;             // the set ended / nothing came: Next asks the server
-    if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; openQuestion(); }
+    if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; swapNote('branch'); openQuestion(); }
     return;
   }
   if (r.next.attempt_id === bid) return;                               // accepted (the normal case)
   if (S.brNext && S.brNext.from === aid) S.brNext = null;               // not shown yet: Next shows the server's
-  if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; var nq = r.next; if (nq.slim) nq.q = brQ(nq.slim); S.next = null; if (nq.q) renderQuestion(nq); else openQuestion(); }
+  if (S.cur && S.cur.attempt_id === bid) { S.brSwaps = (S.brSwaps || 0) + 1; swapNote('branch'); var nq = r.next; if (nq.slim) nq.q = brQ(nq.slim); S.next = null; if (nq.q) renderQuestion(nq); else openQuestion(); }
 }
+/** #265 (#253 review 17) a question replaced on screen (branch / peek not kept — should be 0): one Perf_Log row, so we know. */
+function swapNote(kind) { try { API.perfNote(S.code, { fn: 'swap', path: kind + ' ' + (S.scope.teacher ? 'teacher' : S.scope.hw ? 'hw' : S.scope.pset ? 'set' : 'practice'), session: S.scope.teacher || '' }).catch(function () {}); } catch (e) {} }
 /** #226c Practice with teacher: while the student reads the feedback, the question that came with the save waits (held). Every
  *  3 s the page asks if it is still the teacher's Up next 1; if the teacher picked another, that one replaces it BEFORE it is
  *  shown. Stops at Next (from then on the shown question stays; a later teacher pick comes after it). */
@@ -707,9 +711,9 @@ function check() {
   if (ok !== null) feedback(ok, tryNo >= max, ans, null);           // instant: the server's own rule, in the browser
   syncText('Saving…');
   var aid = S.cur.attempt_id;
-  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.place = placeId(); if (S.scope.hw) nx.have = brHave(S.cur.attempt_id);   // #35: the next question comes back with the save (#221: in Practice with teacher too)
-  if (S.scope.hw && ok !== null && (ok || tryNo >= max)) {          // #226c finished here: the page's band + the branch of its own outcome (shown on Next at once; the server accepts it)
-    var band = brBand(sec); if (band && ok && tryNo === 1) nx.band = band;
+  var nx = {}; Object.keys(S.scope).forEach(function (k) { nx[k] = S.scope[k]; }); nx.device = deviceId(); nx.place = placeId(); if (S.scope.hw || soloScope()) nx.have = brHave(S.cur.attempt_id);   // #35: the next question comes back with the save (#221: in Practice with teacher too)
+  if ((S.scope.hw || soloScope()) && ok !== null && (ok || tryNo >= max)) {   // #226c finished here: the page's band + the branch of its own outcome (shown on Next at once; the server accepts it)
+    var band = brBand(sec); if (band && ok && tryNo === 1 && S.scope.hw) nx.band = band;   // #265 own practice: the server scores with its own clock, as before (the band only picks the branch)
     var bb = band || !(ok && tryNo === 1) ? brFor(aid, brClass(ok, tryNo, band)) : null;
     if (bb) { nx.want = { qid: bb.q.qid, aid: bb.attempt_id }; S.brNext = { from: S.cur.attempt_id, r: bb }; }
   }
@@ -912,13 +916,14 @@ function hintLog(qid, n) {
   if (!S.cur.attempt_id || S.cur.pending) { if (n < 120) setTimeout(function () { hintLog(qid, n + 1); }, 500); return; }
   S.cur.hint_used = true; var aid = S.cur.attempt_id;   // every press is logged (Hints tab), before the next Check is saved (the hint counts for the score)
   S.saving = Promise.resolve(S.saving).then(function () { return API.useHint(S.code, aid); }).catch(function () {});
+  if (soloScope()) Promise.resolve(S.saving).then(function () { if (S.cur && S.cur.attempt_id === aid) preBranch(true); });   // #265 the hint counts for the score: the branches again
 }
 function hint() {
   var b = $('#q-hint'); if (!b || b.disabled) return;
   b.disabled = true;
   if (S.cur && S.cur.hint_pre) { var qid = S.cur.q.qid; showHint(S.cur.hint_pre); hintLog(qid, 0); return; }   // #215 at once (it came with the question); the press is logged
   var aid = S.cur.attempt_id;
-  API.useHint(S.code, aid).then(function (r) { if (!S.cur || S.cur.attempt_id !== aid) return; if (r.ok) showHint(r.hint_html); else b.disabled = false; })
+  API.useHint(S.code, aid).then(function (r) { if (!S.cur || S.cur.attempt_id !== aid) return; if (r.ok) { showHint(r.hint_html); if (soloScope()) preBranch(true); } else b.disabled = false; })
     .catch(function (e) { b.disabled = false; $('#q-fb').innerHTML = '<div class="fb no">' + esc(API.msg(e)) + '</div>'; });
 }
 

@@ -156,14 +156,16 @@ function leaveSummary_(lv, rightByNo, finalByNo) {
 /** Browser call: autosave. payload {state: {ans, cur, t (seconds on each question), at (seconds to its last change)}, copy}. */
 function hwSave(code, setId, payload) {
   payload = payload || {};
+  // #263/#265 (#253 review 15) the autosave: the answers are tidied BEFORE the lock (the set's own copy of the data); under the
+  // lock only the set row is checked again (the version-checked snapshot, not the whole Sets tab read from the Sheet) and written.
+  var s0 = requireSet_(code, setId), qs = hwQ_(s0), st = cleanState_(qs, payload.state), n = Object.keys(st.ans).length, json = txt_(JSON.stringify(st));
   var lock = scriptLock_(20000);
   try {
-    freshReads_();
+    cachedReads_();                                         // snapshots carry a version token bumped by every write → safe under the lock (as hwSubmit)
     var s = requireSet_(code, setId);
     if (isSubmitted_(s) || clean_(s.status) === 'expired') return { ok: false, submitted: true };   // #219b a closed Daily goal set
     if (clean_(s.copy_token) && payload.copy && clean_(s.copy_token) !== String(payload.copy)) return { ok: false, other_copy: true, msg: 'This set is open in another window. Close this one.' };
-    var qs = hwQ_(s), st = cleanState_(qs, payload.state), n = Object.keys(st.ans).length;
-    dataUpdate_(TAB.SETS, s._row, { state_json: txt_(JSON.stringify(st)), progress: n + '/' + qs.length + ' answered', last_saved_at: nowIso_() });
+    dataUpdate_(TAB.SETS, s._row, { state_json: json, progress: n + '/' + qs.length + ' answered', last_saved_at: nowIso_() });
     return { ok: true, answered: n, n: qs.length, saved_at: nowIso_().slice(11, 16) };
   } finally { lock.releaseLock(); }
 }
