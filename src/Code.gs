@@ -63,6 +63,7 @@ function include(name) {
 // Every number of the engine is a Settings row (spec §6). Values typed in the Sheet win; these are the first values.
 var SETTINGS_DEFAULTS_ = {
   app_name: APP_NAME, teacher_code: '',
+  save_split: 'on',                     // #263 'on' = the next question that comes with a save is chosen after the save's lock (short 2nd lock for its row); 'off' = inside the save's lock (as before #263)
   max_tries: 2,                         // tries per question; after the last wrong try the answer is shown
   right_fast_credit: 1,                 // pilot progression (spec §5): right on try 1 and in time = 1 step
   right_slow_credit: 0.5,               //   right on try 1 but slow = ½ step

@@ -92,6 +92,11 @@ for (let i = 0; i < 5; i++) {
 check(n >= 4 && !rep, `Practice with teacher: ${n} saves each with the held next question, ${rep} repeats of the question just answered`);
 check(opens('FX-T01', 'teacher:' + sid).length === 1, 'one open (held) question in the session');
 
+// (h) Settings save_split = off: the pick inside the save's lock again (one lock), same reply
+g.fresh(); ctx.dataAppend_('Settings', [{ key: 'save_split', value: 'off' }]); ctx.flushTabCache_();
+q = call('nextQuestion', 'FX-T03', { subskill: SUB }); q = q.q ? q : call('nextQuestion', 'FX-T03', { subskill: SUB });
+const ev2 = g.record(); r = call('submitTry', 'FX-T03', q.attempt_id, key(q.q.qid), fast, true, { subskill: SUB, device: 'test' });
+check(r.ok && r.next && r.next.ok && ev2.filter(e => e.t === 'lock').length === 1 && opens('FX-T03', 'sub:' + SUB).length === 1, 'save_split = off: one lock, the next question picked inside it, one open question');
 // (g) Perf_Log held_ms
 g.fresh(); ctx.perfWrite_(JSON.parse(g.cache.get('msb_perf_buf') || '[]'));
 const pl = g.table('Perf_Log').filter(x => x.fn === 'submitTry');

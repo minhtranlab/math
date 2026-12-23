@@ -574,17 +574,19 @@ function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
   var r = submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts), out = r.out, nx = r.nx;
   var tSave = Date.now() - t0; profMark_('saved');
   // #263 (#253 review 3c) the next question handed out with the save is chosen AFTER the lock is released (only its one row
-  // is written under a short second lock) — classmates' saves no longer wait behind this pick.
-  if (nx) {
-    try { var nq = nextOutside_(code, nx.opts);
-          if (nx.teacher) { if (nq && nq.ok) { out.next = nq; out.next.from = nx.from; } }
-          else { out.next = nq; out.next.from = nx.from;
-                 if (out.next && out.next.ok && out.next.q && nx.have.indexOf(String(out.next.q.qid)) >= 0) { out.next.slim = String(out.next.q.qid); delete out.next.q; } } }   // #226b the page already holds this branch's content
-    catch (e) { console.warn('next with the save: ' + e); out.next = null; }
-  }
+  // is written under a short second lock) — classmates' saves no longer wait behind this pick. (Settings save_split = off: inside.)
+  if (nx) nextWithSave_(out, nx, function () { return nextOutside_(code, nx.opts); });
   profMark_('next'); out._ms = Date.now() - t0; out._save_ms = tSave; out._held_ms = _heldMs; out._t = profOut_();
   perfLog_({ role: 'server', fn: 'submitTry', ms: out._ms, lock_ms: _lockWait, held_ms: _heldMs, path: perfScope_(nextOpts) + (out.next && out.next.ok ? ' +next' + (out.next.peek_kept ? ' (peek)' : '') : ''), session: nextOpts && nextOpts.teacher || '' });   // #239 · #263 after the lock (never writes Perf_Log inside a save)
   return out;
+}
+/** #263 the next question into the save's reply (the same for both ways of choosing it). */
+function nextWithSave_(out, nx, pick) {
+  try { var nq = pick();
+        if (nx.teacher) { if (nq && nq.ok) { out.next = nq; out.next.from = nx.from; } }
+        else { out.next = nq; out.next.from = nx.from;
+               if (out.next && out.next.ok && out.next.q && nx.have.indexOf(String(out.next.q.qid)) >= 0) { out.next.slim = String(out.next.q.qid); delete out.next.q; } } }   // #226b the page already holds this branch's content
+  catch (e) { console.warn('next with the save: ' + e); out.next = null; }
 }
 /** #263 the save itself, under the lock: grade, the try, the attempt, progress, review, set / homework / session ends.
  *  Returns {out, nx}: nx = what the next question needs (chosen after the lock by submitTry), null when none. */
@@ -703,6 +705,7 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
         String(nextOpts.teacher) === clean_(tsr.session_id)) {                    // #221 Practice with teacher: the next question with the save too (held until opened)
       nx = { teacher: true, from: clean_(a.attempt_id), have: [], opts: { teacher: String(nextOpts.teacher), after: q.qid, prefetch: true, device: 'pre:' + String(nextOpts.device || '').slice(0, 30), peek: nextOpts.peek ? String(nextOpts.peek) : '' } };   // #239 peek: the page may already show it
     }
+    if (nx && String(getSettings_().save_split || 'on').toLowerCase() === 'off') { nextWithSave_(out, nx, function () { return nextQuestion_(code, nx.opts); }); nx = null; }   // #263 as before: inside the lock
     return { out: out, nx: nx };
   } finally { lock.releaseLock(); }
 }
