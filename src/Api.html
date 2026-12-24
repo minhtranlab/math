@@ -6,9 +6,25 @@
    the server knows each try by its number (sec.n), so a try that reached the Sheet before its reply was lost is never saved
    twice. Other writes (useHint, nextQuestion) are not retried automatically. */
 var API = (function () {
+  /** #275 (#253 review 9) the page's image store: a Drive image comes once with its short name (fk); later payloads for the
+   *  same page send {src: '', fk} for the names listed in opts.fh and figFill puts the image back. Newest 80 kept. */
+  var FIGS = {}, FIGO = [], FIG_FN = { nextQuestion: 1, peekNext: 1, nextBranches: 1, submitTry: 5 };
+  function figFill(o, d) {
+    if (!o || typeof o !== 'object' || (d = d || 0) > 7) return;
+    if (Array.isArray(o)) { o.forEach(function (x) { figFill(x, d + 1); }); return; }
+    if (Array.isArray(o.figures)) o.figures.forEach(function (f) {
+      if (!f || !f.fk) return;
+      if (f.src) { if (!FIGS[f.fk]) { FIGO.push(f.fk); if (FIGO.length > 80) delete FIGS[FIGO.shift()]; } FIGS[f.fk] = { src: f.src, width: f.width || '' }; }
+      else if (FIGS[f.fk]) { f.src = FIGS[f.fk].src; if (!f.width) f.width = FIGS[f.fk].width; }
+    });
+    Object.keys(o).forEach(function (k) { if (k !== 'figures' && o[k] && typeof o[k] === 'object') figFill(o[k], d + 1); });
+  }
   function run(fn, args, isRead) {
     if (!isRead) window._swrW = Date.now();                                   // #215 a write: the browser copies made before it are not shown on the student's screens
-    return new Promise(function (resolve, reject) {
+    var fi = FIG_FN[fn];
+    if (fi && args[fi] && typeof args[fi] === 'object' && FIGO.length) { var c = {}; Object.keys(args[fi]).forEach(function (k) { c[k] = args[fi][k]; }); c.fh = FIGO.slice(-60); args = args.slice(); args[fi] = c; }   // #275 the images held (newest 60)
+    return new Promise(function (resolve0, reject) {
+      var resolve = fi ? function (v) { try { figFill(v); } catch (x) {} resolve0(v); } : resolve0;
       var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
         if (/^LOGIN: Your code has changed/.test(String((e && e.message) || '')) && typeof codeChanged === 'function') codeChanged();   // #45/#46: the teacher changed this code
         reject(e || new Error('Network error')); });
@@ -51,6 +67,7 @@ var API = (function () {
     homeData: function (code) { return read('homeData', [code]); },
     mySkills: function (code) { return read('mySkills', [code]); },
     reviewList: function (code) { return read('reviewList', [code]); },
+    figFill: figFill,                                                         // #275 (tests)
     nextQuestion: function (code, opts) { return run('nextQuestion', [code, opts || {}]).catch(function (e) {   // #257 (#253 review 11) safe to repeat (an open question is returned again): once more after a lock / connection hiccup
       if (!isNet(e) || !isPassing(e)) throw e; return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return run('nextQuestion', [code, opts || {}]); }); }); },
     peekNext: function (code, opts) { return run('peekNext', [code, opts || {}]); },              // #71 read-only: the next question's content (no key)

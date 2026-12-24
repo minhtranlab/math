@@ -138,6 +138,7 @@ function preLock_() {
 /** Browser call. opts: {subskill: id} one sub-skill · {review: true} the review list · {} the path (or the samples).
  *  An attempt still open in the same scope is returned again (reload / back button never makes a new one). */
 function nextQuestion(code, opts) {
+  figHave_(opts);                                                             // #275 the images the page holds
   profStart_(); var t0 = Date.now(); _lockWait = 0;
   preLock_(); profMark_('prelock');
   var lock = scriptLock_(20000); profMark_('lock');
@@ -151,6 +152,7 @@ function perfScope_(o) { o = o || {}; return o.teacher ? 'teacher' : o.hw ? 'hw'
  *  written, no lock — so the page can show it at once on Next. The real Next (nextQuestion) still decides under the lock;
  *  the page swaps if it picks something else. opts = the scope + after (the open question's qid). */
 function peekNext(code, opts) {
+  figHave_(opts);                                                             // #275
   var o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.dry = true; delete o.from; var t0 = Date.now();
   try { var pv = o.teacher ? tsPlanV_(code) : 0, r = nextQuestion_(code, o); if (o.teacher && r && r.ok) r.pv = pv; if (o.teacher) perfLog_({ role: 'server', fn: 'peekNext', ms: Date.now() - t0, path: 'teacher', session: o.teacher }); return r; }   // #239
   catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
@@ -187,6 +189,7 @@ function brStamp_(code, scope) {
 function soloScope_(opts) { return !opts.hw && !opts.teacher && !opts.like; }
 function scopeOf_(opts) { return opts.hw ? 'hw:' + String(opts.hw) : opts.pset ? 'ps:' + String(opts.pset) : opts.review ? 'review' : opts.subskill ? 'sub:' + String(opts.subskill) : 'path'; }
 function nextBranches(code, opts) {
+  figHave_(opts);                                                             // #275
   opts = opts || {}; if (!opts.after || opts.teacher) return { ok: false, msg: 'Only for a homework or your own practice.' };
   requireStudent_(code);
   var scope = scopeOf_(opts), stamp = brStamp_(code, scope), solo = !opts.hw;
@@ -595,6 +598,7 @@ function helperMerge_(a, b) { return helperKinds_(String(a || '') + ',' + String
 
 /** Browser call: one try. The server grades it again (truth) and stores it; clientSaid = what the browser showed. */
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
+  figHave_(nextOpts);                                                         // #275 (the next question that comes with the save)
   profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now(); _lockWait = 0; _heldMs = 0; _relTok = {};
   preLock_(); profMark_('prelock');
   var r = submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts), out = r.out, nx = r.nx;

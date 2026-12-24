@@ -1,0 +1,318 @@
+{
+ "batch": "FX1",
+ "title": "Made-up fixtures",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-001",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up: right angle at \\(Z\\). Which side is opposite angle \\(X\\)?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "\\(XZ\\)",
+     "mistake_type": "opp_adj_swapped"
+    },
+    {
+     "label": "B",
+     "html": "\\(YZ\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "C",
+     "html": "\\(XY\\)",
+     "mistake_type": "hyp_misidentified"
+    }
+   ],
+   "key": "B",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX001"
+  },
+  {
+   "qid": "FX-002",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: hypotenuse 10 cm, angle 30°. Find the opposite side to 3 s.f.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "5.00",
+   "accepted": [],
+   "answer": {
+    "round": "3sf",
+    "unit": "cm"
+   },
+   "wrong_answers": [
+    {
+     "value": "8.66",
+     "mistake_type": "wrong_ratio"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_NUM",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX002"
+  },
+  {
+   "qid": "FX-003",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up: opposite 3 cm, adjacent 4 cm. Find the angle to 1 d.p.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "36.9",
+   "accepted": [],
+   "answer": {
+    "round": "1dp",
+    "unit": "°"
+   },
+   "wrong_answers": [
+    {
+     "value": "53.1",
+     "mistake_type": "ratio_upside_down"
+    }
+   ],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.ANGLE",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX003"
+  },
+  {
+   "qid": "FX-005",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up M: which side is adjacent to angle \\(X\\)?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "\\(XZ\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "\\(YZ\\)",
+     "mistake_type": "opp_adj_swapped"
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "M",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX005"
+  },
+  {
+   "qid": "FX-006",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up H: which side is the hypotenuse?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "\\(XZ\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "\\(YZ\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "C",
+     "html": "\\(XY\\)",
+     "mistake_type": ""
+    }
+   ],
+   "key": "C",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "H",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX006"
+  },
+  {
+   "qid": "FX-007",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "mcq",
+   "stem_html": "<p>Made-up E2: right angle at \\(C\\). Opposite angle \\(B\\)?</p>",
+   "figures": [],
+   "choices": [
+    {
+     "label": "A",
+     "html": "\\(AC\\)",
+     "mistake_type": ""
+    },
+    {
+     "label": "B",
+     "html": "\\(BC\\)",
+     "mistake_type": "opp_adj_swapped"
+    }
+   ],
+   "key": "A",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX007"
+  },
+  {
+   "qid": "FX-004",
+   "batch": "FX1",
+   "source": {
+    "set": "FX1",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up draft item (hint not reviewed).</p>",
+   "figures": [],
+   "choices": [],
+   "key": "7",
+   "accepted": [],
+   "answer": {
+    "round": "exact",
+    "unit": "cm"
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.SIDE_DEN",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": null,
+   "seed": null,
+   "hint_html": "<p>Made-up hint.</p>",
+   "hint_status": "draft",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX004"
+  }
+ ]
+}

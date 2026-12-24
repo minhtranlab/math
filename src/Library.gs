@@ -123,14 +123,28 @@ function sheetKey_(r, q) {
   return { key: (q.type || 'mcq') === 'mcq' ? v.toUpperCase() : v, accepted: accepted.length ? accepted : null };
 }
 
+/** #275 (APP_PENDING 71, §5 #205) items that share one data table count as one family in a set: params.table_id, else the
+ *  table's own text (a <table> in the stem; tags, spaces and case ignored) → "T:<hash>". '' = no table. */
+function tableFamily_(q) {
+  var p = q && q.params && typeof q.params === 'object' ? q.params : {};
+  if (p.table_id) return 'T:' + String(p.table_id).slice(0, 50);
+  var m = String(q && q.stem_html || '').match(/<table[\s\S]*?<\/table>/i); if (!m) return '';
+  var t = m[0].replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (t.length < 8) return '';
+  var h1 = 5381, h2 = 52711;
+  for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2 ^ c) | 0; }
+  return 'T:' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+}
 /** What the browser may see of a question (whitelist). Never: key, accepted, answer.round, mistake_type, tags, source. */
 function clientQuestion_(q) {
   return {
     qid: q.qid, type: q.type === 'proof_fill' ? 'proof' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', proof: proofClient_(q),   // #57
     stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
     part: q.group && q.group.of > 1 ? { k: Number(q.group.order) || 1, n: Number(q.group.of) } : null,                    // #51 "Part k of n" from the group
-    figures: figuresOf_(q).map(function (f) { var o = figOut_(f), fw = typeof f.width === 'string' && /[a-z%]\s*$/i.test(f.width) ? f.width : '';   // #102 a bare number = the crop's pixel size, not a CSS width
-      return { src: o.src, alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
+    figures: figuresOf_(q).map(function (f) { var fk = figKey_(f), fw = typeof f.width === 'string' && /[a-z%]\s*$/i.test(f.width) ? f.width : '';   // #102 a bare number = the crop's pixel size, not a CSS width
+      if (fk && _figHave[fk]) return { src: '', fk: fk, alt: f.alt || '', width: fw };              // #275 (#253 review 9) the page holds this image already: not read, not sent again
+      var o = figOut_(f);
+      return { src: o.src, fk: o.src ? fk : '', alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src || f.fk; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
     choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
     unit: (q.answer && q.answer.unit) || boxLabel_(q, 'unit'), prefix: boxLabel_(q, 'prefix'), has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73 · #257 (§5 #259) labels before / after the box
     kp: kpOf_(q),                                                                                  // #228 the maths keypad's extra keys: the item's letters + standard form
@@ -155,6 +169,21 @@ function figuresOf_(q) {
 /** A figure for the page {src, w}: as it is (inline SVG / data URL), or #92 an image from the private Drive folder
  *  "MSB - Library/images/<file>" as a data URL (never a public link) — shown at half its pixel width (crops are made at
  *  2× resolution; the page still keeps it inside the screen, tap = zoom). src '' when the image is missing. */
+/** #275 (#253 review 9) a Drive / file image's short name for the page's image store ('' = an inline src: sent as it is). The
+ *  page sends the names it holds (opts.fh) with nextQuestion / peekNext / nextBranches / the save; those images go out as
+ *  {src: '', fk} and the page fills them in (Api.html figFill). One execution = one list. */
+var _figHave = {};
+function figKey_(f) {
+  if (!f || f.src || !(f.file || f.drive_id)) return '';
+  var t = String(f.file || '') + '|' + String(f.drive_id || ''), h1 = 5381, h2 = 52711;
+  for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2 ^ c) | 0; }
+  return 'f' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+}
+function figHave_(opts) {
+  _figHave = {};
+  var a = opts && Array.isArray(opts.fh) ? opts.fh : [];
+  for (var i = 0; i < a.length && i < 120; i++) if (/^f[0-9a-z]{2,16}$/.test(String(a[i]))) _figHave[String(a[i])] = 1;
+}
 function figOut_(f) {
   if (f.src) return { src: String(f.src), w: 0 };
   try { return libImage_(f.file || '', f.drive_id || ''); } catch (e) { console.error('IMAGE ' + (f.file || f.drive_id) + ': ' + e.message); return { src: '', w: 0 }; }
@@ -553,7 +582,7 @@ function questionRowFromFile_(batch, q) {
     word: q.word_problem === true || q.word_problem === 'Yes' || (q.word_problem === undefined && isWordProblem_(q.stem_html)) ? 'Yes' : '',   // #172 word problem
     components: txt_((Array.isArray(t.components) ? t.components : String(t.components || '').split(',')).map(function (x) { return String(x).trim(); }).filter(String).join(',')),   // #215 Mixed spillover
     subskill2: txt_(t.subskill2 || ''), difficulty2: txt_(String(t.difficulty2 || '').toUpperCase().slice(0, 1)),   // #215 (#213) a second tag: the item also counts for this sub-skill at this level
-    family: txt_(String((q.params && q.params.family) || q.family || '').slice(0, 60))   // #215 (#213) never 2 items of one family in a set
+    family: txt_(String((q.params && q.params.family) || q.family || tableFamily_(q)).slice(0, 60))   // #215 (#213) never 2 items of one family in a set · #275 nor of one data table
   };
 }
 /** #172 (derived at sync, no item field yet): a WORD PROBLEM = the stem has ≥ 25 words of text outside the maths (figures,

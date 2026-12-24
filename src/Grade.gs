@@ -85,6 +85,27 @@ function msbNumMatch_(answer, key, rule) {
   return a.dec >= n && msbRoundDp_(a.v, n) === msbRoundDp_(k.v, n);
 }
 
+/** #275 (APP_PENDING 44, 45) an exact decimal key with more than 3 s.f. (0580 items: "exact, or correct to 3 s.f."; a long
+ *  calculated key such as 0.968503): the key correctly rounded to the student's own precision, at least 3 s.f., is right
+ *  (51.84 → 51.8 ✓, 51.84 ✓; 52 ✗, 51.80 ✗, 51.9 ✗). */
+function msbC3_(answer, key) {
+  var a = msbParseNum_(answer), k = msbParseNum_(key);
+  if (!a || !k || a.dec === 99 || k.dec === 99 || a.sf < 3 || a.sf >= k.sf) return false;
+  return Math.abs(msbRoundSf_(k.v, a.sf) - a.v) <= 1e-9 * Math.max(1, Math.abs(k.v));
+}
+/** #275 (APP_PENDING 51) "Give your answer to 1 d.p." / to the nearest whole number: the right value NOT yet rounded (200.5 for
+ *  "round 200.5", 3.4567 for 3.5) is "right value — now round it" (the try is not used); 3.50 / 200.0 are already rounded.
+ *  An answer equal to a key or an accepted answer stays right. '' = fine. */
+function msbUnrounded_(spec, answer) {
+  var r = String(spec && spec.r || '').toLowerCase(), m = r === 'int' ? ['', '0'] : /^(\d)dp$/.exec(r);
+  if (!m) return '';
+  var a = msbParseNum_(answer); if (!a) return '';
+  var n = Number(m[1]), ks = Array.isArray(spec.k) ? spec.k : [spec.k];
+  if (ks.some(function (k) { var kv = msbParseNum_(k); return kv && Math.abs(kv.v - a.v) <= 1e-9 * Math.max(1, Math.abs(kv.v)); })) return '';
+  if (a.dec !== 99 && a.dec <= n) return '';
+  if (Math.abs(msbRoundDp_(a.v, n) - a.v) <= 1e-9 * Math.max(1, Math.abs(a.v))) return '';
+  return n ? 'round_' + n + 'dp' : 'round_int';
+}
 /** #257 (§5 #258, Minh 22/12) the key 8.00 (3 s.f.) and the student typed "8": right, with the note "3 s.f. = 8.00" ('' = no note). */
 function msbSfNote_(spec, answer) {
   if (!spec || spec.t !== 'num' || spec.y) return '';
@@ -212,7 +233,7 @@ function msbGrade_(spec, answer) {
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r) || (!spec.r || spec.r === 'exact') && msbValEq_(x, y); }, !!spec.o); });   // #36 · #73 exact items (√, π, ×10ⁿ) by value
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_, !!spec.o); });
-  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (msbParseNum_(k) === null && msbValEq_(answer, k)); });   // #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
+  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (spec.c3 && msbC3_(answer, k)) || (msbParseNum_(k) === null && msbValEq_(answer, k)); });   // #275 c3 · #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
 }
 
 /* ===== #73 (BRAIN §5 #95) answer types "exact" (surd / fraction / standard_form / expression + shapes) and "interval" ===== */
@@ -732,6 +753,8 @@ function msbFormText_(fm) {
     plain_number: 'now write it as an ordinary number.', decimal: 'now write it as a decimal (e.g. 70.8).', integer: 'now write it as a whole number.', simplest_fraction: 'now write it as a fraction in simplest form.',
     standard_form: 'now write it in standard form (a × 10ⁿ, 1 ≤ a < 10).', expanded: 'now expand it: no brackets, like terms collected.', factorised: 'now factorise it fully.' };
   if (fm === 'decimal_comma') return 'Use a point for decimals (e.g. 1.5).';
+  if (fm === 'round_int') return 'Right value — now round it to the nearest whole number.';   // #275
+  var rd = /^round_(\d)dp$/.exec(String(fm || '')); if (rd) return 'Right value — now round it to ' + rd[1] + ' d.p.';
   return W[fm] ? 'Right value — ' + W[fm] : 'Right value — now write it in simplest form.';
 }
 /** A mixed number "3 1/12" / 3\frac{1}{12} (normalised text) → (3+1/12) so it is read as a value, not 3 × 1/12. */
@@ -1049,6 +1072,7 @@ function msbGradeX_(spec, answer) {
   else {
     if (spec.t === 'num' && (!spec.y || spec.y === 'range') && msbDecComma_(answer)) return { ok: false, form: true, fm: 'decimal_comma' };   // #257 "1,5": not read, the try is not used
     var okn = msbGrade_(spec, answer);
+    if (okn && spec.t === 'num' && !spec.y) { var ur = msbUnrounded_(spec, answer); if (ur) return { ok: false, form: true, fm: ur }; }   // #275 right value, not rounded yet
     if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
       if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
       if (!okn && (Array.isArray(spec.k) ? spec.k : [spec.k]).some(function (k) { return msbValEq_(answer, k); })) return { ok: false, form: true, fm: spec.pf };
@@ -1069,12 +1093,23 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
+/** #275 the rounding the stem asks for: "correct to 3 decimal places" / "2 d.p." → '3dp'; "3 significant figures" / "3 s.f." → '3sf';
+ *  "nearest whole number / integer" → 'int'; "nearest tenth / hundredth" → '1dp' / '2dp'; none → ''. */
+function stemRound_(html) {
+  var t = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').toLowerCase();
+  var m = /(\d)\s*(?:decimal places?|d\.\s?p\.?)/.exec(t); if (m) return m[1] + 'dp';
+  m = /(\d)\s*(?:significant figures?|s\.\s?f\.?)/.exec(t); if (m) return m[1] + 'sf';
+  if (/nearest (?:whole number|integer)/.test(t)) return 'int';
+  if (/nearest tenth/.test(t)) return '1dp';
+  if (/nearest hundredth/.test(t)) return '2dp';
+  return '';
+}
 /** Answer spec of a library question (Sheet key wins over the file, see Library.gs libQuestions_). */
 function answerSpec_(q) {
   if (q.type === 'proof_fill') return { t: 'proof', k: [String(q.key || (q.proof && q.proof.blanks || []).map(function (b) { return b.key; }).join('|'))], r: '', u: '' };   // #57
@@ -1090,6 +1125,14 @@ function answerSpec_(q) {
   if (t === 'num' && /^(plain_number|integer|decimal)$/.test(a.form || '') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '')) o.pf = a.form;   // #257 · #271 decimal
   if (t === 'num' && (!a.form || a.form === 'plain_number') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '') &&
       /\bas a decimal\b|\bin decimal form\b|\bto decimal form\b|\binto decimal form\b|\bas a decimal number\b/i.test(String(q.stem_html || '')) && /^-?\d*\.?\d+$/.test(String(o.k[0] || ''))) o.pf = 'decimal';   // #271 "write as a decimal": 70 8/10 is the value, not the asked form
+  if (t === 'num' && !a.type && o.r === 'exact' && o.k.length) {             // #275 (APP_PENDING 44, 45) exact decimal keys
+    var kn = msbParseNum_(o.k[0]);
+    if (kn && kn.dec !== 99 && kn.dec > 0) {
+      var lng = kn.dec >= 4, sr = lng ? stemRound_(q.stem_html) : '';
+      if (sr) o.r = sr;                                                      // a long key + "to 3 d.p." in the stem: the stem's rule
+      else if (kn.sf > 3 && (lng || String(q.exam || '') === '0580' || /^X0580/.test(String(q.qid || '')))) o.c3 = 1;   // 3 s.f. or better also right
+    }
+  }
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '') && a.item_type !== 'exact') o.y = a.type;   // #36 answer types
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73

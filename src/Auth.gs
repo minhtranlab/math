@@ -53,7 +53,9 @@ function isTeacherCode_(code) {
   var t = String(getSettings_().teacher_code || '').trim().toUpperCase();
   return !!t && t.length >= 4 && String(code || '').trim().toUpperCase() === t;
 }
-function requireTeacher_(code) { if (!isTeacherCode_(code)) throw new Error('LOGIN: Teacher code not valid.'); }
+function requireTeacher_(code) {
+  _figHave = {};                                                              // #275 teacher screens always get every image
+  if (!isTeacherCode_(code)) throw new Error('LOGIN: Teacher code not valid.'); }
 
 /** Browser call. Student → {ok, student, home}; teacher → {ok, teacher: true}. */
 function login(code, deviceId, withHome) {

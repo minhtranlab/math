@@ -76,7 +76,9 @@ check(call('homeData', 'FX-T01').review.length === 1, 'home shows 1 to review');
 console.log('review');
 const rq = call('nextQuestion', 'FX-T01', { review: true });
 check(rq.q.qid === 'FX-003', 'review serves the wrong-twice item');
-t = call('submitTry', 'FX-T01', rq.attempt_id, '36.87', 200, true);
+t = call('submitTry', 'FX-T01', rq.attempt_id, '36.87', 200, false);
+check(!t.correct && !t.finished && t.form_retry && /round it to 1 d\.p\./.test(t.msg), '#275 36.87 for a 1 d.p. key (36.9): right value, not rounded yet → "now round it", no try used');
+t = call('submitTry', 'FX-T01', rq.attempt_id, '36.9', 200, true);
 check(t.correct && t.review_cleared && t.step_credit === 1 && T('Attempts').find(r => r.attempt_id === rq.attempt_id).pace === 'slow', '#189 right on try 1 but SLOW (200 s > 180) → +1 (ANGLE has only M items: #192 Q1 it started at the M floor), review cleared');
 check(T('Review')[0].status === 'cleared' && call('homeData', 'FX-T01').review.length === 0, 'review list empty again');
 

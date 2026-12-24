@@ -1,0 +1,451 @@
+{
+ "batch": "FX275",
+ "title": "Made-up fixtures for #215 (second tag, families, Mixed components)",
+ "source_type": "fixture",
+ "schema": "msb.q/0.1",
+ "live_default": "Yes",
+ "questions": [
+  {
+   "qid": "FX-27501",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 1.</p><table class=\"dt\"><tr><th>x</th><td>1</td><td>2</td><td>3</td></tr><tr><th>y</th><td>4</td><td>9</td><td>16</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "11",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27502",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 2.</p><table class=\"dt\"><tr><th>x</th><td>1</td><td>2</td><td>3</td></tr><tr><th>y</th><td>4</td><td>9</td><td>16</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "12",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27503",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 3.</p><table class=\"dt\"><tr><th>x</th><td>1</td><td>2</td><td>3</td></tr><tr><th>y</th><td>4</td><td>9</td><td>16</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "13",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27504",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 4.</p><table><tr><th>x</th> <td>1</td><td>2</td><td>3</td></tr><tr><th>Y</th><td>4</td><td>9</td><td>16</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "14",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27505",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 5.</p><table><tr><th>time</th><td>5</td><td>10</td></tr><tr><th>temp</th><td>20</td><td>35</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "15",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27506",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 6.</p><table><tr><th>time</th><td>5</td><td>10</td></tr><tr><th>temp</th><td>20</td><td>35</td></tr></table>",
+   "figures": [],
+   "choices": [],
+   "key": "16",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27507",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 7.</p><p>No table.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "17",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {
+    "table_id": "TB1"
+   },
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27508",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 8.</p><p>Also no table.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "18",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {
+    "table_id": "TB1"
+   },
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27509",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 9.</p><p>Plain.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "19",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27510",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 10.</p><p>Plain.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "20",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27511",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item 11.</p><p>Plain.</p>",
+   "figures": [],
+   "choices": [],
+   "key": "21",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.CALC",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  },
+  {
+   "qid": "FX-27512",
+   "batch": "FX275",
+   "source": {
+    "set": "FX275",
+    "note": "made-up fixture"
+   },
+   "type": "num",
+   "stem_html": "<p>Made-up item with a picture.</p>",
+   "figures": [
+    {
+     "type": "image",
+     "file": "x0580/fx275.png",
+     "alt": "made-up figure"
+    }
+   ],
+   "choices": [],
+   "key": "5",
+   "accepted": [],
+   "answer": {
+    "round": "",
+    "unit": ""
+   },
+   "wrong_answers": [],
+   "tags": {
+    "topic": "TRIG",
+    "skill": "TRIG.RT",
+    "subskill": "TRIG.RT.LABEL",
+    "difficulty": "E",
+    "level": 1
+   },
+   "params": {},
+   "seed": null,
+   "hint_html": "<p>Made-up hint for FX-2156.</p>",
+   "hint_status": "reviewed",
+   "solution_html": "",
+   "status": "keep",
+   "version": "A",
+   "version_of": null,
+   "code": "FX2156",
+   "word_problem": false
+  }
+ ]
+}
