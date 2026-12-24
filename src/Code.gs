@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.54.0 (2026-12-24, #265: own practice — Next shows the prepared question at once (branches like homework), homework autosave lighter, swaps counted)';
+var APP_VERSION = 'v0.55.0 (2026-12-24, #271: maps 258 + presets 1.9 (11 new sub-skills, Probability v2), reviewed package live, form decimal, teacher concept notes link)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -63,6 +63,7 @@ function include(name) {
 // Every number of the engine is a Settings row (spec §6). Values typed in the Sheet win; these are the first values.
 var SETTINGS_DEFAULTS_ = {
   app_name: APP_NAME, teacher_code: '',
+  concept_pdfs: '',                     // #271 teacher-only concept notes per sub-skill: JSON {"GEO2.CIR.CENTRE": [["<Drive file id>", <page>, "C1 Circle theorems · teacher key"], […student booklet]]} — private Drive PDFs, students never see them
   save_split: 'on',                     // #263 'on' = the next question that comes with a save is chosen after the save's lock (short 2nd lock for its row); 'off' = inside the save's lock (as before #263)
   max_tries: 2,                         // tries per question; after the last wrong try the answer is shown
   right_fast_credit: 1,                 // pilot progression (spec §5): right on try 1 and in time = 1 step

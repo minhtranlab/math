@@ -642,10 +642,10 @@ document.addEventListener('click', function (ev) {
   }).catch(function () { placeCover(true); });
 });
 /** "Learn on Khan" (#16): a small fold-out with ONE video + ONE exercise (or the article); teacher view adds the teacher-only links. */
-var KHAN_ICON = { video: '▶', exercise: '✎', article: '📄' };
+var KHAN_ICON = { video: '▶', exercise: '✎', article: '📄', notes: '📘' };   // #271 notes = the teacher's concept PDF page
 function khanHtml(list, teacher) {
   if (!list || !list.length) return '';
-  return '<details class="khan"><summary>' + (teacher ? 'Khan links' : 'Learn on Khan') + '</summary><div class="kl">' + list.map(function (l) {
+  return '<details class="khan"><summary>' + (teacher ? (list.some(function (l) { return l.kind === 'notes'; }) ? 'Links + notes' : 'Khan links') : 'Learn on Khan') + '</summary><div class="kl">' + list.map(function (l) {
     return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + (KHAN_ICON[l.kind] || '↗') + ' ' + esc(l.kind.charAt(0).toUpperCase() + l.kind.slice(1)) + ': ' + esc(l.title) + '</a>' +
            (teacher && l.fit ? ' <span class="muted small">(' + esc(l.fit) + (l.note ? ' — ' + esc(l.note) : '') + ')</span>' : '');
   }).join('') + (teacher ? '' : '<span class="muted small">Opens Khan Academy in a new tab — no account needed.</span>') + '</div></details>';

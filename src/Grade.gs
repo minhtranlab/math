@@ -102,12 +102,14 @@ function msbSfNote_(spec, answer) {
 }
 /** #257 a plain number: digits, one point, a sign, thousands commas / spaces, a unit or "x =" around — no ×10ⁿ, power, fraction,
  *  root or brackets left ("Write as an ordinary number", "Evaluate"). integer: no decimal point either. */
-function msbPlainOk_(answer, integer) {
+function msbPlainOk_(answer, integer, dec) {
   var t = msbVulgar_(String(answer === undefined || answer === null ? '' : answer)).trim().toLowerCase().replace(/−/g, '-').replace(/\\[,; !]|\\ /g, ' ').replace(/\s+/g, ' ');
   t = t.replace(/^[a-zθ]{1,6}\s*=\s*/, '').replace(/^([+-]?)\s*[£$€]\s*/, '$1').replace(/^([+-])\s+/, '$1');
   var m = /^[+-]?(\d{1,3}(?:[, ]\d{3})+|\d+)(\.\d+)?(.*)$/.exec(t) || /^[+-]?()(\.\d+)(.*)$/.exec(t);
   if (!m || (integer && m[2])) return false;
   var rest = m[3].trim();
+  if (rest && /^\d/.test(rest)) return false;                                // #271 "70 8/10", "1 3/16": a mixed number is not an ordinary number / a decimal
+  if (dec && rest && !/^[a-zA-Z%°£$€²³ ]+$/.test(rest)) return false;        // #271 decimal: only a unit word may follow
   return !rest || (!/^[×x*·^\/√(e⁰¹²³⁴⁵⁶⁷⁸⁹⁻\\]/.test(rest) && msbParseNum_('1 ' + rest) !== null);   // only a unit may follow
 }
 /** #36 (BRAIN §5 #62, #67) "pi_expr": the value of an expression with π as a SYMBOL → a polynomial in π {power: coef},
@@ -206,6 +208,7 @@ function msbGrade_(spec, answer) {
   if (spec.t === 'mcq') return keys.some(function (k) { return String(k).trim().toUpperCase() === String(answer).trim().toUpperCase(); });
   if (spec.t === 'proof') return keys.some(function (k) { var m = msbProofMarks_(answer, k); return m.length > 0 && m.every(Boolean) && String(answer).split('|').length === m.length; });   // #57 every blank right
   if (spec.y === 'range') return msbRangeMatch_(answer, spec.g);   // #61
+  if (spec.y === 'list' && keys.some(function (k) { return /[a-z]{2}/i.test(k) && msbTxtEq_(answer, k); })) return true;   // #271 the key with words typed as shown ("5 faces, 9 edges")
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r) || (!spec.r || spec.r === 'exact') && msbValEq_(x, y); }, !!spec.o); });   // #36 · #73 exact items (√, π, ×10ⁿ) by value
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_, !!spec.o); });
@@ -721,10 +724,12 @@ function msbPowOk_(a, k) {
   if (e.k === '/') { var p = msbUngrp_(msbUnwrap_(e.a)), q = msbUngrp_(msbUnwrap_(e.b)); if (p && p.k === 'neg' && !neg) p = msbUngrp_(msbUnwrap_(p.a));   /* -⦃3⦄/⦃4⦄ reads as (−3)/4 */ return !!p && !!q && p.k === 'n' && q.k === 'n' && /^\d+$/.test(p.s) && /^\d+$/.test(q.s) && q.v >= 2 && msbGcd_(p.v, q.v) === 1; }
   return false;
 }
+/** #271 the same text: case, spaces and spaces around commas ignored ("5 Faces ,9 edges" = "5 faces, 9 edges"). */
+function msbTxtEq_(a, b) { var n = function (v) { return String(v === undefined || v === null ? '' : v).toLowerCase().replace(/−/g, '-').replace(/\s*,\s*/g, ',').replace(/\s+/g, ' ').trim(); }; return !!n(a) && n(a) === n(b); }
 /** #257 the "right value, not the asked form" words for each form (page and server: the same text). */
 function msbFormText_(fm) {
   var W = { single_power: 'now write it as a single power.', surd_simplified: 'now simplify it fully: collect like surds, no brackets or powers left.',
-    plain_number: 'now write it as an ordinary number.', integer: 'now write it as a whole number.', simplest_fraction: 'now write it as a fraction in simplest form.',
+    plain_number: 'now write it as an ordinary number.', decimal: 'now write it as a decimal (e.g. 70.8).', integer: 'now write it as a whole number.', simplest_fraction: 'now write it as a fraction in simplest form.',
     standard_form: 'now write it in standard form (a × 10ⁿ, 1 ≤ a < 10).', expanded: 'now expand it: no brackets, like terms collected.', factorised: 'now factorise it fully.' };
   if (fm === 'decimal_comma') return 'Use a point for decimals (e.g. 1.5).';
   return W[fm] ? 'Right value — ' + W[fm] : 'Right value — now write it in simplest form.';
@@ -1045,7 +1050,7 @@ function msbGradeX_(spec, answer) {
     if (spec.t === 'num' && (!spec.y || spec.y === 'range') && msbDecComma_(answer)) return { ok: false, form: true, fm: 'decimal_comma' };   // #257 "1,5": not read, the try is not used
     var okn = msbGrade_(spec, answer);
     if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
-      if (okn && !msbPlainOk_(answer, spec.pf === 'integer')) return { ok: false, form: true, fm: spec.pf };
+      if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
       if (!okn && (Array.isArray(spec.k) ? spec.k : [spec.k]).some(function (k) { return msbValEq_(answer, k); })) return { ok: false, form: true, fm: spec.pf };
     }
     var sn = okn && spec.t === 'num' ? msbSimpNote_(spec, answer) : '';
@@ -1064,7 +1069,7 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
@@ -1082,7 +1087,9 @@ function answerSpec_(q) {
   if (t === 'num' && (pr.unit || a.unit)) o.pu = String(pr.unit || a.unit).slice(0, 20);   // #239 add-on: the item's own unit is accepted after the answer · #257 the label after the box
   if (t === 'num' && pr.prefix) o.pp = String(pr.prefix).slice(0, 20);      // #257 (§5 #259) the label before the box ("f(x) =", "uₙ =", "€"): typed again by the student → dropped
   if (t === 'num' && !o.u && pr.unit) o.u = String(pr.unit).slice(0, 20);
-  if (t === 'num' && /^(plain_number|integer)$/.test(a.form || '') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '')) o.pf = a.form;   // #257
+  if (t === 'num' && /^(plain_number|integer|decimal)$/.test(a.form || '') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '')) o.pf = a.form;   // #257 · #271 decimal
+  if (t === 'num' && (!a.form || a.form === 'plain_number') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '') &&
+      /\bas a decimal\b|\bin decimal form\b|\bto decimal form\b|\binto decimal form\b|\bas a decimal number\b/i.test(String(q.stem_html || '')) && /^-?\d*\.?\d+$/.test(String(o.k[0] || ''))) o.pf = 'decimal';   // #271 "write as a decimal": 70 8/10 is the value, not the asked form
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '') && a.item_type !== 'exact') o.y = a.type;   // #36 answer types
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73

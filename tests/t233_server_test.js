@@ -13,7 +13,7 @@ const ST = 'FX-T03', OTHER = 'FX-T01', SUB = 'PYTH.THM.SIDE', SUB2 = 'TRIG.RT.SI
 
 console.log('1. the real presets: G9 Extended leaves out 24 items (IDs only); other courses none');
 const g9 = X.PRESETS_.courses.find(c => c.label === 'G9 Extended');
-check(g9 && g9.subs.length === 136 && (g9.exclude || []).length === 24 && g9.exclude.every(q => /^(NUM1-MIX(CORE|ALL)-[EMH]\d\d|X0580-\d\d-\d{3})$/.test(q)), 'G9 Extended: 136 sub-skills, 24 left-out NUM.MIX items');
+check(g9 && g9.subs.length === 139 && (g9.exclude || []).length === 24 && g9.exclude.every(q => /^(NUM1-MIX(CORE|ALL)-[EMH]\d\d|X0580-\d\d-\d{3})$/.test(q)), 'G9 Extended: 139 sub-skills (#271 + Probability v2), 24 left-out NUM.MIX items');
 check(X.PRESETS_.courses.filter(c => c !== g9).every(c => !c.exclude), 'no other course leaves anything out');
 check(g9.subs.includes('GEO2.MIX.ALL') && !!X.skillIdx_().sub['GEO2.MIX.ALL'], 'the new Mixed GEO2.MIX.ALL is a sub-skill and in the course');
 

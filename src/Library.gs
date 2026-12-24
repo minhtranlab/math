@@ -255,7 +255,19 @@ function khanOf_(sub) {
   return null;
 }
 function khanStudent_(sub) { var k = khanOf_(sub); return k && k.s && k.s.length ? k.s : null; }
-function khanTeacher_(sub) { var k = khanOf_(sub); var all = k ? (k.s || []).concat(k.t || []) : []; return all.length ? all : null; }
+function khanTeacher_(sub) { var k = khanOf_(sub); var all = (k ? (k.s || []).concat(k.t || []) : []).concat(conceptPdfs_(sub)); return all.length ? all : null; }
+/** #271 (APP_PENDING, research/258/concept_pdf_map.csv) the teacher's concept notes for a sub-skill: a link to the page of the
+ *  PRIVATE Drive PDF (teacher key), from Settings concept_pdfs. Teacher screens only (khanTeacher_); students: not now. */
+var _cpdf = null;
+function conceptPdfs_(sub) {
+  if (_cpdf === null) { _cpdf = {}; try { var j = JSON.parse(String(getSettings_().concept_pdfs || '') || '{}'); if (j && typeof j === 'object') _cpdf = j; } catch (e) { _cpdf = {}; } }
+  var v = _cpdf[String(sub)]; if (!Array.isArray(v)) return [];
+  var list = Array.isArray(v[0]) ? v : [v];                                    // one [id, page, title] or several (teacher key + student booklet)
+  return list.filter(function (x) { return Array.isArray(x) && /^[A-Za-z0-9_-]{20,80}$/.test(String(x[0] || '')); }).slice(0, 4).map(function (x) {
+    var pg = Math.max(1, Math.round(Number(x[1]) || 1));
+    return { kind: 'notes', title: String(x[2] || 'Concept notes').slice(0, 80) + ' · p. ' + pg, url: 'https://drive.google.com/file/d/' + x[0] + '/view#page=' + pg, course: '', fit: 'teacher only', note: 'private PDF' };
+  });
+}
 
 /* ---------------- Questions / Batches rows ---------------- */
 var _qrows = null, _batchLive = null;
