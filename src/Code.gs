@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.56.0 (2026-12-25, #275: 0580 / long keys accept 3 s.f., unrounded answers asked to round, one data table per set, images not sent twice)';
+var APP_VERSION = 'v0.57.0 (2026-12-25, #277: 134 Flipped Math items, probability 1.3.1 E lines + 13 items M → E, listed alternatives typed as listed are right)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */

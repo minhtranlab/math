@@ -85,6 +85,14 @@ function msbNumMatch_(answer, key, rule) {
   return a.dec >= n && msbRoundDp_(a.v, n) === msbRoundDp_(k.v, n);
 }
 
+/** #277 (#273 note) the answer is one of the item's ACCEPTED alternatives (spec.k after the key), typed as listed (spaces and
+ *  case ignored): "3/2" accepted for the key 1.5 of a "give your answer as a decimal" item is right, not a form retry. */
+function msbAccTyped_(spec, answer) {
+  var ks = Array.isArray(spec && spec.k) ? spec.k : [], n = function (v) { return String(v === undefined || v === null ? '' : v).replace(/\s+/g, '').replace(/−/g, '-').toLowerCase(); };
+  var a = n(answer); if (!a) return false;
+  for (var i = 1; i < ks.length; i++) if (n(ks[i]) === a) return true;
+  return false;
+}
 /** #275 (APP_PENDING 44, 45) an exact decimal key with more than 3 s.f. (0580 items: "exact, or correct to 3 s.f."; a long
  *  calculated key such as 0.968503): the key correctly rounded to the student's own precision, at least 3 s.f., is right
  *  (51.84 → 51.8 ✓, 51.84 ✓; 52 ✗, 51.80 ✗, 51.9 ✗). */
@@ -1072,6 +1080,7 @@ function msbGradeX_(spec, answer) {
   else {
     if (spec.t === 'num' && (!spec.y || spec.y === 'range') && msbDecComma_(answer)) return { ok: false, form: true, fm: 'decimal_comma' };   // #257 "1,5": not read, the try is not used
     var okn = msbGrade_(spec, answer);
+    if (okn && spec.t === 'num' && !spec.y && msbAccTyped_(spec, answer)) return { ok: true, form: false };   // #277 an accepted alternative typed as listed (3/2 for 1.5) is never a "form" retry
     if (okn && spec.t === 'num' && !spec.y) { var ur = msbUnrounded_(spec, answer); if (ur) return { ok: false, form: true, fm: ur }; }   // #275 right value, not rounded yet
     if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
       if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
@@ -1093,7 +1102,7 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
