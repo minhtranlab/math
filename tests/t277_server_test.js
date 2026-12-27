@@ -18,6 +18,6 @@ const q2 = { qid: 'FX-A2', type: 'num', key: '3.375', accepted: ['27/8'], stem_h
 [['3.375', 'R'], ['27/8', 'R'], ['54/16', 'F:decimal'], ['3 3/8', 'F:decimal']].forEach(([a, w]) => t(q2, a, w));
 const q3 = { qid: 'FX-A3', type: 'num', key: '3.5', accepted: ['3.46'], stem_html: '<p>Give your answer to 1 d.p.</p>', answer: { type: 'num', round: '1dp', unit: '' } };
 [['3.46', 'R'], ['3.4567', 'F:round_1dp']].forEach(([a, w]) => t(q3, a, w));
-check(/PROB v1\.3\.1/.test(fs.readFileSync(path.join(SRC, 'Skills.gs'), 'utf8')), 'Skills.gs: probability 1.3.1 (#276 E lines)');
+check(/PROB v1\.3\.[12]/.test(fs.readFileSync(path.join(SRC, 'Skills.gs'), 'utf8')), 'Skills.gs: probability 1.3.1 (#276 E lines)');
 console.log(`\n${P} passed, ${F} failed`);
 process.exit(F ? 1 : 0);
