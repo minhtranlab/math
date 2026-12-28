@@ -261,6 +261,7 @@ function nextQuestion_(code, opts) {
   if (opts && opts.place && !opts.dry && !opts.prefetch) { if (!opts.from && !opts.confirm) placeSet_(code, opts.place); else away = placeOther_(code, opts); }   // Next → told when another page holds it
   var r = withStu_(code, f, function () { return nextQuestionF_(code, opts); });   // #164 the student's angles (radian items or not)
   if (away && r && typeof r === 'object') r.elsewhere = true;
+  if (ts0 && r && r.ok && r.q && lnOn_(ts0)) { r.learn = true; if (!opts.dry && !opts.prefetch) lnTouch_(ts0, r.attempt_id); }   // #287
   if (!(opts && opts.dry)) try { firstMeet_(code, r); } catch (e) { console.warn('first meet: ' + e); }   // #217 A
   return r;
 }
@@ -287,6 +288,11 @@ function nextQuestionF_(code, opts) {
     requireStudent_(code);
     var ts = opts.teacher ? tsActiveFor_(code) : null;                       // #172 a closing practice: only the question on screen
     if (opts.teacher && (!ts || clean_(ts.session_id) !== String(opts.teacher))) return { ok: false, empty: true, msg: 'Your teacher has closed this practice.' };
+    if (ts && lnOn_(ts) && !tsClosing_(ts)) {                                  // #287 Learn new
+      var lst = lnState_(ts);
+      if (lst.turn === 'teacher') return opts.dry || opts.prefetch ? { ok: false, empty: true, nopre: true } : { ok: false, demo: true, session: clean_(ts.session_id) };
+      if (opts.dry && lnRight_(ts, lst, attemptsOf_(code)) + 1 >= lnNeed_(ts)) return { ok: false, empty: true, nopre: true };   // this answer may end the round: Next waits for the save
+    }
     var ps = !ts && opts.pset ? psRow_(code, opts.pset) : null;                    // #46 a practice set from Home
     if (opts.pset && !ts && !ps) return { ok: false, empty: true, msg: 'This practice was not found. Go back to Home.' };
     var hs = !ts && !ps && opts.hw ? hwaSetOf_(code, opts.hw) : null;               // #190 an adaptive homework
@@ -530,7 +536,7 @@ function peekOut_(p) { delete p.k; p.attempt_id = ''; p.peek = true; p.tries = [
  *  first, then done longest ago; then skill-map order, tags.level 1 < 2 < 3, qid. Never the same item twice in a row
  *  (`after`) unless it is the only one. */
 function orderPool_(pool, mine, level, after) {
-  var last = {}; mine.forEach(function (a) { if (clean_(a.status) === 'done') last[clean_(a.qid)] = Math.max(last[clean_(a.qid)] || 0, toMs_(a.finished_at) || 1); });
+  var last = {}; mine.forEach(function (a) { if (clean_(a.status) === 'done' || clean_(a.result) === 'demo') last[clean_(a.qid)] = Math.max(last[clean_(a.qid)] || 0, toMs_(a.finished_at) || 1); });
   var ord = skillIdx_().order, L = level ? lvIdx_(level) : -1;
   function dist(r) { var d = lvIdx_(r.difficulty); if (L < 0) return 0; return d === L ? 0 : d > L ? 2 * (d - L) - 1 : 2 * (L - d); }
   pool = pool.slice().sort(function (x, y) {
@@ -700,6 +706,12 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
       var gq = questionRow_(clean_(a.qid)), midGroup = gq && clean_(gq.group_id) && (Number(gq.group_order) || 1) < (Number(gq.group_of) || 1);
       if (!midGroup && tsLen_(tsr, tsMine).done >= tsNMax_(tsr)) { tsEnd_(tsr, 'all ' + tsNMax_(tsr) + ' questions done'); out.ts_ended = true; out.ts_done = true; }
     }
+    else if (tsr && clean_(tsr.status) === 'open' && lnOn_(tsr)) {               // #287 Learn new: N right in the round → the teacher's example of the next sub-skill
+      var lnMine = attemptsOf_(code).map(function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id) ? Object.assign({}, x, doneF) : x; }), lq = questionRow_(clean_(a.qid));
+      if (!(lq && clean_(lq.group_id) && (Number(lq.group_order) || 1) < (Number(lq.group_of) || 1))) {
+        var ln = lnAfter_(tsr, lnMine); if (ln.turn === 'teacher') out.ln = 'teacher'; if (ln.ended) { out.ts_ended = true; out.ts_done = true; }
+      }
+    }
     if (track) {
       var p = refreshStatus_(code, clean_(a.subskill)), gain = Math.round((p.position - before.position) * 100) / 100;
       if (undo) { doneF.step_credit = gain; doneF.counted = gain > 0 ? 'Yes' : 'No'; dataUpdate_(TAB.ATTEMPTS, a._row, doneF); undo = null; }   // #263 the one write
@@ -732,7 +744,7 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
       if (nextOpts.want && typeof nextOpts.want === 'object' && nextOpts.want.qid) no.want = { qid: String(nextOpts.want.qid), aid: String(nextOpts.want.aid || '') };   // #226c the branch the page shows
       nx = { opts: no, from: clean_(a.attempt_id), have: Array.isArray(nextOpts.have) ? nextOpts.have.map(String) : [] };
     }
-    if (nextOpts && typeof nextOpts === 'object' && nextOpts.teacher && clean_(a.kind) === 'teacher' && out.finished && !out.ts_ended && tsr && clean_(tsr.status) === 'open' &&
+    if (nextOpts && typeof nextOpts === 'object' && nextOpts.teacher && clean_(a.kind) === 'teacher' && out.finished && !out.ts_ended && !out.ln && tsr && clean_(tsr.status) === 'open' &&
         String(nextOpts.teacher) === clean_(tsr.session_id)) {                    // #221 Practice with teacher: the next question with the save too (held until opened)
       nx = { teacher: true, from: clean_(a.attempt_id), have: [], opts: { teacher: String(nextOpts.teacher), after: q.qid, prefetch: true, device: 'pre:' + String(nextOpts.device || '').slice(0, 30), peek: nextOpts.peek ? String(nextOpts.peek) : '' } };   // #239 peek: the page may already show it
     }

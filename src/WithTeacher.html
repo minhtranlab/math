@@ -42,7 +42,7 @@ function renderWith(d) {
 function wPathSubs(s) { return (s && (s.path || (s.filter && s.filter.subs))) || []; }
 function openForm(code, keep) {
   var s = W.d.students.filter(function (x) { return x.code === code; })[0]; if (!s) return;
-  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && s.open.mode === 'stretch' ? 'stretch' : 'steady', nmax: s.open ? s.open.n_max || 0 : 0,
+  if (!keep || !W.form || W.form.code !== code) W.form = { code: code, level: s.open ? s.open.level : 'E', qid: '', mode: s.open && /^(stretch|learn)$/.test(s.open.mode) ? s.open.mode : 'steady', nper: (s.open && s.open.n_per) || 2, nmax: s.open ? s.open.n_max || 0 : 0,
                                                     filter: s.open ? (s.open.filter ? s.open.filter.id : '') : (s.filter ? s.filter.id : '') };   // #92 the student's GCSE path → its items by default
   if (W.form.filter && /(^|\|)word$/.test(W.form.filter)) { W.form.word = true; W.form.filter = W.form.filter.replace(/\|?word$/, ''); }   // #172
   var fx = s.filter || (s.open && s.open.filter) || null, ps = wPathSubs(s);
@@ -62,26 +62,30 @@ function openForm(code, keep) {
         k.subs.map(function (u) { return '<div class="pasub wrow' + (u.n_live ? '' : ' off') + '" data-wn="' + esc(String(u.name).toLowerCase() + ' ' + String(k.name).toLowerCase()) + '"><label class="sr-n"><input type="checkbox" class="tt-sub" data-wsub="' + esc(u.id) + '" data-wof="' + esc(k.id) + '" data-name="' + esc(u.name) + '"' + (on[u.id] && u.n_live ? ' checked' : '') + (u.n_live ? '' : ' disabled') + '><span class="pa-nm">' + esc(u.name) + (u.n_live ? '' : ' <span class="muted">· no questions yet</span>') + '</span></label><span class="sr-c muted">' + u.n_live + ' live<span class="wpc"> · ' + (u.n_w || 0) + ' word</span></span><span class="sr-eye">' + (u.n_live ? pvBtn(u.id) : '') + '</span></div>'; }).join('') + '</details>';
     }).join('') + '</details>';
   }).join('') + '<p class="empty hidden" id="w-none">No skill matches.</p></div>' +
-  '<p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div>' +
-  '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['steady', 'Steady'], ['stretch', 'Stretch']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+  '<div class="wnl"><p class="eyebrow">2 · Start level</p><div class="seg" id="w-lv">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (W.form.level === L ? ' on' : '') + '" data-wlv="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</div></div>' +
+  '<p class="eyebrow">3 · Mode</p><div class="seg modeseg" id="w-mode">' + [['steady', 'Steady'], ['stretch', 'Stretch'], ['learn', 'Learn new']].map(function (m) { return '<button type="button" class="mini' + (W.form.mode === m[0] ? ' on' : '') + '" data-wmode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
   '<p class="muted small" id="w-modehint">' + wModeHint(W.form.mode) + ' You can change the next 5 on Control.</p>' +
+  '<div class="wper" id="w-per"><p class="eyebrow">Right answers per point</p><div class="seg">' + [1, 2, 3, 5].map(function (n) { return '<button type="button" class="mini' + (W.form.nper === n ? ' on' : '') + '" data-wper="' + n + '">' + n + '</button>'; }).join('') + '</div>' +   // #287
+    '<p class="muted small">After this many right first tries the app goes back to your example for the next sub-skill.</p></div>' +
   '<p class="eyebrow">4 · Questions</p>' + (fx ? '<div class="seg" id="w-fl">' + [['', 'Every question'], [fx.id, fx.label + ' only']].map(function (o) {   // #92
       return '<button type="button" class="mini' + (W.form.filter === o[0] ? ' on' : '') + '" data-wfl="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
     '<p class="muted small">' + esc(fx.label) + ' only: the app picks only those past-paper items (the student\'s path filter).</p>' : '') +
   '<label class="nxword"><input type="checkbox" id="w-word"' + (W.form.word ? ' checked' : '') + '> Word problems only</label> <span class="muted small">— the app picks only word problems in the ticked sub-skills (the tree shows how many each has).</span>' +   // #172
-  '<p class="eyebrow">5 · Length</p><div class="seg" id="w-len">' + [[0, 'Unlimited'], [5, '5'], [10, '10'], [20, '20']].map(function (o) {   // #215 (Minh 10/12) session length
+  '<div class="wnl"><p class="eyebrow">5 · Length</p><div class="seg" id="w-len">' + [[0, 'Unlimited'], [5, '5'], [10, '10'], [20, '20']].map(function (o) {   // #215 (Minh 10/12) session length
       return '<button type="button" class="mini' + ((W.form.nmax || 0) === o[0] ? ' on' : '') + '" data-wlen="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-  '<p class="muted small">With a number the student sees "3 / 10" and the practice ends by itself after the last one (its summary opens). A multi-part question counts as 1.</p>' +
+  '<p class="muted small">With a number the student sees "3 / 10" and the practice ends by itself after the last one (its summary opens). A multi-part question counts as 1.</p></div>' +
   '<div class="wbar" id="w-bar"><span class="wsum" id="w-sum"></span><span class="stamp" id="w-msg"></span><button class="btn big" type="button" id="w-start">Start</button></div></div>';
   $('#w-form').innerHTML = h;
-  tickSync($('#w-panel')); wSum();   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
+  wLearnUi(); tickSync($('#w-panel')); wSum();   // #47: no "Begin at" / "First question" (BRAIN §5 #76)
   if (!keep) $('#w-panel').scrollIntoView({ block: 'start' });
 }
+/** #287 Learn new: the start level comes from the student's score and the length from the ticked sub-skills → those two are not asked. */
+function wLearnUi() { var p = $('#w-panel'); if (p) p.classList.toggle('wlearn', W.form.mode === 'learn'); }
 /** #158 the line in the sticky bar: "12 sub-skills · Easy · Steady" (· 0580 Extended only). */
 function wSum() {
   var e = $('#w-sum'); if (!e || !W.form) return; var n = wTicked().length, s = W.d.students.filter(function (x) { return x.code === W.form.code; })[0] || {};
   var fx = s.filter || (s.open && s.open.filter) || null;
-  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady') + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '') + (W.form.word ? ' · word problems' : '') + (W.form.nmax ? ' · ' + W.form.nmax + ' questions' : '');   // #215
+  e.innerHTML = '<b>' + n + ' sub-skill' + (n === 1 ? '' : 's') + '</b> · ' + (W.form.mode === 'learn' ? 'Learn new · ' + W.form.nper + ' right per point' : LVW[W.form.level] + ' · ' + (W.form.mode === 'stretch' ? 'Stretch' : 'Steady')) + (W.form.filter && fx ? ' · ' + esc(fx.label) + ' only' : '') + (W.form.word ? ' · word problems' : '') + (W.form.nmax && W.form.mode !== 'learn' ? ' · ' + W.form.nmax + ' questions' : '');   // #215
   var b = $('#w-start'); if (b && !b.getAttribute('data-busy')) b.disabled = !n;
 }
 /** #158 "Find a skill…": only the matching sub-skills show, their topics / skills open; empty = everything back, closed. */
@@ -93,6 +97,7 @@ function wFind(q) {
   $('#w-none').classList.toggle('hidden', !q || hit > 0);
 }
 function wModeHint(m) {                    // #189 (BRAIN §5 #183): Steady · Stretch — both write the same 0–9 score
+  if (m === 'learn') return 'Learn new: for each ticked sub-skill you do an example first (the student watches), then press Student\'s turn. Wrong answers don\'t lower the score.';   // #287
   return m === 'stretch' ? 'Stretch: every sub-skill starts at the level it has reached; points are bigger (fast right +3, normal +2, slow +1.5), so one fast right moves a level up. After 2 fast rights in a row, a new sub-skill is tried one level up.'
     : 'Steady: one question per sub-skill first (at the start level), then it keeps rotating at the level each score serves (fast right +2, normal +1.5, slow +1, wrong −0.5). Sub-skills in a dip or with a recent wrong come back more often.';
 }
@@ -142,8 +147,47 @@ var TS_BUS = null; try { TS_BUS = new BroadcastChannel('msb_ts'); TS_BUS.onmessa
 function tsBus(m) { try { if (TS_BUS) TS_BUS.postMessage(m); } catch (e) {} }
 function tsHeard(m) {
   if (!m || !m.code) return;
+  if (m.ln) {                                                                 // #287 whose turn / the example / the student's question changed
+    if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on') && lnOld(W.ctl.d, m.ln)) controlLoad();
+    if (W.pres && W.pres.code === m.code && $('#scr-tp').classList.contains('on') && lnOld(W.pres.d, m.ln)) { W.pres.view = ''; presentLoad(); }
+    return;
+  }
   if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on')) { var se = W.ctl.d && W.ctl.d.session; if (se && !se.closing && (m.st === 'closing' || m.st === 'closed')) controlLoad(); }
   if (W.pres && W.pres.code === m.code && $('#scr-tp').classList.contains('on') && W.pres.st === 'open' && (m.st === 'closing' || m.st === 'closed')) { W.pres.view = ''; presentLoad(); }
+}
+/* ---------------- #287 Learn new: whose turn + the teacher's buttons (Present and Control) ---------------- */
+function lnOf(d) { return (d && d.session && d.session.learn) || null; }
+function lnOld(d, k) { var l = lnOf(d); return !!l && l.k !== k; }
+function lnBar(l, pres) {
+  if (!l) return '';
+  var t = l.turn === 'teacher', b = function (act, txt, cls, arg) { return '<button type="button" class="btn small ' + (cls || 'ghost') + '" data-ln="' + act + '"' + (arg ? ' data-lnarg="' + arg + '"' : '') + '>' + txt + '</button>'; };
+  var line = 'Round ' + l.round + ' of ' + l.rounds + (l.name ? ' · ' + esc(l.name) : '') + ' · ' + Math.min(l.right, l.need) + ' of ' + l.need + ' right';
+  return '<div class="lnb' + (t ? ' lnt' : ' lns') + '"><div class="lnh"><b>' + (t ? 'Teacher\'s turn' : 'Student\'s turn') + '</b> <span class="lnl">' + line + '</span></div><div class="lna">' +
+    (t ? '<span class="seg lnseg">' + ['E', 'M', 'H'].map(function (L) { return '<button type="button" class="mini' + (l.lv === L ? ' on' : '') + '" data-ln="level" data-lnarg="' + L + '">' + LVW[L] + '</button>'; }).join('') + '</span>' + b('another', 'Another question') + b('student', 'Student\'s turn', 'lngo')
+       : b('teacher', 'Teacher\'s turn', 'lngo')) + b('next', l.last ? 'Finish' : 'Next topic') + '</div>' +
+    (pres ? '' : '<p class="muted small">Learn new: wrong answers don\'t lower the score.</p>') + '<p class="err small lnmsg"></p></div>';
+}
+function lnClick(ev, me, mode) {
+  var b = ev.target.closest('[data-ln]'); if (!b || !me || me.lnBusy) return; var box = b.closest('.lnb'), msg = box.querySelector('.lnmsg');
+  me.lnBusy = true; box.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); b.setAttribute('aria-busy', 'true');
+  API.tsLearn(S.teacher, me.code, b.getAttribute('data-ln'), b.getAttribute('data-lnarg') || '', mode).then(function (d) {
+    me.lnBusy = false; var cur = mode === 'present' ? W.pres : W.ctl; if (cur !== me) return;
+    if (d.current && d.current.q) { memPut(me.code, d.current.qid, mode === 'present' ? { q: d.current.q } : d.current); me.qid = d.current.qid; }
+    if (mode === 'present') { me.view = ''; me.lastAt = Date.now(); renderPresent(d); tpNav(); tpStamp(); } else if (d.session) renderControl(d); else ctlReport();
+    var l = lnOf(d); tsBus(l ? { code: me.code, ln: l.k } : { code: me.code, st: 'closed' });
+    if (d.note) { var m2 = document.querySelector((mode === 'present' ? '#tp-learn' : '#tc-learn') + ' .lnmsg'); if (m2) m2.textContent = d.note; }
+  }).catch(function (e) { me.lnBusy = false; box.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); b.removeAttribute('aria-busy'); msg.textContent = API.msg(e); });
+}
+$('#tp-learn').addEventListener('click', function (ev) { lnClick(ev, W.pres, 'present'); });
+$('#tc-learn').addEventListener('click', function (ev) {
+  var q = ev.target.closest('[data-quick]'); if (!q) { lnClick(ev, W.ctl, 'control'); return; }
+  q.disabled = true; upNextSend(0, { quick: q.getAttribute('data-quick') }, q);                       // #287 D7
+});
+/** #287 D7 (every mode) one tap: the next question one level higher / of the next ticked sub-skill. Up next 1 shows it. */
+function quickBar(se) {
+  if (!se || se.closing || !se.quick) return '';
+  return '<div class="cbtns quickb"><button type="button" class="btn ghost" data-quick="up"' + (se.quick.up ? '' : ' disabled') + '>Level up' + (se.quick.up ? ' → ' + LVW[se.quick.up] : '') + '</button>' +
+    '<button type="button" class="btn ghost" data-quick="other"' + (se.quick.other ? '' : ' disabled') + '>Another type</button></div>';
 }
 setInterval(function () {
   if (document.hidden) return;
@@ -151,7 +195,8 @@ setInterval(function () {
       pre = !ctl && W.pres && $('#scr-tp').classList.contains('on') && W.pres.st === 'open' && W.pres.d && W.pres.d.session;
   var code = ctl ? W.ctl.code : pre ? W.pres.code : '', sid = ctl ? W.ctl.d.session.session_id : pre ? W.pres.d.session.session_id : '';
   if (!code || !sid || TS_ST_BUSY) return; TS_ST_BUSY = true;
-  API.tsState(S.teacher, code).then(function (s) { TS_ST_BUSY = false; if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
+  var ld = lnOf(ctl ? W.ctl.d : W.pres.d), wb = ctl ? W.ctl : W.pres;           // #287
+  API.tsState(S.teacher, code, !!ld).then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln) tsHeard({ code: code, ln: s.ln.k }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
 }, 5000);
 var TS_ST_BUSY = false;
 
@@ -296,12 +341,13 @@ function renderPresent(d) {
   W.pres.d = d; $('#tp-who').textContent = d.student.name;
   var c = d.current, tx = $('#tp-ex');
   tpEnding(d.ended ? 'ended' : d.session && d.session.closing ? 'closing' : d.session ? 'open' : 'none');   // #239
+  $('#tp-learn').innerHTML = d.ended || (d.session && d.session.closing) ? '' : lnBar(lnOf(d), true); $('#tp-learn').classList.toggle('hidden', !$('#tp-learn').innerHTML);   // #287
   if (d.ended) {                                 // #42 (SML #119): after Close, Present's Refresh shows the session summary
     W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = 'Practice with teacher — closed'; tx.classList.add('hidden'); toolsHost('tp-work', 'T:end');
     $('#tp-card').innerHTML = tsSumHtml(d.summary, W.pres.code);
     typeset($('#tp-card')); return;
   }
-  if (!c) { W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">No question yet — the student has not started.</p>'; return; }
+  if (!c) { W.pres.aid = ''; W.pres.shown = ''; $('#tp-sub').textContent = ''; tx.classList.add('hidden'); $('#tp-card').innerHTML = '<p class="empty">' + (lnOf(d) && lnOf(d).turn === 'student' ? 'Student\'s turn — the question opens on the student\'s page.' : lnOf(d) ? 'No question here — press Next topic.' : 'No question yet — the student has not started.') + '</p>'; return; }
   $('#tp-sub').textContent = c.subskill;   // #85: no ★ on the shared screen (the level shows on Control only)
   tx.classList.toggle('hidden', !c.n_ex); tx.setAttribute('data-sub', c.sub_id || '');
   presentQ(c, false);
@@ -326,7 +372,7 @@ function presentQ(c, old) {
   }
   $('#tp-ans').disabled = !!old;                 // an earlier question: no key on the shared screen
   markChoices($('#tp-card'), c, 'tp');
-  var tsrc = $('#tp-src'); if (tsrc) tsrc.classList.toggle('hidden', c.status === 'open' && !(c.tries || []).some(function (t) { return t.ok; }));   // #208b only once answered
+  var tsrc = $('#tp-src'); if (tsrc) tsrc.classList.toggle('hidden', (c.status === 'open' || c.status === 'demo') && !(c.tries || []).some(function (t) { return t.ok; }));   // #208b only once answered
   if (old && c.result === 'right_slow') $('#tp-stamp').textContent += ' · right but very slow (+1 point)';
 }
 function presentAnswer() {
@@ -377,18 +423,20 @@ function renderControl(d) {
     h += '<div class="closingbar" id="tc-closing"><span class="spin-s"></span><b>Closing — waiting for ' + esc(d.student.name) + ' to finish this question…</b>' +
          '<button type="button" class="btn small ghost" id="tc-endnow">End now</button><span class="muted small">End now: ends at once; this question is not counted (e.g. the student is offline).</span></div>';
   }
-  h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + ' · start ' + esc(LVW[se.level] || se.level) + ' · ' + (se.len && se.len.n ? 'question ' + Math.min(se.len.n, se.len.pos) + ' / ' + se.len.n : d.done + ' done') +   // #85: the list = Topics ▸ · #215 k / N
+  h += se ? '<div class="cline">' + se.subs.length + ' sub-skill' + (se.subs.length === 1 ? '' : 's') + (se.mode === 'learn' ? '' : ' · start ' + esc(LVW[se.level] || se.level)) + ' · ' + (se.len && se.len.n ? 'question ' + Math.min(se.len.n, se.len.pos) + ' / ' + se.len.n : d.done + ' done') +   // #85: the list = Topics ▸ · #215 k / N
             (se.next_qid ? ' · <span class="nextq">Next: ' + esc(se.next_qid) + ' (' + esc(se.next_name) + ')</span>' : '') + '</div>' + modeLine(se)
           : '<div class="cline"><b>No open "Practice with teacher"</b> · the last question</div>';
   upNext(d); ctlTopics(d);
+  $('#tc-learn').innerHTML = (se && !se.closing ? lnBar(se.learn, false) : '') + quickBar(se);                 // #287
   $('#tc-show').disabled = !(se && c && c.in_session && c.status === 'open'); $('#tc-show').textContent = c && c.shown ? 'Answer shown' : 'Show answer';
-  if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">No question yet — the student has not started.</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
-  var st = '<b>' + (c.status === 'key_skip' ? 'Skipped — key problem (counts nowhere)' : c.status === 'open' ? 'Working' + (c.shown ? ' · answer shown on Present' : '') : c.result === 'right_1' ? '✓ Right 1st try' :
+  if (se && se.learn && se.learn.turn === 'teacher') { $('#tc-next').disabled = true; $('#tc-nextpanel').classList.add('hidden'); }   // #287 Assign next is for the student's turn
+  if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">' + (se && se.learn && se.learn.turn === 'student' ? 'Student\'s turn — the question opens on the student\'s page.' : 'No question yet — the student has not started.') + '</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
+  var st = '<b>' + (c.status === 'demo' ? 'Teacher\'s example (counts nowhere)' : c.status === 'key_skip' ? 'Skipped — key problem (counts nowhere)' : c.status === 'open' ? 'Working' + (c.shown ? ' · answer shown on Present' : '') : c.result === 'right_1' ? '✓ Right 1st try' :
             c.result === 'right_2' || c.result === 'right_later' ? '✓ Right on try ' + c.tries.length + ' ' + tryBadge(c.tries.length) + (c.result === 'right_later' ? ' <span class="muted">(no credit)</span>' : '') :
             c.status === 'done' ? '✗ Not right — answer shown to the student' : esc(c.status)) + '</b>';
   var lines = [st, 'Tries ' + c.tries.length + (c.max_tries < 50 ? ' of ' + c.max_tries : '') + (c.tries.length ? ': ' + c.tries.map(function (t) { return '<span class="' + (t.ok ? 'ok-t' : 'no-t') + '">' + (t.ok ? '✓ ' : '✗ ') + ansM(t.txt || t.a) + '</span>'; }).join(' · ') : '')];
   if (c.status === 'open') lines.push(c.typed ? 'Now ' + (c.q.type === 'mcq' || c.q.type === 'proof' ? 'chosen' : 'typed') + ': <b>' + (c.q.type !== 'proof' ? ansM(c.typed) : '') + esc(c.q.type === 'proof' ? c.typed.split('|').filter(String).length + ' of ' + c.q.proof.blanks.length + ' blanks' : '') + '</b>' + (c.typed_ago !== null ? ' <span class="muted">(' + secText(c.typed_ago) + ' ago)</span>' : '') : '<span class="muted">Nothing chosen yet</span>');
-  lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
+  if (c.status === 'demo') lines = [st]; else lines.push(secText(c.sec) + (c.status === 'open' ? ' on this question' : ''));
   lines.push(esc(c.subskill) + ' · <span class="muted">' + esc(c.progress) + '</span>');                   // progress = level · n of 3
   if (c.example) lines.unshift('<span class="exlook">' + esc((d.student && d.student.name) || 'The student') + ' is looking at an example</span>');   // #217 C
   if (c.helper && c.helper.n) lines.unshift('<span class="hlpline">⚠ Helper tool? ' + esc(hlpWords(c.helper)) + (c.helper.n > 1 ? ' (' + c.helper.n + '×)' : '') + (c.helper.at ? ' · ' + esc(c.helper.at) : '') + '</span>');   // #219
@@ -442,8 +490,8 @@ function ctlShow(btn) {                                   // #85 Show answer fro
  *  Change (sub-skill + level) · Swap · Pick a question in the preview · Unlock. */
 /** #189 the mode on Control (Steady / Stretch) + the 0–9 score of every ticked sub-skill ("needs help" first). */
 function modeLine(se) {
-  var h = '<div class="mline"><span class="chip' + (se.mode === 'stretch' ? ' pr' : '') + '">' + (se.mode === 'stretch' ? 'Stretch' : 'Steady') + '</span><span class="muted small">' +
-    (se.mode === 'stretch' ? 'bigger points · each sub-skill starts at the level it reached' : 'rotating through the ticked sub-skills at the level each score serves') + '</span></div>';
+  var h = '<div class="mline"><span class="chip' + (se.mode === 'steady' ? '' : ' pr') + '">' + (se.mode === 'learn' ? 'Learn new' : se.mode === 'stretch' ? 'Stretch' : 'Steady') + '</span><span class="muted small">' +
+    (se.mode === 'learn' ? 'your example first, then the student · one sub-skill at a time' : se.mode === 'stretch' ? 'bigger points · each sub-skill starts at the level it reached' : 'rotating through the ticked sub-skills at the level each score serves') + '</span></div>';
   var sc = (se.scores || []).slice().sort(function (a, b) { return (b.help ? 1 : 0) - (a.help ? 1 : 0); }), help = sc.filter(function (x) { return x.help; });
   if (!sc.length) return h;
   return h + '<details class="scores" id="tc-scores"' + (help.length ? ' open' : '') + '><summary>Scores' + (help.length ? ' · <span class="chip help">' + help.length + ' needs help</span>' : '') + '</summary><div class="sclist">' +
@@ -454,7 +502,7 @@ function modeLine(se) {
 }
 function upNext(d) {
   var box = $('#tc-upnext'), u = d.upnext || [], se = d.session;
-  if (!se || se.closing) { box.innerHTML = ''; return; }                            // #172 closing: no Up next
+  if (!se || se.closing || (se.learn && se.learn.turn === 'teacher')) { box.innerHTML = ''; return; }   // #287   // #172 closing: no Up next
   box.innerHTML = '<h2 class="h2">Up next <span class="muted small">5 questions · 1 is fixed · 2–5 change after each answer</span></h2>' + (u.length ? '<ol class="upn">' + u.map(function (x) {
     var tag = x.i === 0 ? '<span class="chip upfix">Next · fixed</span>' : x.locked ? '<span class="chip uplock">Locked by you</span>' : '';
     return '<li data-upi="' + x.i + '"><div class="upl">' + (x.thumb ? '<span class="cthumb upth">' + x.thumb + '</span>' : '') +
@@ -554,7 +602,8 @@ $('#t-main').addEventListener('click', function (ev) {
     API.tsClose(S.teacher, t.getAttribute('data-wclose')).then(function (d) { W.form = null; renderWith(d); }).catch(function (e) { t.disabled = false; $('#w-form').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
     return;
   }
-  if ((t = ev.target.closest('[data-wmode]'))) { W.form.mode = t.getAttribute('data-wmode'); $$('[data-wmode]').forEach(function (b) { b.classList.toggle('on', b === t); }); $('#w-modehint').textContent = wModeHint(W.form.mode) + ' You can change the next 5 on Control.'; wSum(); return; }
+  if ((t = ev.target.closest('[data-wmode]'))) { W.form.mode = t.getAttribute('data-wmode'); $$('[data-wmode]').forEach(function (b) { b.classList.toggle('on', b === t); }); $('#w-modehint').textContent = wModeHint(W.form.mode) + ' You can change the next 5 on Control.'; wLearnUi(); wSum(); return; }
+  if ((t = ev.target.closest('[data-wper]'))) { W.form.nper = Number(t.getAttribute('data-wper')) || 2; $$('[data-wper]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #287
   if (ev.target.matches && ev.target.matches('#w-word')) { W.form.word = ev.target.checked; $('#w-tree').classList.toggle('wordon', W.form.word); wSum(); return; }   // #172
   if ((t = ev.target.closest('[data-wfl]'))) { W.form.filter = t.getAttribute('data-wfl'); $$('[data-wfl]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #92
   if ((t = ev.target.closest('[data-wlen]'))) { W.form.nmax = Number(t.getAttribute('data-wlen')) || 0; $$('[data-wlen]').forEach(function (b) { b.classList.toggle('on', b === t); }); wSum(); return; }   // #215
@@ -584,7 +633,7 @@ $('#t-main').addEventListener('click', function (ev) {
     t.disabled = true; t.setAttribute('data-busy', '1'); $('#w-msg').textContent = 'Saving…';
     var code = W.form.code;
     var flt = W.form.word ? (W.form.filter ? W.form.filter + '|word' : 'word') : (W.form.filter || '');   // #172 word problems only
-    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, flt, W.form.nmax || 0).then(function (d) {
+    API.tsStart(S.teacher, code, ids, W.form.level, '', '', W.form.mode, flt, W.form.mode === 'learn' ? 0 : W.form.nmax || 0, W.form.nper).then(function (d) {
       W.form = null; renderWith(d);
       $('#w-form').innerHTML = '<p class="okline">Assigned. The card is now at the top of the student\'s home. <button type="button" class="btn small" data-wpresent="' + esc(code) + '">Present</button> <button type="button" class="btn small" data-wcontrol="' + esc(code) + '">Control</button></p>';
     }).catch(function (e) { t.disabled = false; t.removeAttribute('data-busy'); $('#w-msg').textContent = API.msg(e); });

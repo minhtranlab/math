@@ -802,6 +802,16 @@ details.wsubs > summary::after { content: '▾'; color: var(--acc); margin-left:
 .mixtag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e6f2f1; color: #0f766e; vertical-align: 1px; }
 .partline { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; background: var(--bg-2); font-weight: 700; font-size: 13px; }
 .qchip.mixq { background: #fff4e5; color: var(--warn); } .mixnote { font-size: 11.5px; color: var(--warn); font-weight: 600; }
+/* #287 Learn new: the turn bar (Present + Control), the student's "watch" page, the Assign form */
+.lnbar { background: #fff; border-bottom: 1px solid #d9d9d9; padding: 8px 16px; }
+.lnb { border: 1.5px solid #e5c98f; background: #fff8eb; border-radius: 10px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; }
+.lnb.lns { border-color: #9cc9c1; background: #eef8f6; }
+.lnb p { flex-basis: 100%; margin: 0; } .lnb .lnmsg:empty { display: none; }
+.lnh { font-size: 15px; } .lnl { color: var(--muted); font-size: 14px; }
+.lna { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .lna .btn, .lna .mini { min-height: 40px; }
+#tc-learn .lnb { margin-bottom: 10px; } #tc-learn .quickb { margin-bottom: 12px; }
+#scr-q.demo .qbar { display: none; } #scr-q.demo .ch { cursor: default; }
+.wper { display: none; } .wlearn .wper { display: block; } .wlearn .wnl { display: none; }
 .modeseg { display: inline-flex; gap: 6px; } .modehint { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
 .mline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; } .mline b { font-size: 15px; }
 /* #47 student review */

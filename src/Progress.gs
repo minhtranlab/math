@@ -13,6 +13,7 @@
  *     points (#189b answer 2: the points start with the next question at that level)
  *   right only on a later try, right after a hint, a session's "right later" → 0 · skipped / revealed → 0 (not an answer)
  *   wrong (both tries): at or BELOW T → −0.5 (pts_wrong) · ABOVE T → 0; at most −1 per calendar day per sub-skill (all modes)
+ *   #287 a wrong answer in a Learn new practice: 0 (no points taken away)
  *   multi-part group (Questions.group_id): at most +3 in total per group (group_max_points)
  *   crossing into the next level only when ≥ 2/3 of the last ≤ 6 answers at that level were right on the first try
  *     (at least 2 answers in Steady, 1 in Stretch), else S stops at next floor − 0.5; crossing stops EXACTLY at the floor
@@ -118,10 +119,10 @@ function progressEvents_(only) {
   if (_progEv) return _progEv;
   var oc = only ? normCode_(only) : '';
   if (oc && _progEvOne[oc]) return _progEvOne[oc];
-  var by = {}, modeOf = {};
+  var by = {}, modeOf = {}, learnOf = {};
   function add(k, e) { if (oc && k.slice(0, k.indexOf('|')) !== oc) return; (by[k] = by[k] || []).push(e); }
   dataRows_(TAB.TEACHER_SESSIONS).forEach(function (s) {
-    var sid = clean_(s.session_id); modeOf[sid] = tsModeOf_(s);
+    var sid = clean_(s.session_id); modeOf[sid] = tsModeOf_(s); if (lnOn_(s)) learnOf[sid] = true;
     if (oc && normCode_(s.student_code) !== oc) return;
     var lv = clean_(s.level).toUpperCase(); if (lv !== 'M' && lv !== 'H') return;
     clean_(s.subskills).split(',').map(function (x) { return x.trim(); }).filter(String).forEach(function (u) {
@@ -131,7 +132,7 @@ function progressEvents_(only) {
   hwaFloors_().forEach(function (f) { add(f.code + '|' + f.sub, { t: f.t, k: 0, row: f.row, floor: f.floor, sid: f.set_id }); });   // #190 an adaptive homework's start level = a floor too
   var done = dataRows_(TAB.ATTEMPTS).filter(function (a) { return clean_(a.status) === 'done' && (!oc || normCode_(a.student_code) === oc) && !/dup_kept_254/.test(clean_(a.note)); }), prior = groupPrior_(done);   // #192 group time · #254 a question served twice by the "kept" bug: kept in the Sheet, not scored
   done.forEach(function (a) {
-    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', wt: workTime_(a, prior) });
+    add(normCode_(a.student_code) + '|' + clean_(a.subskill), { t: toMs_(a.finished_at), k: 1, row: a._row, a: a, mode: modeOf[clean_(a.session_id)] || 'steady', learn: !!learnOf[clean_(a.session_id)], wt: workTime_(a, prior) });
     spillComps_(a).forEach(function (u) { add(normCode_(a.student_code) + '|' + u, { t: toMs_(a.finished_at), k: 3, row: a._row, spill: 0.5, qid: clean_(a.qid), aid: clean_(a.attempt_id) }); });   // #215 Mixed spillover
   });
   dataRows_(TAB.LEVEL_OVERRIDES).forEach(function (o) {
@@ -235,7 +236,7 @@ function p189Run_(evs, untilMs, cfg, look, start) {
     if (ak.k === 'wrong') {
       wrongs[dk] = (wrongs[dk] || 0) + 1; if (wrongs[dk] >= cfg.helpN) st.help = dk;
       win[d].push(false);
-      if (lvIdx_(d) <= lvIdx_(T) && (lost[dk] || 0) < cfg.dayLoss) { var x = Math.min(cfg.wrong, cfg.dayLoss - (lost[dk] || 0)); st.S -= x; lost[dk] = (lost[dk] || 0) + x; }
+      if (!e.learn && lvIdx_(d) <= lvIdx_(T) && (lost[dk] || 0) < cfg.dayLoss) { var x = Math.min(cfg.wrong, cfg.dayLoss - (lost[dk] || 0)); st.S -= x; lost[dk] = (lost[dk] || 0) + x; }
     } else if (ak.k === 'zero') {
       win[d].push(false);
     } else {

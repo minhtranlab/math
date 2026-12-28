@@ -78,7 +78,7 @@ var API = (function () {
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
-    tsPlanV: function (code) { return run('tsPlanV', [code]); },   // #239 the teacher's last Up next change (cache)
+    tsPlanV: function (code, learn) { return run('tsPlanV', [code, !!learn]); },   // #239 the teacher's last Up next change (cache)
     tsHeldCheck: function (code, aid, device) { return run('tsHeldCheck', [code, aid, device || '']); },   // #226c is the held question still the teacher's Up next 1?
     nextBranches: function (code, opts) { return run('nextBranches', [code, opts || {}], true); },          // #226b read-only: the next question for each outcome (no key)
   studentLogMore: function (code, student, offset) { return run('studentLogMore', [code, student, offset], true); },   // #226 answers log: Load more
@@ -93,7 +93,7 @@ var API = (function () {
     teacherCell: function (code, student, sub, fresh) { return read('teacherCell', [code, student, sub, !!fresh]); },
     liveTyping: function (code, attemptId, typed) { return run('liveTyping', [code, attemptId, typed]); },
     tsHome: function (code, fresh) { return read('tsHome', [code, !!fresh]); },
-    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode, filter, nMax) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'steady', filter || '', Number(nMax) || 0]); },   // #92 filter · #215 nMax
+    tsStart: function (code, student, subIds, level, beginSub, beginQid, mode, filter, nMax, nPer) { return run('tsStart', [code, student, subIds, level, beginSub || '', beginQid || '', mode || 'steady', filter || '', Number(nMax) || 0, Number(nPer) || 0]); },   // #92 filter · #215 nMax
     tsLiveAt: function (code, student, aid) { return read('tsLiveAt', [code, student, aid]); },   // #88 Present Back / Forward (read only)
     tsLiveNext: function (code, student, afterQid) { return read('tsLiveNext', [code, student, afterQid]); },   // #86 teacher-side prefetch (read only)
     tsSetSubs: function (code, student, subIds) { return run('tsSetSubs', [code, student, subIds]); },   // #85 Control → Topics ▸ Use these
@@ -140,7 +140,9 @@ var API = (function () {
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
     perfNote: function (code, d) { return run('perfNote', [code, d]); },
-    tsState: function (code, student) { return run('tsState', [code, student], true); },                   // #239 Control ↔ Present: closing / closed
+    tsState: function (code, student, learn) { return run('tsState', [code, student, !!learn], true); },
+    tsLearn: function (code, student, act, arg, mode) { return run('tsLearn', [code, student, act, arg || '', mode]); },   // #287 Learn new: level · another · student · teacher · next
+    tsDemo: function (code, sid) { return read('tsDemo', [code, sid]); },   // #287 the teacher's example on the student's page                   // #239 Control ↔ Present: closing / closed
     createGoal: function (code, spec) { return run('createGoal', [code, spec]); },                    // #219b Daily goal
     editGoal: function (code, gid, f) { return run('editGoal', [code, gid, f]); },
     goalAction: function (code, gid, action) { return run('goalAction', [code, gid, action]); },

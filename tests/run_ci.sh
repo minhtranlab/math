@@ -125,6 +125,8 @@ run node t275_server_test.js      # #275 0580 exact keys accept 3 s.f., long key
 run node t277_server_test.js      # #277 an accepted alternative typed as listed (3/2 for 1.5 "as a decimal") is right, other fractions keep the form retry; probability 1.3.1
 run node t286_server_test.js       # #286 choices in a stable order per student (own letter saved + graded, seen letter shown), fixed order, before #286, Present / Go over; proof reasons
 run node t286_e2e_test.js          # #286 browser: letters A, B, C from the top, page = server, Present shows the student's order
+run node t287_server_test.js       # #287 Learn new: examples count nowhere, wrong = no drop, N right → next sub-skill, turn in the cache, Level up / Another type (every mode)
+run node t287_e2e_test.js          # #287 browser: Assign form, Present + Control + the student's phone through 2 sub-skills
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

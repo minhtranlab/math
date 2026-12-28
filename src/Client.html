@@ -362,7 +362,7 @@ function openQuestion(after, from, first) {
   var my = S.openSeq = (S.openSeq || 0) + 1;                        // #263 (#253 review 6) a late reply of an EARLIER open (Home pressed, another start) never paints over the newer screen
   bdClose();   // #216 a board / look-back sheet never stays over a new question
   $('#q-card').innerHTML = '<div class="spinner"></div>'; $('#q-sub').textContent = ''; $('#q-cnt').textContent = ''; $('#q-fr').innerHTML = '';
-  $('#q-ts').classList.toggle('hidden', !S.scope.teacher);
+  $('#q-ts').classList.toggle('hidden', !S.scope.teacher); demoStop();
   toolsHost('q-work', '');
   var opts = {}; Object.keys(S.scope).forEach(function (k) { opts[k] = S.scope[k]; });
   if (after) opts.after = after; if (from) opts.from = from; opts.device = deviceId(); opts.place = placeId();
@@ -386,6 +386,7 @@ function openQuestion(after, from, first) {
     if (my !== S.openSeq || !$('#scr-q.on')) return;                                          // #263 not the latest open any more
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
     if (!r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }     // #215 all N questions of a practice with teacher done → its summary
+    if (!r.ok && r.demo) { demoOpen(); return; }                                          // #287 Learn new: the teacher's example
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
     renderQuestion(r);
@@ -402,6 +403,7 @@ function heldConfirm(r, opts) {
     if (!S.cur || S.cur.attempt_id !== aid || !$('#scr-q.on') || (S.cur.tries && S.cur.tries.length) || S.busy) return;   // answered / moved on meanwhile (the save opens it on the server)
     if (c && c.ok) return;                                                   // kept (#226c a shown question never changes; the teacher's pick comes after it)
     if (c && !c.ok && c.ts_done) { openPracticeSummary({ session: c.session }); return; }
+    if (c && !c.ok && c.demo) { demoOpen(); return; }                          // #287
     if (c && !c.ok) $('#q-card').innerHTML = '<p class="empty">' + esc(c.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (/closed/.test(c.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + '</div>';
   }).catch(function () {});
 }
@@ -423,6 +425,7 @@ function nxPeek(pk, from, opts) {
       if (r && r.ok && r.q && r.q.qid === pv.q.qid) { preConfirm(r); return; }
       S.peekSwaps = (S.peekSwaps || 0) + 1; swapNote('peek');                            // should be 0 (the practice was closed / ended meanwhile)
       if (r && !r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }
+      if (r && !r.ok && r.demo) { demoOpen(); return; }                       // #287
       if (r && r.ok) { renderQuestion(r); return; }
       $('#q-card').innerHTML = '<p class="empty">' + esc((r && r.msg) || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>';
     });
@@ -437,6 +440,53 @@ function nxDone(r) {
 }
 /** #71 (SML #123 pattern) seamless Next: ~0.7 s after a question shows, and again after each save, the page asks for the NEXT
  *  question's content (read-only, no key) and preloads its figures; Next then shows it at once (sets + Practice with teacher). */
+/* ---------------- #287 Learn new: the teacher's example on the student's page (read only) ----------------
+   "Teacher's example — watch": the question the teacher has on Present, no input, no Check, no timer, nothing counted. Every 3 s
+   the page asks the cache whose turn it is (tsPlanV): another example → drawn; Student's turn → the normal question; the end → the
+   summary. During the student's turn the same check (lnWatch) brings the example back when the teacher takes the turn. */
+function demoStop() { clearInterval(S.dmT); S.dmT = 0; S.demo = null; $('#scr-q').classList.remove('demo'); $('#q-ts').innerHTML = '<b>Practice with teacher</b>'; }
+function demoOpen() {
+  if (!S.scope.teacher || !$('#scr-q.on')) return;
+  demoStop(); clearInterval(S.lnT); S.lnT = 0; S.cur = null; S.pre = null; S.next = null; S.busy = false;
+  var me = S.demo = { sid: S.scope.teacher, k: '', n: 0, busy: false };
+  $('#scr-q').classList.add('demo'); $('#q-ts').classList.remove('hidden'); $('#q-ts').innerHTML = "<b>Teacher's example — watch</b>";
+  $('#q-sub').textContent = ''; $('#q-cnt').textContent = 'Practice with teacher'; $('#q-no').textContent = ''; $('#q-lv').textContent = ''; $('#q-pos').textContent = ''; $('#q-fr').innerHTML = ''; $('#q-fname').textContent = S.name || '';
+  ['#q-ex', '#q-khan'].forEach(function (x) { $(x).innerHTML = ''; }); $('#q-mark').classList.add('hidden');
+  $('#q-card').innerHTML = '<div class="spinner"></div>'; toolsHost('q-work', '');
+  var on = function () { return S.demo === me && !!$('#scr-q.on'); };
+  var load = function () {
+    if (me.busy) return; me.busy = true;
+    API.tsDemo(S.code, me.sid).then(function (r) {
+      me.busy = false; if (!on()) return;
+      if (!r.ok && r.ended) { demoStop(); openPracticeSummary({ session: me.sid }); return; }
+      if (r.turn !== 'teacher') { demoStop(); openQuestion(null); return; }
+      if (r.k === me.k) return; me.k = r.k;
+      $('#q-card').innerHTML = r.q ? qBody(r.q, 'sd') : '<p class="empty">Wait for your teacher.</p>';
+      toolsHost('q-work', 'D:' + r.k); if (r.q) { calcHot(r.q); typeset($('#q-card')); }
+    }).catch(function (e) { me.busy = false; if (on() && !me.k) $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
+  };
+  load();
+  S.dmT = setInterval(function () {
+    if (S.demo !== me) return; if (!$('#scr-q.on')) { demoStop(); return; }
+    if (document.hidden || me.pb) return; me.pb = true; me.n++;
+    API.tsPlanV(S.code, true).then(function (c) {
+      me.pb = false; if (!on()) return; var l = c && c.ln;
+      if (!l || l.sid !== me.sid || l.st === 'closed' || !l.ln || l.ln.turn !== 'teacher' || l.ln.k !== me.k) load();
+    }).catch(function () { me.pb = false; });
+  }, HELD_EVERY);
+}
+function lnWatch() {
+  if (S.lnT) return; var busy = false, sid = S.scope.teacher, stop = function () { clearInterval(S.lnT); S.lnT = 0; };
+  S.lnT = setInterval(function () {
+    if (!S.cur || !S.cur.learn || S.scope.teacher !== sid || !$('#scr-q.on')) { stop(); return; }
+    if (busy || document.hidden || S.pendSave || S.lnGo) return; busy = true; var cur = S.cur;
+    API.tsPlanV(S.code, true).then(function (c) {
+      busy = false; var l = c && c.ln; if (!l || l.sid !== sid || S.cur !== cur || S.pendSave || S.lnGo || !$('#scr-q.on')) return;
+      if (l.st === 'closed') { stop(); openPracticeSummary({ session: sid }); return; }
+      if (l.ln && l.ln.turn === 'teacher') { stop(); openQuestion(null); }      // the teacher took the turn: nothing of this question is counted
+    }).catch(function () { busy = false; });
+  }, HELD_EVERY);
+}
 /** #265 (§5 #264) own practice — a sub-skill, the path, the review list, a practice set: Next shows the prepared question at once. */
 function soloScope() { return !!S.scope && !S.scope.teacher && !S.scope.hw; }
 function prePeek(after) {
@@ -552,7 +602,7 @@ function preConfirm(r) {
   setTimeout(function () { prePeek(); }, 700);
 }
 function renderQuestion(r) {
-  S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart();
+  S.cur = r; S.sel = ''; S.busy = false; S.typed = false; tryStart(); if (r.learn && S.scope.teacher) lnWatch();   // #287
   if (S.nx && !S.nx.ms && !r.pending) nxDone(r);                     // #239
   var hn = $('#hlp-note'); if (hn) hn.classList.remove('on');   // #219 the note belongs to the question it was about
   if (typeof exqDrop === 'function') { if (typeof EXQ !== 'undefined' && EXQ) exqDrop(false); EXQ = null; }   // #217 an example card never stays over a new question
@@ -734,6 +784,7 @@ function check() {
     if (r && r.ok && !r.stale && S.cur && S.cur.attempt_id === aid && S.scope.teacher && !(r.next && r.next.from === aid)) prePeek();   // (#221 not needed when the next came with the save)   // #71: the result may move the plan → peek again
     if (r && r.stale) {                                               // #37: the question had changed (another tab / device) — never lost silently
       var here = S.cur && S.cur.attempt_id === aid; if (here) syncText('');
+      if (here && S.cur.learn) { openQuestion(null); return; }          // #287 the teacher took the turn / ended the round: no box
       if (here) S.keepAns = { qid: S.cur.q.qid, v: ansNow() };          // #229 the same question comes back: the typed answer stays in the box
       msgBox(PLACE_T, (r.elsewhere ? 'This is open on another device. ' : 'This moved on in another place. ') + (here ? 'Here is your current question.' : ''), here ? function () { openQuestion(); } : null);   // (never blames the student)
       return;
@@ -746,6 +797,7 @@ function check() {
     if (ok === null || r.mismatch) feedback(r.correct, r.finished, ans, r);   // the server is the judge
     else if (r.finished && !r.correct) feedback(false, true, ans, r);   // (#42: also the teacher's Show answer)
     if (r.progress) showProgress(r.progress);
+    if (r.ln === 'teacher' && !r.ts_done && S.scope.teacher) { var rl = aid; S.lnGo = aid; setTimeout(function () { S.lnGo = null; if (S.cur && S.cur.attempt_id === rl && $('#scr-q.on')) openQuestion(null); }, 3000); }   // #287 the round is done: back to the teacher's example by itself
     if (r.ts_done && S.scope.teacher) { var ra = aid; setTimeout(function () { if (S.cur && S.cur.attempt_id === ra && $('#scr-q.on')) qRes(); }, 3000); }   // #215 the N-th question: the summary opens by itself
     tryStart();
   }).catch(function (e) {                                           // #77: only an app answer gets here (connection / Google errors are retried quietly)
