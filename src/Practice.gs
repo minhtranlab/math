@@ -120,8 +120,8 @@ function questionPayload_(a, q, scope) {
 function hwaPayload_(p) { hideSkill_(p); p.hw = true; if (p.q) p.q.has_hint = false; p.hint_html = ''; p.hint_pre = ''; return p;
 }
 function questionPayload0_(a, q, scope) {
-  var tries = triesOf_(a.attempt_id).map(function (t) { return { try_no: Number(t.try_no), answer: clean_(t.answer), correct: isYes_(t.correct) }; });
-  return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(a.subskill)),
+  var t0 = triesOf_(a.attempt_id), who = mcqWho_(clean_(a.student_code), t0), tries = t0.map(function (t) { return { try_no: Number(t.try_no), answer: clean_(t.answer), correct: isYes_(t.correct) }; });
+  return { ok: true, attempt_id: clean_(a.attempt_id), scope: scope, q: clientQuestion_(q, who), subskill: subskillName_(clean_(a.subskill)),
            k: encKey_(answerSpec_(q), clean_(a.attempt_id) + '|' + q.qid), max_tries: maxTries_(a), tries: tries,
            marked: isYes_(a.marked),   // #216 ⚑
            hint_used: isYes_(a.hint_used), hint_html: isYes_(a.hint_used) ? (q.hint_html || '') : '', hint_pre: q.hint_html || '', khan: khanStudent_(clean_(a.subskill)),   // #215 the hint comes with the question (shown on Hint, every press still logged)
@@ -453,7 +453,7 @@ function nextQuestionF_(code, opts) {
     profMark_('pick'); var q = libQuestion_(clean_(pick.qid)); profMark_('question');
     if (!q) return { ok: false, empty: true, msg: 'This question could not be loaded. Tell your teacher.' };
     if (opts.dry) {                                                            // #71 peek: the content only (no key, no attempt)
-      var pv = { ok: true, scope: scope, q: clientQuestion_(q), subskill: subskillName_(clean_(pick.subskill)), max_tries: maxTries_({ kind: kind }), tries: [],
+      var pv = { ok: true, scope: scope, q: clientQuestion_(q, normCode_(code)), subskill: subskillName_(clean_(pick.subskill)), max_tries: maxTries_({ kind: kind }), tries: [],
                  hint_used: false, hint_html: '', hint_pre: q.hint_html || '', khan: khanStudent_(clean_(pick.subskill)), sub_id: clean_(pick.subskill), n_ex: nExamples_(clean_(pick.subskill)), lv: clean_(pick.difficulty).toUpperCase() };   // #215
       if (ps) { pv.n = Number(ps.n) || 5; pv.pos = pp.pos; pv.pset_id = clean_(ps.pset_id); }
       if (pv.n_ex && /^(path|sub:|ps:|teacher:)/.test(scope) && !mine.some(function (x) {   // #247 (#239 + #217): the question Next shows at once
@@ -650,12 +650,13 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
       dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
       return { out: { ok: true, form_retry: true, finished: false, attempt_id: movedTo || undefined, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) }, nx: null };
     }
+    var who = mcqWho_(clean_(a.student_code), tries);                         // #286
     var tm = timing_(timeSec), correct = gx.ok, tryNo = dk ? Math.max(max, tries.length + 1) : tries.length + 1, sec = tm.sec;
     dataAppend_(TAB.TRIES, [{ attempt_id: txt_(attemptId), student_code: normCode_(code), qid: q.qid, try_no: tryNo, answer: txt_(answer),
                               correct: correct ? 'Yes' : 'No', mistake_type: correct || dk ? '' : mistakeOf_(q, answer), time_sec: sec,
                               client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: nowIso_(),
                               time_answer_sec: tm.answer, helper_n: tm.helper_n || '', helper_kinds: tm.helper_kinds, helper_sec: tm.helper_n ? tm.helper_sec : '',
-                              answer_tex: nextOpts && nextOpts.tex ? txt_(String(nextOpts.tex).slice(0, 500)) : '' }]);   // #219 · #254 the LaTeX the student saw
+                              answer_tex: nextOpts && nextOpts.tex ? txt_(String(nextOpts.tex).slice(0, 500)) : '', answer_shown: who ? mcqTry_(q, answer, who) : '' }]);   // #219 · #254 the LaTeX the student saw
     var awayN = (Number(a.away_n) || 0) + tm.away_n, awaySec = (Number(a.away_sec) || 0) + tm.away_sec;
     var hlp = tm.helper_n ? { helper_n: (Number(a.helper_n) || 0) + tm.helper_n, helper_kinds: helperMerge_(a.helper_kinds, tm.helper_kinds), helper_sec: (Number(a.helper_sec) || 0) + tm.helper_sec } : {};   // #219 the question's total
     var inTs = clean_(a.kind) === 'teacher', shown = inTs && isYes_(a.answer_shown);      // #42 shown = the teacher's Show answer (Present)
@@ -675,7 +676,7 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
     if (inTs) result = correct && tryNo === 1 && !shown ? 'right_1' : correct ? 'right_later' : 'wrong_2';   // #42 a session: ONLY the first try counts
     var work = screen + groupPriorFor_(code, a);    // #192 working time: away counts in a session; earlier parts of the group count
     if (inTs && result === 'right_1' && work > slowHelpAbove_(a.difficulty, q.type, clean_(a.subskill))) result = 'right_slow';   // #88 slow-right (#189: counts as SLOW)
-    if (shown) { out.shown = true; out.answer = answerText_(q); }
+    if (shown) { out.shown = true; out.answer = answerText_(q, who); }
     var pageBand = nextOpts && typeof nextOpts === 'object' && /^[FNS]$/.test(String(nextOpts.band || '')) ? String(nextOpts.band) : '';   // #226c the page's timer decides the band (= the branch it shows)
     var band = pageBand || bandOfTime_(work, a.difficulty, q.type, clean_(a.subskill)), slow = band === 'S' || result === 'right_slow';   // #189 FAST / NORMAL / SLOW
     var track = clean_(a.kind) !== 'sample' && clean_(a.subskill), before = track ? progressOf_(code, clean_(a.subskill)) : null;
@@ -709,7 +710,7 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
     } else out.step_credit = 0;
     } catch (e) { if (undo) Object.keys(undo).forEach(function (k) { a[k] = undo[k]; }); throw e; }
     if (!correct) {
-      if (!hwKind_(a)) out.answer = answerText_(q);           // #190 a homework never shows the correct answer (assignment rule)
+      if (!hwKind_(a)) out.answer = answerText_(q, who);           // #190 a homework never shows the correct answer (assignment rule)
       var have = openReview_(code).some(function (r) { return clean_(r.qid) === q.qid; });
       if (!have) dataAppend_(TAB.REVIEW, [{ student_code: normCode_(code), qid: q.qid, subskill: txt_(clean_(a.subskill)), attempt_id: txt_(attemptId),
                                              reason: 'wrong_twice', added_at: nowIso_(), status: 'open', note: '' }]);
@@ -751,7 +752,7 @@ function tryAgain_(a, tries, max, answer, timeSec) {
   if (ans === null || clean_(t.answer) !== String(ans)) return null;
   var correct = isYes_(t.correct), finished = clean_(a.status) !== 'open';
   var out = { ok: true, dup: true, correct: correct, try_no: n, tries_left: Math.max(0, max - n), finished: finished };
-  if (finished) { out.result = clean_(a.result); if (!correct) out.answer = answerText_(q); }
+  if (finished) { out.result = clean_(a.result); if (!correct) out.answer = answerText_(q, mcqWho_(clean_(a.student_code), tries)); }
   if (q.type === 'proof_fill' && !correct) out.marks = msbProofMarks_(ans, answerSpec_(q).k[0]);
   return out;
 }

@@ -221,27 +221,28 @@ $('#tp-auto').addEventListener('change', function () { try { localStorage.setIte
    student's NEXT question (Assign next, else Up next #1 — the same pick as the student's own Next) loads quietly, with its
    key kept hidden and its pictures fetched. Everything starts from the teacher's own Refresh: no polling, read only. */
 W.mem = {};
-function memPut(qid, o) {
-  if (!qid || !o) return; var m = W.mem[qid] || (W.mem[qid] = {});
+function memKey(code, qid) { return String(code || '') + '|' + qid; }   // #286 per student: the order of the choices is the student's own
+function memPut(code, qid, o) {
+  if (!qid || !o) return; var k0 = memKey(code, qid), m = W.mem[k0] || (W.mem[k0] = {});
   ['q', 'answer', 'hint_html'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null) m[k] = o[k]; }); m.at = Date.now();
   var ks = Object.keys(W.mem); if (ks.length > 40) ks.sort(function (a, b) { return W.mem[a].at - W.mem[b].at; }).slice(0, ks.length - 40).forEach(function (k) { delete W.mem[k]; });
 }
-function memFill(c, mode) {                       // a slim answer → the question (+ key / hint on Control) from memory
-  if (!c || !c.same) return true; var m = W.mem[c.qid]; if (!m || !m.q) return false;
+function memFill(c, mode, code) {                       // a slim answer → the question (+ key / hint on Control) from memory
+  if (!c || !c.same) return true; var m = W.mem[memKey(code, c.qid)]; if (!m || !m.q) return false;
   c.q = m.q; if (mode === 'present') return true;
   if (!m.answer) return false; c.answer = m.answer; c.hint_html = m.hint_html || ''; return true;
 }
 function liveGet(me, mode) {
-  var have = [me.qid, me.preQid].filter(function (x, i, a) { return x && W.mem[x] && a.indexOf(x) === i; });
+  var have = [me.qid, me.preQid].filter(function (x, i, a) { return x && W.mem[memKey(me.code, x)] && a.indexOf(x) === i; });
   return API.tsLive(S.teacher, me.code, mode, have).then(function (d) {
-    if (d.current && d.current.same && !memFill(d.current, mode)) return API.tsLive(S.teacher, me.code, mode, []);
+    if (d.current && d.current.same && !memFill(d.current, mode, me.code)) return API.tsLive(S.teacher, me.code, mode, []);
     return d;
-  }).then(function (d) { if (d.current && d.current.q) { memPut(d.current.qid, mode === 'present' ? { q: d.current.q } : d.current); me.qid = d.current.qid; } return d; });
+  }).then(function (d) { if (d.current && d.current.q) { memPut(me.code, d.current.qid, mode === 'present' ? { q: d.current.q } : d.current); me.qid = d.current.qid; } return d; });
 }
 function livePre(me, d) {                         // the student's next question, read only, after the Refresh
   if (!d || !d.session || !d.current || !d.current.qid) return;
   API.tsLiveNext(S.teacher, me.code, d.current.qid).then(function (p) {
-    if (!p || !p.ok || !p.qid) return; memPut(p.qid, p); me.preQid = p.qid;
+    if (!p || !p.ok || !p.qid) return; memPut(me.code, p.qid, p); me.preQid = p.qid;
     (p.q.figures || []).forEach(function (f) { if (f.src) { var im = new Image(); im.src = f.src; } });
   }).catch(function () {});
 }
@@ -264,7 +265,7 @@ function qBody(q, idp) {                       // stem + figures + choices / typ
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   var sl = idp === 'tp' ? srcLine(q, false, 'tp-src', true) : srcLine(q, true);   // #208b Present: the source name once answered · Control: the whole line
   if (q.type === 'proof') return h + proofHtml(q, { ro: true }) + sl;                  // #57 the student's choices fill in (markChoices)
-  if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (x) { return '<div class="ch" data-tl="' + esc(x.label) + '"><span class="lt">' + esc(x.label) + '</span><span>' + x.html + '</span>' + chZoom(x) + '</div>'; }).join('') + '</div>';
+  if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (x) { return '<div class="ch" data-tl="' + esc(x.label) + '"><span class="lt">' + esc(x.s || x.label) + '</span><span>' + x.html + '</span>' + chZoom(x) + '</div>'; }).join('') + '</div>';
   else h += '<div class="numrow">' + (q.prefix ? '<span class="aprefix">' + mjLabel(q.prefix) + '</span>' : '') + '<span class="num tnum" id="' + idp + '-typed"></span>' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>';
   return h + sl;
 }
@@ -313,9 +314,9 @@ function presentQ(c, old) {
     inkSave();
     if (!old) {
       P.aid = c.attempt_id; P.revealed = ''; P.key = null; P.keyP = null;
-      var m = W.mem[c.qid];                      // #86 the key loads now, hidden; Show answer only reveals it
+      var m = W.mem[memKey(P.code, c.qid)];      // #86 the key loads now, hidden; Show answer only reveals it
       if (m && m.answer) P.key = m.answer;
-      else P.keyP = API.tsAnswer(S.teacher, P.code, c.attempt_id).then(function (r) { if (r.attempt_id === P.aid) { P.key = r.answer; memPut(c.qid, { answer: r.answer }); } return r.answer; }).catch(function () { return null; });
+      else P.keyP = API.tsAnswer(S.teacher, P.code, c.attempt_id).then(function (r) { if (r.attempt_id === P.aid) { P.key = r.answer; memPut(P.code, c.qid, { answer: r.answer }); } return r.answer; }).catch(function () { return null; });
     }
     P.shown = c.attempt_id;
     $('#tp-card').innerHTML = qBody(c.q, 'tp') + '<div class="tkey hidden" id="tp-key"></div>'; calcHot(c.q);
@@ -402,7 +403,7 @@ function renderControl(d) {
   $('#tc-q').innerHTML = qBody(c.q, 'tc'); markChoices($('#tc-q'), c, 'tc');
   $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q')); typeset($('#tc-state'));   // #73 typed answers in maths
-  if (c.q) { memPut(c.qid, c); W.ctl.qid = c.qid; }
+  if (c.q) { memPut(W.ctl.code, c.qid, c); W.ctl.qid = c.qid; }
   livePre(W.ctl, d);                               // #86 after every Refresh / Assign next / Up next change: the student's next question
 }
 /** #85 Topics ▸ (closed until tapped): topic → skill → sub-skill, one per line, ticks + "x of y ticked"; Use these = the

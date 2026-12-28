@@ -79,7 +79,7 @@ const spec = g.ctx.answerSpec_(g.ctx.libQuestion_(fx.fk.qid));
 check(JSON.stringify(require('vm').runInNewContext('(' + decode.toString() + ')(k, s)', { k: fx.fk.k, s: sid + '|' + fx.fk.qid })) === JSON.stringify(spec), 'the encoded key decodes in the browser (salt set|qid)');
 let r1 = call('hwFixTry', 'FX-T01', sid, 'FX-001', 'C', 8, false);
 check(r1.correct === false && r1.tries_left === 1 && r1.status === 'open', 'MCQ fix: 2nd wrong (A then C) → 1 try left (3 in total)');
-check(/already tried A/.test(call('hwFixTry', 'FX-T01', sid, 'FX-001', 'A', 3).msg), 'the same wrong letter again → "You already tried A."');
+check(call('hwFixTry', 'FX-T01', sid, 'FX-001', 'A', 3).msg === 'You already tried ' + g.ctx.mcqShown_(g.ctx.libQuestion_('FX-001'), 'A', 'FX-T01') + '.', 'the same wrong choice again → "You already tried <the letter the student sees>." (#286)');
 let r2 = call('hwFixTry', 'FX-T01', sid, 'FX-001', 'B', 5, true);
 check(r2.correct && r2.status === 'fixed' && r2.best === 2 && !('answer' in r2), 'MCQ fix right → fixed, Best Score 2, no answer field');
 check(T('Review').find(r => r.qid === 'FX-001').status === 'cleared', 'fixed → its Review row cleared ("still wrong after fixing" stays)');

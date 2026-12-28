@@ -12,7 +12,7 @@ function show(id) {
 }
 /** #73 answer choices that are pictures (4 graphs): two columns, a zoom button in the corner (a tap elsewhere chooses). */
 function svgCh(q) { return (q.choices || []).some(function (c) { return /<svg/.test(c.html || ''); }) ? ' svgch' : ''; }
-function chZoom(c) { return /<svg/.test(c.html || '') ? '<span class="chz" role="button" tabindex="0" data-chz title="Zoom" aria-label="Zoom choice ' + esc(c.label) + '">⤢</span>' : ''; }
+function chZoom(c) { return /<svg/.test(c.html || '') ? '<span class="chz" role="button" tabindex="0" data-chz title="Zoom" aria-label="Zoom choice ' + esc(c.s || c.label) + '">⤢</span>' : ''; }
 document.addEventListener('click', function (e) {
   var z = e.target.closest && e.target.closest('[data-chz]'); if (!z) return;
   e.stopPropagation(); e.preventDefault();
@@ -569,7 +569,7 @@ function renderQuestion(r) {
   var q = r.q, h = partHtml(q) + '<div class="stem" id="q-stem">' + q.stem_html + '</div>';
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '" id="q-choices">' + q.choices.map(function (c) {
-    return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
+    return '<button type="button" class="ch" data-l="' + esc(c.label) + '"><span class="lt">' + esc(c.s || c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';   // #286 data-l = the item's letter (saved, graded) · shown = the letter of its place
   else if (q.type === 'proof') h += proofHtml(q, {});                  // #57 proof_fill
   else h += numBoxHtml(q, '', 'id="q-num"', '', false);              // #36 list / π answer types
   h += srcLine(q, false, 'q-src', true) + '<div class="prev" id="q-prev"></div>';   // #208b hidden while answering
@@ -788,7 +788,7 @@ function answerHtml(r) {
   var pre = s.pp ? esc(s.pp) + ' ' : '';                                         // #257 the label before the box
   if (s.y === 'exact' || s.y === 'interval' || s.y === 'xlist' || s.y === 'equation' || s.y === 'coord') return pre + '\\(' + esc(s.k[0]) + '\\)' + (s.u ? ' ' + esc(s.u) : '');   // #73 in maths · #98
   if (s.t === 'proof') return proofKeyText(S.cur.q, s.k[0].split('|'));   // #57
-  if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(s.k[0]) + '</b> ' + (c ? c.html : ''); }
+  if (s.t === 'mcq') { var c = S.cur.q.choices.filter(function (x) { return x.label === s.k[0]; })[0]; return '<b>' + esc(c && c.s || s.k[0]) + '</b> ' + (c ? c.html : ''); }
   var u = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + esc(s.u)) : '';
   if (s.y === 'range' && s.g) { var span = esc(s.g[0]) + u + ' to ' + esc(s.g[1]) + u; return s.k[0] === s.g[0] + ' to ' + s.g[1] ? 'any answer from ' + span : esc(s.k[0]) + u + ' (any answer from ' + span + ')'; }   // #61
   return pre + esc(s.k[0]) + u;

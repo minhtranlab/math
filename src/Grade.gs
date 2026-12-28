@@ -1189,12 +1189,12 @@ function rangeOf_(q) {
   return null;
 }
 /** What the student sees after the 2nd wrong try: the correct answer (no solution). */
-function answerText_(q) {
+function answerText_(q, who) {                                                   // #286 who = the student whose order of choices is on the screen
   var s = answerSpec_(q);
   if (s.t === 'proof') return { label: '', html: proofKeyHtml_(q) };              // #57 the missing cells, in order
   if (s.t === 'mcq') {
     var ch = (q.choices || []).filter(function (c) { return String(c.label).toUpperCase() === String(s.k[0]).toUpperCase(); })[0];
-    return { label: s.k[0], html: ch ? ch.html : '' };
+    return { label: mcqShown_(q, s.k[0], who), id: s.k[0], html: ch ? ch.html : '' };   // label = the letter shown, id = the item's own
   }
   var unit = s.u ? (s.u === '°' || s.u === '%' ? s.u : ' ' + s.u) : '';
   if (s.y === 'range') {                                                       // #61 "24 (any answer from 23 to 25)"

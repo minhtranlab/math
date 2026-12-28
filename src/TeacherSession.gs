@@ -380,11 +380,11 @@ function tsLive0_(code, student, mode, have) {
   }
   if (!cur) return out;
   var q = libQuestion_(clean_(cur.qid)); if (!q) return out;
-  var t = tsTypGet_(c);
+  var t = tsTypGet_(c), who = mcqWho_(c, triesOf_(cur.attempt_id));            // #286 Present + Control: the order this student sees
   var p = progressOf_(c, clean_(cur.subskill)), open = clean_(cur.status) === 'open';
-  out.current = { attempt_id: clean_(cur.attempt_id), in_session: !!sid && clean_(cur.session_id) === sid, kind: clean_(cur.kind), q: clientQuestion_(q), answer: answerText_(q),
+  out.current = { attempt_id: clean_(cur.attempt_id), in_session: !!sid && clean_(cur.session_id) === sid, kind: clean_(cur.kind), q: clientQuestion_(q, who), answer: answerText_(q, who),
                   hint_html: q.hint_html || '', subskill: subskillName_(clean_(cur.subskill)), sub_id: clean_(cur.subskill), n_ex: nExamples_(clean_(cur.subskill)), difficulty: clean_(cur.difficulty), status: clean_(cur.status), result: clean_(cur.result),
-                  tries: triesOf_(cur.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct), txt: ansShow_(clean_(cur.qid), clean_(x.answer)),   // #57
+                  tries: triesOf_(cur.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct), txt: ansShow_(clean_(cur.qid), clean_(x.answer), clean_(x.answer_shown)),   // #57
                     marks: q.type === 'proof_fill' && !isYes_(x.correct) ? msbProofMarks_(clean_(x.answer), answerSpec_(q).k[0]) : null }; }), max_tries: maxTries_(cur), hint: isYes_(cur.hint_used),
                   typed: open && t.a === clean_(cur.attempt_id) ? t.t : '', typed_ago: open && t.a === clean_(cur.attempt_id) && t.at ? Math.round((Date.now() - t.at) / 1000) : null,
                   sec: open ? Math.max(0, Math.round((Date.now() - toMs_(cur.started_at)) / 1000)) : Number(cur.time_total_sec) || 0, progress: progressLabel_(p),
@@ -421,10 +421,10 @@ function tsLiveAt(code, student, attemptId) {
   var sid = clean_(ts.session_id), inTs = attemptsOf_(c).filter(function (a) { return clean_(a.session_id) === sid && (clean_(a.status) !== 'skipped' || clean_(a.result) === 'key_skip'); }).sort(function (a, b) { return a._row - b._row; });
   var a = inTs.filter(function (x) { return clean_(x.attempt_id) === String(attemptId); })[0]; if (!a) return { ok: false, msg: 'Not a question of this practice.' };
   var q = libQuestion_(clean_(a.qid)); if (!q) return { ok: false, msg: 'Question not found.' };
-  var res = clean_(a.result);
-  return { ok: true, current: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid), no: inTs.indexOf(a) + 1, q: hideRad_(clientQuestion_(q)), subskill: '', sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), hide_skill: true,   // #207b-1 Present: no skill names (Example stays)
+  var res = clean_(a.result), who = mcqWho_(c, triesOf_(a.attempt_id));
+  return { ok: true, current: { attempt_id: clean_(a.attempt_id), qid: clean_(a.qid), no: inTs.indexOf(a) + 1, q: hideRad_(clientQuestion_(q, who)), subskill: '', sub_id: clean_(a.subskill), n_ex: nExamples_(clean_(a.subskill)), hide_skill: true,   // #207b-1 Present: no skill names (Example stays)
            status: res === 'key_skip' ? 'key_skip' : clean_(a.status), result: res === 'right_slow' ? 'right_slow' : '', typed: '',
-           tries: triesOf_(a.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct), txt: ansShow_(clean_(a.qid), clean_(x.answer)),
+           tries: triesOf_(a.attempt_id).map(function (x) { return { a: clean_(x.answer), ok: isYes_(x.correct), txt: ansShow_(clean_(a.qid), clean_(x.answer), clean_(x.answer_shown)),
              marks: q.type === 'proof_fill' && !isYes_(x.correct) ? msbProofMarks_(clean_(x.answer), answerSpec_(q).k[0]) : null }; }) } };
 }
 function hideRad_(q) { if (q) delete q.rad_name; return q; }
@@ -437,7 +437,7 @@ function tsLiveNext(code, student, afterQid) {
   var p = nextQuestion_(c, { teacher: clean_(ts.session_id), after: String(afterQid || ''), dry: true });
   if (!p || !p.ok || !p.q) return { ok: false };
   var q = libQuestion_(p.q.qid); if (!q) return { ok: false };
-  return { ok: true, qid: q.qid, q: p.q, answer: answerText_(q), hint_html: q.hint_html || '', subskill: p.subskill, sub_id: p.sub_id, n_ex: p.n_ex, difficulty: p.lv };
+  return { ok: true, qid: q.qid, q: p.q, answer: answerText_(q, c), hint_html: q.hint_html || '', subskill: p.subskill, sub_id: p.sub_id, n_ex: p.n_ex, difficulty: p.lv };
 }
 /** Browser call (#29): Show answer on the Present screen — the key of THIS student's attempt only. */
 function tsAnswer(code, student, attemptId) {

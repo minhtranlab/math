@@ -63,7 +63,7 @@ function cleanAnswer_(q, v) {
   return choiceLetters_(q).indexOf(s) >= 0 ? s : null;
 }
 /** A set question for the browser: whitelist (no key, no hint — assignments have no Hint, SAT rules). */
-function setQuestion_(q, i) { var o = clientQuestion_(q); o.no = i + 1; o.has_hint = false; return o; }
+function setQuestion_(q, i, who) { var o = clientQuestion_(q, who); o.no = i + 1; o.has_hint = false; return o; }
 function hwTries_(setId, qid) {
   return dataFilter_(TAB.TRIES, function (t) { return clean_(t.set_id) === String(setId) && (qid === undefined || clean_(t.qid) === String(qid)); })
     .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); });
@@ -127,7 +127,7 @@ function hwGet(code, setId, device, keep) {
   } finally { lock.releaseLock(); }
   var qs = hwQ_(s), S = getSettings_();
   if (!qs.length) throw new Error('SESSION: The questions of this set are not available. Ask your teacher.');
-  return { ok: true, set_id: String(setId), title: hwTitle_(s), copy: copy, state: parseState_(s) || {}, questions: qs.map(setQuestion_),
+  return { ok: true, set_id: String(setId), title: hwTitle_(s), copy: copy, state: parseState_(s) || {}, questions: qs.map(function (q, i) { return setQuestion_(q, i, normCode_(s.student_code)); }),
            asks: asksFor_({ set_id: String(setId) }), autosave_sec: Number(S.autosave_sec) || 20, ask_note_max: noteMax_() };
 }
 /** Server check of what the browser sent: answers only for the set's questions (MCQ = one of its letters). */
@@ -231,7 +231,7 @@ function hwPostOne_(s) {
     var lvl = sub ? progressOf_(c, sub).level : '';                                       // #189 the points come from the replay (Progress.gs)
     if (sub) subs[sub] = 1;
     if (ans && !haveT[clean_(r.qid)]) tries.push({ attempt_id: '', student_code: c, qid: clean_(r.qid), try_no: 1, answer: txt_(ans), correct: ok ? 'Yes' : 'No', mistake_type: txt_(clean_(r.mistake_auto)),
-                                                 time_sec: Number(r.time_total_sec) || 0, client_said: '', at: at, time_answer_sec: Number(r.time_try1_sec) || 0, set_id: txt_(sid) });
+                                                 time_sec: Number(r.time_total_sec) || 0, client_said: '', at: at, time_answer_sec: Number(r.time_try1_sec) || 0, set_id: txt_(sid), answer_shown: clean_((questionRow_(clean_(r.qid)) || {}).type) === 'mcq' ? mcqTry_(libQuestion_(clean_(r.qid)) || {}, ans, c) : '' });   // #286
     if (!haveA[clean_(r.attempt_id)]) atts.push({ attempt_id: clean_(r.attempt_id), student_code: c, kind: 'assignment', scope: txt_('hw:' + sid), qid: clean_(r.qid), subskill: txt_(sub),
                   skill: txt_(clean_(r.skill)), difficulty: diff, started_at: at, finished_at: at, status: 'done', n_tries: ans ? 1 : 0, try1_correct: ok ? 'Yes' : 'No',
                   correct: ok ? 'Yes' : 'No', result: ok ? 'right_1' : ans ? 'wrong_1' : 'blank', answer_shown: '', hint_used: '', n_hints: 0,
@@ -324,7 +324,7 @@ function hwFix(code, setId) {
   var rows = responsesOf_(setId), all = hwTries_(setId), qs = {};
   hwQ_(s).forEach(function (q) { qs[q.qid] = q; });
   var items = rows.filter(function (r) { return Number(r.try1_correct) !== 1 && qs[clean_(r.qid)]; }).map(function (r) {
-    var q = qs[clean_(r.qid)], o = setQuestion_(q, Number(r.order) - 1), fx = fixState_(q, r, all.filter(function (t) { return clean_(t.qid) === q.qid; }));
+    var q = qs[clean_(r.qid)], ts = all.filter(function (t) { return clean_(t.qid) === q.qid; }), o = setQuestion_(q, Number(r.order) - 1, mcqWho_(normCode_(s.student_code), ts)), fx = fixState_(q, r, ts);
     Object.keys(fx).forEach(function (k) { o[k] = fx[k]; }); o.tag = teacherTagText_(r.mistake_type);
     return o;
   });
@@ -355,13 +355,14 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     var a = cleanAnswer_(q, answer);
     if (a === null) return { ok: false, msg: 'Choose one of the answers.' };
     if (a === '') return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
-    if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + a + '.' };
+    if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + mcqShown_(q, a, mcqWho_(c, tries)) + '.' };
     var gx = msbGradeX_(answerSpec_(q), a);
     if (gx.form) return { ok: true, qid: q.qid, correct: false, form_retry: true, msg: formMsg_(q, gx), status: 'open', tries_left: fx.tries_left, tried: fx.tried, best: best() };   // #73 not a try
     var n = fx.n_tries + 1, ok = gx.ok, now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
     var t = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
     dataAppend_(TAB.TRIES, [{ attempt_id: '', student_code: c, qid: q.qid, try_no: n, answer: txt_(a), correct: ok ? 'Yes' : 'No', mistake_type: ok ? '' : txt_(mistakeOf_(q, a)),
-                              time_sec: t, client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: now, time_answer_sec: t, set_id: txt_(setId) }]);
+                              time_sec: t, client_said: clientSaid === undefined || clientSaid === null ? '' : (clientSaid ? 'Yes' : 'No'), at: now, time_answer_sec: t, set_id: txt_(setId),
+                              answer_shown: mcqWho_(c, tries) ? mcqTry_(q, a, c) : '' }]);   // #286
     var f = { n_tries: n, final_answer: txt_(a), time_total_sec: (Number(r.time_total_sec) || 0) + t };
     if (ok) { f.best_correct = 1; f.fixed_at = now; }
     if (locked) f.locked = 1;
@@ -408,9 +409,9 @@ function hwReview(code, setId) {
   cachedReads_();
   var s = requireSet_(code, setId);
   if (!isSubmitted_(s)) throw new Error('SESSION: This set has not been submitted yet.');
-  var qs = {}; hwQ_(s).forEach(function (q) { qs[q.qid] = q; });
+  var qs = {}, all = hwTries_(setId); hwQ_(s).forEach(function (q) { qs[q.qid] = q; });
   return { ok: true, set_id: String(setId), title: hwTitle_(s), date: dateStr_(s.submitted_at), items: responsesOf_(setId).filter(function (r) { return qs[clean_(r.qid)]; }).map(function (r) {
-    var o = setQuestion_(qs[clean_(r.qid)], Number(r.order) - 1);
+    var o = setQuestion_(qs[clean_(r.qid)], Number(r.order) - 1, mcqWho_(normCode_(s.student_code), all.filter(function (t) { return clean_(t.qid) === clean_(r.qid); })));
     o.answer = clean_(r.final_answer); o.first = clean_(r.try1_answer);
     o.status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'fixed' : o.answer === '' ? 'blank' : 'wrong';
     o.tag = teacherTagText_(r.mistake_type);
@@ -794,11 +795,12 @@ function goOver0_(code, target, scope, fresh) {
 }
 /** Browser call: the question panel of Go over — the question as students saw it + key + hint (teacher only; Show answer is
  *  instant from this) + the mistake options (Settings mistake_types, then the sub-skill's skill-map tags). */
-function goQuestion(code, qid) {
+function goQuestion(code, qid, student) {
   cachedReads_(); requireTeacher_(code);
   var q = libQuestion_(String(qid)); if (!q) throw new Error('SESSION: Question not found.');
-  var r = questionRow_(q.qid) || {}, sub = clean_(r.subskill);
-  return { ok: true, q: clientQuestion_(q), qid: q.qid, subskill: subskillName_(sub), difficulty: clean_(r.difficulty), answer: answerText_(q), hint_html: q.hint_html || '',
+  var r = questionRow_(q.qid) || {}, sub = clean_(r.subskill), c = student ? normCode_(student) : '';   // #286 one student's row: the choices as that student saw them
+  var who = c ? mcqWho_(c, dataFilter_(TAB.TRIES, function (t) { return clean_(t.qid) === q.qid && normCode_(t.student_code) === c; }).slice(-1)) : '';
+  return { ok: true, q: clientQuestion_(q, who), qid: q.qid, subskill: subskillName_(sub), difficulty: clean_(r.difficulty), answer: answerText_(q, who), hint_html: q.hint_html || '',
            mistakes: mistakeOptions_(sub), khan: khanTeacher_(sub) };
 }
 function mistakeOptions_(sub) {

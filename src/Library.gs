@@ -135,8 +135,36 @@ function tableFamily_(q) {
   for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2 ^ c) | 0; }
   return 'T:' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
 }
+/* ---- #286 the order of the choices: a stable shuffle per student + question ----
+ * The item's own letter stays the identity everywhere (key, grading, Tries.answer, resume); only the place and the letter SHOWN
+ * change, so page = server grading is untouched. who = the student's code; no code = the item's own order (teacher preview, a
+ * Go over question with several students). Fixed order: params.fixed_order, or choices that name their own letter ("Curve A").
+ * An answer saved before #286 has no Tries.answer_shown: that question keeps the order the student saw then (mcqWho_). */
+function mcqPlain_(h) { return String(h || '').replace(/<[^>]+>/g, ' ').replace(/\\(?:text|mathrm|mathbf|textbf)\s*|\\[()]|[{}().:]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function mcqFixed_(q) {
+  var p = q && q.params; if (p && typeof p === 'object' && p.fixed_order) return true;
+  var ch = (q && q.choices) || [];
+  return ch.length > 1 && ch.every(function (c) { var w = mcqPlain_(c.html).split(' '); return w.length <= 4 && w[w.length - 1] === String(c.label); });
+}
+function mcqView_(q, who) {
+  var ch = (q && q.choices) || [], own = ch.map(function (c) { return { label: c.label, s: c.label, html: c.html }; });
+  if (!who || ch.length < 2 || q.type === 'proof_fill' || String(getSettings_().mcq_shuffle || 'on').toLowerCase() === 'off' || mcqFixed_(q)) return own;
+  return proofShuffle_(own, normCode_(who) + '|' + q.qid).map(function (c, i) { return { label: c.label, s: ch[i].label, html: c.html }; });
+}
+/** The letter this student saw for the item's letter (any other answer unchanged). */
+function mcqShown_(q, a, who) {
+  if ((q && q.type || 'mcq') !== 'mcq' || !who) return a;
+  var c = mcqView_(q, who).filter(function (x) { return String(x.label).toUpperCase() === String(a).trim().toUpperCase(); })[0];
+  return c ? c.s : a;
+}
+/** Whose order: the student's, or '' (the item's own) when these tries were answered before #286. */
+function mcqWho_(who, tries) {
+  return (tries || []).some(function (t) { return clean_(t.answer).length === 1 && !clean_(t.answer_shown); }) ? '' : who;
+}
+/** Tries.answer_shown of a new try. */
+function mcqTry_(q, a, who) { return (q && q.type || 'mcq') === 'mcq' && String(a).length === 1 ? txt_(mcqShown_(q, a, who)) : ''; }
 /** What the browser may see of a question (whitelist). Never: key, accepted, answer.round, mistake_type, tags, source. */
-function clientQuestion_(q) {
+function clientQuestion_(q, who) {
   return {
     qid: q.qid, type: q.type === 'proof_fill' ? 'proof' : (q.type || 'mcq') === 'mcq' ? 'mcq' : 'num', proof: proofClient_(q),   // #57
     stem_html: q.group && q.group.of > 1 ? stripPartLine_(q.stem_html) : q.stem_html || '',
@@ -145,7 +173,7 @@ function clientQuestion_(q) {
       if (fk && _figHave[fk]) return { src: '', fk: fk, alt: f.alt || '', width: fw };              // #275 (#253 review 9) the page holds this image already: not read, not sent again
       var o = figOut_(f);
       return { src: o.src, fk: o.src ? fk : '', alt: f.alt || '', width: fw || (o.w ? Math.max(o.w, FIG_MIN_W_) + 'px' : '') }; }).filter(function (f) { return f.src || f.fk; }),   // #92 cropped images · #123 at least 260 px (the page caps it at the screen width)
-    choices: (q.choices || []).map(function (c) { return { label: c.label, html: c.html }; }),
+    choices: mcqView_(q, who),                                                                     // #286 in this student's order: label = the item's own letter (what is saved and graded), s = the letter shown
     unit: (q.answer && q.answer.unit) || boxLabel_(q, 'unit'), prefix: boxLabel_(q, 'prefix'), has_hint: !!q.hint_html, atype: atypeOf_(q),   // #36 · #73 · #257 (§5 #259) labels before / after the box
     kp: kpOf_(q),                                                                                  // #228 the maths keypad's extra keys: the item's letters + standard form
     source_display: typeof q.source_display === 'string' && !examOf_(q) ? q.source_display.slice(0, 120) : '',  // "Source: Corbettmaths" (#16); #92 0580 items: never a source · #164 "Source: Flipped Math — AP Precalculus 3.12A …" (no link)

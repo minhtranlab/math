@@ -11,11 +11,13 @@ function reasonText_(id) {
 function proofOf_(q) { return q && q.type === 'proof_fill' && q.proof ? q.proof : null; }
 /** A reason may be an id ("R_SAS") or {id, text} (GEO1 #55 files) → its id. */
 function proofRid_(x) { return x && typeof x === 'object' ? String(x.id || '') : String(x || ''); }
+/** #286 reasons that now carry both names (MYP · US): an item that holds the old short text shows the reason bank's words. */
+var REASON_WAS_ = { R_HL: 'HL', R_VERT: 'Vertical angles are equal' };
 /** A reason's words: the item's own text if it has one, else the skill map's reason bank. */
 function proofReasonText_(q, id) {
   var p = proofOf_(q) || {}, all = ((p.options || {}).reason || []).concat(p.reasons || []);
   var o = all.filter(function (x) { return x && typeof x === 'object' && x.id === id && x.text; })[0];
-  return o ? String(o.text) : reasonText_(id);
+  return o && REASON_WAS_[id] !== String(o.text).trim() ? String(o.text) : reasonText_(id);
 }
 /** The text of option `id` in a blank of column `col`. */
 function proofOptText_(q, col, id) {
@@ -55,8 +57,9 @@ function proofAnsText_(q, ans) {
   var a = String(ans || '').split('|');
   return (p.blanks || []).map(function (b, i) { return 'Row ' + Number(b.row) + ': ' + (a[i] ? proofOptText_(q, b.col, a[i]) : '—'); }).join(' · ');
 }
-/** Any answer shown to a person: proof ids → words; other types unchanged. */
-function ansShow_(qid, a) {
+/** Any answer shown to a person: proof ids → words; #286 a choice → the letter the student saw (shown = Tries.answer_shown); other types unchanged. */
+function ansShow_(qid, a, shown) {
+  if (shown) return shown;
   var r = questionRow_(qid); if (!r || clean_(r.type) !== 'proof_fill' || !a) return a;
   return proofAnsText_(libQuestion_(qid), a);
 }

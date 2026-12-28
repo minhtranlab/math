@@ -49,7 +49,7 @@ function qHtml(q, sel, typed, ro, marks) {
     return h + proofHtml(q, { ans: String(typed || '').split('|'), ro: ro, marks: marks || null }) + (ro ? srcLine(q) : ''); }   // #57 · #208b source only once answered
   q.figures.forEach(function (f) { h += '<div class="fig"><img src="' + esc(f.src) + '" alt="' + esc(f.alt) + '"' + (f.width ? ' style="width:' + esc(f.width) + '"' : '') + '></div>'; });
   if (q.type === 'mcq') h += '<div class="choices' + svgCh(q) + '">' + q.choices.map(function (c) {
-    return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
+    return '<button type="button" class="ch' + (sel === c.label ? ' sel' : '') + '" data-l="' + esc(c.label) + '"' + (ro ? ' disabled' : '') + '><span class="lt">' + esc(c.s || c.label) + '</span><span>' + c.html + '</span>' + chZoom(c) + '</button>'; }).join('') + '</div>';
   else h += numBoxHtml(q, 'hwnum', '', typed, ro);                 // #36 list / π answer types
   return h + (ro ? srcLine(q) : '');                                 // #208b the source name only on an answered (read-only) question
 }
@@ -211,8 +211,9 @@ function rvDecorate(root, q) {
     var L = b.getAttribute('data-l'), t = q.tries.filter(function (x) { return String(x.a).toUpperCase() === L; })[0];
     if (t) b.classList.add(t.ok ? 'right' : 'rvno');
     if (t) b.insertAdjacentHTML('beforeend', '<span class="rvmark">' + (t.ok ? '✓ ' : '✗ ') + (q.rv ? 'picked' + (q.tries.length > 1 ? ' (try ' + (q.tries.indexOf(t) + 1) + ')' : '') : 'your answer') + '</span>');   // #254 the teacher: "picked (try 1)"
-    if (q.rv && q.key && q.key.label === L) b.insertAdjacentHTML('beforeend', '<span class="rvmark rvk">correct</span>');
-    if (q.key && q.key.label === L && !(t && t.ok)) b.classList.add('key');
+    var kid = q.key && (q.key.id || q.key.label);   // #286
+    if (q.rv && kid === L) b.insertAdjacentHTML('beforeend', '<span class="rvmark rvk">correct</span>');
+    if (q.key && kid === L && !(t && t.ok)) b.classList.add('key');
   });
   typeset(root);
 }

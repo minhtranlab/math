@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.57.1 (2026-12-27, #283: 🔍 #281 items live, probability 1.3.2 + trigonometry 1.7.5 wording)';
+var APP_VERSION = 'v0.58.0 (2026-12-28, #286 + #290: choices in an order per student, 4 proof reasons, #285 / #289 / #291 items live)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
@@ -64,6 +64,7 @@ function include(name) {
 var SETTINGS_DEFAULTS_ = {
   app_name: APP_NAME, teacher_code: '',
   concept_pdfs: '',                     // #271 teacher-only concept notes per sub-skill: JSON {"GEO2.CIR.CENTRE": [["<Drive file id>", <page>, "C1 Circle theorems · teacher key"], […student booklet]]} — private Drive PDFs, students never see them
+  mcq_shuffle: 'on',                    // #286 'on' = the choices of a multiple-choice question in an order of the student's own (always the same for that student and question); 'off' = the item's order
   save_split: 'on',                     // #263 'on' = the next question that comes with a save is chosen after the save's lock (short 2nd lock for its row); 'off' = inside the save's lock (as before #263)
   max_tries: 2,                         // tries per question; after the last wrong try the answer is shown
   right_fast_credit: 1,                 // pilot progression (spec §5): right on try 1 and in time = 1 step

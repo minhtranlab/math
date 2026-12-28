@@ -123,6 +123,8 @@ run node t265_e2e_test.js         # #265 browser, slow server: own practice (sub
 run node t271_server_test.js      # #271 form "decimal" (70 8/10 → right value, not the form; page = server), plain_number refuses a mixed number, teacher-only concept PDF link (students never), maps 258 + presets 1.9 in Skills/Presets
 run node t275_server_test.js      # #275 0580 exact keys accept 3 s.f., long keys use the stem rule / 3 s.f., an unrounded answer = "now round it" (page = server), one data table = one family in a set, an image the page holds is not sent again
 run node t277_server_test.js      # #277 an accepted alternative typed as listed (3/2 for 1.5 "as a decimal") is right, other fractions keep the form retry; probability 1.3.1
+run node t286_server_test.js       # #286 choices in a stable order per student (own letter saved + graded, seen letter shown), fixed order, before #286, Present / Go over; proof reasons
+run node t286_e2e_test.js          # #286 browser: letters A, B, C from the top, page = server, Present shows the student's order
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
 run node t116_after_deploy_test.js # #116 after_deploy.sh: ?update=1 from an old build → wait + call again (max 5), then fail loudly
 run node t123_server_test.js       # #123 maps / presets v1.3 (RPM), "accepted" for exact + expression accepted for num, figure min 260 px, hold override

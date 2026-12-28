@@ -217,7 +217,7 @@ function teacherReviewQuestion(tcode, studentCode, ref) {
 function tryOut_(t, teacher) { var o = { a: clean_(t.answer), ok: isYes_(t.correct) }; if (teacher) { o.sec = Math.round(Number(t.time_answer_sec) || Number(t.time_sec) || 0); o.tex = clean_(t.answer_tex); } return o; }
 function reviewQuestion_(code, ref, teacher) {
   ref = ref || {};
-  var c = normCode_(teacher ? code : requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '';
+  var c = normCode_(teacher ? code : requireStudent_(code).student_code), q, tries, o, status, tag, key = null, kind, level, sub = '', who = '';
   if (ref.set_id) {
     var s = teacher ? setRow_(ref.set_id) : requireSet_(code, ref.set_id), qid = String(ref.qid || '');
     if (!s || normCode_(s.student_code) !== c) throw new Error('SESSION: This set was not found.');
@@ -225,28 +225,29 @@ function reviewQuestion_(code, ref, teacher) {
     var r = responsesOf_(ref.set_id).filter(function (x) { return clean_(x.qid) === qid; })[0];
     q = r && setQids_(s).indexOf(qid) >= 0 ? libQuestion_(qid) : null;
     if (!q) throw new Error('SESSION: Question not found.');
-    tries = dataFilter_(TAB.TRIES, function (t) { return clean_(t.set_id) === String(ref.set_id) && clean_(t.qid) === qid && normCode_(t.student_code) === c; })
-      .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); }).map(function (t) { return tryOut_(t, teacher); });
+    var raw = dataFilter_(TAB.TRIES, function (t) { return clean_(t.set_id) === String(ref.set_id) && clean_(t.qid) === qid && normCode_(t.student_code) === c; })
+      .sort(function (a, b) { return Number(a.try_no) - Number(b.try_no); });
+    tries = raw.map(function (t) { return tryOut_(t, teacher); }); who = mcqWho_(c, raw);   // #286
     if (!tries.length && clean_(r.try1_answer)) tries = [{ a: clean_(r.try1_answer), ok: Number(r.try1_correct) === 1 }];
     status = Number(r.try1_correct) === 1 ? 'right' : Number(r.best_correct) === 1 ? 'later' : clean_(r.try1_answer) === '' ? 'blank' : 'wrong';
-    if (teacher) key = answerText_(q);                                            // #71 the teacher always sees the key
-    tag = teacherTagText_(r.mistake_type); kind = 'assignment'; sub = clean_(r.subskill); level = clean_(r.difficulty); o = setQuestion_(q, Number(r.order) - 1);
+    if (teacher) key = answerText_(q, who);                                            // #71 the teacher always sees the key
+    tag = teacherTagText_(r.mistake_type); kind = 'assignment'; sub = clean_(r.subskill); level = clean_(r.difficulty); o = setQuestion_(q, Number(r.order) - 1, who);
     if (teacher) var ex254 = { time_s: Math.round(timeOf_(r)), away_s: Number(r.away_sec) || 0, helper: helperOf_(r), pace: clean_(r.pace) };   // #254 the teacher's review: time and notes
   } else {
     var a = attemptRow_(code, ref.attempt_id), res = clean_(a.result);
     if (clean_(a.status) !== 'done') throw new Error('SESSION: This question is not finished yet.');
     q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
     kind = clean_(a.kind) === 'assignment' || hwKind_(a) ? 'assignment' : clean_(a.session_id) ? 'session' : 'practice';   // #190 a homework never shows the key to the student
-    tries = triesOf_(a.attempt_id).map(function (t) { return tryOut_(t, teacher); });
+    tries = triesOf_(a.attempt_id).map(function (t) { return tryOut_(t, teacher); }); who = mcqWho_(c, triesOf_(a.attempt_id));
     if (teacher) var ex254 = { time_s: Math.round(timeOf_(a)), away_s: Number(a.away_sec) || 0, helper: helperOf_(a), pace: clean_(a.pace), hint: isYes_(a.hint_used), n_hints: Number(a.n_hints) || 0,   // #254 the teacher's review
       example_s: dataFilter_(TAB.EXAMPLES_LOG, function (x) { return clean_(x.attempt_id) === clean_(a.attempt_id); }).reduce(function (m, x) { return m + (Number(x.sec) || 0); }, 0),
       shown: isYes_(a.answer_shown), result: res };
     status = res === 'right_1' ? 'right' : res === 'right_slow' ? (teacher ? 'slow' : 'right') : /^right/.test(res) ? 'later' : res === 'key_skip' ? 'skipped' : 'wrong';   // #88 slow: "Right (slow — not counted)" — #90 the teacher only; the student: "Right on the first try"
-    tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q);
-    if (kind !== 'assignment' || teacher) key = answerText_(q);
+    tag = teacherTagText_(a.mistake_type_teacher); level = clean_(a.difficulty); sub = clean_(a.subskill); o = clientQuestion_(q, who);
+    if (kind !== 'assignment' || teacher) key = answerText_(q, who);
     o.shown = isYes_(a.answer_shown);
   }
-  tries.forEach(function (t) { t.txt = proofAnsText_(q, t.a); if (!t.ok && formOnly_(q, t.a)) t.form = true; });   // #85 "right value — not simplest form"                 // #57 proof ids → words (other types unchanged)
+  tries.forEach(function (t) { t.txt = proofOf_(q) ? proofAnsText_(q, t.a) : String(mcqShown_(q, t.a, who)); if (!t.ok && formOnly_(q, t.a)) t.form = true; });   // #85 "right value — not simplest form"                 // #57 proof ids → words (other types unchanged)
   if (key && q.type === 'proof_fill') o.key_ids = answerSpec_(q).k[0].split('|');  // practice / sessions only (never an assignment)
   o.kind = kind; o.tries = tries; o.status = status; o.tag = tag || ''; o.key = key; o.level = level; o.subskill = subskillName_(sub || clean_(q.subskill));
   o.has_hint = false;
