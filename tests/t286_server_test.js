@@ -58,6 +58,8 @@ call('submitTry', 'FX-T01', q.attempt_id, w.label, { sec: 20, answer_sec: 15, aw
 const pr = call('tsLive', TEACHER, 'FX-T01', 'present', []).current, ct = call('tsLive', TEACHER, 'FX-T01', 'control', []).current;
 check(J(pr.q.choices) === J(q.q.choices) && J(ct.q.choices) === J(q.q.choices), 'Present and Control show the choices in the student\'s order');
 check(ct.tries[0].txt === w.s && ct.answer.label === ct.q.choices.find(c => c.label === ct.answer.id).s, 'Control: "Tries" and "Answer" name the letters on the screen');
+const an = call('tsAnswer', TEACHER, 'FX-T01', q.attempt_id).answer, rvl = call('tsReveal', TEACHER, 'FX-T01', q.attempt_id).answer;
+check(an.label === ct.answer.label && rvl.label === ct.answer.label, 'Present · Show answer: the same letter');
 const g1 = call('goQuestion', TEACHER, q.q.qid, 'FX-T01'), g0 = call('goQuestion', TEACHER, q.q.qid, '');
 check(J(g1.q.choices) === J(q.q.choices) && g0.q.choices.every(c => c.s === c.label), 'Go over: one student → that student\'s order; several students → the item\'s own order');
 g.fresh(); C.dataAppend_('Settings', [{ key: 'mcq_shuffle', value: 'off' }]); C.flushTabCache_();

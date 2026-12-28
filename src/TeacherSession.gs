@@ -445,7 +445,7 @@ function tsAnswer(code, student, attemptId) {
   var c = normCode_(student), a = attemptsOf_(c).filter(function (x) { return clean_(x.attempt_id) === String(attemptId || ''); })[0];
   if (!a) throw new Error('SESSION: That question is not this student\'s.');
   var q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
-  return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q) };
+  return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q, mcqWho_(c, triesOf_(a.attempt_id))) };   // #286
 }
 
 /** Browser call (#42): Show answer on Present = shown to the student too (the screen is shared): the key, and the open
@@ -458,7 +458,7 @@ function tsReveal(code, student, attemptId) {
     if (!a) throw new Error('SESSION: That question is not this student\'s.');
     var q = libQuestion_(clean_(a.qid)); if (!q) throw new Error('SESSION: Question not found.');
     if (clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' && !isYes_(a.answer_shown)) dataUpdate_(TAB.ATTEMPTS, a._row, { answer_shown: 'Yes' });
-    return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q), shown: clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' };
+    return { ok: true, attempt_id: clean_(a.attempt_id), answer: answerText_(q, mcqWho_(c, triesOf_(a.attempt_id))), shown: clean_(a.kind) === 'teacher' && clean_(a.status) === 'open' };
   } finally { lock.releaseLock(); }
 }
 /** Browser call (#42, SML #114): "Skip — key problem" on Control — the open question is closed with result key_skip (counted
