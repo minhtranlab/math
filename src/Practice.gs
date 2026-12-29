@@ -290,8 +290,9 @@ function nextQuestionF_(code, opts) {
     if (opts.teacher && (!ts || clean_(ts.session_id) !== String(opts.teacher))) return { ok: false, empty: true, msg: 'Your teacher has closed this practice.' };
     if (ts && lnOn_(ts) && !tsClosing_(ts)) {                                  // #287 Learn new
       var lst = lnState_(ts);
+      if (lst.turn === 'teacher' && !opts.dry && !opts.prefetch) { var lcv = lnCached_(code); if (lcv && lcv.pend && lcv.ln && lcv.ln.turn === 'student') return { ok: false, wait: true, msg: 'One moment …' }; }   // #296 the switch is not in the Sheet yet
       if (lst.turn === 'teacher') return opts.dry || opts.prefetch ? { ok: false, empty: true, nopre: true } : { ok: false, demo: true, session: clean_(ts.session_id) };
-      if (opts.dry && lnRight_(ts, lst, attemptsOf_(code)) + 1 >= lnNeed_(ts)) return { ok: false, empty: true, nopre: true };   // this answer may end the round: Next waits for the save
+      if (opts.dry && !opts.ln_first && lnRight_(ts, lst, attemptsOf_(code)) + 1 >= lnNeed_(ts)) return { ok: false, empty: true, nopre: true };   // this answer may end the round: Next waits for the save
     }
     var ps = !ts && opts.pset ? psRow_(code, opts.pset) : null;                    // #46 a practice set from Home
     if (opts.pset && !ts && !ps) return { ok: false, empty: true, msg: 'This practice was not found. Go back to Home.' };
@@ -606,8 +607,10 @@ function helperMerge_(a, b) { return helperKinds_(String(a || '') + ',' + String
 function submitTry(code, attemptId, answer, timeSec, clientSaid, nextOpts) {
   figHave_(nextOpts);                                                         // #275 (the next question that comes with the save)
   profStart_(nextOpts && /^speed/.test(String(nextOpts.device || ''))); var t0 = Date.now(); _lockWait = 0; _heldMs = 0; _relTok = {};
+  if (nextOpts && nextOpts.ln_end && nextOpts.teacher && clientSaid === true) try { cachedReads_(); lnEarly_(requireStudent_(code).student_code, 'next'); } catch (e) { console.warn('learn end: ' + e); }   // #296 this answer ends the round: Present switches now
   preLock_(); profMark_('prelock');
-  var r = submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts), out = r.out, nx = r.nx;
+  var r; try { r = submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts); } finally { if (_lnEarly && !(r && r.out && r.out.ln === 'teacher')) lnEarlyUndo_(); }
+  var out = r.out, nx = r.nx;
   var tSave = Date.now() - t0; profMark_('saved');
   // #263 (#253 review 3c) the next question handed out with the save is chosen AFTER the lock is released (only its one row
   // is written under a short second lock) — classmates' saves no longer wait behind this pick. (Settings save_split = off: inside.)

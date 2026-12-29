@@ -78,7 +78,8 @@ var API = (function () {
     teacherHome: function (code, fresh, part) { return read('teacherHome', [code, !!fresh, part || '']); },
     teacherPathData: function (code, fresh) { return read('teacherPathData', [code, !!fresh]); },
     teacherSetAngles: function (code, student, angles) { return run('teacherSetAngles', [code, student, angles || '']); },   // #182
-    tsPlanV: function (code, learn) { return run('tsPlanV', [code, !!learn]); },   // #239 the teacher's last Up next change (cache)
+    tsPlanV: function (code, learn, have) { return run('tsPlanV', learn ? [code, true, String(have || '')] : [code, false], true); },
+    lnPre: function (code, student, sid) { return run('lnPre', [code, student || '', sid], true); },   // #296 what each button of the turn on screen would bring   // #239 the teacher's last Up next change (cache)
     tsHeldCheck: function (code, aid, device) { return run('tsHeldCheck', [code, aid, device || '']); },   // #226c is the held question still the teacher's Up next 1?
     nextBranches: function (code, opts) { return run('nextBranches', [code, opts || {}], true); },          // #226b read-only: the next question for each outcome (no key)
   studentLogMore: function (code, student, offset) { return run('studentLogMore', [code, student, offset], true); },   // #226 answers log: Load more
@@ -140,7 +141,7 @@ var API = (function () {
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
     perfNote: function (code, d) { return run('perfNote', [code, d]); },
-    tsState: function (code, student, learn) { return run('tsState', [code, student, !!learn], true); },
+    tsState: function (code, student, learn, have) { return run('tsState', learn ? [code, student, true, String(have || '')] : [code, student, false], true); },
     tsLearn: function (code, student, act, arg, mode) { return run('tsLearn', [code, student, act, arg || '', mode]); },   // #287 Learn new: level · another · student · teacher · next
     tsDemo: function (code, sid) { return read('tsDemo', [code, sid]); },   // #287 the teacher's example on the student's page                   // #239 Control ↔ Present: closing / closed
     createGoal: function (code, spec) { return run('createGoal', [code, spec]); },                    // #219b Daily goal

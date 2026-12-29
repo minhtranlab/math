@@ -45,16 +45,16 @@ function tsLen_(ts, mine, curQid) {
 function tsPlanBump_(ts) { try { CacheService.getScriptCache().put('msb_tspv_' + normCode_(ts.student_code), String(Date.now()), 21600); } catch (e) {} }
 function tsPlanV_(code) { try { return Number(CacheService.getScriptCache().get('msb_tspv_' + normCode_(code)) || 0) || 0; } catch (e) { return 0; } }
 /** Browser call (student page, Practice with teacher, every 3 s while a question is on screen): {v}. Cache only. */
-function tsPlanV(code, learn) { cachedReads_(); var st = requireStudent_(code), o = { ok: true, v: tsPlanV_(st.student_code) }; if (learn) o.ln = lnCached_(st.student_code); return o; }   // #287 learn: whose turn (cache, else script properties)
+function tsPlanV(code, learn, have) { cachedReads_(); var st = requireStudent_(code), o = { ok: true, v: tsPlanV_(st.student_code) }; if (learn) { o.ln = lnCached_(st.student_code); var dq = lnPushed_(normCode_(st.student_code), o.ln, have); if (dq) o.demo = dq; } return o; }   // #287 learn: whose turn (cache, else script properties)
 function tsStatePut_(ts, st, aid) {
   var k = 'msb_tsst_' + normCode_(ts.student_code), o = { sid: clean_(ts.session_id), st: st }; if (lnOn_(ts)) o.ln = lnKey_(ts, aid);   // #287 + whose turn
   try { CacheService.getScriptCache().put(k, JSON.stringify(o), 21600); } catch (e) {}
   if (o.ln) try { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(o)); } catch (e) {}
 }
 /** Browser call (Control / Present, every 5 s while a practice is on screen): {sid, st: open | closing | closed}. Cache only. */
-function tsState(code, student, learn) {
+function tsState(code, student, learn, have) {
   cachedReads_(); requireTeacher_(code);
-  if (learn) return lnCached_(student) || { sid: '', st: 'open' };                // #287
+  if (learn) { var lv = lnCached_(student) || { sid: '', st: 'open' }, dq = lnPushed_(normCode_(student), lv, have); if (dq) lv.demo = dq; return lv; }   // #287 · #296 + the example itself
   var v = null; try { v = JSON.parse(CacheService.getScriptCache().get('msb_tsst_' + normCode_(student)) || 'null'); } catch (e) { v = null; }
   return v || { sid: '', st: 'open' };
 }

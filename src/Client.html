@@ -386,6 +386,7 @@ function openQuestion(after, from, first) {
     if (my !== S.openSeq || !$('#scr-q.on')) return;                                          // #263 not the latest open any more
     if (!r.ok && r.set_done) { openPracticeSummary({ pset: r.pset_id }); return; }       // #46 the set is finished → its result
     if (!r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }     // #215 all N questions of a practice with teacher done → its summary
+    if (!r.ok && r.wait) { setTimeout(function () { if (my === S.openSeq && $('#scr-q.on')) openQuestion(after, from); }, 1000); return; }   // #296
     if (!r.ok && r.demo) { demoOpen(); return; }                                          // #287 Learn new: the teacher's example
     if (!r.ok && r.hw_done) { openPracticeSummary({ hw: r.hw_set_id }); return; }        // #190 an adaptive homework is finished → its result
     if (!r.ok) { $('#q-card').innerHTML = '<p class="empty">' + esc(r.msg || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button>' + (S.scope.teacher && /closed/.test(r.msg || '') ? '<button class="btn ghost" type="button" id="q-ts-sum">See summary</button>' : '') + (r.done_all ? '<button class="btn ghost" type="button" data-go="skills">My skills</button>' : '') + '</div>'; return; }
@@ -444,8 +445,8 @@ function nxDone(r) {
    "Teacher's example — watch": the question the teacher has on Present, no input, no Check, no timer, nothing counted. Every 3 s
    the page asks the cache whose turn it is (tsPlanV): another example → drawn; Student's turn → the normal question; the end → the
    summary. During the student's turn the same check (lnWatch) brings the example back when the teacher takes the turn. */
-function demoStop() { clearInterval(S.dmT); S.dmT = 0; S.demo = null; $('#scr-q').classList.remove('demo'); $('#q-ts').innerHTML = '<b>Practice with teacher</b>'; }
-function demoOpen() {
+function demoStop() { clearTimeout(S.dmT); S.dmT = 0; S.demo = null; $('#scr-q').classList.remove('demo'); $('#q-ts').innerHTML = '<b>Practice with teacher</b>'; }
+function demoOpen(pay) {                                                     // pay = {k, q}: the example is here already (#296)
   if (!S.scope.teacher || !$('#scr-q.on')) return;
   demoStop(); clearInterval(S.lnT); S.lnT = 0; S.cur = null; S.pre = null; S.next = null; S.busy = false;
   var me = S.demo = { sid: S.scope.teacher, k: '', n: 0, busy: false };
@@ -460,33 +461,75 @@ function demoOpen() {
       me.busy = false; if (!on()) return;
       if (!r.ok && r.ended) { demoStop(); openPracticeSummary({ session: me.sid }); return; }
       if (r.turn !== 'teacher') { demoStop(); openQuestion(null); return; }
-      if (r.k === me.k) return; me.k = r.k;
-      $('#q-card').innerHTML = r.q ? qBody(r.q, 'sd') : '<p class="empty">Wait for your teacher.</p>';
-      toolsHost('q-work', 'D:' + r.k); if (r.q) { calcHot(r.q); typeset($('#q-card')); }
+      draw(r);
     }).catch(function (e) { me.busy = false; if (on() && !me.k) $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; });
   };
-  load();
-  S.dmT = setInterval(function () {
+  var draw = function (r) {
+    if (r.k === me.k) return; me.k = r.k;
+    $('#q-card').innerHTML = r.q ? qBody(r.q, 'sd') : '<p class="empty">Wait for your teacher.</p>';
+    toolsHost('q-work', 'D:' + r.k); if (r.q) { calcHot(r.q); typeset($('#q-card')); }
+    lnPreAsk(r.k, on);
+  };
+  var tick = function () { clearTimeout(S.dmT); S.dmT = setTimeout(poll, LN_EVERY); };
+  var poll = function () {                                             // #296 the next ask starts LN_EVERY after the last answer
     if (S.demo !== me) return; if (!$('#scr-q.on')) { demoStop(); return; }
-    if (document.hidden || me.pb) return; me.pb = true; me.n++;
-    API.tsPlanV(S.code, true).then(function (c) {
-      me.pb = false; if (!on()) return; var l = c && c.ln;
-      if (l && l.sid === me.sid && l.st !== 'closed' && l.ln && l.ln.turn === 'student') { demoStop(); openQuestion(null); return; }   // the cache already says it: straight to the question
-      if (!l || l.sid !== me.sid || l.st === 'closed' || !l.ln || l.ln.turn !== 'teacher' || l.ln.k !== me.k) load();
-    }).catch(function () { me.pb = false; });
-  }, HELD_EVERY);
+    if (document.hidden) { tick(); return; }
+    API.tsPlanV(S.code, true, me.k).then(function (c) {
+      if (!on()) return; var l = c && c.ln;
+      if (l && l.sid === me.sid && l.st !== 'closed' && l.ln && l.ln.turn === 'student') {   // the cache already says it: straight to the question
+        var pk = S.lnPre && S.lnPre.k === me.k ? S.lnPre.s : null; demoStop(); if (pk) lnShow(pk); else openQuestion(null); return;
+      }
+      if (c && c.demo && l && l.sid === me.sid) draw({ k: l.ln.k, q: c.demo });   // #296 the example came with the turn
+      else if (!l || l.sid !== me.sid || l.st === 'closed' || !l.ln || l.ln.turn !== 'teacher' || l.ln.k !== me.k) load();
+      tick();
+    }).catch(function () { if (on()) tick(); });
+  };
+  if (pay && pay.q) { draw(pay); tick(); } else poll();
+}
+/** #296 what comes next is fetched while this turn is on screen (S.lnPre: teacher's turn = the student's first question; student's
+ *  turn = the next example when a right answer ends the round). k = the turn on screen ('' = the student's own question aid). */
+var LN_EVERY = 1200;
+function lnPreAsk(k, on, aid, n) {
+  clearTimeout(S.lnPT); S.lnPT = setTimeout(function () {
+    if (!on()) return;
+    API.lnPre(S.code, '', S.scope.teacher).then(function (r) {
+      if (!on()) return;
+      if (r && r.ok && (aid ? String(r.k).split('|')[3] === aid : r.k === k)) { S.lnPre = r; S.lnPre.aid = aid || ''; var q = (r.s && r.s.q) || (r.nxt && r.nxt.q); if (q) (q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }
+      else if ((n || 0) < 6) lnPreAsk(k, on, aid, (n || 0) + 1);
+    }).catch(function () {});
+  }, n ? 1500 : 500);
+}
+/** #296 Student's turn: the question fetched during the example shows at once; the server opens THIS one (show), Check waits for it. */
+function lnShow(pk) {
+  openQuestion(null, null, new Promise(function () {}));               // the empty question screen; nothing asked yet
+  var opts = {}; Object.keys(S.scope).forEach(function (x) { opts[x] = S.scope[x]; }); opts.device = deviceId(); opts.place = placeId(); opts.show = pk.q.qid;
+  var pv = {}; Object.keys(pk).forEach(function (x) { pv[x] = pk[x]; }); pv.pending = true; pv.attempt_id = ''; pv.k = ''; pv.tries = []; pv.learn = true;
+  renderQuestion(pv); var t0 = Date.now();
+  var ask = function () {
+    API.nextQuestion(S.code, opts).then(function (r) {
+      if (S.cur !== pv) return;
+      if (r && r.wait && Date.now() - t0 < 30000) { setTimeout(ask, 1000); return; }
+      if (r && r.ok && r.q && r.q.qid === pv.q.qid) { preConfirm(r); if (r.learn) lnPreAsk('', function () { return !!S.cur && S.cur.attempt_id === r.attempt_id && !!$('#scr-q.on'); }, r.attempt_id); return; }
+      if (r && !r.ok && r.demo) { demoOpen(); return; }
+      if (r && !r.ok && r.ts_done) { openPracticeSummary({ session: r.session }); return; }
+      if (r && r.ok) { S.peekSwaps = (S.peekSwaps || 0) + 1; swapNote('learn'); renderQuestion(r); return; }
+      $('#q-card').innerHTML = '<p class="empty">' + esc((r && r.msg) || 'No questions here yet.') + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>';
+    }).catch(function (e) { if (S.cur === pv) $('#q-card').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p><div class="actions"><button class="btn" type="button" data-go="home">Home</button></div>'; });
+  };
+  ask();
 }
 function lnWatch() {
+  if (S.cur && S.cur.learn && S.cur.attempt_id) { var pa = S.cur.attempt_id; lnPreAsk('', function () { return !!S.cur && S.cur.attempt_id === pa && !!$('#scr-q.on'); }, pa); }   // #296
   if (S.lnT) return; var busy = false, sid = S.scope.teacher, stop = function () { clearInterval(S.lnT); S.lnT = 0; };
   S.lnT = setInterval(function () {
     if (!S.cur || !S.cur.learn || S.scope.teacher !== sid || !$('#scr-q.on')) { stop(); return; }
     if (busy || document.hidden || S.pendSave || S.lnGo) return; busy = true; var cur = S.cur;
-    API.tsPlanV(S.code, true).then(function (c) {
+    API.tsPlanV(S.code, true, '').then(function (c) {
       busy = false; var l = c && c.ln; if (!l || l.sid !== sid || S.cur !== cur || S.pendSave || S.lnGo || !$('#scr-q.on')) return;
       if (l.st === 'closed') { stop(); openPracticeSummary({ session: sid }); return; }
-      if (l.ln && l.ln.turn === 'teacher') { stop(); demoOpen(); }      // the teacher took the turn: nothing of this question is counted
+      if (l.ln && l.ln.turn === 'teacher') { stop(); demoOpen(c.demo ? { k: l.ln.k, q: c.demo } : null); }      // the teacher took the turn: nothing of this question is counted
     }).catch(function () { busy = false; });
-  }, HELD_EVERY);
+  }, 1500);
 }
 /** #265 (§5 #264) own practice — a sub-skill, the path, the review list, a practice set: Next shows the prepared question at once. */
 function soloScope() { return !!S.scope && !S.scope.teacher && !S.scope.hw; }
@@ -770,6 +813,8 @@ function check() {
   }
   var mfi = $('#q-num'); if (mfi && mfi._mf && q.type !== 'mcq') try { nx.tex = String(mfi._mf.latex() || '').slice(0, 500); } catch (e) {}   // #254 the LaTeX of what the student SAW (Tries.answer_tex)
   if (S.scope.teacher && S.pre && S.pre.from === aid && S.pre.r && S.pre.r.q && !S.pre.stale) nx.peek = S.pre.r.q.qid;   // #239 the question Next may show at once (the server keeps it)
+  var lnE = S.cur.learn && S.scope.teacher && ok === true && tryNo === 1 && !S.cur.hint_used && S.lnPre && S.lnPre.aid === aid && S.lnPre.end && S.lnPre.nxt ? S.lnPre : null;   // #296 this answer ends the round: the next example is here already
+  if (lnE) { nx.ln_end = 1; S.lnGo = aid; setTimeout(function () { if (S.lnGo === aid) S.lnGo = null; if (S.cur && S.cur.attempt_id === aid && $('#scr-q.on')) demoOpen({ k: 'T|' + (Number(String(lnE.k).split('|')[1]) + 1) + '|' + lnE.nxt.aid, q: lnE.nxt.q }); }, 2000); }
   var waitMsg = function (k) { if (S.cur && S.cur.attempt_id === aid) syncText(k >= 3 ? 'Saving … (slow connection)' : 'Saving …'); };
   var sp = Promise.resolve(S.saving).then(function () { return API.saveTry(S.code, aid, ans, sec, ok, nx, waitMsg); });   // #77: one save at a time, in order (try 2 never overtakes try 1)
   S.saving = sp.catch(function () {});                               // #20: Summary waits for this save
@@ -798,7 +843,7 @@ function check() {
     if (ok === null || r.mismatch) feedback(r.correct, r.finished, ans, r);   // the server is the judge
     else if (r.finished && !r.correct) feedback(false, true, ans, r);   // (#42: also the teacher's Show answer)
     if (r.progress) showProgress(r.progress);
-    if (r.ln === 'teacher' && !r.ts_done && S.scope.teacher) { var rl = aid; S.lnGo = aid; setTimeout(function () { S.lnGo = null; if (S.cur && S.cur.attempt_id === rl && $('#scr-q.on')) demoOpen(); }, 2000); }   // #287 the round is done: back to the teacher's example by itself
+    if (r.ln === 'teacher' && !r.ts_done && S.scope.teacher && !lnE) { var rl = aid; S.lnGo = aid; setTimeout(function () { S.lnGo = null; if (S.cur && S.cur.attempt_id === rl && $('#scr-q.on')) demoOpen(); }, 2000); }   // #287 the round is done: back to the teacher's example by itself
     if (r.ts_done && S.scope.teacher) { var ra = aid; setTimeout(function () { if (S.cur && S.cur.attempt_id === ra && $('#scr-q.on')) qRes(); }, 3000); }   // #215 the N-th question: the summary opens by itself
     tryStart();
   }).catch(function (e) {                                           // #77: only an app answer gets here (connection / Google errors are retried quietly)
