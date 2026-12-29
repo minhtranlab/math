@@ -194,11 +194,12 @@ setInterval(function () {
   var ctl = W.ctl && $('#scr-tc').classList.contains('on') && W.ctl.d && W.ctl.d.session && !W.ctl.d.session.closing,
       pre = !ctl && W.pres && $('#scr-tp').classList.contains('on') && W.pres.st === 'open' && W.pres.d && W.pres.d.session;
   var code = ctl ? W.ctl.code : pre ? W.pres.code : '', sid = ctl ? W.ctl.d.session.session_id : pre ? W.pres.d.session.session_id : '';
-  if (!code || !sid || TS_ST_BUSY) return; TS_ST_BUSY = true;
+  if (!code || !sid || TS_ST_BUSY) return; TS_ST_N++; if (TS_ST_N % 2 && !lnOf(ctl ? W.ctl.d : W.pres.d)) return;   // every 5 s; Learn new every 2.5 s (#287)
+  TS_ST_BUSY = true;
   var ld = lnOf(ctl ? W.ctl.d : W.pres.d), wb = ctl ? W.ctl : W.pres;           // #287
   API.tsState(S.teacher, code, !!ld).then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln) tsHeard({ code: code, ln: s.ln.k }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
-}, 5000);
-var TS_ST_BUSY = false;
+}, 2500);
+var TS_ST_BUSY = false, TS_ST_N = 0;
 
 /* ---------------- Present: the clean screen to share ---------------- */
 function openPresent(code) {
