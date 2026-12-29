@@ -449,7 +449,7 @@ function demoStop() { clearTimeout(S.dmT); S.dmT = 0; S.demo = null; $('#scr-q')
 function demoOpen(pay) {                                                     // pay = {k, q}: the example is here already (#296)
   if (!S.scope.teacher || !$('#scr-q.on')) return;
   demoStop(); clearInterval(S.lnT); S.lnT = 0; S.cur = null; S.pre = null; S.next = null; S.busy = false;
-  var me = S.demo = { sid: S.scope.teacher, k: '', n: 0, busy: false };
+  var me = S.demo = { sid: S.scope.teacher, k: '', n: 0, seen: 0, fly: 0, busy: false };
   $('#scr-q').classList.add('demo'); $('#q-ts').classList.remove('hidden'); $('#q-ts').innerHTML = "<b>Teacher's example — watch</b>";
   $('#q-sub').textContent = ''; $('#q-cnt').textContent = 'Practice with teacher'; $('#q-no').textContent = ''; $('#q-lv').textContent = ''; $('#q-pos').textContent = ''; $('#q-fr').innerHTML = ''; $('#q-fname').textContent = S.name || '';
   ['#q-ex', '#q-khan'].forEach(function (x) { $(x).innerHTML = ''; }); $('#q-mark').classList.add('hidden');
@@ -471,24 +471,24 @@ function demoOpen(pay) {                                                     // 
     lnPreAsk(r.k, on);
   };
   var tick = function () { clearTimeout(S.dmT); S.dmT = setTimeout(poll, LN_EVERY); };
-  var poll = function () {                                             // #296 the next ask starts LN_EVERY after the last answer
+  var poll = function () {                                             // #296 every LN_EVERY, at most 2 on their way; an answer older than one already used is dropped
     if (S.demo !== me) return; if (!$('#scr-q.on')) { demoStop(); return; }
-    if (document.hidden) { tick(); return; }
+    tick(); if (document.hidden || me.fly >= 2) return;
+    var no = ++me.n; me.fly = (me.fly || 0) + 1;
     API.tsPlanV(S.code, true, me.k).then(function (c) {
-      if (!on()) return; var l = c && c.ln;
+      me.fly--; if (!on() || no < me.seen) return; me.seen = no; var l = c && c.ln;
       if (l && l.sid === me.sid && l.st !== 'closed' && l.ln && l.ln.turn === 'student') {   // the cache already says it: straight to the question
         var pk = S.lnPre && S.lnPre.k === me.k ? S.lnPre.s : null; demoStop(); if (pk) lnShow(pk); else openQuestion(null); return;
       }
       if (c && c.demo && l && l.sid === me.sid) draw({ k: l.ln.k, q: c.demo });   // #296 the example came with the turn
       else if (!l || l.sid !== me.sid || l.st === 'closed' || !l.ln || l.ln.turn !== 'teacher' || l.ln.k !== me.k) load();
-      tick();
-    }).catch(function () { if (on()) tick(); });
+    }).catch(function () { me.fly--; });
   };
   if (pay && pay.q) { draw(pay); tick(); } else poll();
 }
 /** #296 what comes next is fetched while this turn is on screen (S.lnPre: teacher's turn = the student's first question; student's
  *  turn = the next example when a right answer ends the round). k = the turn on screen ('' = the student's own question aid). */
-var LN_EVERY = 1200;
+var LN_EVERY = 1000;
 function lnPreAsk(k, on, aid, n) {
   clearTimeout(S.lnPT); S.lnPT = setTimeout(function () {
     if (!on()) return;
