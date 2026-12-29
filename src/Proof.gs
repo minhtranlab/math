@@ -40,7 +40,7 @@ function proofClient_(q) {
   var rows = (p.statements || []).map(function (st, i) {
     var n = i + 1, sb = at[n + ':statement'], rb = at[n + ':reason'], rr = (p.reasons || [])[i];
     return { n: n, s: sb === undefined ? String(st === null || st === undefined ? '' : st) : null, sb: sb === undefined ? -1 : sb,
-             r: rb === undefined ? (rr ? (typeof rr === 'object' && rr.text ? String(rr.text) : proofReasonText_(q, proofRid_(rr))) : '') : null, rb: rb === undefined ? -1 : rb };
+             r: rb === undefined ? (rr ? (typeof rr === 'object' && rr.text && REASON_WAS_[proofRid_(rr)] !== String(rr.text).trim() ? String(rr.text) : proofReasonText_(q, proofRid_(rr))) : '') : null, rb: rb === undefined ? -1 : rb };
   });
   return { given: (p.given || []).map(String), prove: String(p.prove || ''), rows: rows,
            blanks: blanks.map(function (b) { return { row: Number(b.row), col: b.col === 'statement' ? 'statement' : 'reason', opts: b.col === 'statement' ? sopts : ropts }; }) };

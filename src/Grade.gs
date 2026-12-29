@@ -23,8 +23,14 @@ function msbDecComma_(s) {
   var m = /^[+-]?\s*(\d+(?:,\d+)+)(?:\.\d+)?(?![\d,])/.exec(t); if (!m) return false;
   return !/^\d{1,3}(,\d{3})+$/.test(m[1]);
 }
+/** #298 a fraction of two plain numbers written another way → the typed form: \frac{11}{2}, (11)/(2), 11÷2 → 11/2 · 5\frac{1}{2} → 5 1/2. */
+function msbFracTxt_(s) {
+  var t = String(s === undefined || s === null ? '' : s); if (!/frac|÷|\)\s*\/|\/\s*\(/.test(t)) return t;
+  return t.replace(/\\left|\\right/g, '').replace(/(\d)\s*\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}/g, '$1 $2/$3').replace(/\\[dt]?frac\s*\{\s*(-?\d+)\s*\}\s*\{\s*(\d+)\s*\}/g, '$1/$2')
+    .replace(/^(\s*-?\s*)\(\s*(\d+)\s*\)\s*\/\s*\(\s*(\d+)\s*\)/, '$1$2/$3').replace(/^(\s*-?\s*\d+)\s*÷\s*(\d+)/, '$1/$2');
+}
 function msbParseNum_(s) {
-  var t = msbVulgar_(String(s === undefined || s === null ? '' : s).trim()).toLowerCase().replace(/−/g, '-').replace(/\s+/g, ' ');
+  var t = msbVulgar_(msbFracTxt_(s).trim()).toLowerCase().replace(/−/g, '-').replace(/\s+/g, ' ');
   t = t.replace(/^[a-zθ]{1,6}\s*=\s*/, '');                                   // "x = 4", "angle = 35"
   t = t.replace(/^([+-]?)\s*[£$€]\s*/, '$1');                                     // #68 (STAT1 money): "£12.50" = 12.50
   t = t.replace(/^([+-])\s+(?=[\d.])/, '$1');                                  // #257 (#253-14) "- 3" = -3
@@ -88,7 +94,7 @@ function msbNumMatch_(answer, key, rule) {
 /** #277 (#273 note) the answer is one of the item's ACCEPTED alternatives (spec.k after the key), typed as listed (spaces and
  *  case ignored): "3/2" accepted for the key 1.5 of a "give your answer as a decimal" item is right, not a form retry. */
 function msbAccTyped_(spec, answer) {
-  var ks = Array.isArray(spec && spec.k) ? spec.k : [], n = function (v) { return String(v === undefined || v === null ? '' : v).replace(/\s+/g, '').replace(/−/g, '-').toLowerCase(); };
+  var ks = Array.isArray(spec && spec.k) ? spec.k : [], n = function (v) { return msbFracTxt_(v).replace(/\s+/g, '').replace(/−/g, '-').toLowerCase(); };
   var a = n(answer); if (!a) return false;
   for (var i = 1; i < ks.length; i++) if (n(ks[i]) === a) return true;
   return false;
@@ -229,6 +235,13 @@ function msbUnitStrip_(spec, answer) {
   var e = u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return String(answer).replace(new RegExp('(?:\\s|\\\\ |\\\\,|~)*(?:\\\\(?:text|mathrm)\\{\\s*)?' + e + '(?:\\s*\\})?\\s*$', 'i'), '');
 }
+/** #298 an expression in numbers (+ − × ÷ powers roots π) equal to the key; sin 30, log 8 … typed back is not an answer. */
+function msbExprEq_(answer, key) { return !/sin|cos|tan|sec|csc|cot|log|ln|!|%/i.test(String(answer)) && msbValEq_(answer, key); }
+/** #298 "find the ratio": the answer a : b (whole numbers or decimals) equal to the key a/b; 2:1 is not 1/2. */
+function msbRatio_(answer, key) {
+  var m = /^\s*(\d+(?:\.\d+)?)\s*(?::|∶)\s*(\d+(?:\.\d+)?)\s*$/.exec(String(answer === undefined || answer === null ? '' : answer).replace(/\\colon|\\mathbin\{:\}/g, ':')); if (!m || Number(m[2]) === 0) return false;
+  return msbValEq_(m[1] + '/' + m[2], key);
+}
 function msbGrade_(spec, answer) {
   answer = msbUnitStrip_(spec, answer);
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
@@ -241,7 +254,7 @@ function msbGrade_(spec, answer) {
   if (spec.y === 'list') return keys.some(function (k) { return msbListMatch_(answer, k, function (x, y) { return msbNumMatch_(x, y, spec.r) || (!spec.r || spec.r === 'exact') && msbValEq_(x, y); }, !!spec.o); });   // #36 · #73 exact items (√, π, ×10ⁿ) by value
   if (spec.y === 'pi_expr') return keys.some(function (k) { return msbPiMatch_(answer, k); });
   if (spec.y === 'pi_list') return keys.some(function (k) { return msbListMatch_(answer, k, msbPiMatch_, !!spec.o); });
-  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (spec.c3 && msbC3_(answer, k)) || (msbParseNum_(k) === null && msbValEq_(answer, k)); });   // #275 c3 · #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
+  return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (spec.c3 && msbC3_(answer, k)) || ((msbParseNum_(k) === null || /frac/.test(k)) && msbValEq_(answer, k)) || (spec.ex === 1 && msbExprEq_(answer, k)) || (spec.rt && msbRatio_(answer, k)); });   // #298 ex: an expression equal to the key · rt: 1:2 for 1/2 · #275 c3 · #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
 }
 
 /* ===== #73 (BRAIN §5 #95) answer types "exact" (surd / fraction / standard_form / expression + shapes) and "interval" ===== */
@@ -801,6 +814,7 @@ function msbExactMatch_(ans, it) {
   }
   if (form === 'fraction') return /π|√/.test(msbMathNorm_(it.latex || '', nox)) ? (shape && shape !== 'expression' ? (msbShape_(a, shape) ? true : 'form') : true) : (msbFracOk_(t) ? true : 'form');   // #111 a π / surd key (a√b/3 π): no plain-fraction test
   if (form === 'standard_form') return msbSfOk_(a) ? true : 'form';
+  if ((!shape || shape === 'expression') && !vars.length && !it.ls && form === 'expression' && isFinite(kv)) { var s2 = msbSimp_(t); if (s2) return 'simp:' + s2; }   // #298 20/6 for 10/3: right + "simplify to 10/3", as for a fraction item (#247)
   if (shape === 'prime_factors' && msbUngrp_(a).k === 'n') return false;      // 360 for 2³×3²×5: no
   if (shape === 'prime_factors') {                                              // #116 exact, not by float (5×199⁵⁷ ≈ 5.4×10¹³¹)
     var km = msbPfMap_(k), am = msbPfMap_(a);
@@ -1063,7 +1077,7 @@ function msbAccEq_(answer, acc) {
   var a = n(answer), b = n(acc); if (!a) return false;
   if (a === b) return true;
   var x = msbParseNum_(answer), y = msbParseNum_(acc);
-  if (x !== null && y !== null) return isFinite(x.v) && isFinite(y.v) && !/\//.test(a) === !/\//.test(b) && Math.abs(x.v - y.v) <= 1e-12 * Math.max(1, Math.abs(y.v));
+  if (x !== null && y !== null) return isFinite(x.v) && isFinite(y.v) && !/\/|frac/.test(a) === !/\/|frac/.test(b) && Math.abs(x.v - y.v) <= 1e-12 * Math.max(1, Math.abs(y.v));
   return y === null && msbValEq_(answer, acc);                                  // an accepted expression (\\sqrt{41}) by value
 }
 function msbGradeX_(spec, answer) {
@@ -1071,7 +1085,7 @@ function msbGradeX_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
   var r;
   if ((spec.y === 'pi_expr' || spec.y === 'exact') && spec.pt) r = msbPiForm_(answer, spec);   // #111 "in terms of π"
-  else if (spec.y === 'exact') r = msbExactMatch_(answer, spec.x);
+  else if (spec.y === 'exact') { r = msbExactMatch_(answer, spec.x); if (r === false && spec.rt && msbRatio_(answer, spec.x.latex)) r = true; }   // #298 1:2
   else if (spec.y === 'xlist') r = msbXListMatch_(answer, spec.xi, !!spec.o);
   else if (spec.y === 'interval') r = msbIvMatch_(answer, spec.iv, spec.vars);
   else if (spec.y === 'equation') r = msbEqMatch_(answer, spec.eq);                       // #98
@@ -1086,13 +1100,14 @@ function msbGradeX_(spec, answer) {
       if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
       if (!okn && (Array.isArray(spec.k) ? spec.k : [spec.k]).some(function (k) { return msbValEq_(answer, k); })) return { ok: false, form: true, fm: spec.pf };
     }
+    if (!okn && spec.ex === 2 && !spec.y && spec.k.some(function (k) { return msbExprEq_(answer, k); })) return { ok: false, form: true, fm: 'plain_number' };   // #298 "Work out 2³": 2³ or 2×4 typed back is the question, not the answer
     var sn = okn && spec.t === 'num' ? msbSimpNote_(spec, answer) : '';
     if (sn) return { ok: true, form: false, simp: sn };                        // #247 6/10 for a fraction key: right + "simplify to 3/5"
     var sfn = okn ? msbSfNote_(spec, answer) : '';                             // #257 "8" for 8.00 (3 s.f.): right + "3 s.f. = 8.00"
     return sfn ? { ok: true, form: false, sfn: sfn } : { ok: okn, form: false };
   }
   if (r !== true && spec.y === 'coord' && spec.acc && spec.acc.some(function (x) { var p = msbPts_(x); return !!p && msbCoordMatch_(answer, p, 'exact', !!spec.o) === true; })) r = true;   // #130 accepted point sets (any order unless ordered)
-  if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
+  if (r !== true && spec.acc && spec.acc.length && spec.acc.some(function (x) { return r === 'form' && spec.x && (spec.x.ls || spec.x.form === 'simplest_fraction') ? msbFracTxt_(x).replace(/\s+/g, '') === msbFracTxt_(answer).replace(/\s+/g, '') : msbAccEq_(answer, x); })) r = true;   // #123 the file's "accepted" (MS decimals) for exact / interval / list items
   if (typeof r === 'string' && r.indexOf('simp:') === 0) return { ok: true, form: false, simp: r.slice(5) };   // #247 right, not in lowest terms
   var fm = '';
   if (r === 'form' && spec.y === 'exact' && spec.x) {                         // #257 which form the item asks for: the page and the server say the same words
@@ -1102,7 +1117,7 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbFracTxt_, msbRatio_, msbExprEq_, msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
@@ -1119,6 +1134,17 @@ function stemRound_(html) {
   if (/nearest hundredth/.test(t)) return '2dp';
   return '';
 }
+/** #298 the question itself shows an expression worth the key ("Find \\(12\\div6+8\\)"). */
+function stemHasValue_(html, key) {
+  var m, re = /\\\(([\s\S]*?)\\\)/g, t = String(html || '').replace(/<svg[\s\S]*?<\/svg>/g, ' ');
+  while ((m = re.exec(t))) if (m[1].split('=').some(function (x) { return !/^\s*-?[\d.]+\s*$/.test(x) && msbExprEq_(x, key); })) return true;
+  return false;
+}
+/** #298 the question asks for a ratio ("Find the ratio AB : BC"), not a common ratio, a fraction of a whole or a quantity given "in the ratio". */
+function ratioAsked_(q) {
+  var s = String((q && q.stem_html) || '').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  return /\b(find|write|state|work out|what is|determine|give|calculate|express)\b[^.?]*(?<!common )(?<!in the )\bratio\b/i.test(s) && !/as a (fraction|decimal|percentage)|in the form 1 ?: ?n|= ?_+ ?: ?1/i.test(s);
+}
 /** Answer spec of a library question (Sheet key wins over the file, see Library.gs libQuestions_). */
 function answerSpec_(q) {
   if (q.type === 'proof_fill') return { t: 'proof', k: [String(q.key || (q.proof && q.proof.blanks || []).map(function (b) { return b.key; }).join('|'))], r: '', u: '' };   // #57
@@ -1133,7 +1159,7 @@ function answerSpec_(q) {
   if (t === 'num' && !o.u && pr.unit) o.u = String(pr.unit).slice(0, 20);
   if (t === 'num' && /^(plain_number|integer|decimal)$/.test(a.form || '') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '')) o.pf = a.form;   // #257 · #271 decimal
   if (t === 'num' && (!a.form || a.form === 'plain_number') && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '') &&
-      /\bas a decimal\b|\bin decimal form\b|\bto decimal form\b|\binto decimal form\b|\bas a decimal number\b/i.test(String(q.stem_html || '')) && /^-?\d*\.?\d+$/.test(String(o.k[0] || ''))) o.pf = 'decimal';   // #271 "write as a decimal": 70 8/10 is the value, not the asked form
+      /\bas a decimal\b|\bin decimal form\b|\bto decimal form\b|\b(?:in)?to a decimal\b|\binto decimal form\b|\bas a decimal number\b/i.test(String(q.stem_html || '')) && /^-?\d*\.?\d+$/.test(String(o.k[0] || ''))) o.pf = 'decimal';   // #271 "write as a decimal": 70 8/10 is the value, not the asked form
   if (t === 'num' && !a.type && o.r === 'exact' && o.k.length) {             // #275 (APP_PENDING 44, 45) exact decimal keys
     var kn = msbParseNum_(o.k[0]);
     if (kn && kn.dec !== 99 && kn.dec > 0) {
@@ -1143,6 +1169,11 @@ function answerSpec_(q) {
     }
   }
   if (t === 'num' && /^(list|pi_expr|pi_list)$/.test(a.type || '') && a.item_type !== 'exact') o.y = a.type;   // #36 answer types
+  if (t === 'num' && !o.y && !o.pf && !o.c3 && o.r === 'exact' && !/^(exact|list|pi_expr|pi_list|interval|equation|coordinate|range)$/.test(a.type || '') && o.k.length && msbParseNum_(o.k[0])) {   // #298 a typed fraction / expression equal to the key
+    var sx = String(q.stem_html || '').replace(/<[^>]+>/g, ' ');
+    if (!stemRound_(q.stem_html) && !/\bdecimal\b|\bround(ed|ing)?\b|\bnearest\b|\bestimate\b|standard form|scientific notation|ordinary number|whole number|\binteger\b/i.test(sx)) o.ex = /\b(work out|evaluate|calculate|simplify|compute|find the value of|write down the value of|convert|write .{0,40} as)\b|\bwhat is\s*(\\\()?\s*[-−\d(]/i.test(sx) || stemHasValue_(q.stem_html, o.k[0]) ? 2 : 1;
+  }
+  if (t === 'num' && ratioAsked_(q) && /\/|frac/.test(String(a.latex || o.k[0] || '')) && (!a.type || a.type === 'num' || a.type === 'exact')) o.rt = 1;   // #298 "find the ratio", key 1/2: 1:2 too
   if (o.y && /list$/.test(o.y) && a.ordered === true) o.o = 1;              // #63: lists are unordered unless answer.ordered = true
   if (t === 'num' && /^(exact|interval)$/.test(a.type || '') || (a.type === 'list' && a.item_type === 'exact')) {   // #73
     var ra = /rationali[sz]e/i.test(String(q.stem_html || '')) ? 1 : 0;

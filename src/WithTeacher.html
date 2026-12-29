@@ -148,7 +148,12 @@ function tsBus(m) { try { if (TS_BUS) TS_BUS.postMessage(m); } catch (e) {} }
 function tsHeard(m) {
   if (!m || !m.code) return;
   if (m.ln) {                                                                 // #287 whose turn / the example / the student's question changed
-    if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on') && lnOld(W.ctl.d, m.ln)) controlLoad();
+    if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on') && lnOld(W.ctl.d, m.ln)) {
+      var mc = W.ctl, lc = lnOf(mc.d), pc = mc.lnPre, ka = String(m.ln).split('|'), hit = null;   // #298 the turn changed on Present / by the student's answer: the prepared question, at once
+      if (pc && pc.k === lc.k) { if (m.turn === 'teacher') Object.keys(pc.lv || {}).map(function (L) { return pc.lv[L]; }).concat([pc.t, pc.nxt]).forEach(function (x) { if (x && x.aid === ka[2]) hit = x; }); else if (lc.turn === 'teacher' && String(lc.k).split('|')[1] === ka[1]) hit = pc.s; }
+      if (hit) { lnFastDraw(mc, m.ln, m.turn, hit, m.turn === 'teacher' ? 'demo' : 'open'); if (m.turn === 'teacher') setTimeout(function () { if (W.ctl === mc && !mc.lnBusy) controlLoad(); }, 6000); }
+      else if (!m.pend) controlLoad();
+    }
     if (W.pres && W.pres.code === m.code && $('#scr-tp').classList.contains('on') && lnOld(W.pres.d, m.ln)) {
       var me = W.pres, l = lnOf(me.d), p = me.lnPre, same = String(l.k).split('|')[1] === String(m.ln).split('|')[1];   // #296 the content came with the turn, or was fetched before
       if (m.turn === 'teacher' && m.demo) { lnFastDraw(me, m.ln, 'teacher', { aid: String(m.ln).split('|')[2], q: m.demo }, 'demo'); setTimeout(function () { if (W.pres === me && !me.lnBusy) presentLoad(); }, 6000); }
@@ -174,15 +179,15 @@ function lnBar(l, pres) {
 }
 function lnClick(ev, me, mode) {
   var b = ev.target.closest('[data-ln]'); if (!b || !me || me.lnBusy) return; var box = b.closest('.lnb'), msg = box.querySelector('.lnmsg');
-  if (mode === 'present') lnFast(me, b.getAttribute('data-ln'), b.getAttribute('data-lnarg'));       // #296 the prepared question shows at once
-  me.lnBusy = true; $('#tp-learn').querySelectorAll('button').forEach(function (x) { x.disabled = mode === 'present' || x.disabled; }); box.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); b.setAttribute('aria-busy', 'true');
+  lnFast(me, b.getAttribute('data-ln'), b.getAttribute('data-lnarg'));       // #296 the prepared question shows at once · #298 Control too
+  me.lnBusy = true; $(mode === 'present' ? '#tp-learn' : '#tc-learn').querySelectorAll('button').forEach(function (x) { x.disabled = true; }); box.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); b.setAttribute('aria-busy', 'true');
   API.tsLearn(S.teacher, me.code, b.getAttribute('data-ln'), b.getAttribute('data-lnarg') || '', mode).then(function (d) {
     me.lnBusy = false; var cur = mode === 'present' ? W.pres : W.ctl; if (cur !== me) return;
     if (d.current && d.current.q) { memPut(me.code, d.current.qid, mode === 'present' ? { q: d.current.q } : d.current); me.qid = d.current.qid; }
     if (mode === 'present') { me.view = ''; me.lastAt = Date.now(); renderPresent(d); tpNav(); tpStamp(); } else if (d.session) renderControl(d); else ctlReport();
     var l = lnOf(d); tsBus(l ? { code: me.code, ln: l.k } : { code: me.code, st: 'closed' });
     if (d.note) { var m2 = document.querySelector((mode === 'present' ? '#tp-learn' : '#tc-learn') + ' .lnmsg'); if (m2) m2.textContent = d.note; }
-  }).catch(function (e) { me.lnBusy = false; if (mode === 'present' && W.pres === me && me.fast) { me.fast = null; me.view = ''; presentLoad().then(function () { var m3 = document.querySelector('#tp-learn .lnmsg'); if (m3) m3.textContent = API.msg(e); }); return; } box.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); b.removeAttribute('aria-busy'); msg.textContent = API.msg(e); });
+  }).catch(function (e) { me.lnBusy = false; if (me.fast && (mode === 'present' ? W.pres : W.ctl) === me) { me.fast = null; me.view = ''; (mode === 'present' ? presentLoad() : controlLoad()).then(function () { var m3 = document.querySelector((mode === 'present' ? '#tp-learn' : '#tc-learn') + ' .lnmsg'); if (m3) m3.textContent = API.msg(e); }); return; } box.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); b.removeAttribute('aria-busy'); msg.textContent = API.msg(e); });
 }
 /** #296 Present, Learn new: what each button brings was fetched while this turn was on screen (lnPre) → drawn at once; the server
  *  saves that same question. Also used when the turn changed elsewhere (the student's answer ended the round, Control). */
@@ -192,6 +197,10 @@ function lnFastDraw(me, k, turn, it, st) {
   l.turn = turn; l.k = k; if (it && it.lv) l.lv = it.lv; l.pend = false;
   d.session = Object.assign({}, me.d.session, { learn: l }); d.ended = false;
   d.current = it && it.q ? { attempt_id: it.aid || 'pre:' + it.q.qid, qid: it.q.qid, no: 0, q: it.q, subskill: '', sub_id: it.sub_id || '', n_ex: it.n_ex || 0, status: st, tries: [], typed: '', hide_skill: true, pre: true } : null;
+  if (me === W.ctl) {                                                          // #298 Control: the same question with its key and hint; score, tries and Up next come with the next Refresh
+    if (d.current) { var c = d.current; c.in_session = true; c.answer = it.answer; c.hint_html = it.hint_html || ''; c.subskill = it.name || ''; c.difficulty = it.lv || ''; c.max_tries = 99; c.progress = ''; c.typed_ago = null; c.sec = 0; c.result = ''; c.ref = it.ref || ''; c.pack = it.pack || ''; memPut(me.code, c.qid, c); me.qid = c.qid; if (it.name && turn === 'teacher') l.name = it.name; }
+    d.upnext = []; d.session.quick = null; me.fast = { k: k, at: Date.now() }; renderControl(d); return;
+  }
   if (it && it.q) { memPut(me.code, it.q.qid, { q: it.q }); me.qid = it.q.qid; }
   me.fast = { k: k, at: Date.now() }; me.view = ''; renderPresent(d); tpNav();
 }
@@ -202,12 +211,12 @@ function lnFast(me, act, arg) {
   if (it) lnFastDraw(me, 'T|' + (n + (act === 'next' ? 1 : 0)) + '|' + it.aid, 'teacher', it, 'demo');
 }
 function lnPreGet(me, n) {
-  var l = lnOf(me.d), on = function () { var x = lnOf(me.d); return W.pres === me && x && l && x.k === l.k && $('#scr-tp').classList.contains('on'); };
+  var l = lnOf(me.d), on = function () { var x = lnOf(me.d); return (W.pres === me && $('#scr-tp').classList.contains('on') || W.ctl === me && $('#scr-tc').classList.contains('on')) && x && l && x.k === l.k; };
   var again = function () { if (on() && (n || 0) < 20) lnPreGet(me, (n || 0) + 1); };
   if (!l || l.pend || (me.lnPre && me.lnPre.k === l.k) || (me.lnAsk === l.k && !n)) return; me.lnAsk = l.k;
   setTimeout(function () {
     if (!on()) { if (me.lnAsk === l.k) me.lnAsk = ''; return; } if (me.lnBusy) { again(); return; }   // still saving: a moment later
-    API.lnPre(S.teacher, me.code, me.d.session.session_id).then(function (r) { if (r && r.ok && on() && r.k === l.k) me.lnPre = r; else again(); }).catch(function () { again(); });
+    API.lnPre(S.teacher, me.code, me.d.session.session_id, me === W.ctl ? 'control' : '').then(function (r) { if (r && r.ok && on() && r.k === l.k) me.lnPre = r; else again(); }).catch(function () { again(); });
   }, n ? 1500 : 900);
 }
 $('#tp-learn').addEventListener('click', function (ev) { lnClick(ev, W.pres, 'present'); });
@@ -229,7 +238,7 @@ setInterval(function () {
   if (!code || !sid || TS_ST_BUSY) return; TS_ST_N++; var lnNow = !!lnOf(ctl ? W.ctl.d : W.pres.d); if (TS_ST_N % (lnNow ? 2 : 6)) return;   // every 5 s; Learn new every 1.7 s (#287, #296)
   TS_ST_BUSY = true;
   var ld = lnOf(ctl ? W.ctl.d : W.pres.d), wb = ctl ? W.ctl : W.pres;           // #287
-  API.tsState(S.teacher, code, !!ld, ld && pre ? ld.k : null).then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln && !(ctl && s.pend)) tsHeard({ code: code, ln: s.ln.k, turn: s.ln.turn, demo: s.demo }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
+  API.tsState(S.teacher, code, !!ld, ld && pre ? ld.k : null).then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln) tsHeard({ code: code, ln: s.ln.k, turn: s.ln.turn, demo: s.demo, pend: s.pend }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
 }, 830);
 var TS_ST_BUSY = false, TS_ST_N = 0;
 
@@ -448,12 +457,14 @@ function ctlPick() {                            // switch student when several h
 }
 function controlLoad() {
   var b = $('#tc-refresh'), me = W.ctl; b.disabled = true; b.textContent = 'Refreshing…';
-  return liveGet(me, 'control').then(function (d) { if (W.ctl === me) renderControl(d); })
+  return liveGet(me, 'control').then(function (d) { if (W.ctl !== me) return; if (me.d && (me.lnBusy || (lnOf(d) && lnOf(d).pend))) { setTimeout(function () { if (W.ctl === me && !me.lnBusy) controlLoad(); }, 1500); return; }   // #298 a switch is on its way to the Sheet: what is on screen is newer
+      me.fast = null; renderControl(d); })
     .catch(function (e) { $('#tc-state').innerHTML = '<p class="err">' + esc(API.msg(e)) + '</p>'; })
     .then(function () { b.disabled = false; b.textContent = 'Refresh'; });
 }
 function renderControl(d) {
-  W.ctl.d = d;
+  var c0 = W.ctl.d && W.ctl.d.current, l1 = lnOf(d); if (c0 && c0.pre && !d.current && l1 && l1.turn === 'student' && lnOf(W.ctl.d) && lnOf(W.ctl.d).turn === 'student') d.current = c0;   // #298 the student's page is opening the question shown here
+  W.ctl.d = d; if (l1) lnPreGet(W.ctl);
   var se = d.session, c = d.current, pr = $('#tc-present'), cl = $('#tc-close');
   pr.href = se ? PAGES_URL + '#present=' + encodeURIComponent(se.session_id) : '#'; pr.classList.toggle('disabled', !se);
   cl.disabled = !se || !!se.closing; cl.textContent = se && se.closing ? 'Closing…' : 'Close practice'; cl.classList.remove('arm'); $('#tc-next').disabled = !se || !!se.closing;
@@ -469,7 +480,7 @@ function renderControl(d) {
           : '<div class="cline"><b>No open "Practice with teacher"</b> · the last question</div>';
   upNext(d); ctlTopics(d);
   $('#tc-learn').innerHTML = (se && !se.closing ? lnBar(se.learn, false) : '') + quickBar(se);                 // #287
-  $('#tc-show').disabled = !(se && c && c.in_session && c.status === 'open'); $('#tc-show').textContent = c && c.shown ? 'Answer shown' : 'Show answer';
+  $('#tc-show').disabled = !(se && c && c.in_session && c.status === 'open' && !c.pre); $('#tc-show').textContent = c && c.shown ? 'Answer shown' : 'Show answer';
   if (se && se.learn && se.learn.turn === 'teacher') { $('#tc-next').disabled = true; $('#tc-nextpanel').classList.add('hidden'); }   // #287 Assign next is for the student's turn
   if (!c) { $('#tc-skip').disabled = true; $('#tc-state').innerHTML = h + '<p class="empty">' + (se && se.learn && se.learn.turn === 'student' ? 'Student\'s turn — the question opens on the student\'s page.' : 'No question yet — the student has not started.') + '</p>'; $('#tc-key').innerHTML = ''; $('#tc-q').innerHTML = ''; return; }
   var st = '<b>' + (c.status === 'demo' ? 'Teacher\'s example (counts nowhere)' : c.status === 'key_skip' ? 'Skipped — key problem (counts nowhere)' : c.status === 'open' ? 'Working' + (c.shown ? ' · answer shown on Present' : '') : c.result === 'right_1' ? '✓ Right 1st try' :
@@ -490,10 +501,10 @@ function renderControl(d) {
   $('#tc-key').innerHTML = '<div class="tkey"><span class="lab">Answer</span> ' + (c.answer.label ? '<b>' + esc(c.answer.label) + '</b> ' : '') + c.answer.html + '</div>' +
     (c.hint_html ? '<div class="chint"><span class="lab">Hint</span>' + c.hint_html + '</div>' : '<div class="chint muted">No hint for this question.</div>');
   $('#tc-q').innerHTML = qBody(c.q, 'tc'); markChoices($('#tc-q'), c, 'tc');
-  $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open'); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
+  $('#tc-skip').disabled = !(se && c.in_session && c.status === 'open' && !c.pre); $('#tc-skip').classList.remove('arm'); $('#tc-skip').textContent = 'Skip — key problem';
   typeset($('#tc-key')); typeset($('#tc-q')); typeset($('#tc-state'));   // #73 typed answers in maths
   if (c.q) { memPut(W.ctl.code, c.qid, c); W.ctl.qid = c.qid; }
-  livePre(W.ctl, d);                               // #86 after every Refresh / Assign next / Up next change: the student's next question
+  if (!c.pre) livePre(W.ctl, d);                   // #86 after every Refresh / Assign next / Up next change: the student's next question
 }
 /** #85 Topics ▸ (closed until tapped): topic → skill → sub-skill, one per line, ticks + "x of y ticked"; Use these = the
  *  practice's sub-skills change (tsSetSubs). The tree comes from the "With teacher" tab (tsHome). */

@@ -128,6 +128,8 @@ run node t286_e2e_test.js          # #286 browser: letters A, B, C from the top,
 run node t296_server_test.js       # #296 the Sheet update in parts, retired items
 run node t296_learn_test.js        # #296 Learn new: the switch is said in the cache before the lock, the save takes the same question
 run node t296_learn_e2e_test.js    # #296 browser with a slow Google: other screens ≤ 5 s, a shown question never replaced
+run node t298_grade_test.js        # #298 equal fractions / expressions, simplest-form nudge, ratio 1:2, proof reason names
+run node t298_control_e2e_test.js  # #298 browser with a slow Google: Control as fast as Present
 run node t287_server_test.js       # #287 Learn new: examples count nowhere, wrong = no drop, N right → next sub-skill, turn in the cache, Level up / Another type (every mode)
 run node t287_e2e_test.js          # #287 browser: Assign form, Present + Control + the student's phone through 2 sub-skills
 run node t230_e2e_test.js           # #230 browser: student page one job one page, Path page, placement page, picker, result page, Go over + type of mistake (shots T230_*)
