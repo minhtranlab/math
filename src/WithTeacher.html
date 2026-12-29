@@ -203,10 +203,11 @@ function lnFast(me, act, arg) {
 }
 function lnPreGet(me, n) {
   var l = lnOf(me.d), on = function () { var x = lnOf(me.d); return W.pres === me && x && l && x.k === l.k && $('#scr-tp').classList.contains('on'); };
+  var again = function () { if (on() && (n || 0) < 20) lnPreGet(me, (n || 0) + 1); };
   if (!l || l.pend || (me.lnPre && me.lnPre.k === l.k) || (me.lnAsk === l.k && !n)) return; me.lnAsk = l.k;
   setTimeout(function () {
-    if (!on() || me.lnBusy) { if (me.lnAsk === l.k) me.lnAsk = ''; return; }
-    API.lnPre(S.teacher, me.code, me.d.session.session_id).then(function (r) { if (r && r.ok && on() && r.k === l.k) me.lnPre = r; else if (on() && (n || 0) < 6) lnPreGet(me, (n || 0) + 1); }).catch(function () {});
+    if (!on()) { if (me.lnAsk === l.k) me.lnAsk = ''; return; } if (me.lnBusy) { again(); return; }   // still saving: a moment later
+    API.lnPre(S.teacher, me.code, me.d.session.session_id).then(function (r) { if (r && r.ok && on() && r.k === l.k) me.lnPre = r; else again(); }).catch(function () { again(); });
   }, n ? 1500 : 900);
 }
 $('#tp-learn').addEventListener('click', function (ev) { lnClick(ev, W.pres, 'present'); });

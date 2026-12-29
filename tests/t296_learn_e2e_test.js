@@ -17,7 +17,8 @@ const { TEACHER } = require('./server');
     const preP = () => ready(pp, () => W.pres.lnPre && W.pres.d.session.learn.k === W.pres.lnPre.k && !W.pres.lnBusy), preS = () => ready(sp, () => S.lnPre && ((S.demo && S.lnPre.k === S.demo.k) || (S.cur && S.lnPre.aid === S.cur.attempt_id)));
     const t = async f => { const t0 = Date.now(); const ok = await f(); return [ok, Date.now() - t0]; };
 
-    console.log('1. a level'); await preP(); const e1 = await stem(pp); await pp.click('#tp-learn [data-lnarg="M"]');
+    E.st.fail = null; let nf = 0; const g0 = gas().call; gas().call = function (fn, a) { if (fn === 'lnPre' && nf < 3) { nf++; throw new Error('Exception: Service error: Spreadsheets'); } return g0.apply(this, arguments); };   // a Google hiccup on the first asks
+    console.log('1. a level'); await pp.evaluate(() => { W.pres.lnPre = null; W.pres.lnAsk = ''; lnPreGet(W.pres); }); await preP(); check(nf === 3, 'the preparation failed 3 times and was asked again'); const e1 = await stem(pp); await pp.click('#tp-learn [data-lnarg="M"]');
     let r = await t(() => pp.waitForFunction(w => document.querySelector('#tp-card .stem').textContent.trim() !== w, e1).then(() => true)); const e2 = await stem(pp);
     check(r[1] < 1000 && / M\)/.test(e2), 'Present: the Medium example at once (' + r[1] + ' ms)');
     r = await t(() => same(sp, e2)); check(r[0] && r[1] < 5000, 'the phone follows in ' + r[1] + ' ms');

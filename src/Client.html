@@ -495,8 +495,8 @@ function lnPreAsk(k, on, aid, n) {
     API.lnPre(S.code, '', S.scope.teacher).then(function (r) {
       if (!on()) return;
       if (r && r.ok && (aid ? String(r.k).split('|')[3] === aid : r.k === k)) { S.lnPre = r; S.lnPre.aid = aid || ''; var q = (r.s && r.s.q) || (r.nxt && r.nxt.q); if (q) (q.figures || []).forEach(function (f) { var im = new Image(); im.src = f.src; }); }
-      else if ((n || 0) < 6) lnPreAsk(k, on, aid, (n || 0) + 1);
-    }).catch(function () {});
+      else if ((n || 0) < 20) lnPreAsk(k, on, aid, (n || 0) + 1);
+    }).catch(function () { if (on() && (n || 0) < 20) lnPreAsk(k, on, aid, (n || 0) + 1); });   // (a Google hiccup: asked again)
   }, n ? 1500 : 500);
 }
 /** #296 Student's turn: the question fetched during the example shows at once; the server opens THIS one (show), Check waits for it. */
