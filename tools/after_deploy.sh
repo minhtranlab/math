@@ -28,8 +28,10 @@ fi
 # 2. Sheet update on that build. #116 (BRAIN §5, #111): an answer from an OLD build (even "FAILED") = that old version ran
 #    the update → wait 20 s and call again (at most 5 more times), then fail loudly.
 if [ -z "${SKIP_UPDATE:-}" ]; then
-  done_ok=""; old=0
-  for i in 1 2 3 4 5 6 7 8; do
+  # #296 the update runs in parts ("part 2 (library: 40 files left)"): call again at once, up to 40 parts.
+  done_ok=""; old=0; tries=0; parts=0
+  while [ $tries -lt 8 ] && [ $parts -lt 40 ]; do
+    tries=$((tries + 1))
     R="$(get update=1 330)"; echo "→ $(short "$R")"
     B="$(printf '%s' "$R" | sed -n 's/.*· build \([0-9a-f]\{7\}\).*/\1/p' | head -1)"
     if [ -n "$B" ] && [ "$B" != "$WANT" ]; then
@@ -40,6 +42,7 @@ if [ -z "${SKIP_UPDATE:-}" ]; then
     case "$R" in
       "MSB update: FAILED"*) echo "::error::Sheet update failed on build $WANT: open the Apps Script editor → Executions to see which step"; exit 1 ;;
       "MSB update: busy"*) sleep 30 ;;
+      "MSB update: part "*"· build $WANT"*) parts=$((parts + 1)); tries=0; sleep 1 ;;
       "MSB update: "*"· build $WANT"*) done_ok=1; break ;;
       "MSB update: "*) echo "  (no build in the answer — waiting)"; sleep 20 ;;
       *) echo "::warning::No answer from the web app. If it says authorization is required: Minh opens the Apps Script editor, runs updateAfterNewVersion once and presses Allow"; sleep 20 ;;

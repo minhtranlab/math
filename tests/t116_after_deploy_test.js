@@ -17,7 +17,11 @@ run([OLD, OLD, NEW], (o1, c1, n1) => {
     check(c2 === 1 && n2 === 6 && /kept answering from the old build 27550f0/.test(o2), 'old build every time → 5 retries, then a loud error (exit 1)');
     run(['MSB update: FAILED (1 step(s), see Apps Script Executions log) · build abc1234 · v0.26.0'], (o3, c3) => {
       check(c3 === 1 && /Sheet update failed on build abc1234/.test(o3), 'FAILED from the new build → error at once');
+      const part = i => 'MSB update: part ' + i + ' (library: ' + (200 - i) + ' left) · build abc1234 · v0.26.0';   // #296
+      run([...Array(12)].map((_, i) => part(i + 1)).concat([NEW]), (o4, c4, n4) => {
+      check(c4 === 0 && n4 === 13 && /part 12 \(library/.test(o4) && /flushed/.test(o4), '#296 12 parts → called again until done (more than the 8 tries), then flushed');
       console.log(P + ' passed, ' + F + ' failed'); process.exit(F ? 1 : 0);
+      });
     });
   });
 });

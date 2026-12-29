@@ -601,7 +601,7 @@ function questionRowFromFile_(batch, q) {
     topic: txt_(t.topic || ''), skill: txt_(t.skill || ''), subskill: txt_(t.subskill || ''), difficulty: t.difficulty || '', level: t.level || '',
     key: txt_(q.key), accepted: txt_((q.accepted || []).join('|')), round: txt_(a.round || ''), unit: txt_(a.unit || ''),
     hint_status: hs, template: q.params ? 'Yes' : '', code: txt_(q.code || ''), status: status, added_at: nowIso_(),
-    note: hs === 'draft' ? 'hint not reviewed yet' : '',
+    note: status === 'excluded' ? txt_(String(q.status_note || 'excluded in its file').slice(0, 120)) : hs === 'draft' ? 'hint not reviewed yet' : '',   // #296 a retired item says why
     group_id: txt_((q.group && q.group.of > 1 && q.group.id) || ''), group_order: q.group && q.group.of > 1 ? Number(q.group.order) || 1 : '',   // #51 multi-part
     group_of: q.group && q.group.of > 1 ? Number(q.group.of) || 1 : '',
     exam: txt_(examOf_(q)), tier: txt_(tierOf_(q)), paper_ref: txt_(String(q.paper_ref || t.paper_ref || '').slice(0, 80)),   // #92 0580 source items
@@ -635,7 +635,7 @@ function tierOf_(q) { var t = q.tags || {}, v = String(q.tier || t.tier || '').t
  *  it — "x0580/a.png" → images/x0580/a.png (folders made as needed); a file of the same name with other bytes is moved to
  *  images/_old/ (renamed …_<date>.png, never deleted), the same bytes are skipped; the zip then goes to images/_done/.
  *  Stops after ~4 min and leaves the zip, so the next update carries on (same files are skipped). */
-function libUnpackImages_() {
+function libUnpackImages_(ms) {
   var out = { zips: 0, added: 0, replaced: 0, same: 0, left: 0 }, t0 = Date.now(), root;
   try { var fit = DriveApp.getFolderById(LIBRARY_FOLDER_ID).getFoldersByName(LIB_IMAGES_FOLDER); if (!fit.hasNext()) return out; root = fit.next(); }
   catch (e) { console.error('LIBRARY IMAGES NOT READABLE: ' + e); return out; }
@@ -646,7 +646,7 @@ function libUnpackImages_() {
     out.zips++;
     var blobs = Utilities.unzip(z.getBlob().setContentType('application/zip')), done = true;
     for (var i = 0; i < blobs.length; i++) {
-      if (Date.now() - t0 > 240000) { done = false; out.left += blobs.length - i; break; }
+      if (Date.now() - t0 > (ms || 240000)) { done = false; out.left += blobs.length - i; break; }
       var b = blobs[i], nm = String(b.getName() || '').replace(/^\/+/, '');
       if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(nm) || /(^|\/)(\.|__MACOSX|_)/.test(nm)) continue;
       var parts = nm.split('/'), base = parts.pop(), dir = root;
@@ -666,17 +666,40 @@ function libUnpackImages_() {
   if (out.zips) { try { CacheService.getScriptCache().remove('msb_img_idx'); } catch (e) {} }
   return out;
 }
-function syncLibrary_() {
-  var imz; try { imz = libUnpackImages_(); } catch (e) { console.error('IMAGE ZIP NOT UNPACKED: ' + e); imz = { zips: 0, err: String(e && e.message || e) }; }   // #111 never blocks the question sync
+/** #296 (note of #290: one update took 4 min 54 s of Google's 6): the update runs in PARTS. Batches.synced = the Drive stamp of
+ *  the file (file id | modified) + the version of the code that turns a file into rows; the update reads only the files whose
+ *  stamp differs, stops reading when its time is up, writes that part's rows and stamps, and the next call goes on from there.
+ *  opt = { parts: true, ms: reading time }; no opt (editor, tests) = every file is read, in one go, as before. */
+var _libSyncV = '';
+function libSyncV_() {
+  if (_libSyncV) return _libSyncV;
+  var t = [questionRowFromFile_, examOf_, tierOf_, packsOfItem_, packId_, varOf_, tableFamily_, isWordProblem_, isYes_, txt_, WP_CTX_].map(String).join('\n') + FILE_OWNED_.join(), h1 = 5381, h2 = 52711;
+  for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2 ^ c) | 0; }
+  return (_libSyncV = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36));
+}
+/** The image zips as their own update step (#296). { left: n } = the zip is not finished, call again. */
+function syncImages_(ms) {
+  var z; try { z = libUnpackImages_(ms); } catch (e) { console.error('IMAGE ZIP NOT UNPACKED: ' + e); return { left: 0, msg: 'images: served from the zip(s) in images/ (Drive is read-only for the app)' }; }
+  return { left: z.left || 0, msg: z.zips ? 'images: ' + z.added + ' new, ' + z.replaced + ' replaced (old ones in images/_old), ' + z.same + ' same' + (z.left ? ', ' + z.left + ' left' : '') : '' };
+}
+function syncLibrary_(opt) {
+  var parts = !!(opt && opt.parts), tEnd = parts ? Date.now() + (opt.ms || 120000) : Infinity, left = 0;
+  var imz; try { imz = parts ? { zips: 0 } : libUnpackImages_(); } catch (e) { console.error('IMAGE ZIP NOT UNPACKED: ' + e); imz = { zips: 0, err: String(e && e.message || e) }; }   // #111 never blocks the question sync
   var imMsg = imz.err ? ' · images: served from the zip(s) in images/ (Drive is read-only for the app)' : imz.zips ? ' · images: ' + imz.added + ' new, ' + imz.replaced + ' replaced (old ones in images/_old), ' + imz.same + ' same' + (imz.left ? ', ' + imz.left + ' left for the next update' : '') : '';   // #111
   _libIdx = null; try { CacheService.getScriptCache().remove('msb_lib_idx'); } catch (e) {}
   var idx = libIndex_(true), batches = Object.keys(idx).sort();
   if (!batches.length) return 'library: no batch files on Drive yet' + imMsg;
+  var bRows = {}, nRead = 0; dataRows_(TAB.BATCHES).forEach(function (r) { bRows[clean_(r.batch)] = r; });
+  var stampOf = function (b) { return idx[b] + '|' + libSyncV_(); };
+  var todo = parts ? batches.filter(function (b) { return !bRows[b] || clean_(bRows[b].synced) !== stampOf(b); }) : batches;   // #296
   var qt = dataTable_(TAB.QUESTIONS), have = {}, fileRow = {}, read = {}, add = [], counts = {}, failed = 0, gRows = [], dupQ = [];
   qt.rows.forEach(function (r) { have[clean_(r.qid)] = r; });
-  batches.forEach(function (b) {
+  todo.forEach(function (b) {
+    if (nRead && Date.now() > tEnd) { left++; return; }                       // #296 time is up: the next part reads it
+    nRead++;
     var data;
     try { data = libBatch_(b); } catch (e) { console.error('LIBRARY ' + b + ': ' + e.message); failed++; return; }
+    if (parts) delete _batch[b];                                              // not kept in memory
     if (!data) return;
     read[b] = 1;
     counts[b] = { title: data.title || b, source_type: data.source_type || '', n: 0, live_default: isYes_(data.live_default) ? 'Yes' : 'No' };
@@ -705,7 +728,8 @@ function syncLibrary_() {
         if (now !== was) { o[p[1]] = f[p[0]]; ch = true; }
       });
       var st = clean_(o.status).toLowerCase();
-      if ((st === 'live' || st === 'hold' || st === 'candidate' || !st) && st !== f.status) { o.status = f.status; o.note = f.note; ch = true; }
+      var byFile = st === 'excluded' && /^(not in file|excluded in its file|retired)/.test(clean_(o.note));   // #296 left out by a file, not by Minh: the file can bring it back
+      if ((st === 'live' || st === 'hold' || st === 'candidate' || !st || byFile) && st !== f.status) { o.status = f.status; o.note = f.note; ch = true; }
     } else if (read[clean_(r.batch)] && clean_(o.status).toLowerCase() !== 'excluded') {
       o.status = 'excluded'; o.note = 'not in file ' + nowIso_().slice(0, 10); ch = true;
     }
@@ -718,19 +742,29 @@ function syncLibrary_() {
   var rt = libRetagHistory_(moves);
   var nLive = {};
   dataRows_(TAB.QUESTIONS).forEach(function (r) { if (clean_(r.status) === 'live') nLive[clean_(r.batch)] = (nLive[clean_(r.batch)] || 0) + 1; });
-  var bRows = {}, newB = [];
-  dataRows_(TAB.BATCHES).forEach(function (r) { bRows[clean_(r.batch)] = r; });
+  var newB = [], bt = dataTable_(TAB.BATCHES), bCh = 0;
+  var bKept = bt.rows.map(function (r) {                                      // #296 all batch rows in one write (was one write per file)
+    var o = {}; bt.headers.forEach(function (h) { if (h) o[h] = r[h]; });
+    var c = counts[clean_(r.batch)]; if (!c) return o;
+    var f = batchFields(clean_(r.batch), c);
+    Object.keys(f).forEach(function (k) { if (k in o && clean_(o[k]) !== clean_(f[k])) { o[k] = f[k]; bCh++; } });
+    return o;
+  });
+  function batchFields(b, c) {
+    return { batch: b, title: c.title, source_type: c.source_type, n_items: c.n, n_live: nLive[b] || 0,
+             uploaded_at: fmtDate_(new Date(Number(idx[b].split('|')[1])), 'yyyy-MM-dd HH:mm'), file_id: idx[b].split('|')[0], synced: stampOf(b) };
+  }
+  if (bCh) dataRewrite_(TAB.BATCHES, function () { return false; }, bKept.map(function (o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = keepCell_(o[k]); }); return x; }));
   Object.keys(counts).forEach(function (b) {
-    var c = counts[b], f = { batch: b, title: c.title, source_type: c.source_type, n_items: c.n, n_live: nLive[b] || 0,
-                             uploaded_at: fmtDate_(new Date(Number(idx[b].split('|')[1])), 'yyyy-MM-dd HH:mm'), file_id: idx[b].split('|')[0] };
-    if (bRows[b]) dataUpdate_(TAB.BATCHES, bRows[b]._row, f);
-    else { f.live = c.live_default; f.note = c.live_default === 'Yes' ? 'sample batch: live from the start' : 'new batch: set live = Yes to serve it'; newB.push(f); }
+    if (bRows[b]) return;
+    var f = batchFields(b, counts[b]); f.live = counts[b].live_default; f.note = f.live === 'Yes' ? 'sample batch: live from the start' : 'new batch: set live = Yes to serve it'; newB.push(f);
   });
   dataAppend_(TAB.BATCHES, newB);
   _batchLive = null;
-  return 'library: ' + batches.length + ' batch file(s), questions added: ' + add.length + ', rows refreshed: ' + changed +
+  var msg = 'library: ' + batches.length + ' batch file(s)' + (parts ? ', ' + (nRead - failed) + ' read' + (left ? ', ' + left + ' left' : '') : '') + ', questions added: ' + add.length + ', rows refreshed: ' + changed +
          (newB.length ? ', new batches: ' + newB.map(function (x) { return x.batch + ' (live ' + x.live + ')'; }).join(' ') : '') + (failed ? ', ' + failed + ' unreadable (log)' : '') + (dupQ.length ? ', SAME QID IN TWO FILES: ' + dupQ.length + ' (' + dupQ.slice(0, 5).join(', ') + (dupQ.length > 5 ? ' …' : '') + ')' : '') +
          (rt ? ', retagged: ' + rt.items + ' item(s), past answers moved: ' + rt.attempts + ' attempt(s) · ' + rt.hints + ' hint(s) · ' + rt.review + ' review · ' + rt.responses + ' set answer(s) (' + rt.students + ' student(s))' : '') + imMsg;
+  return parts ? { left: left, msg: msg } : msg;
 }
 /** #130 (Brain answer to #123): when an item's sub-skill tag changes in its file, its past answers follow the item — the rows of
  *  Attempts / Hints / Review / Responses with that qid AND the old sub-skill get the new one (skill too where there is a column),
