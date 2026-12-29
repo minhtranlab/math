@@ -10,7 +10,7 @@ const { TEACHER } = require('./server');
     const stem = p => p.evaluate(() => { const e = [...document.querySelectorAll('.screen.on .stem')][0]; return e ? e.textContent.trim() : ''; });
     const same = (p, w) => p.waitForFunction(x => { const e = document.querySelector('.screen.on .stem'); return e && e.textContent.trim() === x; }, w, { timeout: 20000 }).then(() => true, () => false);
     gas().fresh(); const g = gas().call('tsStart', [TEACHER, CODE, ['TRIG.RT.SIDE_NUM', 'TRIG.BR.READ'], 'E', '', '', 'learn', '', 0, 1]); if (!g.ok) throw new Error('start');
-    const pp = (await E.newPage('ipad')).page; await login(pp, E.url, TEACHER); await pp.evaluate(c => openPresent(c), CODE); await pp.waitForSelector('#tp-learn .lnt'); await pp.waitForSelector('#tp-card .stem');
+    const pp = (await E.newPage('ipad')).page; await login(pp, E.url, TEACHER); await goTab(pp, 'with'); await pp.waitForSelector('[data-wpresent="' + CODE + '"]'); await pp.click('[data-wpresent="' + CODE + '"]'); await pp.waitForSelector('#tp-learn .lnt'); await pp.waitForSelector('#tp-card .stem');
     const sp = (await E.newPage('phone')).page; await login(sp, E.url, CODE); await sp.waitForSelector('#home-list [data-start="teacher"]'); await sp.click('#home-list [data-start="teacher"]'); await sp.waitForSelector('#scr-q.demo .stem');
     E.st.latency = 600; E.st.fnLatency = { tsLearn: 3400, nextQuestion: 3400, submitTry: 3400, tsLive: 2000, tsDemo: 2400 };
     const ready = (p, f) => p.waitForFunction(f, null, { timeout: 15000 });
