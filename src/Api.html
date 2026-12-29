@@ -141,7 +141,7 @@ var API = (function () {
     hwList: function (code, fresh) { return read('hwList', [code, !!fresh]); },
     hwSetStatus: function (code, aid, action) { return run('hwSetStatus', [code, aid, action]); },
     perfNote: function (code, d) { return run('perfNote', [code, d]); },
-    tsState: function (code, student, learn, have) { return run('tsState', learn ? [code, student, true, String(have || '')] : [code, student, false], true); },
+    tsState: function (code, student, learn, have, mode) { return run('tsState', learn ? [code, student, true, String(have || ''), mode || ''] : [code, student, false], true); },
     tsLearn: function (code, student, act, arg, mode) { return run('tsLearn', [code, student, act, arg || '', mode]); },   // #287 Learn new: level · another · student · teacher · next
     tsDemo: function (code, sid) { return read('tsDemo', [code, sid]); },   // #287 the teacher's example on the student's page                   // #239 Control ↔ Present: closing / closed
     createGoal: function (code, spec) { return run('createGoal', [code, spec]); },                    // #219b Daily goal

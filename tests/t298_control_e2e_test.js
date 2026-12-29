@@ -36,6 +36,7 @@ const { TEACHER } = require('./server');
     await w(sp, () => S.cur && S.cur.attempt_id && !S.cur.pending); await w(cp, () => W.ctl.d.current && !W.ctl.d.current.pre && W.ctl.d.current.status === 'open'); check(await stemOf(cp, C) === q1 && await stemOf(sp, '#scr-q .stem') === q1 && await cp.evaluate(() => !document.querySelector('#tc-skip').disabled), 'the same question on the phone; Skip works again');
 
     console.log('4. the student\'s answer ends the round'); await w(sp, () => S.lnPre && S.lnPre.aid === S.cur.attempt_id && S.lnPre.end); await preC();
+    await cp.evaluate(() => { W.ctl.lnPre = null; });                       // Control prepared nothing for this turn (seen live): the example comes with the turn, key included
     await sp.evaluate(() => numBoxSet(document.querySelector('#q-num'), S.spec.k[0])); await sp.click('#q-check'); const t0 = Date.now();
     await cp.waitForFunction(() => /Teacher's turn/.test(document.querySelector('#tc-learn .lnh b').textContent), null, { timeout: 20000 }); const dt = Date.now() - t0, e4 = await stemOf(cp, C); check(dt < 6500 && /TRIG\.BR\.READ/.test(e4) && await keyOk(), 'back to the teacher in ' + dt + ' ms: the next sub-skill\'s example with its key');
     await sp.waitForSelector('#scr-q.demo .stem'); check(await stemOf(sp, '#scr-q .stem') === e4 && await same(pp, Q, e4), 'the same on the phone and Present');

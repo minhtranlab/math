@@ -151,8 +151,9 @@ function tsHeard(m) {
     if (W.ctl && W.ctl.code === m.code && $('#scr-tc').classList.contains('on') && lnOld(W.ctl.d, m.ln)) {
       var mc = W.ctl, lc = lnOf(mc.d), pc = mc.lnPre, ka = String(m.ln).split('|'), hit = null;   // #298 the turn changed on Present / by the student's answer: the prepared question, at once
       if (pc && pc.k === lc.k) { if (m.turn === 'teacher') Object.keys(pc.lv || {}).map(function (L) { return pc.lv[L]; }).concat([pc.t, pc.nxt]).forEach(function (x) { if (x && x.aid === ka[2]) hit = x; }); else if (lc.turn === 'teacher' && String(lc.k).split('|')[1] === ka[1]) hit = pc.s; }
+      if (!hit && m.turn === 'teacher' && m.demo && m.demo.answer) hit = m.demo;                   // the example came with the turn, key included
       if (hit) { lnFastDraw(mc, m.ln, m.turn, hit, m.turn === 'teacher' ? 'demo' : 'open'); if (m.turn === 'teacher') setTimeout(function () { if (W.ctl === mc && !mc.lnBusy) controlLoad(); }, 6000); }
-      else if (!m.pend) controlLoad();
+      else if (!m.pend && !mc.lnLoad) { mc.lnLoad = true; controlLoad().then(function () { mc.lnLoad = false; }); }   // one load at a time
     }
     if (W.pres && W.pres.code === m.code && $('#scr-tp').classList.contains('on') && lnOld(W.pres.d, m.ln)) {
       var me = W.pres, l = lnOf(me.d), p = me.lnPre, same = String(l.k).split('|')[1] === String(m.ln).split('|')[1];   // #296 the content came with the turn, or was fetched before
@@ -238,7 +239,7 @@ setInterval(function () {
   if (!code || !sid || TS_ST_BUSY) return; TS_ST_N++; var lnNow = !!lnOf(ctl ? W.ctl.d : W.pres.d); if (TS_ST_N % (lnNow ? 2 : 6)) return;   // every 5 s; Learn new every 1.7 s (#287, #296)
   TS_ST_BUSY = true;
   var ld = lnOf(ctl ? W.ctl.d : W.pres.d), wb = ctl ? W.ctl : W.pres;           // #287
-  API.tsState(S.teacher, code, !!ld, ld && pre ? ld.k : null).then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln) tsHeard({ code: code, ln: s.ln.k, turn: s.ln.turn, demo: s.demo, pend: s.pend }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
+  API.tsState(S.teacher, code, !!ld, ld ? ld.k : null, ctl ? 'control' : '').then(function (s) { TS_ST_BUSY = false; if (ld && !wb.lnBusy && s && s.sid === sid && s.st === 'open' && s.ln) tsHeard({ code: code, ln: s.ln.k, turn: s.ln.turn, demo: s.demo, pend: s.pend }); if (s && s.sid === sid && (s.st === 'closing' || s.st === 'closed')) tsHeard({ code: code, st: s.st }); }).catch(function () { TS_ST_BUSY = false; });
 }, 830);
 var TS_ST_BUSY = false, TS_ST_N = 0;
 

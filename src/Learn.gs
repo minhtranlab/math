@@ -164,6 +164,11 @@ function lnPushed_(c, v, have) {
   try { var p = JSON.parse(cacheGetBig_('msb_lnq_' + c) || 'null'); return p && p.k === v.ln.k ? p.q : null; } catch (e) { return null; }
 }
 function lnItem_(p, c) { if (!p) return null; var q = lnDemoQ_(p.qid, c), r = questionRow_(p.qid) || {}; return q ? { aid: newId_('A'), qid: p.qid, lv: p.level, q: q, sub_id: clean_(r.subskill), n_ex: nExamples_(clean_(r.subskill)) } : null; }
+/** #298 Control only: a prepared question with its key and hint. Never in a cache or an answer that the student's page reads. */
+function lnFull_(x, qid, c) {
+  var q = x && libQuestion_(qid), r = x && questionRow_(qid) || {}; if (!q) return null;
+  return { aid: x.aid || '', qid: qid, lv: x.lv || clean_(r.difficulty).toUpperCase(), q: x.q, sub_id: clean_(r.subskill), n_ex: x.n_ex || 0, name: subskillName_(clean_(r.subskill)), answer: answerText_(q, c), hint_html: q.hint_html || '', ref: examOf_(q) ? teacherSrc_(q) : '', pack: packLabel_(q) };
+}
 /** Browser call (student page: student = ''; Present / Control: the student's code): what comes next, for the turn on screen.
  *  Read only, no lock. {ok, k, …} · {ok: false, wait} = the turn is just changing, ask again. */
 function lnPre(code, student, sid, mode) {
@@ -177,7 +182,7 @@ function lnPre(code, student, sid, mode) {
     var p2 = lnPreGet_(c); if (p2 && p2.sid === v.sid && p2.k === v.ln.k) p = p2; else cachePutBig_(lnPreKey_(c), JSON.stringify(p));   // both screens hold the same choice
   }
   if (tch && mode === 'control') {                                             // #298 Control shows the key + hint too: added here, never in the cache the student's page reads from
-    var full = function (x, qid) { var q = x && libQuestion_(qid), r = x && questionRow_(qid) || {}; if (!q) return null; return { aid: x.aid || '', qid: qid, lv: x.lv || clean_(r.difficulty).toUpperCase(), q: x.q, sub_id: clean_(r.subskill), n_ex: x.n_ex || 0, name: subskillName_(clean_(r.subskill)), answer: answerText_(q, c), hint_html: q.hint_html || '', ref: examOf_(q) ? teacherSrc_(q) : '', pack: packLabel_(q) }; }, lvs = {};
+    var full = function (x, qid) { return lnFull_(x, qid, c); }, lvs = {};
     Object.keys(p.lv || {}).forEach(function (L) { lvs[L] = p.lv[L] ? full(p.lv[L], p.lv[L].qid) : null; });
     return { ok: true, k: p.k, turn: p.turn, s: p.s ? full({ q: p.s.q }, p.s.q.qid) : null, lv: p.lv ? lvs : undefined, cur: p.cur, t: p.t ? full(p.t, p.t.qid) : null, nxt: p.nxt ? full(p.nxt, p.nxt.qid) : null };
   }

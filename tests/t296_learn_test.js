@@ -28,6 +28,8 @@ check(d.current.qid === p.lv.M.qid && d.current.attempt_id === p.lv.M.aid && att
 let v = st(); check(!v.pend && v.ln.k === 'T|0|' + p.lv.M.aid && d.session.learn.k === v.ln.k, 'after the save: the same k, no longer pending');
 check(call('tsPlanV', STU, true, 'old').demo.qid === p.lv.M.qid && !call('tsPlanV', STU, true, v.ln.k).demo, 'the phone\'s poll brings the example only when it shows another one');
 check(call('tsState', TEACHER, STU, true, 'old').demo.qid === p.lv.M.qid, 'Present\'s poll too');
+{ const x = call('tsState', TEACHER, STU, true, 'old', 'control').demo; check(x.q.qid === p.lv.M.qid && x.aid === p.lv.M.aid && x.answer && !!x.answer.html, '#298 Control\'s poll: with the key'); }
+check(!/"answer"|hint_html/.test(JSON.stringify([call('tsPlanV', STU, true, 'old'), call('tsState', TEACHER, STU, true, 'old', '')])), '#298 never on the student\'s page or Present');
 d = act('another'); check(d.ok !== false && call('tsPlanV', STU, true, 'x').demo.qid === d.current.qid, 'pressed before anything was prepared for this turn: works as before, the content still goes with the turn');
 
 console.log("3. Student's turn");

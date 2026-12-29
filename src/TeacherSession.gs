@@ -52,9 +52,9 @@ function tsStatePut_(ts, st, aid) {
   if (o.ln) try { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(o)); } catch (e) {}
 }
 /** Browser call (Control / Present, every 5 s while a practice is on screen): {sid, st: open | closing | closed}. Cache only. */
-function tsState(code, student, learn, have) {
+function tsState(code, student, learn, have, mode) {
   cachedReads_(); requireTeacher_(code);
-  if (learn) { var lv = lnCached_(student) || { sid: '', st: 'open' }, dq = lnPushed_(normCode_(student), lv, have); if (dq) lv.demo = dq; return lv; }   // #287 · #296 + the example itself
+  if (learn) { var lv = lnCached_(student) || { sid: '', st: 'open' }, dq = lnPushed_(normCode_(student), lv, have); if (dq) lv.demo = mode === 'control' ? lnFull_({ aid: String(lv.ln.k).split('|')[2], q: dq }, dq.qid, normCode_(student)) : dq; return lv; }   // #287 · #296 + the example itself (#298 Control: with its key)
   var v = null; try { v = JSON.parse(CacheService.getScriptCache().get('msb_tsst_' + normCode_(student)) || 'null'); } catch (e) { v = null; }
   return v || { sid: '', st: 'open' };
 }
