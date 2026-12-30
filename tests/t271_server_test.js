@@ -76,7 +76,7 @@ const ids = new Set(C.SKILLMAP_.rows.map(r => r.subskill));
 const NEW = ['ALG.EXPR.HCF', 'ALG.INEQ.LP', 'FUN.PRAC.LINREL', 'GEO2.MEAS.ALGEBRA', 'GEO2.MEAS.SCALE', 'NUM.FRAC.DOPS', 'NUM.TYPE.DIR', 'NUM.TYPE.WHOLE', 'PROB.COMB.OR', 'PROB.COMB.TWOWAY', 'PROB.MIX.ALL'];
 check(NEW.every(i => ids.has(i)) && ids.size === 400, 'Skills.gs: the 11 new sub-skills are in, 400 in all');
 check(!ids.has('PROB.COMB.FTREE'), 'probability v2: FTREE gone');
-check(C.PRESETS_.version === '1.9', 'Presets 1.9');
+check(C.PRESETS_.version === '1.9.1', 'Presets 1.9.1 (#299)');
 const course = l => C.PRESETS_.courses.find(c => c.label === l);
 const su = course('SSIS G9 GSP'), g9 = course('G9 Extended'), ap = course('AP Precalculus');
 check(su && ['GEO2.SIM.TESTS', 'GEO2.SIM.VOL', 'PROB.COMB.OR', 'PROB.MIX.ALL'].every(i => su.subs.indexOf(i) >= 0 && su.units.subs[i]), 'SSIS G9 GSP: + GEO2.SIM.* and Probability v2, each with a unit');

@@ -79,7 +79,7 @@ for c in P['courses']:
             inherited.append('%s→%s' % (i, out[prev][0]))
             continue
         u, o = subs[i]
-        out[i] = [u, int(o) if o != 9999 else n + 1]
+        out[i] = [u, (int(o) if float(o).is_integer() else o) if o != 9999 else n + 1]   # #299 an order like 71.1 (added right after 71) is kept
     extra = sorted(set(subs) - set(c['subs']))
     used = sorted(set(v[0] for v in out.values()), key=lambda x: (float(x), x))
     c['units'] = {'names': {u: names.get(u, '') for u in used}, 'subs': out}

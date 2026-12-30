@@ -144,6 +144,46 @@ function pathUnitsFill_() {
   });
   return 'path units: ' + (who.length ? who.join(', ') : 'none to fill');
 }
+/** #299 (Minh 29/12 21:30, once at the update) linear inequalities join the paths of the two G9 courses, right after the
+ *  linear-equation lines: every student whose path holds (nearly) the whole course as it was (≥ 90 % of its other sub-skills —
+ *  the other courses share at most about half) gets the new sub-skills as Paths rows; their units follow the course's units
+ *  when they were the course's units, else the new sub-skills join the unit of ALG.LIN.SUBJ right after it. ONCE (script property):
+ *  a later update never adds them again, so a path Minh changes by hand stays as he left it. */
+var PATH_ADD_299_ = { after: 'ALG.LIN.SUBJ', add: ['ALG.INEQ.SOLVE', 'ALG.INEQ.DOUBLE', 'ALG.INEQ.FORM'], courses: ['G9 Extended', 'SSIS G9 GSP'] };
+function pathAdd299_() {
+  var pr = PropertiesService.getScriptProperties(), DONE = 'MSB_PATH_ADD_299';
+  if (pr.getProperty(DONE)) return 'paths #299: done before (' + pr.getProperty(DONE) + ')';   // once only: a later hand change of a path stays
+  var A = PATH_ADD_299_, isAdd = function (x) { return A.add.indexOf(x) >= 0; }, idx = skillIdx_();
+  if (A.add.some(function (x) { return !idx.sub[x]; })) return 'paths #299: inequality sub-skills not in the skill map — nothing done';
+  var cs = (PRESETS_.courses || []).filter(function (c) { return A.courses.indexOf(c.label) >= 0 && A.add.every(function (x) { return c.subs.indexOf(x) >= 0; }); });
+  var add = [], n = {}, units = 0;
+  dataRows_(TAB.STUDENTS).forEach(function (st) {
+    var code = normCode_(st.student_code); if (!code) return;
+    var path = pathSubskills_(code), has = {}; path.forEach(function (x) { has[x] = 1; });
+    var co = cs.filter(function (c) { var old = c.subs.filter(function (x) { return !isAdd(x); }); return old.filter(function (x) { return has[x]; }).length >= 0.9 * old.length; })[0];
+    if (!co) return;
+    var miss = A.add.filter(function (x) { return !has[x]; }); if (!miss.length) return;
+    var off = {}; dataRows_(TAB.PATHS).forEach(function (r) { if (normCode_(r.student_code) === code && isAdd(clean_(r.target_id))) off[clean_(r.target_id)] = r; });
+    miss.forEach(function (x) {
+      if (off[x]) dataUpdate_(TAB.PATHS, off[x]._row, { active: 'Yes', note: 'linear inequalities (#299, Minh 29/12)' });
+      else add.push({ student_code: code, target_type: 'subskill', target_id: txt_(x), active: 'Yes', added_at: nowIso_(), added_by: 'update #299', note: 'linear inequalities right after the linear-equation lines (Minh 29/12)' });
+    });
+    var u = plUnitsJson_(st), cu = co.units || { names: {}, subs: {} };
+    if (Object.keys(u.subs).length) {
+      var oldU = {}; Object.keys(cu.subs).forEach(function (k) { if (!isAdd(k)) oldU[k] = cu.subs[k]; });
+      var same = Object.keys(oldU).length === Object.keys(u.subs).filter(function (k) { return !isAdd(k); }).length && Object.keys(oldU).every(function (k) { return u.subs[k] && String(u.subs[k][0]) === String(oldU[k][0]) && Number(u.subs[k][1]) === Number(oldU[k][1]); });
+      var nu;
+      if (same) nu = JSON.parse(JSON.stringify(cu));
+      else if (u.subs[A.after]) { nu = { names: u.names, subs: {} }; Object.keys(u.subs).forEach(function (k) { nu.subs[k] = u.subs[k]; if (k === A.after) A.add.forEach(function (x, i) { if (!u.subs[x]) nu.subs[x] = [String(u.subs[k][0]), Math.round((Number(u.subs[k][1]) + (i + 1) / 10) * 10) / 10]; }); }); }
+      if (nu) { dataUpdate_(TAB.STUDENTS, st._row, { path_units: JSON.stringify(nu) }); units++; }
+    }
+    n[co.label] = (n[co.label] || 0) + 1;
+  });
+  dataAppend_(TAB.PATHS, add);
+  pr.setProperty(DONE, nowIso_());
+  var who = Object.keys(n).map(function (k) { return k + ' ' + n[k]; }).join(', ');
+  return 'paths #299: inequalities added for ' + (who || 'no student') + ' (' + add.length + ' row(s), ' + units + ' unit list(s))';
+}
 function pathsExpand_() {
   var idx = skillIdx_(), bySt = {}, n = 0, add = [];
   dataRows_(TAB.PATHS).forEach(function (r) {

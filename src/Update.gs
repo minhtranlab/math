@@ -49,7 +49,7 @@ function doUpdate_() {
   var steps = [['tabs', ensureTabs_], ['settings', ensureSettingsRows_], ['texts', syncSheetTexts_], ['time norms', ensureTimeNorms_], ['skills', syncSkills_],
                ['images', function () { return syncImages_(Math.max(UPDATE_STEP_MIN_MS_, timeLeft())); }],
                ['library', function () { return syncLibrary_({ parts: true, ms: Math.max(UPDATE_STEP_MIN_MS_, timeLeft() - 30000) }); }],
-               ['examples', syncExamples_], ['paths', pathsExpand_], ['units', pathUnitsFill_], ['scores', rebuildStatuses_], ['check', checkSheet_], ['cache', flushTabCache_], ['index', qIndexWarm_], ['warm', function () { libIndex_(true); return 'library index: ' + Object.keys(libIndex_()).length + ' files'; }]];   // #51 warm after a deploy
+               ['examples', syncExamples_], ['paths', pathsExpand_], ['paths299', pathAdd299_], ['units', pathUnitsFill_], ['scores', rebuildStatuses_], ['check', checkSheet_], ['cache', flushTabCache_], ['index', qIndexWarm_], ['warm', function () { libIndex_(true); return 'library index: ' + Object.keys(libIndex_()).length + ' files'; }]];   // #51 warm after a deploy
   var place = updatePlace_(), notes = [], failed = 0, log = [], stop = '', ran = 0;
   place.parts = (place.parts || 0) + 1;
   _forceFresh = true; freshReads_();

@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.61.1 (2026-12-29, #298: Control gets the example with the turn; Control is fast, equal fractions and expressions count, ratio answers, new proof reasons)';
+var APP_VERSION = 'v0.62.0 (2026-12-30, #299: 1,734 new questions, linear inequalities on the G9 paths, answer shapes: (5, 1), positive exponents, line forms, one inequality, simplified points / lists / π / bounds, 1:2 lists, \\% \\$)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
