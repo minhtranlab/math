@@ -51,7 +51,7 @@ run(X('\\frac{\\ln(x)}{2}'), [['ln(√x)', R], ['0.5ln x', R], ['ln(x/2)', W]]);
 run(X('\\sqrt[3]{x}'), [['∛x', R], ['\\sqrt[3]{x}', R], ['x^(1/3)', R], ['√x', W], ['∜x', W], ['\\sqrt{x}', W]]);
 run(X('\\sqrt[6]{x}'), [['\\sqrt[6]{x}', R], ['x^{1/6}', R], ['√(∛x)', R], ['\\sqrt[3]{x}', W]]);
 run(X('15\\left(\\sqrt[6]{\\frac{1}{5}}\\right)^{x-4}'), [['15(\\sqrt[6]{1/5})^{x-4}', R], ['15(1/5)^((x-4)/6)', R], ['15(\\sqrt[6]{5})^{x-4}', W], ['15(1/5)^(x-4)', W]]);
-run(V('-2'), [['∛(-8)', R], ['\\sqrt[3]{-8}', R], ['-2', R], ['2', W]]);
+run(V('-2'), [['∛(-8)', FM], ['\\sqrt[3]{-8}', FM], ['-2', R], ['2', W]]);   // #306 (2h, 2j) the root typed back: a calculation, not the number
 run(q({ type: 'exact', form: 'surd', latex: '3\\sqrt[3]{2}' }), [['3∛2', R], ['3\\sqrt[3]{2}', R], ['∛54', FM], ['\\sqrt[3]{54}', FM], ['3√2', W], ['3.78', W]]);
 run(q({ type: 'exact', form: 'surd', latex: '2\\sqrt[5]{2}' }), [['2\\sqrt[5]{2}', R], ['\\sqrt[5]{64}', FM], ['2∛2', W]]);
 // ---- 5. intervals: unions, open / closed, x ≠ a (#136b c)

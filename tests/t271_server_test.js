@@ -29,9 +29,9 @@ const d2 = num('FX-D2', '12.096', 'Convert to decimal form: twelve and ninety si
 const d3 = num('FX-D3', '1.1875', 'Write \\(1\\frac{3}{16}\\) as a decimal.', 'plain_number');
 [['1.1875', 'right'], ['1 3/16', 'form:decimal'], ['19/16', 'form:decimal']].forEach(([a, w]) => t(d3, a, w));
 const d4 = num('FX-D4', '0.6', 'Write the fraction as a decimal.', 'decimal');
-[['0.6', 'right'], ['.6', 'right'], ['3/5', 'form:decimal'], ['0.6 kg', 'right']].forEach(([a, w]) => t(d4, a, w));
+[['0.6', 'right'], ['.6', 'right'], ['3/5', 'form:decimal'], ['0.6 kg', 'form:no_unit']].forEach(([a, w]) => t(d4, a, w));
 const n1 = num('FX-N1', '300', 'Write 3×10² as an ordinary number.', 'plain_number');
-[['300', 'right'], ['300 cm', 'right'], ['3×10^2', 'form:plain_number'], ['299 1/1', 'form:plain_number']].forEach(([a, w]) => t(n1, a, w));
+[['300', 'right'], ['300 cm', 'form:no_unit'], ['3×10^2', 'form:plain_number'], ['299 1/1', 'form:plain_number']].forEach(([a, w]) => t(n1, a, w));
 const n2 = num('FX-N2', '1500', 'How many tickets were sold?');
 check(!srv.answerSpec_(n2).pf, 'no "decimal" words in the stem → no form check');
 [['1500', 'right'], ['1,500', 'right'], ['1 500', 'right']].forEach(([a, w]) => t(n2, a, w));

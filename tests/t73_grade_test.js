@@ -18,7 +18,7 @@ function run(item, list) {
 }
 const R = 'right', FM = 'form', W = 'wrong';
 // ---- surds
-run(q({ type: 'exact', form: 'surd', latex: '4\\sqrt{3}', value: 4 * Math.sqrt(3) }), [['4\\sqrt{3}', R], ['4√3', R], ['4 sqrt 3', R], ['4sqrt(3)', R], ['4*√3', R], ['√3×4', R], ['\\sqrt{48}', FM], ['√48', FM], ['2√12', FM], ['6.928203230', W], ['6.93', W], ['4√2', W], ['3√4', W], ['', W], ['abc', W], ['4√3 cm', R], ['x = 4√3', R], ['-4√3', W]]);
+run(q({ type: 'exact', form: 'surd', latex: '4\\sqrt{3}', value: 4 * Math.sqrt(3) }), [['4\\sqrt{3}', R], ['4√3', R], ['4 sqrt 3', R], ['4sqrt(3)', R], ['4*√3', R], ['√3×4', R], ['\\sqrt{48}', FM], ['√48', FM], ['2√12', FM], ['6.928203230', W], ['6.93', W], ['4√2', W], ['3√4', W], ['', W], ['abc', W], ['4√3 cm', FM], ['x = 4√3', R], ['-4√3', W]]);
 run(q({ type: 'exact', form: 'surd', latex: '2+\\sqrt{7}' }), [['2+√7', R], ['√7+2', R], ['2 + \\sqrt{7}', R], ['2+√28/2', FM], ['4.645751311', W], ['2-√7', W]]);
 run(q({ type: 'exact', form: 'surd', latex: '\\frac{3\\sqrt{2}}{4}' }, { stem_html: '<p>Rationalise the denominator of 3/(2√2).</p>' }), [['\\frac{3\\sqrt{2}}{4}', R], ['3√2/4', R], ['(3√2)/4', R], ['3/(2√2)', FM], ['\\frac{3}{2\\sqrt{2}}', FM], ['6√2/8', FM], ['\\frac{6\\sqrt{2}}{8}', FM], ['√18/4', FM], ['0.75√2', FM], ['1.06066', W]]);
 run(q({ type: 'exact', form: 'surd', latex: '\\frac{\\sqrt{2}}{2}' }), [['√2/2', R], ['1/√2', R], ['\\frac{1}{\\sqrt{2}}', R], ['2/√8', FM]]);
@@ -29,7 +29,7 @@ run(q({ type: 'exact', form: 'surd', latex: '5' }), [['5', R], ['√25', FM], ['
 run(q({ type: 'exact', form: 'fraction', latex: '\\frac{5}{7}' }), [['\\frac{5}{7}', R], ['5/7', R], ['5 / 7', R], ['(5)/(7)', R], ['10/14', R], ['\\frac{10}{14}', R], ['0.7142857142857143', FM], ['0.714', W], ['5/8', W], ['-5/7', W], ['5:7', W], ['7/5', W]]);
 run(q({ type: 'exact', form: 'fraction', latex: '-\\frac{3}{4}' }), [['-3/4', R], ['−3/4', R], ['-\\frac{3}{4}', R], ['\\frac{-3}{4}', R], ['-6/8', R], ['-0.75', R], ['3/4', W]]);
 run(q({ type: 'exact', form: 'fraction', latex: '3\\frac{1}{12}' }), [['3\\frac{1}{12}', R], ['3 1/12', R], ['37/12', R], ['\\frac{37}{12}', R], ['3 2/24', FM], ['74/24', R], ['3.0833333333333335', FM], ['3 1/13', W], ['31/12', W], ['3\\frac{12}{1}', W]]);
-run(q({ type: 'exact', form: 'fraction', latex: '4' }), [['4', R], ['8/2', R], ['4.0', R], ['\\frac{4}{1}', FM], ['5', W]]);
+run(q({ type: 'exact', form: 'fraction', latex: '4' }), [['4', R], ['8/2', FM], ['4.0', R], ['\\frac{4}{1}', FM], ['5', W]]);
 // ---- standard form
 run(q({ type: 'exact', form: 'standard_form', latex: '3\\times10^{5}' }), [['3\\times10^{5}', R], ['3×10^5', R], ['3x10^5', R], ['3 x 10^5', R], ['3*10^5', R], ['3·10⁵', R], ['3\\cdot10^{5}', R], ['300000', FM], ['300 000', FM], ['30\\times10^{4}', FM], ['0.3×10^6', FM], ['3×10^6', W], ['3e5', W]]);
 run(q({ type: 'exact', form: 'standard_form', latex: '2.5\\times10^{-4}' }), [['2.5\\times10^{-4}', R], ['2.5×10^-4', R], ['2.5×10⁻⁴', R], ['2.5*10^(-4)', R], ['0.00025', FM], ['25×10^-5', FM], ['2.5×10^4', W]]);
@@ -66,7 +66,7 @@ run(iv('6.5\\le h<7.5', [[6.5, 7.5, 'closed', 'open']], ['h']), [['6.5 ≤ h < 7
   ['6.5 < h ≤ 7.5', W], ['6.5 ≤ h ≤ 7.5', W], ['[6.5, 7.5]', W], ['6.5 ≤ x < 7.5', W], ['6.4 ≤ h < 7.5', W]]);
 run(iv('3950\\le p\\le 4049', [[3950, 4049, 'closed', 'closed']], ['p']), [['3950 ≤ p ≤ 4049', R], ['3950<=p<=4049', R], ['[3950, 4049]', R], ['3950 ≤ p < 4050', W]]);
 run(iv('y\\ge 6', [[6, 'inf', 'closed', 'open']], ['y', 'f(x)']), [['y ≥ 6', R], ['y>=6', R], ['f(x) ≥ 6', R], ['f(x)\\ge6', R], ['[6, ∞)', R], ['\\left[6,\\infty\\right)', R], ['6 ≤ y', R], ['y > 6', W], ['(6, ∞)', W], ['x ≥ 6', W]]);
-run(iv('-\\frac{4}{3}\\le x\\le\\frac{4}{3}', [[-4 / 3, 4 / 3, 'closed', 'closed']], ['x']), [['-4/3 ≤ x ≤ 4/3', R], ['-\\frac{4}{3}\\le x\\le\\frac{4}{3}', R], ['[-4/3, 4/3]', R], ['-1 1/3 ≤ x ≤ 1 1/3', W], ['-1.33 ≤ x ≤ 1.33', W]]);
+run(iv('-\\frac{4}{3}\\le x\\le\\frac{4}{3}', [[-4 / 3, 4 / 3, 'closed', 'closed']], ['x']), [['-4/3 ≤ x ≤ 4/3', R], ['-\\frac{4}{3}\\le x\\le\\frac{4}{3}', R], ['[-4/3, 4/3]', R], ['-1 1/3 ≤ x ≤ 1 1/3', FM], ['-1.33 ≤ x ≤ 1.33', W]]);
 run(iv('x<1', [['-inf', 1, 'open', 'open']], ['x']), [['x < 1', R], ['1 > x', R], ['(-∞, 1)', R], ['x ≤ 1', W], ['x > 1', W]]);
 
 console.log(`t73 grading: ${P} passed, ${F} failed (each case = server + page copy)`);

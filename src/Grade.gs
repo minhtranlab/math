@@ -259,8 +259,11 @@ function msbRatio_(answer, key) {
   var m = /^\s*(\d+(?:\.\d+)?)\s*(?::|∶)\s*(\d+(?:\.\d+)?)\s*$/.exec(String(answer === undefined || answer === null ? '' : answer).replace(/\\colon|\\mathbin\{:\}/g, ':')); if (!m || Number(m[2]) === 0) return false;
   return msbValEq_(m[1] + '/' + m[2], key);
 }
-function msbGrade_(spec, answer) {
-  answer = msbUnitStrip_(spec, answer);
+/** #306 ONE GRADER: every place that grades (practice, Learn new, sets, placement, homework Submit, fix, page copies) calls
+ *  msbGradeX_. msbGrade_ is kept only as a thin wrapper (= msbGradeX_(…).ok) for old callers; the value matcher below is
+ *  msbGradeCore_, called by msbGradeX_ alone. */
+function msbGrade_(spec, answer) { return msbGradeX_(spec, answer).ok; }
+function msbGradeCore_(spec, answer) {                                         // the answer is already through msbUnitStrip_ (msbGradeX_)
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return false;
   if (spec.y === 'exact' || spec.y === 'xlist' || spec.y === 'interval' || spec.y === 'equation' || spec.y === 'eqlist' || spec.y === 'coord') return msbGradeX_(spec, answer).ok;   // #111 eqlist · #73 ("simplest form" = not right yet) · #98
   var keys = Array.isArray(spec.k) ? spec.k : [spec.k];
@@ -276,6 +279,72 @@ function msbGrade_(spec, answer) {
   return keys.some(function (k) { return msbNumMatch_(answer, k, spec.r) || (spec.c3 && msbC3_(answer, k)) || ((msbParseNum_(k) === null || /frac/.test(k)) && msbValEq_(answer, k)) || (spec.ex === 1 && msbExprEq_(answer, k)) || (spec.rt && msbRatio_(answer, k)); });   // #298 ex: an expression equal to the key · rt: 1:2 for 1/2 · #275 c3 · #123 an accepted "\\sqrt{41}" / "\\frac{29}{12}" by value
 }
 
+/* ===== #306 one rule for typed units (2e, 2i), variable prefixes (2d) and plain numbers (2h) — page and server alike ===== */
+/** #306 a typed unit word / sign → its family ('' = not a unit). Powers are ignored (cm² = cm³ = cm: the base unit decides). */
+function msbUnitFam_(w) {
+  var t = String(w || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/\.$/, '').replace(/(²|³|\^2|\^3|\^\{2\}|\^\{3\})/g, '').replace(/^(sq|square|cubic|cu)\.? /, '').trim();
+  var F = { mm: 'mm', millimetre: 'mm', millimeter: 'mm', millimetres: 'mm', millimeters: 'mm', cm: 'cm', centimetre: 'cm', centimeter: 'cm', centimetres: 'cm', centimeters: 'cm',
+    m: 'm', metre: 'm', meter: 'm', metres: 'm', meters: 'm', km: 'km', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', mi: 'mi', mile: 'mi', miles: 'mi',
+    ft: 'ft', foot: 'ft', feet: 'ft', inch: 'in', inches: 'in', yd: 'yd', yard: 'yd', yards: 'yd', ml: 'ml', millilitre: 'ml', milliliter: 'ml', millilitres: 'ml', milliliters: 'ml',
+    l: 'l', litre: 'l', liter: 'l', litres: 'l', liters: 'l', mg: 'mg', g: 'g', gram: 'g', grams: 'g', kg: 'kg', kilogram: 'kg', kilograms: 'kg', tonne: 't', tonnes: 't',
+    s: 's', sec: 's', secs: 's', second: 's', seconds: 's', min: 'min', mins: 'min', minute: 'min', minutes: 'min', h: 'h', hr: 'h', hrs: 'h', hour: 'h', hours: 'h',
+    day: 'day', days: 'day', week: 'week', weeks: 'week', month: 'month', months: 'month', year: 'year', years: 'year', yr: 'year', yrs: 'year',
+    '°': 'deg', 'º': 'deg', deg: 'deg', degree: 'deg', degrees: 'deg', rad: 'rad', radian: 'rad', radians: 'rad', '°c': 'degC', 'ºc': 'degC', c: 'degC', '°f': 'degF', 'ºf': 'degF',
+    '%': 'pct', percent: 'pct', '£': 'gbp', pound: 'gbp', pounds: 'gbp', '$': 'usd', dollar: 'usd', dollars: 'usd', '€': 'eur', euro: 'eur', euros: 'eur',
+    'km/h': 'km/h', kmh: 'km/h', kph: 'km/h', mph: 'mph', 'm/s': 'm/s', 'g/cm': 'g/cm', 'kg/m': 'kg/m', 'km/h': 'km/h',
+    unit: 'units', units: 'units', u: 'units' };
+  return F[t] || '';
+}
+/** #306 an answer (one list element) → {u: the typed unit family ('' = none), b: the text without it}. Reads MathQuill too
+ *  (\text{cm}, \ , ^{\circ}, \%, \$). A leading money sign counts as the unit. */
+function msbUnitTok_(s) {
+  var t = String(s === undefined || s === null ? '' : s).replace(/\\(?:text|mathrm|operatorname)\s*\{\s*([^{}]*?)\s*\}/g, ' $1').replace(/\^\s*\{?\s*\\circ\s*\}?|\\circ|\\degree/g, '°')
+    .replace(/\\%/g, '%').replace(/\\\$/g, '$').replace(/\\[,;!: ]/g, ' ').replace(/\^\s*\{\s*([23])\s*\}/g, '^$1').replace(/\s+/g, ' ').trim();
+  var u = '', m = /^([+-]?)\s*([£$€])\s*/.exec(t);
+  if (m) { u = msbUnitFam_(m[2]); t = (m[1] + t.slice(m[0].length)).trim(); }
+  var e = /(^|[\d.)}⦄π]|\s)\s*((?:sq\.?\s|square\s|cubic\s)?(?:[a-zA-Z]{1,12}(?:\/[a-zA-Z]{1,3})?|[°º]\s*[cCfF]?|%|£|\$|€)(?:²|³|\^[23])?)\s*\.?\s*$/.exec(t);
+  var f = e ? msbUnitFam_(e[2]) : '';
+  if (f && e.index + e[1].length > 0) { t = t.slice(0, e.index + e[1].length).trim(); u = u && u !== f ? u + '+' + f : f; }
+  return { u: u, b: t };
+}
+/** #306 (2e, 2i) ONE unit rule: the item's own unit may be typed or left out (spec.uu = its families from the answer unit, the box
+ *  label, the key, the stem and the figure text; "units" always fine); another unit is wrong. An item with no unit anywhere:
+ *  a typed unit (0.026%, 20 kg) → 'nounit' = right number → "type the number only" (nudge), wrong number → wrong. A picture
+ *  figure (spec.ui, labels unreadable) does not judge a length / area / volume / angle / mass / time unit. → true = fine. */
+function msbUnitOk_(spec, el) {
+  var u = msbUnitTok_(el).u; if (!u || u === 'units') return true;
+  if (/\+/.test(u)) return false;                                               // £5 kg: two units
+  var U = spec.uu || [];
+  if (U.indexOf(u) >= 0) return true;
+  if (u === 'deg' && (U.indexOf('degC') >= 0 || U.indexOf('degF') >= 0)) return true;
+  if (/\//.test(u) && u.split('/').every(function (p) { return U.indexOf(p) >= 0 || U.indexOf(u) >= 0; })) return true;   // km/h when the stem says km and h
+  if (spec.ui && !U.length && /^(mm|cm|m|km|mi|ft|in|yd|ml|l|mg|g|kg|t|s|min|h|deg)$/.test(u)) return true;
+  return U.length ? false : 'nounit';
+}
+/** #306 (2d) the variable letter typed in front ("x = 4", "\theta=30", "x_{1} = 2") → that letter in lower case; '' when none
+ *  (a word such as "angle =" is not judged). */
+function msbPreLet_(el) {
+  var t = String(el === undefined || el === null ? '' : el).replace(/\\left|\\right/g, '').replace(/\\(theta|alpha|beta|gamma|phi)\b\s*/g, function (m, w) { return { theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', phi: 'φ' }[w]; }).trim();
+  var m = /^([a-zA-Zθαβγφ])\s*(?:_\s*\{?\s*\w+\s*\}?|[₀-₉]+)?\s*=(?!=)/.exec(t);
+  return m ? m[1].toLowerCase() : '';
+}
+/** #306 the answer without a leading "x =" / money sign and a trailing unit: the value as written (for the plain-number check). */
+function msbBare_(s) {
+  var t = String(s === undefined || s === null ? '' : s).replace(/^\s*(?:[a-zA-Zθ]{1,6}|\\theta)\s*(?:_\s*\{?\s*\w+\s*\}?)?\s*=\s*/, '');
+  return msbUnitTok_(t).b;
+}
+/** #306 every element of the answer passes the unit (2e, 2i) and prefix (2d) rules of this item. Only for items whose spec carries
+ *  them (answerSpec_ sets uu / vl); equations, intervals and points read letters their own way. */
+function msbTypedOk_(spec, answer) {
+  if (!spec || spec.t !== 'num' || /^(equation|eqlist|interval|coord)$/.test(spec.y || '')) return true;
+  var els = /list$/.test(spec.y || '') ? msbSplit_(String(answer)) : [String(answer)], res = true;
+  for (var i = 0; i < els.length; i++) {
+    if (spec.vl !== undefined) { var L = msbPreLet_(els[i]); if (L && String(spec.vl).indexOf(L) < 0) return false; }
+    var u = spec.uu === undefined ? true : msbUnitOk_(spec, els[i].replace(/^\s*(?:[a-zA-Zθ]{1,6}|\\theta)\s*(?:_\s*\{?\s*\w+\s*\}?)?\s*=\s*/, ''));
+    if (u === false) return false; if (u === 'nounit') res = 'nounit';
+  }
+  return res;
+}
 /* ===== #73 (BRAIN §5 #95) answer types "exact" (surd / fraction / standard_form / expression + shapes) and "interval" ===== */
 /** The text a student sends (MathQuill LaTeX or typed: 3√2, 5/7, 3×10⁵, x <= 2, (-inf, -2) U (3, inf)) → one plain form:
  *  √ ÷ × ≤ ≥ ∞ ∪ ± π; LaTeX groups \frac{a}{b} → ⦃a⦄/⦃b⦄, x^{2} → x^⦃2⦄, \sqrt{3} → √⦃3⦄ (⦃ ⦄ = a group the student did not
@@ -851,6 +920,10 @@ function msbFormText_(fm) {
   if (fm === 'line_point_slope') return 'Right line — now write it in point-slope form y − y₁ = m(x − x₁).';
   if (fm === 'one_inequality') return 'Right values — now write them as one inequality.';   // #299 4(e)
   if (fm === 'positive_exponents') return 'Right value — now write it with positive exponents only.';   // #299 4(b)
+  if (fm === 'no_unit') return 'Right number — this answer has no unit: type the number only.';   // #306 (2i)
+  if (fm === 'interval_notation') return 'Right set — now write it in interval notation, e.g. [2, 5).';   // #306 (2a)
+  if (fm === 'inequality') return 'Right set — now write it as an inequality, e.g. 2 ≤ x < 5.';
+  if (fm === 'mixed_bounds') return 'Right values — now write the ends as improper fractions or decimals (no mixed numbers).';   // #306 (2g)
   if (fm === 'round_int') return 'Right value — now round it to the nearest whole number.';   // #275
   var rd = /^round_(\d)dp$/.exec(String(fm || '')); if (rd) return 'Right value — now round it to ' + rd[1] + ' d.p.';
   return W[fm] ? 'Right value — ' + W[fm] : 'Right value — now write it in simplest form.';
@@ -882,6 +955,7 @@ function msbExactMatch_(ans, it) {
   }
   if (!same) return false;
   var ra = it.ra === 2 ? !!k && msbSurdOk_(k, true) : !!it.ra;               // #299 4(d)
+  if (form === 'surd_simplified' && !ra) ra = !!k && msbSurdOk_(k, true);    // #306 (2c) simplest surd form = a rational denominator too (26/√26 → √26), unless the book's key keeps the root under the bar
   if (form === 'surd') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, ra) ? true : 'form'; }   // 6.9282… is not the surd
   if (form === 'surd_simplified') { if (!/√/.test(t) && /\d\.\d/.test(t)) return false; return msbSurdOk_(a, ra) && msbSurdTidy_(a) ? true : 'form'; }   // #257
   if (form === 'single_power') return msbPowOk_(a, k) ? true : 'form';                                                           // #257
@@ -931,10 +1005,20 @@ function msbXListMatch_(ans, items, ordered) {
   }
   return form ? 'form' : true;
 }
+/** #306 (2b) set-builder {x | x ≥ 0} / {x ∈ ℝ : x > 1, x < 5} (normalised text) → the conditions alone ("x ≥ 0", "x > 1 and x < 5");
+ *  anything else is returned as it is. The letter in front must be one of the item's letters (vars). */
+function msbSetB_(t, vars) {
+  var s = String(t || '').trim().replace(/^⦃\s*([\s\S]*?)\s*⦄$/, '$1').trim();
+  var m = /^([a-zA-Zθ])\s*(?:∈\s*ℝ\s*)?(?:\||:)\s*([\s\S]+)$/.exec(s);
+  if (!m || (vars && vars.length && vars.indexOf(m[1]) < 0)) return t;
+  var b = m[2].replace(new RegExp('(^|,|\\band\\b)\\s*' + m[1] + '\\s*∈\\s*ℝ\\s*(?=,|\\band\\b|$)', 'g'), '$1').replace(/^\s*(?:,|\band\b)\s*|\s*(?:,|\band\b)\s*$/g, '').trim();
+  return b.replace(/\s*,\s*(?=[^,]*[<>≤≥≠])/g, ' and ').replace(/\s+/g, ' ').trim() || t;
+}
 /** An interval answer → [[lo, hi, loClosed, hiClosed], …] sorted + joined; vars = the letters it may use (also y → f(x)). null = unreadable. */
 function msbIvParse_(s, vars) {
   var t = msbMathNorm_(String(s === undefined || s === null ? '' : s), false);
   var vs = (vars && vars.length ? vars : ['x']).slice();
+  t = msbSetB_(t, vs);                                                          // #306 (2b) {x | …}
   if (vs.indexOf('y') >= 0 || vs.some(function (v) { return /\(/.test(v); })) t = t.replace(/\b[a-zA-Z]\s*\(\s*[a-zA-Z]\s*\)/g, 'y');   // f(x) ≥ 6 = y ≥ 6
   vs = vs.filter(function (v) { return !/\(/.test(v); }); if (!vs.length) vs = ['y'];
   t = t.replace(/^\s*[a-zA-Z]\s*∈\s*/, '').replace(/([\d)\]∞⦄])\s*(or|and)\s*(?=[a-zA-Z(\[\-\d])/g, '$1 $2 ').replace(/\s+/g, ' ').trim();   // MathQuill: "x<-2orx>3"
@@ -942,7 +1026,7 @@ function msbIvParse_(s, vars) {
   t = t.replace(new RegExp('([\\d⦄])\\s*(' + units.join('|') + ')(\\^⦃[23]⦄)?(?![a-zA-Z])', 'g'), '$1');
   t = t.replace(/^ℝ\s*,?\s*(?=[a-zA-Z]\s*≠)/, '').replace(/\s*,\s*(?=[a-zA-Z]\s*≠)/g, ' and ');   // #136 "x > 1, x ≠ 3", "ℝ, x ≠ 2"
   if (t === 'ℝ') return [[-Infinity, Infinity, false, false]];
-  var num = function (x) { var n = msbParse_(x.trim(), true); if (!n) return NaN; var v = msbEv_(n); return Object.keys(msbVars_(n)).length ? NaN : v; };
+  var num = function (x) { var n = msbParse_(msbMixed_(x.trim()), true); if (!n) return NaN; var v = msbEv_(n); return Object.keys(msbVars_(n)).length ? NaN : v; };   // #306 (2g) 3 1/2 = 3.5 (not 3 × 1/2)
   var parts = t.split(/\s*(?:∪|\bor\b|\bU\b|;)\s*/);
   var out = [];
   for (var p = 0; p < parts.length; p++) {
@@ -1002,12 +1086,12 @@ function msbIvKey_(set) {
   var v = function (x) { return x === '-inf' ? -Infinity : x === 'inf' || x === '+inf' ? Infinity : Number(x); };
   return (set || []).map(function (s) { return [v(s[0]), v(s[1]), s[2] === 'closed' && isFinite(v(s[0])), s[3] === 'closed' && isFinite(v(s[1]))]; });
 }
-function msbIvMatch_(ans, set, vars, key, one, rootsOk) {
+function msbIvMatch_(ans, set, vars, key, one, rootsOk, opt) {
   var a = msbIvParse_(ans, vars), k = msbIvKey_(set);
   if (!a || !k.length || a.length !== k.length) return false;
   var eq = function (x, y) { return x === y || msbSame_(x, y); };
   if (!k.every(function (iv, i) { var b = a[i]; return eq(b[0], iv[0]) && eq(b[1], iv[1]) && (!isFinite(iv[0]) || b[2] === iv[2]) && (!isFinite(iv[1]) || b[3] === iv[3]); })) return false;
-  var t = msbIvText_(ans), J = /\s*(?:∪|\bor\b|\bU\b|;)\s*/, A = /\s*(?:\band\b|∩)\s*/, kt = key ? msbIvText_(key) : '', both = /∪|∩|\bor\b|\band\b|\bU\b|;/;
+  var t = msbIvText_(ans, vars), J = /\s*(?:∪|\bor\b|\bU\b|;)\s*/, A = /\s*(?:\band\b|∩)\s*/, kt = key ? msbIvText_(key) : '', both = /∪|∩|\bor\b|\band\b|\bU\b|;/;
   if (one && k.length === 1 && both.test(t) && !both.test(kt)) return 'one';   // #299 4(e) the item asks for ONE combined inequality
   var same = function (x) { var p = msbIvParse_(x, vars); return !!p && JSON.stringify(p) === JSON.stringify(a); };
   var ors = t.split(J);                                                         // #299 4(e) a part that changes nothing: "z<4 or z≤1", "v≥−2 and v≥1"
@@ -1025,11 +1109,18 @@ function msbIvMatch_(ans, set, vars, key, one, rootsOk) {
       (m ? [m[2], m[3]] : c.split(/≤|≥|<|>|≠/)).forEach(function (b) { b = b.trim(); if (b && !/^-?\s*∞$/.test(b)) msbXSplit_(b).forEach(function (y) { out.push(y); }); });
     });
     return out; };
+  opt = opt || {};
+  if (!opt.mx && bounds(t).some(function (b) { return /^-?\s*\d+\s+\d+\s*\/\s*\d+$|^-?\s*\d+\s*⦃\s*\d+\s*⦄\s*\/\s*⦃\s*\d+\s*⦄$/.test(b.trim()); })) return 'mixed';   // #306 (2g) a mixed number at an end: only where the item accepts one
+  if (opt.f && t !== 'ℝ') {                                                     // #306 (2a) the notation the item asks for
+    var ineq = /[<>≤≥]/.test(t), br = /[(\[][^,()\[\]]*,[^,()\[\]]*[)\]]/.test(t);
+    if (opt.f === 'iv' && (ineq || !br)) return 'ivn';
+    if (opt.f === 'ineq' && !ineq) return 'ineq';
+  }
   return msbElemsTidy_(bounds(t), kt ? bounds(kt) : [], rootsOk) ? true : 'form';      // x < 6/2, x ≥ 11 − 4: right set, bounds not simplified
 }
 /** #299 the interval text as msbIvParse_ reads it (normalised; "x ∈" dropped; MathQuill's "x<-2orx>3" spaced). */
-function msbIvText_(s) {
-  var t = msbMathNorm_(String(s === undefined || s === null ? '' : s), false);
+function msbIvText_(s, vars) {
+  var t = msbSetB_(msbMathNorm_(String(s === undefined || s === null ? '' : s), false), vars && vars.length ? vars : ['x']);   // #306 (2b)
   return t.replace(/^\s*[a-zA-Z]\s*∈\s*/, '').replace(/([\d)\]∞⦄])\s*(or|and)\s*(?=[a-zA-Z(\[\-\d])/g, '$1 $2 ').replace(/\s+/g, ' ').trim();
 }
 /** #73 two written values are the same number (3√3 = √27, 6.5×10^-2 = 0.065, 34% = 34%); letters → false. */
@@ -1205,12 +1296,17 @@ function formMsg_(q, gx) {
   return FORM_MSG_;
 }
 /** #85 an answer with the right value but not the asked form (assignments: counted wrong at Submit; the review says why). */
-function formOnly_(q, ans) { try { return !!(q && ans && msbGradeX_(answerSpec_(q), ans).form); } catch (e) { return false; } }
+function formOnly_(q, ans) { try { return !!(q && ans && gradeItem_(q, ans).form); } catch (e) { return false; } }
+/** #306 the ONE server entry point: a library question + the typed answer → msbGradeX_ {ok, form, fm, …}. Practice (every mode:
+ *  own practice, Learn new, sets, placement, Mixed, Smart, Practice with teacher, adaptive homework, review / retry), homework
+ *  Submit (hwGrade_, also a Daily goal set closed at the end of its period), the homework fix and the review notes all call this;
+ *  the page copies call msbGradeX_ on the same spec (encKey_). An assignment has no retry: a "form" answer counts wrong at Submit. */
+function gradeItem_(q, ans) { return msbGradeX_(answerSpec_(q), ans); }
 /** #73 graded with the "simplest form" state: {ok, form} (form = right value, not the asked form → the try is not used up). */
 /** #111 the question says "in terms of π" (spec.pt): a decimal that rounds the right value (3 s.f. or better) → 'form'
  *  ("Give your answer in terms of π.", the try is not used); the π answer itself is graded as before. */
 function msbPiForm_(answer, spec) {
-  var ok = spec.y === 'exact' ? msbExactMatch_(answer, spec.x) : msbGrade_(spec, answer);
+  var ok = spec.y === 'exact' ? msbExactMatch_(answer, spec.x) : msbGradeCore_(spec, answer);
   if (ok === true || ok === 'form') return ok;
   var t = String(answer).replace(/−/g, '-').replace(/\s+/g, '').replace(/(cm|mm|km|m)(²|³|\^\{?[23]\}?)?$|units?$/, '');
   if (!/^-?\d+(\.\d+)?$/.test(t)) return false;
@@ -1233,20 +1329,28 @@ function msbAccEq_(answer, acc) {
 function msbGradeX_(spec, answer) {
   answer = msbUnitStrip_(spec, answer);                                       // #239 add-on
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
+  var tk = msbTypedOk_(spec, answer);                                          // #306 (2d, 2e, 2i) a wrong variable letter in front / a unit that is not the item's
+  if (tk === false) return { ok: false, form: false };
+  if (tk === 'nounit') { var s2 = {}; for (var kk in spec) s2[kk] = spec[kk]; s2.uu = undefined; var g2 = msbGradeX_(s2, answer); return g2.ok || g2.form ? { ok: false, form: true, fm: 'no_unit' } : g2; }   // the right number with a unit the item does not have: "type the number only" 
   var r, fm0 = '';
   if ((spec.y === 'pi_expr' || spec.y === 'exact') && spec.pt) { r = msbPiForm_(answer, spec); if (r === true && spec.y === 'pi_expr' && !spec.k.some(function (k) { return msbElemsTidy_([answer], [k], !spec.sq); })) r = 'form'; }   // #111 "in terms of π" · #299 4(f) 8π/6
-  else if (spec.y === 'exact') { r = msbExactMatch_(answer, spec.x); if (r === false && spec.rt && msbRatio_(answer, spec.x.latex)) r = true; }   // #298 1:2
+  else if (spec.y === 'exact') {
+    r = msbExactMatch_(answer, spec.x); if (r === false && spec.rt && msbRatio_(answer, spec.x.latex)) r = true;   // #298 1:2
+    if (r === true && spec.cl && !msbSimpleVal_(msbBare_(answer), !spec.sq)) r = 'form';   // #306 (2j) 18π + 78π, 5 + 15: right value, not collected
+    if (spec.pn && typeof r === 'string' && r.indexOf('simp:') === 0) r = 'form';   // #306 (2h) 40/2 for the whole-number key 20: a calculation, not the number
+  }
   else if (spec.y === 'xlist') r = msbXListMatch_(answer, spec.xi, !!spec.o);
-  else if (spec.y === 'interval') { r = msbIvMatch_(answer, spec.iv, spec.vars, spec.k[0], !!spec.one, !spec.sq); if (r === 'one') { r = 'form'; fm0 = 'one_inequality'; } }   // #299 4(e)
+  else if (spec.y === 'interval') { r = msbIvMatch_(answer, spec.iv, spec.vars, spec.k[0], !!spec.one, !spec.sq, { mx: spec.mx, f: spec.ivf }); var IVF = { one: 'one_inequality', mixed: 'mixed_bounds', ivn: 'interval_notation', ineq: 'inequality' }; if (IVF[r]) { fm0 = IVF[r]; r = 'form'; } }   // #299 4(e) · #306 (2a, 2g)
   else if (spec.y === 'equation') { r = msbEqMatch_(answer, spec.eq); if (r === 'form') fm0 = msbEqFm_(spec.eq.form); }   // #98 · #299 4(c)
   else if (spec.y === 'eqlist') { r = msbEqListMatch_(answer, spec.eqs, !!spec.o); if (r === 'form') fm0 = (spec.eqs || []).map(function (x) { return msbEqFm_(x.form); }).filter(String)[0] || ''; }   // #111
   else if (spec.y === 'coord') r = msbCoordMatch_(answer, spec.pts, spec.r, !!spec.o, !spec.sq);   // #98
   else {
     if (spec.t === 'num' && (!spec.y || spec.y === 'range') && msbDecComma_(answer)) return { ok: false, form: true, fm: 'decimal_comma' };   // #257 "1,5": not read, the try is not used
-    var okn = msbGrade_(spec, answer);
+    var okn = msbGradeCore_(spec, answer);
     if (okn && (spec.y === 'list' || spec.y === 'pi_list') && !spec.k.some(function (k) { return msbElemsTidy_(msbSplit_(msbRatioList_(answer) || msbOuterPar_(answer, k)), msbSplit_(k), !spec.sq); })) return { ok: false, form: true };   // #299 4(f) 5(2^{14}−1), 2π/(3/4), 2π/12 in a list: right value, not simplified (an accepted list written that way stays right)
     if (okn && spec.y === 'pi_expr' && !spec.k.some(function (k) { return msbElemsTidy_([answer], [k], !spec.sq); })) return { ok: false, form: true };   // #299 4(f) 2π/12 for π/6
     if (okn && spec.t === 'num' && !spec.y && msbAccTyped_(spec, answer)) return { ok: true, form: false };   // #277 an accepted alternative typed as listed (3/2 for 1.5) is never a "form" retry
+    if (okn && spec.pn && !spec.y && !(msbParseNum_(msbBare_(answer)) && !/\/|frac|÷/.test(msbBare_(answer))) && !msbSimpleVal_(msbBare_(answer), true)) return { ok: false, form: true, fm: /^\s*-?\s*(\d+\s*\/\s*\d+|\\[dt]?frac\s*\{\s*\d+\s*\}\s*\{\s*\d+\s*\})\s*$/.test(msbBare_(answer)) ? '' : 'plain_number' };   // #306 (2h) 40/2, 5 + 15, √49 for 20 / 7: a calculation, not the number (a fraction in lowest terms such as 11/2 for 5.5 stays right)
     if (okn && spec.t === 'num' && !spec.y) { var ur = msbUnrounded_(spec, answer); if (ur) return { ok: false, form: true, fm: ur }; }   // #275 right value, not rounded yet
     if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
       if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
@@ -1269,9 +1373,9 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbIvText_, msbEqFm_, msbStdLine_, msbPtSlope_, msbSimpleVal_, msbElemsTidy_, msbOuterPar_, msbRatioList_, msbFracTxt_, msbRatio_, msbExprEq_, msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbSetB_, msbUnitFam_, msbUnitTok_, msbUnitOk_, msbPreLet_, msbBare_, msbTypedOk_, msbIvText_, msbEqFm_, msbStdLine_, msbPtSlope_, msbSimpleVal_, msbElemsTidy_, msbOuterPar_, msbRatioList_, msbFracTxt_, msbRatio_, msbExprEq_, msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
-  msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGrade_];
+  msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGradeCore_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
 function gradeClientJs_() { return GRADE_SHARED_.map(function (f) { return f.toString(); }).join('\n'); }
 
@@ -1296,6 +1400,49 @@ function stemHasValue_(html, key) {
 function ratioAsked_(q) {
   var s = String((q && q.stem_html) || '').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   return /\b(find|write|state|work out|what is|determine|give|calculate|express)\b[^.?]*(?<!common )(?<!in the )\bratio\b/i.test(s) && !/as a (fraction|decimal|percentage)|in the form 1 ?: ?n|= ?_+ ?: ?1/i.test(s);
+}
+/** #306 (2e, 2i) the unit families an item uses: answer.unit, params.unit, units written with the key / accepted answers, and the
+ *  stem + figure text (SVG labels, a picture's alt text): "%", "°", "£", unit words, and short units after a number ("5 cm", "(m)",
+ *  "in cm", "km/h"). [] = an item with no unit. */
+function itemUnits_(q, keys) {
+  var U = {}, add = function (f) { String(f || '').split('+').forEach(function (x) { if (x && x !== 'units') U[x] = 1; }); };
+  var a = q.answer || {}, pr = q.params && typeof q.params === 'object' ? q.params : {};
+  [a.unit, pr.unit].forEach(function (x) { if (x) add(msbUnitFam_(x) || msbUnitTok_('1 ' + x).u); });
+  (keys || []).forEach(function (k) { msbSplit_(String(k)).forEach(function (el) { add(msbUnitTok_(el.replace(/^\s*[a-zA-Zθ]{1,6}\s*=\s*/, '')).u); }); });
+  var fg = q.figure && typeof q.figure === 'object' ? ' ' + (q.figure.alt || '') + ' ' + (q.figure.caption || '') : '';
+  var t = (String(q.stem_html || '') + fg).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&deg;/g, '°').replace(/&pound;/g, '£').replace(/&euro;/g, '€').replace(/&#37;|&percnt;/g, '%')
+    .replace(/\\(?:text|mathrm|operatorname)\s*\{\s*([^{}]*?)\s*\}/g, ' $1 ').replace(/\^\s*\{?\s*\\circ\s*\}?|\\circ|\\degree/g, '°').replace(/\\%/g, '%').replace(/\\\$/g, '$').replace(/\\[,;!: ]/g, ' ');
+  if (/%|\bper ?cent|\bpercentage/i.test(t)) add('pct');
+  if (/[°º]\s*C\b|\bcelsius\b/i.test(t)) add('degC');
+  if (/[°º]\s*F\b|\bfahrenheit\b/i.test(t)) add('degF');
+  if (/[°º](?!\s*[CF]\b)|\bdegrees?\b|\bangles?\b|\bbearings?\b|∠|\\angle/i.test(t)) add('deg');
+  if (/\bradians?\b/i.test(t)) add('rad');
+  if (/£/.test(t)) add('gbp'); if (/\$/.test(t)) add('usd'); if (/€/.test(t)) add('eur');
+  (t.match(/\b(millimet(?:re|er)s?|centimet(?:re|er)s?|kilomet(?:re|er)s?|met(?:re|er)s?|miles?|feet|foot|inch(?:es)?|yards?|millilit(?:re|er)s?|lit(?:re|er)s?|grams?|kilograms?|tonnes?|seconds?|minutes?|hours?|days?|weeks?|months?|years?|pounds?|dollars?|euros?)\b/gi) || []).forEach(function (w) { add(msbUnitFam_(w)); });
+  (t.match(/(?:\d|\(|\bin\s|\bnearest\s|\bper\s|\/)\s*(?:mm|cm|m|km|mi|ft|yd|ml|l|mg|g|kg|s|sec|min|mins|h|hr|hrs|kmh|kph|mph)(?:²|³|\^2|\^3)?(?![a-zA-Z])/g) || []).forEach(function (x) {
+    var m = /(mm|cm|m|km|mi|ft|yd|ml|l|mg|g|kg|s|sec|min|mins|h|hr|hrs|kmh|kph|mph)(?:²|³|\^2|\^3)?$/.exec(x); if (m) add(msbUnitFam_(m[1])); });
+  return Object.keys(U).sort();
+}
+/** #306 (2d) the letters a student may write in front of the answer ("x = 4"): the box label (params.prefix), the letters written with
+ *  the key / accepted answers, the letters of the stem's maths and figure labels, and "find x" / "angle x" in the words.
+ *  '' = none known → not judged. */
+function itemLetters_(q, keys) {
+  var L = {}, add = function (c) { if (c) L[String(c).toLowerCase()] = 1; };
+  var pr = q.params && typeof q.params === 'object' ? q.params : {};
+  if (pr.prefix) add(msbPreLet_(String(pr.prefix).replace(/\\\(|\\\)/g, '') + ' 0'));
+  (keys || []).forEach(function (k) { msbSplit_(String(k)).forEach(function (el) { add(msbPreLet_(el)); }); });
+  var G = { theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', phi: 'φ' }, h = String(q.stem_html || ''), m, re = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+  while ((m = re.exec(h))) {
+    var x = String(m[1] || m[2] || '').replace(/\\(?:text|mathrm|operatorname|mbox)\s*\{[^{}]*\}/g, ' ').replace(/\\(theta|alpha|beta|gamma|phi)\b/g, function (z, w) { return ' ' + G[w] + ' '; })
+      .replace(/\\[a-zA-Z]+/g, ' ').replace(/(arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|log|ln|exp|lim|max|min)/g, ' ');
+    (x.match(/[a-zA-Zθαβγφ]/g) || []).forEach(add);
+  }
+  var sv; re = /<text[^>]*>([\s\S]*?)<\/text>/g;
+  while ((sv = re.exec(h))) (sv[1].replace(/<[^>]+>/g, ' ').match(/(?:^|[^a-zA-Z])([a-zA-Zθ])(?![a-zA-Z])/g) || []).forEach(function (z) { add(z.slice(-1)); });
+  var w = h.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\\\(([\s\S]*?)\\\)/g, ' ');
+  (w.replace(/&[a-z]+;/g, ' ').match(/(?:^|[^a-zA-Z'’&\\])[a-zA-Zθ](?![a-zA-Z'’])/g) || []).forEach(function (z) { var c = z.slice(-1); if (!/^[aAI]$/.test(c)) add(c); });   // letters in the words too ("x-intercept", "f(x)", "Find y")
+  (w.match(/\b(?:find|value of|solve for|angle|side|length|unknown|letter|variable)\s+([a-zA-Zθ])\b(?!')/gi) || []).forEach(function (z) { add(z.slice(-1)); });
+  return Object.keys(L).sort().join('');
 }
 /** Answer spec of a library question (Sheet key wins over the file, see Library.gs libQuestions_). */
 function answerSpec_(q) {
@@ -1359,6 +1506,29 @@ function answerSpec_(q) {
   if (t === 'num' && a.type === 'range') {                                    // #61: [low, high] inclusive; key = the reading shown (optional)
     var g = rangeOf_(q);
     if (g) { o.y = 'range'; o.g = g; if (!o.k.length || (Array.isArray(q.key) && q.key.length === 2 && !a.range && !a.value)) o.k = [g[0] + ' to ' + g[1]]; }
+  }
+  if (t === 'num') {                                                         // #306 one rule for typed units, letters in front, plain numbers, collected exact answers, intervals
+    var all = o.k.concat((q.accepted || []).map(String)).concat(a.latex !== undefined ? [String(a.latex)] : []).concat((a.items || []).map(function (x) { return String(x && x.latex || ''); }));
+    var xv = o.y === 'exact' ? (o.x.vars || []).length : o.y === 'xlist' ? (o.xi || []).some(function (x) { return (x.vars || []).length; }) : 0;
+    var img = !!(q.figure && typeof q.figure === 'object' && q.figure.type === 'image') || /<img\b/i.test(String(q.stem_html || ''));
+    if (!/^(equation|eqlist|interval|coord)$/.test(o.y || '') && !xv) {
+      o.uu = itemUnits_(q, all); if (img) o.ui = 1;                           // (2e, 2i)
+      var vl = img ? '' : itemLetters_(q, all); if (vl) o.vl = vl;            // (2d)
+    }
+    var plain = function (x) { return /^\s*[-−]?\s*\d*\.?\d+\s*$/.test(msbBare_(x)); };
+    if (!o.y && !o.pf && o.k.length && plain(o.k[0]) && !all.some(function (x) { return /\/|frac|√|sqrt|π|pi\b|\^/.test(x); })) o.pn = 1;   // (2h) the item asks for a number
+    if (o.y === 'exact' && !xv) {
+      var xf = o.x.form || 'expression', xs = o.x.shape || '';
+      if (o.k.length && plain(o.k[0]) && !all.some(function (x) { return /\/|frac/.test(x); })) o.pn = 1;   // (2h) 40/2 for 20
+      if ((xf === 'expression' && (!xs || xs === 'expression')) || (xf === 'fraction' && /π|pi|√|sqrt/.test(o.x.latex))) {
+        if (msbSimpleVal_(o.x.latex, !o.sq) && msbParse_(msbMathNorm_(o.x.latex, true), true)) o.cl = 1;   // (2j) collected form, judged only when the key is collected itself (surd items keep their own rules)
+      }
+    }
+    if (o.y === 'interval') {
+      var ivf = String(a.form || '').toLowerCase().replace(/[\s-]+/g, '_');
+      if (/^interval(_notation)?$/.test(ivf)) o.ivf = 'iv'; else if (/^(inequality|inequalities|inequality_notation|set_builder)$/.test(ivf)) o.ivf = 'ineq';   // (2a)
+      if (all.some(function (x) { return /(^|[^\d.\/])\d+\s*\\[dt]?frac\s*\{\s*\d+\s*\}\s*\{\s*\d+\s*\}|(^|[^\d.\/])\d+\s+\d+\s*\/\s*\d+/.test(x); })) o.mx = 1;   // (2g) the item accepts mixed numbers
+    }
   }
   return o;
 }

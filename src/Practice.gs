@@ -654,7 +654,7 @@ function submitTrySave_(code, attemptId, answer, timeSec, clientSaid, nextOpts) 
     else if (q.type === 'proof_fill') { answer = proofClean_(q, String(answer === undefined || answer === null ? '' : answer)); if (answer === null) return { out: { ok: false, msg: 'Choose from the lists.' }, nx: null }; }   // #57
     else answer = String(answer === undefined || answer === null ? '' : answer).trim().slice(0, ANS_MAX_);   // #36 lists · #73 maths (LaTeX)
     if (!answer) return { out: { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : 'Type an answer first.' }, nx: null };
-    var gx = dk ? { ok: false } : msbGradeX_(answerSpec_(q), answer);
+    var gx = dk ? { ok: false } : gradeItem_(q, answer);   // #306 the one grader
     if (gx.form) {                                                             // #73 right value, not the asked form: the try is not used up
       dataUpdate_(TAB.ATTEMPTS, a._row, { n_form_retry: (Number(a.n_form_retry) || 0) + 1, last_form_answer: txt_(answer) });
       return { out: { ok: true, form_retry: true, finished: false, attempt_id: movedTo || undefined, try_no: tries.length, tries_left: Math.max(0, max - tries.length), msg: formMsg_(q, gx) }, nx: null };

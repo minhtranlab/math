@@ -7,7 +7,9 @@ let P = 0, F = 0;
 const T = (q, a, want) => { const sp = JSON.parse(JSON.stringify(c.answerSpec_(Object.assign({ type: 'num', answer: {} }, q)))), s = x => x.simp ? 'simp ' + x.simp : x.form ? 'form ' + (x.fm || '') : x.ok ? 'right' : 'wrong';
   const r = s(c.msbGradeX_(sp, a)), r2 = s(pg.msbGradeX_(sp, a)); if (r === want && r2 === want) P++; else { F++; console.log('  ✗ FAIL', q.key, JSON.stringify(q.stem_html).slice(0, 60), JSON.stringify(a), 'want', want, 'got', r, r2); } };
 const n = { key: '5.5', stem_html: '<p>Find x.</p>' };
-['11/2', '\\frac{11}{2}', '\\dfrac{11}{2}', '\\left(\\frac{11}{2}\\right)', '(11)/(2)', '11÷2', '22/4', '\\frac{22}{4}', '5\\frac{1}{2}', '5 1/2', '5.5', '5.50', '5+0.5', '3\\cdot\\frac{11}{6}', '\\sqrt{30.25}'].forEach(a => T(n, a, 'right'));
+['11/2', '\\frac{11}{2}', '\\dfrac{11}{2}', '\\left(\\frac{11}{2}\\right)', '(11)/(2)', '11÷2', '5\\frac{1}{2}', '5 1/2', '5.5', '5.50'].forEach(a => T(n, a, 'right'));
+['22/4', '\\frac{22}{4}'].forEach(a => T(n, a, 'form '));
+['5+0.5', '3\\cdot\\frac{11}{6}', '\\sqrt{30.25}'].forEach(a => T(n, a, 'form plain_number'));   // #306 (2h) a typed calculation / unsimplified fraction for a number: right value, nudge
 ['\\frac{11}{3}', '\\frac{2}{11}', '-\\frac{11}{2}', '5+0.6', '5.5x', '\\frac{11}{0}', 'x', '5,6'].forEach(a => T(n, a, a === '5,6' ? 'form decimal_comma' : 'wrong'));
 T({ key: '-0.75', stem_html: 'Find m.' }, '-\\frac{3}{4}', 'right'); T({ key: '-0.75', stem_html: 'Find m.' }, '\\frac{-3}{4}', 'right');
 // a decimal or a rounding is asked: as before

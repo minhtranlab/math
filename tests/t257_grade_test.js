@@ -39,7 +39,7 @@ const s6 = ex('FX-S6', '-4+\\sqrt{11}', 'surd_simplified'); [['\\sqrt{11}-4', 'r
 const s7 = ex('FX-S7', '39-12\\sqrt{3}', 'surd'); t(s7, '(6-\\sqrt{3})^{2}', 'right');   // the old "surd" form is unchanged (live items)
 // plain_number / integer (number items)
 const n1 = num('FX-N1', '470', { form: 'plain_number' });
-[['470', 'right'], ['470 m', 'right'], ['4.7\\times10^{2}', 'form:plain_number'], ['4.7*10^2', 'form:plain_number'], ['4.7×10²', 'form:plain_number'], ['47*10', 'form:plain_number'], ['471', 'wrong']].forEach(([a, w]) => t(n1, a, w));
+[['470', 'right'], ['470 m', 'form:no_unit'], ['4.7\\times10^{2}', 'form:plain_number'], ['4.7*10^2', 'form:plain_number'], ['4.7×10²', 'form:plain_number'], ['47*10', 'form:plain_number'], ['471', 'wrong']].forEach(([a, w]) => t(n1, a, w));
 const n2 = num('FX-N2', '0.00063', { form: 'plain_number' }); [['0.00063', 'right'], ['.00063', 'right'], ['6.3×10^-4', 'form:plain_number'], ['0.0063', 'wrong']].forEach(([a, w]) => t(n2, a, w));
 const n3 = num('FX-N3', '13500', { form: 'integer' }); [['13500', 'right'], ['13 500', 'right'], ['13,500', 'right'], ['2^2*3^3*5^3', 'form:integer'], ['13500.0', 'form:integer']].forEach(([a, w]) => t(n3, a, w));
 const n4 = num('FX-N4', '-15625', { form: 'plain_number' }); [['-15625', 'right'], ['-15 625', 'right'], ['(-5)^{6}', 'wrong'], ['(-5)^5', 'wrong'], ['-(5^6)', 'form:plain_number'], ['-5^6', 'form:plain_number']].forEach(([a, w]) => t(n4, a, w));

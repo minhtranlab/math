@@ -93,8 +93,9 @@ const RL = { key: '1, 2', stem_html: 'Find the ratio AN : NB.', answer: { type: 
 T({ key: '1, 2', stem_html: 'Find the two numbers.', answer: { type: 'list', items: [{ latex: '1' }, { latex: '2' }] } }, '1:2', 'wrong');   // not a ratio question
 
 // (h) MathQuill's \% and \$
-T({ key: '50', stem_html: 'Find the percentage.' }, '50\\%', 'right'); T({ key: '50', stem_html: 'x' }, '50%', 'right'); T({ key: '12', stem_html: 'Find the cost.' }, '\\$12', 'right');
-T({ key: '12.5', stem_html: 'x' }, '\\$12.50', 'right'); T({ key: '50', stem_html: 'x' }, '51\\%', 'wrong');
+T({ key: '50', stem_html: 'Find the percentage.' }, '50\\%', 'right'); T({ key: '50', stem_html: 'x %' }, '50%', 'right'); T({ key: '12', stem_html: 'Find the cost in $.' }, '\\$12', 'right');   // #306 (2e) the item's own unit (in the stem)
+T({ key: '50', stem_html: 'x' }, '50%', 'form no_unit'); T({ key: '12', stem_html: 'Find the cost.' }, '\\$12', 'form no_unit');   // #306 (2i) a unit on an item with no unit: "type the number only"
+T({ key: '12.5', stem_html: 'x ($)' }, '\\$12.50', 'right'); T({ key: '50', stem_html: 'x' }, '51\\%', 'wrong');
 
 // the page knows every new form's words
 ['line_standard', 'line_point_slope', 'one_inequality', 'positive_exponents'].forEach(f => ok('words ' + f, c.msbFormText_(f) === pg.msbFormText_(f) && !/simplest form/.test(c.msbFormText_(f))));

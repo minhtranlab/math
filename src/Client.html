@@ -1,6 +1,6 @@
 <script>
 /* ===================== MSB — student screens: sign-in, home (my path, review list), one question =====================
-   Talks to the server only through API (Api.html). Grading for the instant ✓/✗ = msbGrade_ (Grade.gs, the server's own
+   Talks to the server only through API (Api.html). Grading for the instant ✓/✗ = msbGradeX_ (#306: the one grader, Grade.gs, the server's own
    function sent as text); the server re-grades every try and its answer wins (mismatch → the screen follows the server). */
 var S = { code: '', name: '', teacher: '', home: null, cur: null, spec: null, sel: '', shownAt: 0, busy: false, scope: {} };
 function $(s, r) { return (r || document).querySelector(s); }

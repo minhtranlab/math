@@ -196,7 +196,7 @@ function hwGrade_(s, state0, progress) {
   qs.forEach(function (q, i) {
     var lq = st.lv.filter(function (x) { return x.q === i + 1; });
     var row = questionRow_(q.qid) || {}, sub = clean_(row.subskill) || clean_((q.tags || {}).subskill), diff = clean_(row.difficulty) || clean_((q.tags || {}).difficulty);
-    var ans = st.ans[q.qid] || '', ok = ans ? msbGrade_(answerSpec_(q), ans) : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
+    var ans = st.ans[q.qid] || '', ok = ans ? gradeItem_(q, ans).ok : false, tSec = st.t[q.qid] || 0, aSec = ans ? Math.min(tSec || 7200, st.at[q.qid] || tSec) : tSec;
     var screen = Math.max(0, Math.round(tSec * 10) / 10);   // #231 (#230 F) the full time on the question; time away stays a note (left_sec) — rule 3
     var slowAt = slowAbove_(diff, q.type, sub), band = bandOfTime_(screen, diff, q.type, sub);   // #189 FAST / NORMAL / SLOW
     if (ok) right++; if (!ans) blank++;
@@ -356,7 +356,7 @@ function hwFixTry(code, setId, qid, answer, sec, clientSaid) {
     if (a === null) return { ok: false, msg: 'Choose one of the answers.' };
     if (a === '') return { ok: false, msg: q.type === 'proof_fill' ? 'Fill every blank first.' : (q.type || 'mcq') === 'mcq' ? 'Choose an answer first.' : 'Type your answer first.' };
     if (fx.mcq && fx.tried.indexOf(a) >= 0) return { ok: false, msg: 'You already tried ' + mcqShown_(q, a, mcqWho_(c, tries)) + '.' };
-    var gx = msbGradeX_(answerSpec_(q), a);
+    var gx = gradeItem_(q, a);                              // #306 the one grader (= practice)
     if (gx.form) return { ok: true, qid: q.qid, correct: false, form_retry: true, msg: formMsg_(q, gx), status: 'open', tries_left: fx.tries_left, tried: fx.tried, best: best() };   // #73 not a try
     var n = fx.n_tries + 1, ok = gx.ok, now = nowIso_(), locked = !ok && fx.mcq && n >= mcqMax_();
     var t = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
