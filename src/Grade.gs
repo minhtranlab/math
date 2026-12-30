@@ -333,6 +333,14 @@ function msbBare_(s) {
   var t = String(s === undefined || s === null ? '' : s).replace(/^\s*(?:[a-zA-Zθ]{1,6}|\\theta)\s*(?:_\s*\{?\s*\w+\s*\}?)?\s*=\s*/, '');
   return msbUnitTok_(t).b;
 }
+/** #306 an allowed unit taken off each element (a "x =" in front stays; % is left to the number rules). */
+function msbUnitsOff_(spec, answer) {
+  var off = function (el) {
+    var m = /^\s*(?:[a-zA-Zθ]{1,6}|\\theta)\s*(?:_\s*\{?\s*\w+\s*\}?)?\s*=\s*/.exec(el), pre = m ? m[0] : '', r = el.slice(pre.length), t = msbUnitTok_(r);
+    return t.u && t.u !== 'pct' && t.u !== 'units' && t.b ? pre + t.b : el;
+  };
+  return /list$/.test(spec.y || '') ? msbSplit_(String(answer)).map(off).join(', ') : off(String(answer));
+}
 /** #306 every element of the answer passes the unit (2e, 2i) and prefix (2d) rules of this item. Only for items whose spec carries
  *  them (answerSpec_ sets uu / vl); equations, intervals and points read letters their own way. */
 function msbTypedOk_(spec, answer) {
@@ -1331,6 +1339,7 @@ function msbGradeX_(spec, answer) {
   if (!spec || answer === undefined || answer === null || String(answer).trim() === '') return { ok: false, form: false };
   var tk = msbTypedOk_(spec, answer);                                          // #306 (2d, 2e, 2i) a wrong variable letter in front / a unit that is not the item's
   if (tk === false) return { ok: false, form: false };
+  if (tk === true && spec.uu !== undefined) answer = msbUnitsOff_(spec, answer);   // the item's own unit, however typed (\text{cm}, centimetres, ^{\circ}): read once, then graded as before
   if (tk === 'nounit') { var s2 = {}; for (var kk in spec) s2[kk] = spec[kk]; s2.uu = undefined; var g2 = msbGradeX_(s2, answer); return g2.ok || g2.form ? { ok: false, form: true, fm: 'no_unit' } : g2; }   // the right number with a unit the item does not have: "type the number only" 
   var r, fm0 = '';
   if ((spec.y === 'pi_expr' || spec.y === 'exact') && spec.pt) { r = msbPiForm_(answer, spec); if (r === true && spec.y === 'pi_expr' && !spec.k.some(function (k) { return msbElemsTidy_([answer], [k], !spec.sq); })) r = 'form'; }   // #111 "in terms of π" · #299 4(f) 8π/6
@@ -1350,7 +1359,7 @@ function msbGradeX_(spec, answer) {
     if (okn && (spec.y === 'list' || spec.y === 'pi_list') && !spec.k.some(function (k) { return msbElemsTidy_(msbSplit_(msbRatioList_(answer) || msbOuterPar_(answer, k)), msbSplit_(k), !spec.sq); })) return { ok: false, form: true };   // #299 4(f) 5(2^{14}−1), 2π/(3/4), 2π/12 in a list: right value, not simplified (an accepted list written that way stays right)
     if (okn && spec.y === 'pi_expr' && !spec.k.some(function (k) { return msbElemsTidy_([answer], [k], !spec.sq); })) return { ok: false, form: true };   // #299 4(f) 2π/12 for π/6
     if (okn && spec.t === 'num' && !spec.y && msbAccTyped_(spec, answer)) return { ok: true, form: false };   // #277 an accepted alternative typed as listed (3/2 for 1.5) is never a "form" retry
-    if (okn && spec.pn && !spec.y && !(msbParseNum_(msbBare_(answer)) && !/\/|frac|÷/.test(msbBare_(answer))) && !msbSimpleVal_(msbBare_(answer), true)) return { ok: false, form: true, fm: /^\s*-?\s*(\d+\s*\/\s*\d+|\\[dt]?frac\s*\{\s*\d+\s*\}\s*\{\s*\d+\s*\})\s*$/.test(msbBare_(answer)) ? '' : 'plain_number' };   // #306 (2h) 40/2, 5 + 15, √49 for 20 / 7: a calculation, not the number (a fraction in lowest terms such as 11/2 for 5.5 stays right)
+    if (okn && spec.pn && !spec.y && !(msbParseNum_(msbBare_(answer)) && !/\/|frac|÷/.test(msbBare_(answer))) && !msbSimpleVal_(msbBare_(answer), false)) return { ok: false, form: true, fm: /^\s*-?\s*(\d+\s*\/\s*\d+|\\[dt]?frac\s*\{\s*\d+\s*\}\s*\{\s*\d+\s*\})\s*$/.test(msbBare_(answer)) ? '' : 'plain_number' };   // #306 (2h) 40/2, 5 + 15, √49 for 20 / 7: a calculation, not the number (a fraction in lowest terms such as 11/2 for 5.5 stays right)
     if (okn && spec.t === 'num' && !spec.y) { var ur = msbUnrounded_(spec, answer); if (ur) return { ok: false, form: true, fm: ur }; }   // #275 right value, not rounded yet
     if (spec.pf && spec.t === 'num' && !spec.y) {                              // #257 "Write as an ordinary number" / "Evaluate": 3×10², (−7)⁶ are the question typed back
       if (okn && !msbPlainOk_(answer, spec.pf === 'integer', spec.pf === 'decimal')) return { ok: false, form: true, fm: spec.pf };
@@ -1373,7 +1382,7 @@ function msbGradeX_(spec, answer) {
   return fm ? { ok: false, form: true, pi: false, fm: fm } : { ok: r === true, form: r === 'form' || r === 'pi', pi: r === 'pi' };   // #111 pi: a decimal for an "in terms of π" question
 }
 
-var GRADE_SHARED_ = [msbSetB_, msbUnitFam_, msbUnitTok_, msbUnitOk_, msbPreLet_, msbBare_, msbTypedOk_, msbIvText_, msbEqFm_, msbStdLine_, msbPtSlope_, msbSimpleVal_, msbElemsTidy_, msbOuterPar_, msbRatioList_, msbFracTxt_, msbRatio_, msbExprEq_, msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
+var GRADE_SHARED_ = [msbUnitsOff_, msbSetB_, msbUnitFam_, msbUnitTok_, msbUnitOk_, msbPreLet_, msbBare_, msbTypedOk_, msbIvText_, msbEqFm_, msbStdLine_, msbPtSlope_, msbSimpleVal_, msbElemsTidy_, msbOuterPar_, msbRatioList_, msbFracTxt_, msbRatio_, msbExprEq_, msbAccTyped_, msbC3_, msbUnrounded_, msbTxtEq_, msbVulgar_, msbDecComma_, msbSfNote_, msbPlainOk_, msbSurdTerm_, msbSurdTidy_, msbPowOk_, msbFormText_, msbUnitStrip_, msbMathNorm_, msbTok_, msbParse_, msbEv_, msbVars_, msbSame_, msbEquiv_, msbGcd_, msbUnwrap_, msbUngrp_, msbFactors_, msbPfMap_, msbTerms_, msbIsInt_, msbIntExp_,
   msbMono_, msbMonoKey_, msbPoly_, msbDeg_, msbIrreducible_, msbShape_, msbOneFrac_, msbSurdOk_, msbFracOk_, msbSimp_, msbTermDec_, msbSimpNote_, msbSfOk_, msbMixed_, msbExactMatch_, msbXSplit_, msbXListMatch_,
   msbAccEq_, msbIvParse_, msbIvKey_, msbIvMatch_, msbValEq_, msbEqSides_, msbEqSame_, msbEqMatch_, msbEqListMatch_, msbPiForm_, msbPts_, msbPtVal_, msbCoordMatch_, msbGradeX_, msbParseNum_, msbRoundSf_, msbRoundDp_, msbNumMatch_, msbPiVal_, msbPiMatch_, msbSplit_, msbListMatch_, msbProofMarks_, msbRangeMatch_, msbGradeCore_, msbGrade_];
 /** Source text of the shared grading functions, for the page (Index.html). */
