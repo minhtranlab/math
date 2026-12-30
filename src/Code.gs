@@ -21,7 +21,7 @@
 var SHEET_ID = '1EPtPXzl8hsxJU1IVe5V7ud_SrlyB4GHqdb_cy2G-ufM';          // "MSB – Data" (My Drive › 📚 Academics › Math Skill Bank)
 var LIBRARY_FOLDER_ID = '1c9Mz7_tKbQ5-qZOSu2nxNR8TnAhi0-P3';             // "MSB - Library" (private): questions/<BATCH>.json
 var APP_NAME = 'Math Gym';                                              // #19 (Minh 27/11): was Math Skill Bank
-var APP_VERSION = 'v0.62.1 (2026-12-30, #303: content upload — #300b + #301 + #303 packages, 1382 new questions; no code change)';
+var APP_VERSION = 'v0.63.0 (2026-12-31, #306: one grader everywhere — homework Submit graded like practice; grader gaps: units, x= prefixes, plain numbers, collected exact answers, set-builder, interval forms, mixed ends, surd denominators; content: 40 released held items + #303 round 2 (496) + 9 CIMT units (129), folds the unpushed v0.62.2)';
 var APP_BUILD = 'dev';  // replaced by the GitHub Action with the commit id → the Sheet update (Update.gs) runs once per deploy
 
 /* ============================== web app ============================== */
