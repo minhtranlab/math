@@ -386,7 +386,7 @@ function msbMathNorm_(s, nox) {
   t = t.replace(/∛/g, '⁅3⁆√').replace(/∜/g, '⁅4⁆√').replace(/[∣｜]/g, '|');                     // #136b cube / fourth root signs
   var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
   t = t.replace(/[₀-₉]+/g, function (m) { return '_⦃' + m.split('').map(function (c) { return SUB[c]; }).join('') + '⦄'; });   // #136b log₂x
-  t = t.replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/\+-|\+\/-/g, '±').replace(/sqrt\s*/gi, '√').replace(/\bpi\b/gi, 'π').replace(/\b(infinity|inf)\b/gi, '∞');
+  t = t.replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/\+-|\+\/-/g, '±').replace(/sqrt\s*/gi, '√').replace(/(^|[^a-zA-Z])pi(?![a-zA-Z])/gi, '$1π').replace(/\b(infinity|inf)\b/gi, '∞');   // #306 "2pi/3" (a number right before pi, typed when the maths box did not load) = 2π/3
   var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
   t = t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, function (m) { return '^⦃' + m.split('').map(function (c) { return SUP[c]; }).join('') + '⦄'; });
   t = t.replace(/(\d) (?=\d{3}(?![\d\/.⦄]))/g, '$1');                         // 174 000 → 174000 (not "1 4/7")

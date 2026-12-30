@@ -68,6 +68,10 @@ const rows = [
   [N('FX306-25', 'y=2x+1', 'Find the equation of the line in the form y = mx + c.', { type: 'equation', latex: 'y=2x+1', vars: ['x', 'y'], form: 'y=mx+c' }), [['y = 2x + 1', R], ['2x - y = -1', 'form'], ['y = 2x - 1', W]]],
   [N('FX306-26', '5, 1', 'Solve the system of equations for \\(x\\) and \\(y\\).', { type: 'list', ordered: true }), [['5, 1', R], ['(5, 1)', R], ['x = 5, y = 1', R], ['1, 5', W], ['a = 5, b = 1', W]]],
   [E('FX306-27', '\\frac{p}{q}', 'expression', 'Simplify. Write with positive exponents only.', { vars: ['p', 'q'], shape: 'positive_exponents' }), [['\\frac{p}{q}', R], ['pq^{-1}', 'form:positive_exponents'], ['\\frac{q}{p}', W]]],
+  // "<number>pi" typed (the maths box did not load) reads like "<number>π" everywhere
+  [IV('FX306-29', '0\\le x<\\frac{2\\pi}{3}', [['0', String(2 * Math.PI / 3), 'closed', 'open']], 'Solve for \\(0 \\le x < 2\\pi\\).'), [['0 ≤ x < 2pi/3', R], ['0 <= x < 2pi/3', R], ['[0, 2pi/3)', R], ['0 ≤ x < 2π/3', R], ['0 ≤ x < 2PI/3', R], ['0 ≤ x < 3pi/2', W], ['0 ≤ x ≤ 2pi/3', W]]],
+  [E('FX306-30', '\\frac{2\\pi}{3}', 'expression', 'Find the exact angle in radians.'), [['2pi/3', R], ['2π/3', R], ['(2pi)/3', R], ['4pi/6', 'form'], ['3pi/2', W]]],
+  [N('FX306-31', '2π/3', 'Give your answer in terms of π.', { type: 'pi_expr' }), [['2pi/3', R], ['2π/3', R], ['4pi/6', 'form']]],
   [N('FX306-28', '2, 5', 'Solve \\(x^2 - 7x + 10 = 0\\).', { type: 'list' }), [['2, 5', R], ['5, 2', R], ['x = 2, x = 5', R], ['y = 2, y = 5', W], ['4/2, 5', 'form'], ['2 cm, 5', 'form:no_unit']]],
 ];
 let nRows = 0;
